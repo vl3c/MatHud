@@ -528,21 +528,21 @@ class TestToolModeConfiguration:
 
     def test_search_mode_tools_exist(self) -> None:
         """SEARCH_MODE_TOOLS should be defined and non-empty."""
-        from server.openai_api_base import SEARCH_MODE_TOOLS
+        from server.conversation.tool_set import SEARCH_MODE_TOOLS
 
         assert isinstance(SEARCH_MODE_TOOLS, list)
         assert len(SEARCH_MODE_TOOLS) > 0
 
     def test_search_mode_contains_search_tools(self) -> None:
         """SEARCH_MODE_TOOLS should contain search_tools."""
-        from server.openai_api_base import SEARCH_MODE_TOOLS
+        from server.conversation.tool_set import SEARCH_MODE_TOOLS
 
         names = [t.get("function", {}).get("name") for t in SEARCH_MODE_TOOLS]
         assert "search_tools" in names
 
     def test_search_mode_contains_essential_tools(self) -> None:
         """SEARCH_MODE_TOOLS should contain essential tools."""
-        from server.openai_api_base import SEARCH_MODE_TOOLS, ESSENTIAL_TOOLS
+        from server.conversation.tool_set import ESSENTIAL_TOOLS, SEARCH_MODE_TOOLS
 
         names = set(t.get("function", {}).get("name") for t in SEARCH_MODE_TOOLS)
         for essential in ESSENTIAL_TOOLS:
@@ -550,14 +550,14 @@ class TestToolModeConfiguration:
 
     def test_search_mode_is_minimal(self) -> None:
         """SEARCH_MODE_TOOLS should be smaller than full FUNCTIONS."""
-        from server.openai_api_base import SEARCH_MODE_TOOLS
+        from server.conversation.tool_set import SEARCH_MODE_TOOLS
         from server.functions_definitions import FUNCTIONS
 
         assert len(SEARCH_MODE_TOOLS) < len(FUNCTIONS)
 
     def test_essential_tools_defined(self) -> None:
         """ESSENTIAL_TOOLS should contain expected tools."""
-        from server.openai_api_base import ESSENTIAL_TOOLS
+        from server.conversation.tool_set import ESSENTIAL_TOOLS
 
         assert "undo" in ESSENTIAL_TOOLS
         assert "redo" in ESSENTIAL_TOOLS
@@ -574,27 +574,29 @@ class TestOpenAIAPIBaseToolModes:
 
             with patch.object(OpenAIAPIBase, "_initialize_api_key", return_value="test-key"):
                 api = OpenAIAPIBase()
-                assert api.get_tool_mode() == "full"
+                assert api.tool_set.mode == "full"
 
     def test_can_initialize_with_search_mode(self) -> None:
         """Should be able to initialize with search mode."""
         with patch("server.openai_api_base.OpenAI"):
-            from server.openai_api_base import OpenAIAPIBase, SEARCH_MODE_TOOLS
+            from server.conversation.tool_set import SEARCH_MODE_TOOLS
+            from server.openai_api_base import OpenAIAPIBase
 
             with patch.object(OpenAIAPIBase, "_initialize_api_key", return_value="test-key"):
                 api = OpenAIAPIBase(tool_mode="search")
-                assert api.get_tool_mode() == "search"
+                assert api.tool_set.mode == "search"
                 assert len(api.tools) == len(SEARCH_MODE_TOOLS)
 
     def test_set_tool_mode_to_search(self) -> None:
         """set_tool_mode should switch to search mode."""
         with patch("server.openai_api_base.OpenAI"):
-            from server.openai_api_base import OpenAIAPIBase, SEARCH_MODE_TOOLS
+            from server.conversation.tool_set import SEARCH_MODE_TOOLS
+            from server.openai_api_base import OpenAIAPIBase
 
             with patch.object(OpenAIAPIBase, "_initialize_api_key", return_value="test-key"):
                 api = OpenAIAPIBase()
                 api.set_tool_mode("search")
-                assert api.get_tool_mode() == "search"
+                assert api.tool_set.mode == "search"
                 assert len(api.tools) == len(SEARCH_MODE_TOOLS)
 
     def test_set_tool_mode_to_full(self) -> None:
@@ -606,7 +608,7 @@ class TestOpenAIAPIBaseToolModes:
             with patch.object(OpenAIAPIBase, "_initialize_api_key", return_value="test-key"):
                 api = OpenAIAPIBase(tool_mode="search")
                 api.set_tool_mode("full")
-                assert api.get_tool_mode() == "full"
+                assert api.tool_set.mode == "full"
                 assert len(api.tools) == len(FUNCTIONS)
 
     def test_set_tool_mode_invalid_raises(self) -> None:
@@ -775,7 +777,7 @@ class TestDynamicToolInjection:
                     {"type": "function", "function": {"name": "create_circle"}},
                     {"type": "function", "function": {"name": "create_point"}},
                 ]
-                api.inject_tools(custom_tools, include_essentials=False)
+                api.tool_set.load(custom_tools, include_essentials=False)
 
                 assert len(api.tools) == 2
                 assert len(api.tools) < original_count
@@ -783,7 +785,8 @@ class TestDynamicToolInjection:
     def test_inject_tools_includes_essentials_by_default(self) -> None:
         """inject_tools should include essential tools by default."""
         with patch("server.openai_api_base.OpenAI"):
-            from server.openai_api_base import OpenAIAPIBase, ESSENTIAL_TOOLS
+            from server.conversation.tool_set import ESSENTIAL_TOOLS
+            from server.openai_api_base import OpenAIAPIBase
 
             with patch.object(OpenAIAPIBase, "_initialize_api_key", return_value="test-key"):
                 api = OpenAIAPIBase()
@@ -791,7 +794,7 @@ class TestDynamicToolInjection:
                 custom_tools = [
                     {"type": "function", "function": {"name": "create_circle"}},
                 ]
-                api.inject_tools(custom_tools, include_essentials=True)
+                api.tool_set.load(custom_tools, include_essentials=True)
 
                 names = {t.get("function", {}).get("name") for t in api.tools}
                 assert "create_circle" in names
@@ -811,7 +814,7 @@ class TestDynamicToolInjection:
                     {"type": "function", "function": {"name": "create_circle"}},
                     {"type": "function", "function": {"name": "undo"}},
                 ]
-                api.inject_tools(custom_tools, include_essentials=True)
+                api.tool_set.load(custom_tools, include_essentials=True)
 
                 names = [t.get("function", {}).get("name") for t in api.tools]
                 # undo should appear only once
@@ -827,26 +830,27 @@ class TestDynamicToolInjection:
                 api = OpenAIAPIBase(tool_mode="full")
 
                 # Inject minimal tools
-                api.inject_tools([{"type": "function", "function": {"name": "test"}}], include_essentials=False)
+                api.tool_set.load([{"type": "function", "function": {"name": "test"}}], include_essentials=False)
                 assert len(api.tools) == 1
 
                 # Reset
-                api.reset_tools()
+                api.tool_set.unload()
                 assert len(api.tools) == len(FUNCTIONS)
 
     def test_reset_tools_restores_search_mode(self) -> None:
         """reset_tools should restore search mode tools if in search mode."""
         with patch("server.openai_api_base.OpenAI"):
-            from server.openai_api_base import OpenAIAPIBase, SEARCH_MODE_TOOLS
+            from server.conversation.tool_set import SEARCH_MODE_TOOLS
+            from server.openai_api_base import OpenAIAPIBase
 
             with patch.object(OpenAIAPIBase, "_initialize_api_key", return_value="test-key"):
                 api = OpenAIAPIBase(tool_mode="search")
 
                 # Inject different tools
-                api.inject_tools([{"type": "function", "function": {"name": "test"}}], include_essentials=False)
+                api.tool_set.load([{"type": "function", "function": {"name": "test"}}], include_essentials=False)
 
                 # Reset
-                api.reset_tools()
+                api.tool_set.unload()
                 assert len(api.tools) == len(SEARCH_MODE_TOOLS)
 
     @staticmethod
@@ -863,44 +867,44 @@ class TestDynamicToolInjection:
 
     def test_injected_tools_accumulate_after_the_essentials(self) -> None:
         """Later searches add tools after those already loaded, which keep their place."""
-        from server.openai_api_base import SEARCH_MODE_TOOLS
+        from server.conversation.tool_set import SEARCH_MODE_TOOLS
 
         api = self._search_mode_api()
-        api.inject_tools([self._tool("create_circle"), self._tool("create_point")])
-        api.inject_tools([self._tool("create_point"), self._tool("draw_function")])
+        api.tool_set.load([self._tool("create_circle"), self._tool("create_point")])
+        api.tool_set.load([self._tool("create_point"), self._tool("draw_function")])
 
         names = [t["function"]["name"] for t in api.tools]
         essentials = [t["function"]["name"] for t in SEARCH_MODE_TOOLS]
         assert names == essentials + ["create_circle", "create_point", "draw_function"]
-        assert api.loaded_tool_names() == ["create_circle", "create_point", "draw_function"]
+        assert api.tool_set.loaded_names() == ["create_circle", "create_point", "draw_function"]
 
     def test_injecting_known_tools_leaves_the_tool_list_unchanged(self) -> None:
         """Re-finding loaded tools must not reorder the list (it leads every prompt)."""
         api = self._search_mode_api()
-        api.inject_tools([self._tool("create_circle"), self._tool("create_point")])
+        api.tool_set.load([self._tool("create_circle"), self._tool("create_point")])
         before = [t["function"]["name"] for t in api.tools]
-        api.inject_tools([self._tool("create_point"), self._tool("create_circle")])
+        api.tool_set.load([self._tool("create_point"), self._tool("create_circle")])
         assert [t["function"]["name"] for t in api.tools] == before
 
     def test_loaded_tools_past_the_limit_keep_only_the_latest_search(self) -> None:
         """Past MAX_LOADED_TOOLS only the latest search's tools stay loaded."""
-        from server.openai_api_base import MAX_LOADED_TOOLS
+        from server.conversation.tool_set import MAX_LOADED_TOOLS
 
         api = self._search_mode_api()
-        api.inject_tools([self._tool(f"tool_{i}") for i in range(MAX_LOADED_TOOLS)])
-        api.inject_tools([self._tool("tool_3"), self._tool("tool_new")])
+        api.tool_set.load([self._tool(f"tool_{i}") for i in range(MAX_LOADED_TOOLS)])
+        api.tool_set.load([self._tool("tool_3"), self._tool("tool_new")])
 
-        assert api.loaded_tool_names() == ["tool_3", "tool_new"]
+        assert api.tool_set.loaded_names() == ["tool_3", "tool_new"]
 
     def test_changing_tool_mode_unloads_searched_tools(self) -> None:
         """Switching tool mode starts from that mode's default tools."""
         from server.functions_definitions import FUNCTIONS
 
         api = self._search_mode_api()
-        api.inject_tools([self._tool("create_circle")])
+        api.tool_set.load([self._tool("create_circle")])
         api.set_tool_mode("full")
-        assert not api.has_injected_tools()
-        assert api.loaded_tool_names() == []
+        assert not api.tool_set.has_loaded
+        assert api.tool_set.loaded_names() == []
         assert len(api.tools) == len(FUNCTIONS)
 
 
@@ -1011,9 +1015,7 @@ class TestLocalSearch:
 
     def test_local_search_graph_theory(self) -> None:
         """Graph with vertices/edges should match graph theory tools."""
-        results = self.service.search_tools_local(
-            "create a directed graph with vertices A B C and edges A-B B-C"
-        )
+        results = self.service.search_tools_local("create a directed graph with vertices A B C and edges A-B B-C")
         names = [t["function"]["name"] for t in results[:3]]
         assert "generate_graph" in names
 

@@ -27,7 +27,8 @@ from server_tests.test_anthropic_stop_reasons import (
     _tool_block,
 )
 from server.ai_model import AIModel
-from server.openai_api_base import OpenAIAPIBase, StreamHeartbeat
+from server.openai_api_base import OpenAIAPIBase
+from server.stream_events import StreamHeartbeat
 from server.openai_responses_api import OpenAIResponsesAPI
 from server.providers.local.local_agent_api import LocalAgentAPI
 from server.providers.openrouter_api import OpenRouterAPI
@@ -289,19 +290,19 @@ class TestImagesLastTheWholeTurn:
         tool_reply = _chat_chunk(_tool_delta("{}")) + _chat_chunk({}, "tool_calls")
         answer = _chat_chunk({"content": "done"}) + _chat_chunk({}, "stop")
         api = _replying(_openrouter_api(), tool_reply, answer)
-        generation = api.begin_turn()
+        generation = api.conversation.begin_turn()
         list(api.create_chat_completion_stream(_user_prompt("Trace", attached_images=[IMAGE]), generation))
-        assert api.abandon_turn(api.turn_token, "")
-        generation = api.begin_turn()
+        assert api.conversation.abandon_turn(api.conversation.turn_token, "")
+        generation = api.conversation.begin_turn()
         list(api.create_chat_completion_stream(_user_prompt("Something else"), generation))
         assert [_has_image(messages) for messages in api.sent] == [True, False]
 
     def test_images_of_a_turn_stopped_before_any_reply_are_kept(self) -> None:
         answer = _chat_chunk({"content": "done"}) + _chat_chunk({}, "stop")
         api = _replying(_openrouter_api(), answer, answer)
-        api.create_chat_completion_stream(_user_prompt("Trace", attached_images=[IMAGE]), api.begin_turn())
-        assert api.abandon_turn(api.turn_token, "")
-        list(api.create_chat_completion_stream(_user_prompt("the red curve"), api.begin_turn()))
+        api.create_chat_completion_stream(_user_prompt("Trace", attached_images=[IMAGE]), api.conversation.begin_turn())
+        assert api.conversation.abandon_turn(api.conversation.turn_token, "")
+        list(api.create_chat_completion_stream(_user_prompt("the red curve"), api.conversation.begin_turn()))
         assert _has_image(api.sent[0])
 
     def test_images_of_earlier_turns_are_dropped_while_a_turn_runs(self) -> None:
@@ -314,8 +315,8 @@ class TestImagesLastTheWholeTurn:
 
         reply = {"role": "assistant", "content": "ok"}
         results = {"role": "tool", "tool_call_id": "c", "content": "x"}
-        api.messages = [message("earlier"), reply, message("now"), reply, results]
-        api._remove_images_from_user_messages()
+        api.conversation.messages = [message("earlier"), reply, message("now"), reply, results]
+        api.conversation.clean_up()
         assert api.messages[0]["content"] == "earlier"
         assert _has_image(api.messages[1:])
 
@@ -323,10 +324,12 @@ class TestImagesLastTheWholeTurn:
         tool_reply = _chat_chunk(_tool_delta("{}")) + _chat_chunk({}, "tool_calls")
         answer = _chat_chunk({"content": "done"}) + _chat_chunk({}, "stop")
         api = _replying(_openrouter_api(), tool_reply, tool_reply, answer, answer)
-        api.create_chat_completion_stream(_user_prompt("Trace this", attached_images=[IMAGE]), api.begin_turn())
-        assert api.abandon_turn(api.turn_token, "")
-        list(api.create_chat_completion_stream(_user_prompt("try again"), api.begin_turn()))
+        api.create_chat_completion_stream(
+            _user_prompt("Trace this", attached_images=[IMAGE]), api.conversation.begin_turn()
+        )
+        assert api.conversation.abandon_turn(api.conversation.turn_token, "")
+        list(api.create_chat_completion_stream(_user_prompt("try again"), api.conversation.begin_turn()))
         list(api.create_chat_completion_stream(_results_prompt("c1")))
         list(api.create_chat_completion_stream(_results_prompt("c1")))
-        list(api.create_chat_completion_stream(_user_prompt("Thanks"), api.begin_turn()))
+        list(api.create_chat_completion_stream(_user_prompt("Thanks"), api.conversation.begin_turn()))
         assert [_has_image(messages) for messages in api.sent] == [True, True, True, False]

@@ -82,7 +82,7 @@ class TestDroppedToolCalls(unittest.TestCase):
             {"tool_call_id": "call_s", "result": {"search_tools(query:draw circle)": {"count": 1}}},
             {"tool_call_id": "call_c", "result": {"create_circle(x:0, y:0)": "Call successful!"}},
         ]
-        self.app.ai_api._update_tool_messages_with_results(json.dumps(client_results))
+        self.app.ai_api.tool_results.write(json.dumps(client_results))
 
         messages = _tool_messages(self.app.ai_api)
         self.assertEqual(messages["call_c"], json.dumps({"create_circle(x:0, y:0)": "Call successful!"}))
@@ -126,7 +126,7 @@ class TestDroppedToolCalls(unittest.TestCase):
         ]
         _maybe_inject_search_tools(api, json.dumps(results))
 
-        self.assertFalse(api.has_injected_tools())
+        self.assertFalse(api.tool_set.has_loaded)
         self.assertEqual(len(api.tools), full_count)
 
 

@@ -63,23 +63,23 @@ class TestBaseToolResultMatching(unittest.TestCase):
         self.api.messages.append({"role": "tool", "tool_call_id": "call_b", "content": PLACEHOLDER})
 
     def test_matches_results_by_id_regardless_of_order(self) -> None:
-        self.api._update_tool_messages_with_results(json.dumps(_per_call_entries(["call_b", "call_a"])))
+        self.api.tool_results.write(json.dumps(_per_call_entries(["call_b", "call_a"])))
         self.assertEqual(_tool_messages(self.api), {"call_a": json.dumps(RESULT_A), "call_b": json.dumps(RESULT_B)})
 
     def test_entries_without_ids_fall_back_to_call_order(self) -> None:
         entries = [{"tool_call_id": None, "result": RESULT_A}, {"tool_call_id": None, "result": RESULT_B}]
-        self.api._update_tool_messages_with_results(json.dumps(entries))
+        self.api.tool_results.write(json.dumps(entries))
         self.assertEqual(_tool_messages(self.api), {"call_a": json.dumps(RESULT_A), "call_b": json.dumps(RESULT_B)})
 
     def test_missing_result_is_reported_instead_of_left_awaiting(self) -> None:
-        self.api._update_tool_messages_with_results(json.dumps(_per_call_entries(["call_a"])))
+        self.api.tool_results.write(json.dumps(_per_call_entries(["call_a"])))
         messages = _tool_messages(self.api)
         self.assertEqual(messages["call_a"], json.dumps(RESULT_A))
         self.assertTrue(messages["call_b"].startswith("Error:"))
 
     def test_already_answered_placeholder_is_not_overwritten(self) -> None:
-        self.assertTrue(self.api.record_tool_call_result("call_b", "Error: tool 'x' is not loaded"))
-        self.api._update_tool_messages_with_results(json.dumps(_per_call_entries(["call_a"])))
+        self.assertTrue(self.api.tool_results.write_for_call("call_b", "Error: tool 'x' is not loaded"))
+        self.api.tool_results.write(json.dumps(_per_call_entries(["call_a"])))
         self.assertEqual(
             _tool_messages(self.api),
             {"call_a": json.dumps(RESULT_A), "call_b": "Error: tool 'x' is not loaded"},
@@ -87,14 +87,14 @@ class TestBaseToolResultMatching(unittest.TestCase):
 
     def test_legacy_dict_shape_still_accepted(self) -> None:
         legacy = {**RESULT_A, **RESULT_B}
-        self.api._update_tool_messages_with_results(json.dumps(legacy))
+        self.api.tool_results.write(json.dumps(legacy))
         messages = _tool_messages(self.api)
         self.assertEqual(messages["call_b"], json.dumps(legacy))
         self.assertNotEqual(messages["call_a"], PLACEHOLDER)
 
     def test_legacy_dict_skips_a_last_message_holding_a_dropped_call_error(self) -> None:
-        self.assertTrue(self.api.record_tool_call_result("call_b", "Error: tool 'x' is not loaded"))
-        self.api._update_tool_messages_with_results(json.dumps(RESULT_A))
+        self.assertTrue(self.api.tool_results.write_for_call("call_b", "Error: tool 'x' is not loaded"))
+        self.api.tool_results.write(json.dumps(RESULT_A))
         self.assertEqual(
             _tool_messages(self.api),
             {"call_a": json.dumps(RESULT_A), "call_b": "Error: tool 'x' is not loaded"},
@@ -102,7 +102,7 @@ class TestBaseToolResultMatching(unittest.TestCase):
 
     def test_entry_with_unknown_id_is_not_matched_by_position(self) -> None:
         with self.assertLogs("mathud", level="WARNING"):
-            self.api._update_tool_messages_with_results(
+            self.api.tool_results.write(
                 json.dumps(
                     [{"tool_call_id": "call_zzz", "result": RESULT_A}, {"tool_call_id": "call_b", "result": RESULT_B}]
                 )
@@ -112,9 +112,9 @@ class TestBaseToolResultMatching(unittest.TestCase):
         self.assertEqual(messages["call_b"], json.dumps(RESULT_B))
 
     def test_older_turns_are_not_touched(self) -> None:
-        self.api._update_tool_messages_with_results(json.dumps(_per_call_entries()))
+        self.api.tool_results.write(json.dumps(_per_call_entries()))
         self.api.messages.append({"role": "assistant", "content": "done"})
-        self.api._update_tool_messages_with_results(json.dumps(_per_call_entries(["call_b", "call_a"])))
+        self.api.tool_results.write(json.dumps(_per_call_entries(["call_b", "call_a"])))
         self.assertEqual(_tool_messages(self.api), {"call_a": json.dumps(RESULT_A), "call_b": json.dumps(RESULT_B)})
 
 
@@ -133,7 +133,7 @@ class TestProviderToolResultRoundTrip(unittest.TestCase):
             api = OpenAIChatCompletionsAPI()
         api._finalize_stream("", TWO_CALLS)
         self._assert_ids_exposed(api._prepare_tool_calls_for_response(TWO_CALLS))
-        api._prepare_messages_for_request(_results_prompt(_per_call_entries(["call_b", "call_a"])))
+        api.add_prompt_to_history(_results_prompt(_per_call_entries(["call_b", "call_a"])))
         self._assert_each_call_answered(api)
 
     def test_openrouter(self) -> None:
@@ -141,7 +141,7 @@ class TestProviderToolResultRoundTrip(unittest.TestCase):
             api = OpenRouterAPI()
         api._finalize_stream("", TWO_CALLS)
         self._assert_ids_exposed(api._prepare_tool_calls_for_response(TWO_CALLS))
-        api._prepare_messages_for_request(_results_prompt(_per_call_entries()))
+        api.add_prompt_to_history(_results_prompt(_per_call_entries()))
         self._assert_each_call_answered(api)
 
     def test_responses_api(self) -> None:
@@ -149,7 +149,7 @@ class TestProviderToolResultRoundTrip(unittest.TestCase):
             api = OpenAIResponsesAPI()
         api._finalize_stream("", TWO_CALLS)
         self._assert_ids_exposed(api._prepare_tool_calls_for_response(TWO_CALLS))
-        api._prepare_messages_for_stream(_results_prompt(_per_call_entries(["call_b", "call_a"])))
+        api.add_prompt_to_history(_results_prompt(_per_call_entries(["call_b", "call_a"])))
         self._assert_each_call_answered(api)
         converted = api._convert_messages_to_input()
         results_text = converted[-1]["content"]
@@ -161,7 +161,7 @@ class TestProviderToolResultRoundTrip(unittest.TestCase):
             api = AnthropicAPI(model=AIModel.from_identifier("claude-haiku-4-5"))
         api._finalize_anthropic_stream("", TWO_CALLS)
         self._assert_ids_exposed(api._prepare_tool_calls_for_response(TWO_CALLS))
-        self.assertIsNone(api._parse_and_prepare_message(_results_prompt(_per_call_entries(["call_b", "call_a"]))))
+        api.add_prompt_to_history(_results_prompt(_per_call_entries(["call_b", "call_a"])))
         self._assert_each_call_answered(api)
         tool_results = api._convert_messages_to_anthropic()[-1]["content"]
         self.assertEqual(
@@ -173,7 +173,7 @@ class TestProviderToolResultRoundTrip(unittest.TestCase):
         api = LocalAgentAPI(model=AIModel.from_identifier("local-model"))
         api._finalize_stream("", TWO_CALLS)
         self._assert_ids_exposed(api._prepare_tool_calls_for_response(TWO_CALLS))
-        self.assertIsNone(api._parse_and_prepare_message(_results_prompt(_per_call_entries(["call_b", "call_a"]))))
+        api.add_prompt_to_history(_results_prompt(_per_call_entries(["call_b", "call_a"])))
         self._assert_each_call_answered(api)
 
 
@@ -308,7 +308,7 @@ class TestCallsWithoutIds(unittest.TestCase):
         search_result = {"search_tools(query:draw circle)": {"count": 1}}
         circle_result = {"create_circle(x:0, y:0)": "Call successful!"}
         entries = [{"tool_call_id": "", "result": search_result}, {"tool_call_id": "", "result": circle_result}]
-        provider._update_tool_messages_with_results(json.dumps(entries))
+        provider.tool_results.write(json.dumps(entries))
 
         contents = [m["content"] for m in provider.messages if m.get("role") == "tool"]
         self.assertEqual(contents[0], json.dumps(search_result))

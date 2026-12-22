@@ -291,7 +291,7 @@ class PromptEnv(unittest.TestCase):
     def own_openrouter_content(self, fmt: str, prompt: str) -> Any:
         with patch.dict(os.environ, {"MATHUD_CANVAS_FORMAT": fmt, "OPENROUTER_API_KEY": "test-key"}):
             api = OpenRouterAPI(model=AIModel.from_identifier("deepseek/deepseek-v4.1-flash"), tool_mode="search")
-            return api._prepare_message_content(prompt)
+            return api.user_message_builder.build(prompt)
 
 
 class TestPrompts(PromptEnv):
@@ -377,10 +377,9 @@ class TestPrompts(PromptEnv):
         for fmt in ("text", "json"):
             request = self.request("local", fmt, "tc_len_bc", model="local-model")
             with patch.dict(os.environ, {"MATHUD_CANVAS_FORMAT": fmt}):
-                expected = LocalAgentAPI(model=AIModel.from_identifier("local-model"))._parse_and_prepare_message(
-                    prompt
-                )
-            self.assertEqual(request.messages[-1], expected)
+                api = LocalAgentAPI(model=AIModel.from_identifier("local-model"))
+                api.add_prompt_to_history(prompt)
+            self.assertEqual(request.messages[-1], api.messages[-1])
         json_request = self.request("local", "json", "tc_len_bc", model="local-model")
         self.assertIn("[Canvas: 3 Points, 3 Segments, 1 Triangles, 1 Circles]", json_request.messages[-1]["content"])
 

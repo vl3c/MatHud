@@ -55,7 +55,7 @@ def _intercept_search_tools(
         Filtered list of tool calls (only allowed tools).
     """
     from server.tool_search_service import ToolSearchService
-    from server.openai_api_base import ESSENTIAL_TOOLS
+    from server.conversation.tool_set import ESSENTIAL_TOOLS
 
     search_calls = _find_search_tools_calls(tool_calls)
 
@@ -63,7 +63,7 @@ def _intercept_search_tools(
         return tool_calls  # No search_tools, return as-is
 
     active_provider = provider or app.ai_api
-    if active_provider.get_tool_mode() == "full":
+    if active_provider.tool_set.mode == "full":
         return tool_calls  # Every tool is already loaded; nothing to inject or filter
 
     searches = [_extract_search_query_and_limit(call) for call in search_calls]
@@ -83,17 +83,17 @@ def _intercept_search_tools(
         )
 
         # Tools loaded before this reply stay callable in it, even when this search
-        # replaces them (see OpenAIAPIBase.inject_tools); this search's tools count once loaded.
+        # replaces them (see ToolSet.load); this search's tools count once loaded.
         allowed_names = set(ESSENTIAL_TOOLS)
-        allowed_names.update(active_provider.loaded_tool_names())
+        allowed_names.update(active_provider.tool_set.loaded_names())
 
         # Inject tools into shared APIs and the active provider (if distinct).
         if result:
-            app.ai_api.inject_tools(result, include_essentials=True)
-            app.responses_api.inject_tools(result, include_essentials=True)
+            app.ai_api.tool_set.load(result, include_essentials=True)
+            app.responses_api.tool_set.load(result, include_essentials=True)
             if provider is not None and provider not in (app.ai_api, app.responses_api):
-                provider.inject_tools(result, include_essentials=True)
-        allowed_names.update(active_provider.loaded_tool_names())
+                provider.tool_set.load(result, include_essentials=True)
+        allowed_names.update(active_provider.tool_set.loaded_names())
 
         filtered_calls = _filter_tool_calls_by_allowed_names(tool_calls, allowed_names)
         _report_dropped_tool_calls(app, provider, tool_calls, filtered_calls)
@@ -200,10 +200,10 @@ def _report_dropped_tool_calls(
         _logger.warning("Dropped call to tool '%s' that is not loaded by search_tools", name)
         tool_call_id = call.get("id")
         if not tool_call_id:
-            active_provider.record_tool_call_result_at(position, len(tool_calls), message)
+            active_provider.tool_results.write_at(position, len(tool_calls), message)
             continue
         for api in apis:
-            api.record_tool_call_result(tool_call_id, message)
+            api.tool_results.write_for_call(tool_call_id, message)
 
 
 def inject_searched_tools(app: MatHudFlask, provider: OpenAIAPIBase, tool_call_results: Any) -> None:
@@ -226,11 +226,11 @@ def _maybe_inject_search_tools(api: OpenAIAPIBase, tool_call_results: str) -> No
         api: The OpenAI API instance to inject tools into.
         tool_call_results: JSON string containing tool call results.
     """
-    if api.get_tool_mode() == "full":
+    if api.tool_set.mode == "full":
         return  # Every tool is already loaded; injecting would shrink the set
     tools = _extract_injectable_tools(tool_call_results)
     if tools:
-        api.inject_tools(tools, include_essentials=True)
+        api.tool_set.load(tools, include_essentials=True)
 
 
 def _extract_injectable_tools(tool_call_results: str) -> Optional[List[Dict[str, Any]]]:
@@ -288,5 +288,5 @@ def unload_tools_after_error(app: MatHudFlask, provider: Optional[OpenAIAPIBase]
     if provider is not None and provider not in apis:
         apis.append(provider)
     for api in apis:
-        if api.has_injected_tools():
-            api.reset_tools()
+        if api.tool_set.has_loaded:
+            api.tool_set.unload()

@@ -11,6 +11,8 @@ import os
 import unittest
 from unittest.mock import Mock, patch
 
+from server.conversation.conversation import TOOL_RESULT_PLACEHOLDER
+from server.conversation.prompt_json import parse_prompt_json
 from server.openai_api_base import OpenAIAPIBase
 from server.ai_model import AIModel
 
@@ -126,82 +128,48 @@ class TestOpenAIAPIBase(unittest.TestCase):
         self.assertEqual(api.model.id, original_model.id)
 
     @patch("server.openai_api_base.OpenAI")
-    def test_create_tool_message(self, mock_openai: Mock) -> None:
-        """Test _create_tool_message creates correct format."""
-        api = OpenAIAPIBase()
-        tool_msg = api._create_tool_message("call_123", "result content")
-        self.assertEqual(tool_msg["role"], "tool")
-        self.assertEqual(tool_msg["tool_call_id"], "call_123")
-        self.assertEqual(tool_msg["content"], "result content")
-
-    @patch("server.openai_api_base.OpenAI")
-    def test_append_tool_messages(self, mock_openai: Mock) -> None:
-        """Test _append_tool_messages adds placeholder messages."""
+    def test_add_tool_placeholders(self, mock_openai: Mock) -> None:
+        """Every tool call of a reply gets a message awaiting its result."""
         api = OpenAIAPIBase()
         initial_count = len(api.messages)
 
-        # Create mock tool calls
-        tool_calls = [
-            Mock(id="call_1"),
-            Mock(id="call_2"),
-        ]
-        api._append_tool_messages(tool_calls)
+        api.conversation.add_tool_placeholders(["call_1", "call_2"])
 
         self.assertEqual(len(api.messages), initial_count + 2)
-        self.assertEqual(api.messages[-2]["role"], "tool")
-        self.assertEqual(api.messages[-2]["tool_call_id"], "call_1")
+        self.assertEqual(
+            api.messages[-2], {"role": "tool", "tool_call_id": "call_1", "content": TOOL_RESULT_PLACEHOLDER}
+        )
         self.assertEqual(api.messages[-1]["tool_call_id"], "call_2")
 
     @patch("server.openai_api_base.OpenAI")
-    def test_append_tool_messages_none(self, mock_openai: Mock) -> None:
-        """Test _append_tool_messages with None does nothing."""
-        api = OpenAIAPIBase()
-        initial_count = len(api.messages)
-        api._append_tool_messages(None)
-        self.assertEqual(len(api.messages), initial_count)
-
-    @patch("server.openai_api_base.OpenAI")
-    def test_update_tool_messages_with_results(self, mock_openai: Mock) -> None:
-        """Test _update_tool_messages_with_results updates last tool message."""
+    def test_write_tool_results(self, mock_openai: Mock) -> None:
+        """Test ToolResultWriter.write updates last tool message."""
         api = OpenAIAPIBase()
         # Add a tool message
         api.messages.append({"role": "tool", "tool_call_id": "call_123", "content": "Awaiting result..."})
 
         results = {"status": "success", "data": "test"}
-        api._update_tool_messages_with_results(json.dumps(results))
+        api.tool_results.write(json.dumps(results))
 
         self.assertEqual(api.messages[-1]["content"], json.dumps(results))
 
-    @patch("server.openai_api_base.OpenAI")
-    def test_parse_prompt_json_valid(self, mock_openai: Mock) -> None:
-        """Test _parse_prompt_json with valid JSON."""
-        api = OpenAIAPIBase()
-        prompt = json.dumps({"user_message": "test", "use_vision": False})
-        result = api._parse_prompt_json(prompt)
-        self.assertIsNotNone(result)
-        self.assertEqual(result["user_message"], "test")
+    def test_parse_prompt_json_valid(self) -> None:
+        result = parse_prompt_json(json.dumps({"user_message": "test", "use_vision": False}))
+        self.assertEqual(result, {"user_message": "test", "use_vision": False})
 
-    @patch("server.openai_api_base.OpenAI")
-    def test_parse_prompt_json_invalid(self, mock_openai: Mock) -> None:
-        """Test _parse_prompt_json with invalid JSON returns None."""
-        api = OpenAIAPIBase()
-        result = api._parse_prompt_json("not valid json")
-        self.assertIsNone(result)
+    def test_parse_prompt_json_invalid(self) -> None:
+        self.assertIsNone(parse_prompt_json("not valid json"))
 
-    @patch("server.openai_api_base.OpenAI")
-    def test_parse_prompt_json_non_dict(self, mock_openai: Mock) -> None:
-        """Test _parse_prompt_json with non-dict JSON returns None."""
-        api = OpenAIAPIBase()
-        result = api._parse_prompt_json(json.dumps(["list", "not", "dict"]))
-        self.assertIsNone(result)
+    def test_parse_prompt_json_non_dict(self) -> None:
+        self.assertIsNone(parse_prompt_json(json.dumps(["list", "not", "dict"])))
 
     @patch("server.openai_api_base.OpenAI")
     def test_prepare_message_content_no_vision(self, mock_openai: Mock) -> None:
-        """Test _prepare_message_content without vision returns original prompt."""
+        """Test UserMessageBuilder.build without vision returns original prompt."""
         api = OpenAIAPIBase()
         os.environ["AI_CANVAS_SUMMARY_MODE"] = "off"
         prompt = json.dumps({"user_message": "test", "use_vision": False})
-        result = api._prepare_message_content(prompt)
+        result = api.user_message_builder.build(prompt)
         self.assertEqual(result, prompt)
 
     @patch("server.openai_api_base.OpenAI")
@@ -215,7 +183,7 @@ class TestOpenAIAPIBase(unittest.TestCase):
                 "canvas_state": {"Points": [{"name": "A", "args": {"position": {"x": 1, "y": 2}}}]},
             }
         )
-        result = api._prepare_message_content(prompt)
+        result = api.user_message_builder.build(prompt)
         parsed = json.loads(result)
 
         self.assertNotIn("canvas_state", parsed)
@@ -239,7 +207,7 @@ class TestOpenAIAPIBase(unittest.TestCase):
                 "canvas_state": {"Points": [{"name": "A", "args": {"position": {"x": 1, "y": 2}}}]},
             }
         )
-        result = api._prepare_message_content(prompt)
+        result = api.user_message_builder.build(prompt)
         parsed = json.loads(result)
 
         self.assertIn("canvas_state", parsed)
@@ -258,7 +226,7 @@ class TestOpenAIAPIBase(unittest.TestCase):
                 "canvas_state": {"Points": [{"name": "A", "args": {"position": {"x": 1, "y": 2}}}]},
             }
         )
-        result = api._prepare_message_content(prompt)
+        result = api.user_message_builder.build(prompt)
         parsed = json.loads(result)
 
         self.assertNotIn("canvas_state", parsed)
@@ -277,7 +245,7 @@ class TestOpenAIAPIBase(unittest.TestCase):
                 "canvas_state": {"Points": [{"name": "A", "args": {"position": {"x": 1, "y": 2}}}]},
             }
         )
-        result = api._prepare_message_content(prompt)
+        result = api.user_message_builder.build(prompt)
         parsed = json.loads(result)
 
         self.assertEqual(parsed["canvas_state_summary"]["mode"], "hybrid")
@@ -295,7 +263,7 @@ class TestOpenAIAPIBase(unittest.TestCase):
                 "canvas_state": {"Points": [{"name": "A", "args": {"position": {"x": 1, "y": 2}}}]},
             }
         )
-        result = api._prepare_message_content(prompt)
+        result = api.user_message_builder.build(prompt)
         parsed = json.loads(result)
 
         self.assertEqual(parsed["canvas_state_summary"]["mode"], "hybrid")
@@ -303,14 +271,14 @@ class TestOpenAIAPIBase(unittest.TestCase):
 
     @patch("server.openai_api_base.OpenAI")
     def test_prepare_message_content_invalid_json(self, mock_openai: Mock) -> None:
-        """Test _prepare_message_content with invalid JSON returns original."""
+        """Test UserMessageBuilder.build with invalid JSON returns original."""
         api = OpenAIAPIBase()
         prompt = "plain text prompt"
-        result = api._prepare_message_content(prompt)
+        result = api.user_message_builder.build(prompt)
         self.assertEqual(result, prompt)
 
     @patch("server.openai_api_base.OpenAI")
-    @patch("server.openai_api_base._logger")
+    @patch("server.conversation.canvas_prompt_telemetry._logger")
     def test_prepare_message_content_emits_telemetry_when_enabled(self, mock_logger: Mock, mock_openai: Mock) -> None:
         api = OpenAIAPIBase()
         os.environ["AI_CANVAS_SUMMARY_MODE"] = "summary_only"
@@ -323,7 +291,7 @@ class TestOpenAIAPIBase(unittest.TestCase):
             }
         )
 
-        result = api._prepare_message_content(prompt)
+        result = api.user_message_builder.build(prompt)
         parsed = json.loads(result)
         self.assertIn("canvas_state_summary", parsed)
         mock_logger.info.assert_called()
@@ -341,7 +309,7 @@ class TestOpenAIAPIBase(unittest.TestCase):
         self.assertIn("full_bytes", payload["summary_metrics"])
 
     @patch("server.openai_api_base.OpenAI")
-    @patch("server.openai_api_base._logger")
+    @patch("server.conversation.canvas_prompt_telemetry._logger")
     def test_prepare_message_content_skips_telemetry_when_disabled(self, mock_logger: Mock, mock_openai: Mock) -> None:
         api = OpenAIAPIBase()
         os.environ["AI_CANVAS_SUMMARY_MODE"] = "summary_only"
@@ -353,12 +321,12 @@ class TestOpenAIAPIBase(unittest.TestCase):
                 "canvas_state": {"Points": [{"name": "A", "args": {"position": {"x": 1, "y": 2}}}]},
             }
         )
-        _ = api._prepare_message_content(prompt)
+        _ = api.user_message_builder.build(prompt)
 
         mock_logger.info.assert_not_called()
 
     @patch("server.openai_api_base.OpenAI")
-    @patch("server.openai_api_base._logger")
+    @patch("server.conversation.canvas_prompt_telemetry._logger")
     def test_prepare_message_content_telemetry_multimodal_reports_output_payload_size(
         self, mock_logger: Mock, mock_openai: Mock
     ) -> None:
@@ -374,7 +342,7 @@ class TestOpenAIAPIBase(unittest.TestCase):
             }
         )
 
-        result = api._prepare_message_content(prompt)
+        result = api.user_message_builder.build(prompt)
         self.assertIsInstance(result, list)
         mock_logger.info.assert_called()
 
@@ -385,7 +353,7 @@ class TestOpenAIAPIBase(unittest.TestCase):
         self.assertIn("output_payload_bytes", payload)
 
     @patch("server.openai_api_base.OpenAI")
-    @patch("server.openai_api_base._logger")
+    @patch("server.conversation.canvas_prompt_telemetry._logger")
     def test_prepare_message_content_telemetry_hybrid_small_scene_infers_full_state(
         self, mock_logger: Mock, mock_openai: Mock
     ) -> None:
@@ -401,7 +369,7 @@ class TestOpenAIAPIBase(unittest.TestCase):
             }
         )
 
-        result = api._prepare_message_content(prompt)
+        result = api.user_message_builder.build(prompt)
         parsed = json.loads(result)
         self.assertIn("canvas_state", parsed)
         self.assertNotIn("canvas_state_summary", parsed)
@@ -431,7 +399,7 @@ class TestOpenAIAPIBase(unittest.TestCase):
 
     @patch("server.openai_api_base.OpenAI")
     def test_remove_canvas_state_from_user_messages(self, mock_openai: Mock) -> None:
-        """Test _remove_canvas_state_from_user_messages removes state payloads."""
+        """Test Conversation.clean_up removes state payloads."""
         api = OpenAIAPIBase()
         api.messages.append(
             {
@@ -446,7 +414,7 @@ class TestOpenAIAPIBase(unittest.TestCase):
             }
         )
 
-        api._remove_canvas_state_from_user_messages()
+        api.conversation.clean_up()
 
         content = json.loads(api.messages[-1]["content"])
         self.assertNotIn("canvas_state", content)
@@ -455,7 +423,7 @@ class TestOpenAIAPIBase(unittest.TestCase):
 
     @patch("server.openai_api_base.OpenAI")
     def test_remove_images_from_user_messages(self, mock_openai: Mock) -> None:
-        """Test _remove_images_from_user_messages removes image content."""
+        """Test Conversation.clean_up removes image content."""
         api = OpenAIAPIBase()
         api.messages.append(
             {
@@ -467,7 +435,7 @@ class TestOpenAIAPIBase(unittest.TestCase):
             }
         )
 
-        api._remove_images_from_user_messages()
+        api.conversation.clean_up()
 
         # Content should now be just the text string
         self.assertEqual(api.messages[-1]["content"], "test message")

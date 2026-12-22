@@ -34,11 +34,11 @@ class MessageTurn:
     @property
     def token(self) -> str:
         """Names the turn; the client sends it back with tool results and with a stop."""
-        return self.api.turn_token_of(self.generation)
+        return self.api.conversation.turn_token_of(self.generation)
 
     @property
     def is_abandoned(self) -> bool:
-        return self.api.is_abandoned(self.generation)
+        return self.api.conversation.is_abandoned(self.generation)
 
     @property
     def uses_responses_api(self) -> bool:
@@ -105,6 +105,6 @@ def _claim_generation(api: OpenAIAPIBase, message_request: MessageRequest) -> Op
     about it.
     """
     if not message_request.has_tool_results:
-        return api.begin_turn()
+        return api.conversation.begin_turn()
     turn = message_request.turn
-    return api.continue_turn(turn if isinstance(turn, str) and turn else None)
+    return api.conversation.continue_turn(turn if isinstance(turn, str) and turn else None)

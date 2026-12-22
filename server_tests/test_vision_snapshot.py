@@ -37,7 +37,7 @@ def vision_prompt(snapshot: Optional[str] = SNAPSHOT, **extra: Any) -> str:
 class TestChatCompletionsVision(CanvasFormatEnv):
     def test_snapshot_is_sent_with_the_canvas_block(self) -> None:
         api = self.chat_api()
-        api._prepare_messages_for_request(vision_prompt())
+        api.add_prompt_to_history(vision_prompt())
         self.assertEqual(
             api.messages[-1],
             {
@@ -51,22 +51,22 @@ class TestChatCompletionsVision(CanvasFormatEnv):
 
     def test_snapshot_comes_before_attached_images(self) -> None:
         api = self.chat_api()
-        content = api._prepare_message_content(vision_prompt(attached_images=[ATTACHED]))
+        content = api.user_message_builder.build(vision_prompt(attached_images=[ATTACHED]))
         assert isinstance(content, list)
         self.assertEqual([part.get("image_url", {}).get("url") for part in content[1:]], [SNAPSHOT, ATTACHED])
 
     def test_vision_without_snapshot_sends_text_only(self) -> None:
         api = self.chat_api()
-        self.assertEqual(api._prepare_message_content(vision_prompt(snapshot=None)), USER_TEXT)
+        self.assertEqual(api.user_message_builder.build(vision_prompt(snapshot=None)), USER_TEXT)
 
     def test_snapshot_is_ignored_when_vision_is_off(self) -> None:
         api = self.chat_api()
-        content = api._prepare_message_content(user_prompt(canvas_snapshot=SNAPSHOT))
+        content = api.user_message_builder.build(user_prompt(canvas_snapshot=SNAPSHOT))
         self.assertEqual(content, USER_TEXT)
 
     def test_non_image_snapshot_is_ignored(self) -> None:
         api = self.chat_api()
-        self.assertEqual(api._prepare_message_content(vision_prompt(snapshot="javascript:alert(1)")), USER_TEXT)
+        self.assertEqual(api.user_message_builder.build(vision_prompt(snapshot="javascript:alert(1)")), USER_TEXT)
 
     def test_only_base64_png_snapshots_are_sent(self) -> None:
         api = self.chat_api()
@@ -76,18 +76,18 @@ class TestChatCompletionsVision(CanvasFormatEnv):
             "data:image/jpeg;base64,/9j/AAAA",
         ):
             with self.subTest(snapshot=snapshot):
-                self.assertEqual(api._prepare_message_content(vision_prompt(snapshot=snapshot)), USER_TEXT)
+                self.assertEqual(api.user_message_builder.build(vision_prompt(snapshot=snapshot)), USER_TEXT)
 
     def test_snapshot_text_never_leaks_into_the_text_part(self) -> None:
         api = self.chat_api()
-        content = api._prepare_message_content(vision_prompt())
+        content = api.user_message_builder.build(vision_prompt())
         assert isinstance(content, list)
         self.assertNotIn(PNG_BASE64, content[0]["text"])
 
     def test_images_are_removed_from_history(self) -> None:
         api = self.chat_api()
-        api._prepare_messages_for_request(vision_prompt())
-        api._clean_conversation_history()
+        api.add_prompt_to_history(vision_prompt())
+        api.conversation.clean_up()
         self.assertIsInstance(api.messages[-1]["content"], str)
 
 
@@ -96,7 +96,7 @@ class TestJsonFormatVision(CanvasFormatEnv):
 
     def test_legacy_json_path_sends_the_snapshot(self) -> None:
         api = self.chat_api()
-        content = api._prepare_message_content(vision_prompt())
+        content = api.user_message_builder.build(vision_prompt())
         assert isinstance(content, list)
         self.assertEqual(content[0], {"type": "text", "text": "How long is AB?"})
         self.assertEqual(content[1], {"type": "image_url", "image_url": {"url": SNAPSHOT}})
@@ -105,7 +105,7 @@ class TestJsonFormatVision(CanvasFormatEnv):
 class TestResponsesVision(CanvasFormatEnv):
     def test_snapshot_becomes_an_input_image(self) -> None:
         api = self.responses_api()
-        api._prepare_messages_for_stream(vision_prompt())
+        api.add_prompt_to_history(vision_prompt())
         self.assertEqual(
             api._convert_messages_to_input()[-1:],
             [
@@ -123,9 +123,7 @@ class TestResponsesVision(CanvasFormatEnv):
 class TestAnthropicVision(CanvasFormatEnv):
     def test_snapshot_becomes_a_base64_image_block(self) -> None:
         api = self.anthropic_api()
-        message = api._parse_and_prepare_message(vision_prompt())
-        assert message is not None
-        api.messages.append(message)
+        api.add_prompt_to_history(vision_prompt())
         converted = api._convert_messages_to_anthropic()
         self.assertEqual(
             converted[-1],
@@ -145,7 +143,8 @@ class TestAnthropicVision(CanvasFormatEnv):
 class TestLocalAgentVision(CanvasFormatEnv):
     def test_local_models_get_text_only(self) -> None:
         api = self.local_api()
-        message = api._parse_and_prepare_message(vision_prompt(attached_images=[ATTACHED]))
+        api.add_prompt_to_history(vision_prompt(attached_images=[ATTACHED]))
+        message = api.messages[-1]
         self.assertEqual(message, {"role": "user", "content": USER_TEXT})
 
 

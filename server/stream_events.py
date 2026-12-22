@@ -1,0 +1,62 @@
+"""What a provider's reply stream may send besides text: activity beats and the message of a failure."""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Iterator
+from typing import Any, Callable, Dict, Optional
+
+import httpx2
+from openai import APIError, APITimeoutError
+
+StreamEvent = Dict[str, Any]
+
+PROVIDER_TIMEOUT_MESSAGE = (
+    "The AI provider timed out before responding. Please try again or switch to a different model."
+)
+
+
+class ProviderReportedError(RuntimeError):
+    """A failure the provider reported inside a stream that opened normally; its text is shown to the user."""
+
+
+def stream_error_user_message(exc: BaseException, default: str) -> str:
+    """Return the user-facing message for a streaming failure.
+
+    The OpenAI SDK reports timeouts as APITimeoutError. Older SDK versions let a
+    stall after streaming had begun escape as a raw transport TimeoutException,
+    so httpx2.TimeoutException is still matched as a fallback.
+    """
+    if isinstance(exc, (APITimeoutError, httpx2.TimeoutException)):
+        return PROVIDER_TIMEOUT_MESSAGE
+    # The SDK raises APIError itself (not a subclass) for an error sent inside a stream
+    if isinstance(exc, ProviderReportedError) or type(exc) is APIError:
+        return f"The AI provider reported an error: {exc}"
+    return default
+
+
+class StreamHeartbeat:
+    """Tells the client that the model is generating output it is not shown.
+
+    The client ends a turn when a stream stays silent for a minute. Reasoning and tool
+    call arguments can take longer and are not streamed as text, so providers send
+    ``{"type": "activity"}`` events for them, at most one per ``INTERVAL_SECONDS``.
+    """
+
+    INTERVAL_SECONDS = 5.0
+
+    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
+        self._clock = clock
+        self._last_beat: Optional[float] = None
+
+    def text_sent(self) -> None:
+        """Text puts the client back on its short timeout, so the next beat must not be held back."""
+        self._last_beat = None
+
+    def beat(self, force: bool = False) -> Iterator[StreamEvent]:
+        """Yield an activity event, or nothing if the last one was sent a moment ago (unless ``force``)."""
+        now = self._clock()
+        if not force and self._last_beat is not None and now - self._last_beat < self.INTERVAL_SECONDS:
+            return
+        self._last_beat = now
+        yield {"type": "activity"}

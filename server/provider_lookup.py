@@ -5,7 +5,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 from server.ai_model import AIModel, PROVIDER_OPENAI
-from server.openai_api_base import OpenAIAPIBase, get_configured_tool_mode
+from server.conversation.tool_set import get_configured_tool_mode
+from server.openai_api_base import OpenAIAPIBase
 from server.providers import create_provider_instance, is_local_provider
 
 if TYPE_CHECKING:

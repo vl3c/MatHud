@@ -16,20 +16,17 @@ from typing import Any, Dict, List, Optional, Set, Type
 
 from server.ai_model import AIModel
 from server.canvas_state_formatter import CanvasFormat
+from server.conversation.tool_set import get_configured_tool_mode
 from server.functions_definitions import FunctionDefinition
-from server.openai_api_base import (
-    TOOL_CALL_FINISH_REASONS,
-    OpenAIAPIBase,
-    StreamEvent,
-    StreamHeartbeat,
-    get_configured_tool_mode,
-)
+from server.openai_api_base import TOOL_CALL_FINISH_REASONS, OpenAIAPIBase
+from server.providers.local.plain_text_message import PlainTextMessageBuilder
 from server.response_metrics import (
     create_stream_requesting_usage,
     reasoning_text_from_delta,
     record_chat_completions_usage,
     tool_call_argument_text,
 )
+from server.stream_events import StreamEvent, StreamHeartbeat
 
 _logger = logging.getLogger("mathud")
 
@@ -247,30 +244,28 @@ class LocalLLMBase(OpenAIAPIBase, ABC):
             tools: Custom tool definitions.
             max_tokens: Maximum tokens in response.
         """
+        # Search mode by default, to avoid context overflow (MATHUD_TOOL_EXPOSURE=full exposes every tool)
+        super().__init__(model, temperature, tools, max_tokens, get_configured_tool_mode())
+        self.reasoning_effort = get_configured_reasoning_effort()
+
+    def _create_client(self) -> Any:
+        """The OpenAI client pointing to the local server."""
         from openai import OpenAI
 
-        # Initialize client pointing to local server
-        base_url = self._get_base_url()
-        self.client = OpenAI(
+        return OpenAI(
             api_key="local",  # Placeholder - local servers don't need keys
-            base_url=f"{base_url}/v1",
+            base_url=f"{self._get_base_url()}/v1",
         )
 
-        # If no model specified, we'll set a placeholder that gets overridden
-        self.model: AIModel = model if model is not None else AIModel.from_identifier("local-model")
-        self.temperature = temperature
-        self.max_tokens = max_tokens
-        self.reasoning_effort = get_configured_reasoning_effort()
-        # Default to search mode for local LLMs to avoid context overflow
-        # (MATHUD_TOOL_EXPOSURE=full exposes every tool instead)
-        self._tool_mode = get_configured_tool_mode()
-        self._custom_tools = tools
-        self._injected_tools = False
-        self._loaded_tools: List[FunctionDefinition] = []
-        self.tools: Sequence[FunctionDefinition] = self._resolve_tools()
+    def _default_model(self) -> AIModel:
+        """A placeholder, replaced once the server's model is known."""
+        return AIModel.from_identifier("local-model")
 
-        # Use developer message as system prompt
-        self.messages: List[Dict[str, Any]] = [{"role": "system", "content": self._build_system_prompt()}]
+    def _system_role(self) -> str:
+        return "system"
+
+    def _create_user_message_builder(self) -> PlainTextMessageBuilder:
+        return PlainTextMessageBuilder(self.conversation, self.canvas_settings)
 
     @abstractmethod
     def _is_available(self) -> bool:
@@ -345,20 +340,6 @@ class LocalLLMBase(OpenAIAPIBase, ABC):
             options["extra_body"] = {"chat_template_kwargs": {"reasoning_effort": self.reasoning_effort}}
         return options
 
-    def reset_conversation(self) -> None:
-        """Reset the conversation history."""
-        with self._history_lock:
-            self.abandon_requests_in_flight()
-            self._unload_searched_tools()
-            self.messages = [{"role": "system", "content": self._build_system_prompt()}]
-        self._last_canvas_state = None
-
-    def _add_prompt_to_history(self, full_prompt: str) -> None:
-        """Add the prompt to the history: the user message, or the tool results it answers."""
-        user_message = self._parse_and_prepare_message(full_prompt)
-        if user_message is not None:
-            self.messages.append(user_message)
-
     def create_chat_completion(self, full_prompt: str, generation: Optional[int] = None) -> Any:
         """Create a chat completion using the local LLM.
 
@@ -369,7 +350,7 @@ class LocalLLMBase(OpenAIAPIBase, ABC):
         Returns:
             Response choice object compatible with OpenAI format
         """
-        claimed = self._start_request(generation, lambda: self._add_prompt_to_history(full_prompt))
+        claimed = self._start_request(full_prompt, generation)
         if claimed is None:
             return self._create_error_response()
         generation = claimed
@@ -378,7 +359,7 @@ class LocalLLMBase(OpenAIAPIBase, ABC):
         try:
             response = self.client.chat.completions.create(
                 model=self.model.id,
-                messages=self._messages_for_request(),
+                messages=self.conversation.messages_for_request(),
                 tools=list(self.tools) if self.tools else None,
                 **self._completion_options(),
             )
@@ -391,7 +372,7 @@ class LocalLLMBase(OpenAIAPIBase, ABC):
             return self._create_error_response()
 
         record_chat_completions_usage(response, metrics)
-        with self._reply_guard(generation) as current:
+        with self.conversation.reply_guard(generation) as current:
             if current:
                 # Process response and update history
                 processed = self._process_response(choice)
@@ -420,7 +401,7 @@ class LocalLLMBase(OpenAIAPIBase, ABC):
             the request's ``metrics`` (see server/response_metrics.py), including
             llama-server ``timings`` when the server reports them.
         """
-        claimed = self._start_request(generation, lambda: self._add_prompt_to_history(full_prompt))
+        claimed = self._start_request(full_prompt, generation)
         if claimed is None:
             return iter([self._abandoned_final_event()])
         return self._stream_chat_completion(claimed)
@@ -440,14 +421,14 @@ class LocalLLMBase(OpenAIAPIBase, ABC):
                 self.client.chat.completions.create,
                 self._stream_usage_supported,
                 model=self.model.id,
-                messages=self._messages_for_request(),
+                messages=self.conversation.messages_for_request(),
                 tools=list(self.tools) if self.tools else None,
                 **self._completion_options(),
                 stream=True,
             )
 
             for chunk in stream:
-                if self._drop_abandoned_reply(generation):
+                if self.conversation.drops_reply(generation):
                     # Stop generating for a turn nobody waits for any more (frees the server's slot).
                     yield self._abandoned_final_event(metrics)
                     return
@@ -524,7 +505,7 @@ class LocalLLMBase(OpenAIAPIBase, ABC):
         # Update conversation history; calls of a reply that did not end in tool calls
         # (e.g. cut off at the token limit) do not run, so they are not stored.
         runs_tools = resolved_finish_reason in TOOL_CALL_FINISH_REASONS
-        with self._reply_guard(generation) as current:
+        with self.conversation.reply_guard(generation) as current:
             if current:
                 self._finalize_stream(accumulated_text, tool_calls if runs_tools else [])
         if not current:
@@ -542,80 +523,6 @@ class LocalLLMBase(OpenAIAPIBase, ABC):
             "finish_reason": resolved_finish_reason,
             "metrics": dict(self._finish_response_metrics(metrics, resolved_finish_reason, len(ai_tool_calls))),
         }
-
-    def _parse_and_prepare_message(self, full_prompt: str) -> Optional[Dict[str, Any]]:
-        """Parse the prompt and prepare the user message.
-
-        Returns the prepared message dict or None if this is a tool result.
-        """
-        prompt_json = self._parse_prompt_json(full_prompt)
-        if prompt_json and prompt_json.get("tool_call_results"):
-            self._apply_tool_call_results(prompt_json)
-            return None
-
-        message_content = self._prepare_message_content(full_prompt)
-        return {"role": "user", "content": message_content}
-
-    def _prepare_message_content(self, full_prompt: str) -> str:
-        """Prepare message content for local LLMs.
-
-        Unlike cloud providers, local LLMs work better with plain text messages:
-        the user's text preceded by the rendered <canvas> block, without the
-        prompt JSON envelope. Images are not sent to local models.
-
-        Args:
-            full_prompt: The full JSON prompt string
-
-        Returns:
-            The plain text user message, or the original prompt if parsing fails
-        """
-        canvas_format = self._get_canvas_format()
-        if canvas_format == "json":
-            self._record_json_user_canvas(full_prompt)
-            return self._prepare_object_count_content(full_prompt)
-        prompt_json = self._parse_prompt_json(full_prompt)
-        if prompt_json is None:
-            return full_prompt
-        return self._build_user_text(prompt_json, canvas_format) or full_prompt
-
-    def _prepare_object_count_content(self, full_prompt: str) -> str:
-        """Legacy json-format path: the user message plus a "[Canvas: 3 Points, ...]" count line."""
-        try:
-            prompt_json = json.loads(full_prompt)
-        except json.JSONDecodeError:
-            return full_prompt
-
-        if not isinstance(prompt_json, dict):
-            return full_prompt
-
-        # Extract just the user message for cleaner conversation history
-        user_message = prompt_json.get("user_message", "")
-        if user_message:
-            summary_parts: List[str] = []
-
-            # Prefer server-normalized summary payload when available.
-            canvas_state_summary = prompt_json.get("canvas_state_summary")
-            if isinstance(canvas_state_summary, dict):
-                summary_state = canvas_state_summary.get("state", {})
-                if isinstance(summary_state, dict):
-                    for key, items in summary_state.items():
-                        if isinstance(items, list) and items:
-                            summary_parts.append(f"{len(items)} {key}")
-
-            # Backward compatibility fallback for prompts without summary payload.
-            if not summary_parts:
-                canvas_state = prompt_json.get("canvas_state", {})
-                if isinstance(canvas_state, dict):
-                    for key, items in canvas_state.items():
-                        if isinstance(items, list) and items:
-                            summary_parts.append(f"{len(items)} {key}")
-
-            if summary_parts:
-                state_summary = f"\n[Canvas: {', '.join(summary_parts)}]"
-                return f"{user_message}{state_summary}"
-            return str(user_message)
-
-        return full_prompt
 
     def _process_response(self, choice: Any) -> Any:
         """Process the API response and update conversation history."""
@@ -645,19 +552,7 @@ class LocalLLMBase(OpenAIAPIBase, ABC):
         assistant_message: Dict[str, Any] = {"role": "assistant", "content": text_content}
         if tool_calls:
             assistant_message["tool_calls"] = tool_calls
-        self.messages.append(assistant_message)
-
-        # Add placeholder tool messages
-        for tc in tool_calls:
-            self.messages.append(
-                {
-                    "role": "tool",
-                    "tool_call_id": tc["id"],
-                    "content": "Awaiting result...",
-                }
-            )
-
-        self._clean_conversation_history()
+        self.conversation.add_reply(assistant_message)
 
         # Return OpenAI-like response object
         finish_reason = "length" if cut_off else ("tool_calls" if tool_calls else "stop")
@@ -693,24 +588,10 @@ class LocalLLMBase(OpenAIAPIBase, ABC):
                 }
                 for tc in tool_calls
             ]
-        self.messages.append(assistant_message)
-
-        # Add placeholder tool messages
-        for tc in tool_calls:
-            self.messages.append(
-                {
-                    "role": "tool",
-                    "tool_call_id": tc["id"],
-                    "content": "Awaiting result...",
-                }
-            )
-
-        self._clean_conversation_history()
+        self.conversation.add_reply(assistant_message)
 
     def _prepare_tool_calls_for_response(self, tool_calls: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """Prepare tool calls for the final response."""
-        import json
-
         result = []
         for tc in tool_calls:
             func = tc.get("function", {})

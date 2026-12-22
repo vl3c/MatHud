@@ -102,7 +102,7 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         """Test _convert_tools_for_responses_api flattens tool format."""
         api = OpenAIResponsesAPI()
         # Tools are in Chat Completions format (nested function)
-        api.tools = [
+        api.tool_set.tools = [
             {
                 "type": "function",
                 "function": {
@@ -721,7 +721,7 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         api = OpenAIResponsesAPI()
 
         list(api.create_response_stream(json.dumps({"user_message": "make a point", "use_vision": False})))
-        api.add_partial_assistant_message("")
+        api.conversation.add_partial_reply("")
         list(api.create_response_stream(json.dumps({"user_message": "hello", "use_vision": False})))
 
         second_call = mock_client.responses.create.call_args_list[1].kwargs

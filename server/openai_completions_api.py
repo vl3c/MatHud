@@ -13,19 +13,15 @@ from collections.abc import Iterator
 from types import SimpleNamespace
 from typing import Any, Dict, List, Optional
 
-from server.openai_api_base import (
-    TOOL_CALL_FINISH_REASONS,
-    MessageDict,
-    OpenAIAPIBase,
-    StreamEvent,
-    StreamHeartbeat,
-)
+from server.conversation.history_cleanup import MessageDict
+from server.openai_api_base import TOOL_CALL_FINISH_REASONS, OpenAIAPIBase
 from server.response_metrics import (
     create_stream_requesting_usage,
     reasoning_text_from_delta,
     record_chat_completions_usage,
     tool_call_argument_text,
 )
+from server.stream_events import StreamEvent, StreamHeartbeat
 
 # Use the shared MatHud logger for file logging
 _logger = logging.getLogger("mathud")
@@ -150,7 +146,7 @@ class OpenAIChatCompletionsAPI(OpenAIAPIBase):
 
         ``generation`` is the one the route claimed for the request (see ``_start_request``).
         """
-        claimed = self._start_request(generation, lambda: self._prepare_messages_for_request(full_prompt))
+        claimed = self._start_request(full_prompt, generation)
         if claimed is None:
             return self._create_error_response()
         generation = claimed
@@ -159,7 +155,7 @@ class OpenAIChatCompletionsAPI(OpenAIAPIBase):
         try:
             response = self.client.chat.completions.create(
                 model=self.model.id,
-                messages=self._messages_for_request(),
+                messages=self.conversation.messages_for_request(),
                 tools=self.tools,
                 max_tokens=self.max_tokens,
             )
@@ -175,13 +171,11 @@ class OpenAIChatCompletionsAPI(OpenAIAPIBase):
         tool_calls = getattr(choice.message, "tool_calls", None)
         record_chat_completions_usage(response, metrics)
         self._finish_response_metrics(metrics, finish_reason, len(tool_calls or []))
-        with self._reply_guard(generation) as current:
+        with self.conversation.reply_guard(generation) as current:
             if current:
                 runs_tools = finish_reason in TOOL_CALL_FINISH_REASONS
                 assistant_message = self._create_assistant_message(choice.message, include_tool_calls=runs_tools)
-                self.messages.append(assistant_message)
-                self._append_tool_messages(tool_calls if runs_tools else None)
-                self._clean_conversation_history()
+                self.conversation.add_reply(assistant_message)
         if not current:
             return self._create_error_response()
 
@@ -197,7 +191,7 @@ class OpenAIChatCompletionsAPI(OpenAIAPIBase):
         once the returned stream is iterated. The final event carries the request's
         ``metrics`` (see server/response_metrics.py).
         """
-        claimed = self._start_request(generation, lambda: self._prepare_messages_for_request(full_prompt))
+        claimed = self._start_request(full_prompt, generation)
         if claimed is None:
             return iter([self._abandoned_final_event()])
         return self._stream_chat_completion(claimed)
@@ -219,14 +213,14 @@ class OpenAIChatCompletionsAPI(OpenAIAPIBase):
                 self.client.chat.completions.create,
                 self._stream_usage_supported,
                 model=self.model.id,
-                messages=self._messages_for_request(),
+                messages=self.conversation.messages_for_request(),
                 tools=self.tools,
                 max_tokens=self.max_tokens,
                 stream=True,
             )
 
             for chunk in stream:
-                if self._drop_abandoned_reply(generation):
+                if self.conversation.drops_reply(generation):
                     yield self._abandoned_final_event(metrics)
                     return
                 has_usage = record_chat_completions_usage(chunk, metrics)
@@ -299,7 +293,7 @@ class OpenAIChatCompletionsAPI(OpenAIAPIBase):
         normalized_tool_calls = self._normalize_tool_calls(tool_calls_accumulator)
         resolved_finish_reason = finish_reason or "stop"
         stored_tool_calls = normalized_tool_calls if resolved_finish_reason in TOOL_CALL_FINISH_REASONS else []
-        with self._reply_guard(generation) as current:
+        with self.conversation.reply_guard(generation) as current:
             if current:
                 self._finalize_stream(accumulated_text, stored_tool_calls, reasoning_details)
         if not current:
@@ -336,18 +330,11 @@ class OpenAIChatCompletionsAPI(OpenAIAPIBase):
             except Exception as exc:
                 _logger.debug(f"[OpenAI API] Closing the stream failed: {exc}")
 
-    def _prepare_messages_for_request(self, full_prompt: str) -> None:
-        """Prepare conversation messages for a new request turn."""
-        prompt_json = self._parse_prompt_json(full_prompt)
-        if prompt_json and prompt_json.get("tool_call_results"):
-            self._apply_tool_call_results(prompt_json)
-            return
-
+    def _add_user_message(self, full_prompt: str) -> None:
+        """Add the user message; it ends the use of earlier replies' reasoning_details."""
         if self.PRESERVE_REASONING_DETAILS:
             self._drop_past_reasoning_details()
-        message_content = self._prepare_message_content(full_prompt)
-        user_message: MessageDict = {"role": "user", "content": message_content}
-        self.messages.append(user_message)
+        super()._add_user_message(full_prompt)
 
     def _drop_past_reasoning_details(self) -> None:
         """Remove reasoning_details from the assistant messages of earlier turns.
@@ -505,23 +492,7 @@ class OpenAIChatCompletionsAPI(OpenAIAPIBase):
                 for tc in normalized_tool_calls
             ],
         )
-        assistant_message = self._create_assistant_message(assistant_message_like)
-        self.messages.append(assistant_message)
-
-        self._append_tool_messages(
-            [
-                SimpleNamespace(
-                    id=tc.get("id"),
-                    function=SimpleNamespace(
-                        name=tc.get("function", {}).get("name"),
-                        arguments=tc.get("function", {}).get("arguments"),
-                    ),
-                )
-                for tc in normalized_tool_calls
-            ]
-        )
-
-        self._clean_conversation_history()
+        self.conversation.add_reply(self._create_assistant_message(assistant_message_like))
 
     def _prepare_tool_calls_for_response(self, normalized_tool_calls: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """Prepare tool calls for the final response."""

@@ -12,7 +12,7 @@ import pytest
 
 from server.ai_model import AIModel
 from server.functions_definitions import FUNCTIONS
-from server.openai_api_base import ESSENTIAL_TOOLS
+from server.conversation.tool_set import ESSENTIAL_TOOLS
 from server.providers import create_provider_instance, discover_providers
 from server.tool_search_service import ToolSearchService
 
