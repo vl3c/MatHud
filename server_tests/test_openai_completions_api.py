@@ -98,6 +98,14 @@ class TestOpenAIChatCompletionsAPI(unittest.TestCase):
         self.assertEqual(result.finish_reason, "error")
 
     @patch("server.openai_api_base.OpenAI")
+    def test_create_chat_completion_without_a_choice_is_an_error_reply(self, mock_openai: Mock) -> None:
+        mock_openai.return_value.chat.completions.create.return_value = SimpleNamespace(choices=[], usage=None)
+
+        result = OpenAIChatCompletionsAPI().create_chat_completion(json.dumps({"user_message": "Hello"}))
+
+        self.assertEqual(result.finish_reason, "error")
+
+    @patch("server.openai_api_base.OpenAI")
     def test_create_chat_completion_stream_tokens(self, mock_openai: Mock) -> None:
         """Test create_chat_completion_stream yields token events."""
         mock_client = MagicMock()

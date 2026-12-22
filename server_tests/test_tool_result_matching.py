@@ -13,7 +13,7 @@ import json
 import os
 import unittest
 from types import SimpleNamespace
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterator, List, Optional
 from unittest.mock import Mock, patch
 
 from server.responses_input import responses_input
@@ -270,6 +270,20 @@ class TestUnrunToolCallsAreNotStored(unittest.TestCase):
 
         self.assertEqual(final["finish_reason"], "length")
         self._assert_nothing_pending(api)
+
+    def test_local_connection_lost_after_the_finish_reason_keeps_the_reply(self) -> None:
+        def broken_stream() -> Iterator[SimpleNamespace]:
+            yield self._stream_chunk("Done.", None, "stop")
+            raise ConnectionError("lost before the usage chunk")
+
+        api = LocalAgentAPI(model=AIModel.from_identifier("local-model"))
+        api.client = Mock()
+        api.client.chat.completions.create.return_value = broken_stream()
+
+        final = list(api.create_chat_completion_stream(json.dumps({"user_message": "hi"})))[-1]
+
+        self.assertEqual((final["finish_reason"], final["ai_message"]), ("stop", "Done."))
+        self.assertEqual(api.messages[-1], {"role": "assistant", "content": "Done."})
 
 
 class TestCallsWithoutIds(unittest.TestCase):

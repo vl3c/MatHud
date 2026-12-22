@@ -419,9 +419,7 @@ def _trim_words(operand: str, leading: bool) -> str:
 def _explicit_function(raw_lower: str) -> bool:
     """Whether the query writes y = f(x) or f(x) = ... with x on the right and no y."""
     return any(
-        sign == "="
-        and re.fullmatch(r"y|[a-z]\(\s*x\s*\)", left)
-        and _X_VARIABLE_RE.search(right)
+        sign == "=" and re.fullmatch(r"y|[a-z]\(\s*x\s*\)", left) and _X_VARIABLE_RE.search(right)
         and not _Y_VARIABLE_RE.search(right)
         for left, sign, right in _relation_operands(raw_lower)
     )
@@ -491,11 +489,8 @@ def _is_vertical_line(raw_lower: str, relations: List[Tuple[str, str, str]], wor
     if len(relations) != 1 or not words & _GRAPH_VERBS or _Y_VARIABLE_RE.search(raw_lower):
         return False
     left, sign, right = relations[0]
-    return (
-        sign == "="
-        and left == "x"
-        and re.fullmatch(r"-?\d+(?:\.\d+)?", right) is not None
-        and not re.search(r"[\^(]", raw_lower)
+    return sign == "=" and left == "x" and re.fullmatch(r"-?\d+(?:\.\d+)?", right) is not None and not re.search(
+        r"[\^(]", raw_lower
     )
 
 
@@ -648,14 +643,11 @@ _POLAR_CURVE_WORD = r"(?:cardioids?|lima[cç]ons?|lemniscates?|roses?|spirals?|p
 # A count reads as new curves only right before the curve word ("two cardioids", "3 red roses"),
 # not as a range end ("set theta_max to 6 for the lemniscate")
 _NEW_POLAR_CURVE_RE = re.compile(
-    r"\b(?:a|an|another|more|new|second)\s+(?:[\w-]+\s+){0,3}?"
-    + _POLAR_CURVE_WORD
-    + r"|\b(?:two|three|four|five|[0-9]+)\s+(?:(?!for\b|on\b|to\b|from\b|in\b|pi\b)[\w-]+\s+){0,2}?"
-    + _POLAR_CURVE_WORD
+    r"\b(?:a|an|another|more|new|second)\s+(?:[\w-]+\s+){0,3}?" + _POLAR_CURVE_WORD
+    + r"|\b(?:two|three|four|five|[0-9]+)\s+(?:(?!for\b|on\b|to\b|from\b|in\b|pi\b)[\w-]+\s+){0,2}?" + _POLAR_CURVE_WORD
 )
 _EXISTING_POLAR_CURVE_RE = re.compile(
-    r"\b(?:the|this|that|these|those|all|both|my|existing)\s+(?:[\w-]+\s+){0,2}?"
-    + _POLAR_CURVE_WORD
+    r"\b(?:the|this|that|these|those|all|both|my|existing)\s+(?:[\w-]+\s+){0,2}?" + _POLAR_CURVE_WORD
     + r"|\b\w+_polar\b"
 )
 # "the polar curve", "polar functions": a curve, even next to the polar grid
@@ -900,7 +892,6 @@ def clear_search_cache() -> None:
 # Tool category registry
 # ---------------------------------------------------------------------------
 
-
 class CategoryEntry(TypedDict):
     tools: List[str]
     keywords: List[str]
@@ -909,264 +900,109 @@ class CategoryEntry(TypedDict):
 TOOL_CATEGORIES: Dict[str, CategoryEntry] = {
     "geometry_create": {
         "tools": [
-            "create_point",
-            "create_segment",
-            "create_vector",
-            "create_polygon",
-            "create_circle",
-            "create_circle_arc",
-            "create_ellipse",
-            "create_label",
-            "create_angle",
+            "create_point", "create_segment", "create_vector",
+            "create_polygon", "create_circle", "create_circle_arc",
+            "create_ellipse", "create_label", "create_angle",
         ],
         "keywords": [
-            "create",
-            "draw",
-            "make",
-            "add",
-            "place",
-            "put",
-            "construct",
-            "point",
-            "segment",
-            "vector",
-            "polygon",
-            "triangle",
-            "rectangle",
-            "circle",
-            "ellipse",
-            "arc",
-            "label",
-            "angle",
-            "line",
+            "create", "draw", "make", "add", "place", "put",
+            "construct", "point", "segment", "vector", "polygon",
+            "triangle", "rectangle", "circle", "ellipse", "arc",
+            "label", "angle", "line",
         ],
     },
     "geometry_delete": {
         "tools": [
-            "delete_point",
-            "delete_segment",
-            "delete_vector",
-            "delete_polygon",
-            "delete_circle",
-            "delete_circle_arc",
-            "delete_ellipse",
-            "delete_label",
-            "delete_angle",
+            "delete_point", "delete_segment", "delete_vector",
+            "delete_polygon", "delete_circle", "delete_circle_arc",
+            "delete_ellipse", "delete_label", "delete_angle",
         ],
         "keywords": [
-            "delete",
-            "remove",
-            "erase",
-            "destroy",
-            "rid",
+            "delete", "remove", "erase", "destroy", "rid",
         ],
     },
     "geometry_update": {
         "tools": [
-            "update_point",
-            "update_segment",
-            "update_vector",
-            "update_polygon",
-            "update_circle",
-            "update_circle_arc",
-            "update_ellipse",
-            "update_label",
-            "update_angle",
+            "update_point", "update_segment", "update_vector",
+            "update_polygon", "update_circle", "update_circle_arc",
+            "update_ellipse", "update_label", "update_angle",
         ],
         "keywords": [
-            "update",
-            "change",
-            "modify",
-            "edit",
-            "rename",
-            "resize",
-            "set",
-            "recolor",
-            "reposition",
+            "update", "change", "modify", "edit", "rename", "resize", "set",
+            "recolor", "reposition",
         ],
     },
     "constructions": {
         "tools": [
-            "construct_midpoint",
-            "construct_perpendicular_bisector",
-            "construct_perpendicular_from_point",
-            "construct_angle_bisector",
-            "construct_parallel_line",
-            "construct_circumcircle",
+            "construct_midpoint", "construct_perpendicular_bisector",
+            "construct_perpendicular_from_point", "construct_angle_bisector",
+            "construct_parallel_line", "construct_circumcircle",
             "construct_incircle",
         ],
         "keywords": [
-            "midpoint",
-            "bisector",
-            "perpendicular",
-            "parallel",
-            "circumcircle",
-            "incircle",
-            "construct",
-            "bisect",
-            "inscribed",
-            "circumscribed",
+            "midpoint", "bisector", "perpendicular", "parallel",
+            "circumcircle", "incircle", "construct", "bisect",
+            "inscribed", "circumscribed",
         ],
     },
     "functions_plots": {
         "tools": [
-            "draw_function",
-            "delete_function",
-            "update_function",
-            "draw_piecewise_function",
-            "delete_piecewise_function",
+            "draw_function", "delete_function", "update_function",
+            "draw_piecewise_function", "delete_piecewise_function",
             "update_piecewise_function",
-            "draw_parametric_function",
-            "delete_parametric_function",
+            "draw_parametric_function", "delete_parametric_function",
             "update_parametric_function",
-            "draw_polar_function",
-            "delete_polar_function",
+            "draw_polar_function", "delete_polar_function",
             "update_polar_function",
-            "draw_tangent_line",
-            "draw_normal_line",
+            "draw_tangent_line", "draw_normal_line",
             "find_function_features",
         ],
         "keywords": [
-            "function",
-            "plot",
-            "curve",
-            "equation",
-            "parametric",
-            "piecewise",
-            "tangent",
-            "normal",
-            "y=",
-            "f(x)",
-            "parabola",
-            "sine",
-            "cosine",
-            "exponential",
-            "logarithm",
-            "polynomial",
-            "lissajous",
-            "spiral",
-            "cardioid",
-            "limacon",
-            "lemniscate",
-            "rose",
-            "extrema",
-            "extremum",
-            "maxima",
-            "minima",
-            "zeros",
+            "function", "plot", "curve", "equation", "parametric",
+            "piecewise", "tangent", "normal", "y=", "f(x)",
+            "parabola", "sine", "cosine", "exponential", "logarithm",
+            "polynomial", "lissajous", "spiral",
+            "cardioid", "limacon", "lemniscate", "rose",
+            "extrema", "extremum", "maxima", "minima", "zeros",
         ],
     },
     "math": {
         "tools": [
-            "evaluate_expression",
-            "evaluate_linear_algebra_expression",
-            "convert",
-            "limit",
-            "derive",
-            "integrate",
-            "numeric_integrate",
-            "simplify",
-            "expand",
-            "factor",
-            "solve",
-            "solve_system_of_equations",
-            "solve_numeric",
-            "check_steps",
-            "taylor_polynomial",
-            "arc_length",
+            "evaluate_expression", "evaluate_linear_algebra_expression",
+            "convert", "limit", "derive", "integrate", "numeric_integrate",
+            "simplify", "expand", "factor", "solve",
+            "solve_system_of_equations", "solve_numeric", "check_steps",
+            "taylor_polynomial", "arc_length",
         ],
         "keywords": [
-            "calculate",
-            "evaluate",
-            "solve",
-            "derivative",
-            "integral",
-            "integrate",
-            "simplify",
-            "factor",
-            "expand",
-            "limit",
-            "differentiate",
-            "calculus",
-            "algebra",
-            "expression",
-            "equation",
-            "compute",
-            "math",
-            "formula",
-            "linear",
-            "matrix",
-            "determinant",
-            "eigenvalue",
-            "inverse",
-            "numeric",
-            "numerical",
-            "system",
-            "simultaneous",
-            "find",
-            "root",
-            "roots",
-            "reduce",
-            "multiply",
-            "taylor",
-            "maclaurin",
+            "calculate", "evaluate", "solve", "derivative", "integral",
+            "integrate", "simplify", "factor", "expand", "limit",
+            "differentiate", "calculus", "algebra", "expression",
+            "equation", "compute", "math", "formula", "linear",
+            "matrix", "determinant", "eigenvalue", "inverse",
+            "numeric", "numerical", "system", "simultaneous",
+            "find", "root", "roots", "reduce", "multiply",
+            "taylor", "maclaurin",
         ],
     },
     "statistics": {
         "tools": [
-            "plot_distribution",
-            "plot_bars",
-            "plot_histogram",
-            "plot_box",
-            "plot_scatter",
-            "delete_plot",
-            "fit_regression",
-            "compute_descriptive_statistics",
-            "compute_distribution",
-            "hypothesis_test",
-            "confidence_interval",
-            "chi_squared_test",
+            "plot_distribution", "plot_bars", "plot_histogram", "plot_box",
+            "plot_scatter", "delete_plot",
+            "fit_regression", "compute_descriptive_statistics", "compute_distribution",
+            "hypothesis_test", "confidence_interval", "chi_squared_test",
         ],
         "keywords": [
-            "statistics",
-            "distribution",
-            "bar",
-            "chart",
-            "mean",
-            "median",
-            "regression",
-            "histogram",
-            "normal",
-            "gaussian",
-            "standard",
-            "deviation",
-            "stdev",
-            "quartile",
-            "percentile",
-            "probability",
-            "bell",
-            "discrete",
-            "continuous",
-            "frequency",
-            "binomial",
-            "poisson",
-            "quantile",
-            "descriptive",
-            "stats",
-            "average",
-            "variance",
+            "statistics", "distribution", "bar", "chart", "mean",
+            "median", "regression", "histogram", "normal", "gaussian",
+            "standard", "deviation", "stdev", "quartile", "percentile",
+            "probability", "bell", "discrete", "continuous", "frequency",
+            "binomial", "poisson", "quantile",
+            "descriptive", "stats", "average", "variance",
             # The verb "correlate" is left to the intent boost, which skips graph theory and matrices
-            "correlation",
-            "covariance",
-            "pearson",
-            "bins",
-            "boxplot",
-            "whisker",
-            "whiskers",
-            "outlier",
-            "outliers",
-            "scatter",
-            "scatterplot",
+            "correlation", "covariance", "pearson",
+            "bins", "boxplot", "whisker", "whiskers", "outlier", "outliers",
+            "scatter", "scatterplot",
         ],
     },
     "sequences": {
@@ -1177,172 +1013,76 @@ TOOL_CATEGORIES: Dict[str, CategoryEntry] = {
     },
     "graph_theory": {
         "tools": [
-            "generate_graph",
-            "delete_graph",
-            "analyze_graph",
+            "generate_graph", "delete_graph", "analyze_graph",
         ],
         "keywords": [
-            "graph",
-            "tree",
-            "dag",
-            "vertex",
-            "vertices",
-            "edge",
-            "nodes",
-            "node",
-            "shortest",
-            "path",
-            "bfs",
-            "dfs",
-            "mst",
-            "topological",
-            "sort",
-            "spanning",
-            "adjacency",
-            "directed",
-            "undirected",
-            "weighted",
-            "network",
+            "graph", "tree", "dag", "vertex", "vertices", "edge", "nodes",
+            "node", "shortest", "path", "bfs", "dfs", "mst",
+            "topological", "sort", "spanning", "adjacency",
+            "directed", "undirected", "weighted", "network",
         ],
     },
     "canvas": {
         "tools": [
-            "zoom",
-            "clear_canvas",
-            "reset_canvas",
-            "set_coordinate_system",
-            "set_grid_visible",
-            "get_current_canvas_state",
-            "run_tests",
-            "undo",
-            "redo",
+            "zoom", "clear_canvas", "reset_canvas",
+            "set_coordinate_system", "set_grid_visible",
+            "get_current_canvas_state", "run_tests",
+            "undo", "redo",
         ],
         "keywords": [
-            "zoom",
-            "canvas",
-            "grid",
-            "coordinate",
-            "reset",
-            "clear",
-            "view",
-            "axes",
-            "viewport",
-            "pan",
-            "fit",
-            "undo",
-            "redo",
-            "state",
-            "polar",
-            "cartesian",
-            "wipe",
-            "clean",
-            "fresh",
-            "oops",
-            "back",
-            "revert",
+            "zoom", "canvas", "grid", "coordinate", "reset", "clear",
+            "view", "axes", "viewport", "pan", "fit",
+            "undo", "redo", "state", "polar", "cartesian",
+            "wipe", "clean", "fresh", "oops", "back", "revert",
         ],
     },
     "workspace": {
         "tools": [
-            "save_workspace",
-            "load_workspace",
-            "list_workspaces",
-            "delete_workspace",
+            "save_workspace", "load_workspace",
+            "list_workspaces", "delete_workspace",
         ],
         "keywords": [
-            "workspace",
-            "save",
-            "load",
-            "export",
-            "import",
-            "project",
-            "session",
-            "open",
-            "restore",
-            "persist",
-            "store",
-            "inventory",
-            "available",
+            "workspace", "save", "load", "export", "import", "project",
+            "session", "open", "restore", "persist", "store",
+            "inventory", "available",
         ],
     },
     "transforms": {
         "tools": [
-            "translate_object",
-            "rotate_object",
-            "reflect_object",
-            "scale_object",
-            "shear_object",
+            "translate_object", "rotate_object", "reflect_object",
+            "scale_object", "shear_object",
         ],
         "keywords": [
-            "translate",
-            "rotate",
-            "reflect",
-            "mirror",
-            "scale",
-            "shear",
-            "transform",
-            "move",
-            "shift",
-            "flip",
-            "enlarge",
-            "shrink",
-            "stretch",
-            "turn",
-            "spin",
-            "slide",
-            "twice",
-            "double",
-            "bigger",
-            "smaller",
-            "larger",
+            "translate", "rotate", "reflect", "mirror", "scale",
+            "shear", "transform", "move", "shift", "flip",
+            "enlarge", "shrink", "stretch", "turn", "spin",
+            "slide", "twice", "double", "bigger", "smaller", "larger",
         ],
     },
     "implicit": {
         "tools": [
-            "draw_implicit_curve",
-            "delete_implicit_curve",
-            "update_implicit_curve",
+            "draw_implicit_curve", "delete_implicit_curve", "update_implicit_curve",
             "shade_inequality",
         ],
         "keywords": ["inequality", "inequalities", "feasible"],
     },
     "areas": {
         "tools": [
-            "create_colored_area",
-            "create_region_colored_area",
-            "delete_colored_area",
-            "update_colored_area",
+            "create_colored_area", "create_region_colored_area",
+            "delete_colored_area", "update_colored_area",
             "calculate_area",
         ],
         "keywords": [
-            "area",
-            "shade",
-            "region",
-            "color",
-            "fill",
-            "highlight",
-            "between",
-            "under",
-            "above",
-            "bounded",
+            "area", "shade", "region", "color", "fill", "highlight",
+            "between", "under", "above", "bounded",
         ],
     },
     "inspection": {
         "tools": ["inspect_relation", "find_intersections"],
         "keywords": [
-            "inspect",
-            "relation",
-            "check",
-            "verify",
-            "collinear",
-            "concurrent",
-            "tangent",
-            "congruent",
-            "similar",
-            "relationship",
-            "distance",
-            "measure",
-            "intersection",
+            "inspect", "relation", "check", "verify", "collinear",
+            "concurrent", "tangent", "congruent", "similar",
+            "relationship", "distance", "measure", "intersection",
         ],
     },
     "parameters": {
@@ -1352,17 +1092,11 @@ TOOL_CATEGORIES: Dict[str, CategoryEntry] = {
     },
     "coordinates": {
         "tools": [
-            "set_coordinate_system",
-            "convert_coordinates",
+            "set_coordinate_system", "convert_coordinates",
         ],
         "keywords": [
-            "polar",
-            "cartesian",
-            "coordinate",
-            "system",
-            "convert",
-            "cylindrical",
-            "spherical",
+            "polar", "cartesian", "coordinate", "system", "convert",
+            "cylindrical", "spherical",
         ],
     },
 }
@@ -1740,7 +1474,9 @@ Return a JSON array of up to {max_results} tool names. Example: ["create_circle"
         # so the best raw score is the confidence signal)
         self._last_local_top_score = max(scores.values()) if scores else 0.0
 
-        _logger.info(f"Local tool search for '{query}' found {len(results)} tools")
+        _logger.info(
+            f"Local tool search for '{query}' found {len(results)} tools"
+        )
         return results
 
     @staticmethod
@@ -1834,9 +1570,9 @@ Return a JSON array of up to {max_results} tool names. Example: ["create_circle"
         """Whether a query asks for the length of a curve: "arc length of y = x^2", "the length of
         the spiral", "distance travelled by (t^2, t^3)"; not "the length of segment AB", nor a
         loop, arc or path of a graph of vertices and edges ("the length of the loop in graph G")."""
-        if (
-            token_set & (_GRAPH_STRUCTURE_WORDS | _GRAPH_THEORY_ONLY_WORDS) or _NAMED_GRAPH_RE.search(raw_query)
-        ) and not (_FUNCTION_DEFINITION_RE.search(raw_lower) or _POLAR_CURVE_RE.search(raw_lower)):
+        if (token_set & (_GRAPH_STRUCTURE_WORDS | _GRAPH_THEORY_ONLY_WORDS) or _NAMED_GRAPH_RE.search(raw_query)) and not (
+            _FUNCTION_DEFINITION_RE.search(raw_lower) or _POLAR_CURVE_RE.search(raw_lower)
+        ):
             return False
         if _CURVE_LENGTH_RE.search(raw_lower) or _CURVE_PART_LENGTH_RE.search(raw_lower):
             return True
@@ -2119,12 +1855,7 @@ Return a JSON array of up to {max_results} tool names. Example: ["create_circle"
             if implicit_measuring(raw_lower):
                 # "plot x^2 + y^2 = 4 and find its perimeter": a measuring tool that leads stays
                 # first; the drawing tools that cannot draw the relation go below it
-                unable = (
-                    "draw_function",
-                    "draw_piecewise_function",
-                    "create_colored_area",
-                    "create_region_colored_area",
-                )
+                unable = ("draw_function", "draw_piecewise_function", "create_colored_area", "create_region_colored_area")
                 scores[drawn] = max(scores[drawn], leading - 0.01)
                 for name in unable:
                     if name in scores and scores[name] >= scores[drawn]:
@@ -2136,9 +1867,7 @@ Return a JSON array of up to {max_results} tool names. Example: ["create_circle"
                 scores["draw_function"] = max(scores["draw_function"], scores[drawn] - 0.01)
             return
         region_words = token_set & {"region", "shaded", "shading", "feasible"}
-        if "area" in token_set and re.search(
-            r"\b(?:colou?red|shaded|filled)\s+areas?\b|\bareas?\s+[a-z]\w*\d", raw_lower
-        ):
+        if "area" in token_set and re.search(r"\b(?:colou?red|shaded|filled)\s+areas?\b|\bareas?\s+[a-z]\w*\d", raw_lower):
             region_words = region_words | {"area"}  # "the colored area", "area A1"; not "its area is 10"
         tool: Optional[str] = None
         creating = token_set & {"create", "draw", "plot", "graph", "sketch", "between", "under", "fill", "shade"}
@@ -2311,8 +2040,7 @@ Return a JSON array of up to {max_results} tool names. Example: ["create_circle"
         # analysis. A lone "graph" or "tree" is a plot or data ("graph the correlation of x and y",
         # "correlation between tree age and height").
         if token_set & {"correlation", "correlate", "correlated", "covariance", "pearson"} and not (
-            token_set & {"fit", "fitting", "regression", "matrix", "matrices"}
-            or ToolSearchService._names_graph_theory(token_set, raw_lower)
+            token_set & {"fit", "fitting", "regression", "matrix", "matrices"} or ToolSearchService._names_graph_theory(token_set, raw_lower)
         ):
             scores["compute_descriptive_statistics"] += 6.0
 
@@ -2348,26 +2076,9 @@ Return a JSON array of up to {max_results} tool names. Example: ["create_circle"
             token_set & {"spanning", "tree", "path", "weight", "weighted", "flow"}
         ):
             scores["find_function_features"] += 12.0 if "local" in token_set else 8.0
-        _shape_words = {
-            "segment",
-            "segments",
-            "line",
-            "lines",
-            "circle",
-            "circles",
-            "ellipse",
-            "polygon",
-            "vector",
-            "polygons",
-            "triangle",
-            "triangles",
-            "rectangle",
-            "rectangles",
-            "square",
-            "quadrilateral",
-            "pentagon",
-            "hexagon",
-        }
+        _shape_words = {"segment", "segments", "line", "lines", "circle", "circles", "ellipse", "polygon", "vector",
+                        "polygons", "triangle", "triangles", "rectangle", "rectangles", "square",
+                        "quadrilateral", "pentagon", "hexagon"}
         if token_set & {"intersect", "intersection", "intersections", "intersects", "meet", "cross"} and (
             token_set & _curve_words or not token_set & _shape_words
         ):
@@ -2458,21 +2169,8 @@ Return a JSON array of up to {max_results} tool names. Example: ["create_circle"
             scores["solve"] += 4.0
             scores["solve_system_of_equations"] += 3.0
         # "find x" without system/numeric context -> solve
-        if "find" in token_set and not (
-            token_set
-            & {
-                "system",
-                "simultaneous",
-                "numeric",
-                "numerical",
-                "numerically",
-                "approximate",
-                "shortest",
-                "path",
-                "bfs",
-                "dfs",
-            }
-        ):
+        if "find" in token_set and not (token_set & {"system", "simultaneous", "numeric", "numerical", "numerically",
+                                                      "approximate", "shortest", "path", "bfs", "dfs"}):
             scores["solve"] += 3.0
 
         # -- Calculus --
@@ -2595,31 +2293,14 @@ Return a JSON array of up to {max_results} tool names. Example: ["create_circle"
 
         # -- Convert (unit vs coordinate) --
         if token_set & ({"convert", "change"} | _EQUIVALENCE_WORDS) and token_set & {
-            "unit",
-            "units",
-            "temperature",
-            "celsius",
-            "fahrenheit",
-            "miles",
-            "km",
-            "kilometers",
-            "meters",
-            "inches",
-            "feet",
+            "unit", "units", "temperature", "celsius", "fahrenheit",
+            "miles", "km", "kilometers", "meters", "inches", "feet",
         }:
             scores["convert"] += 8.0
-        if (
-            token_set & {"convert", "change"}
-            and token_set
-            & {
-                "polar",
-                "cartesian",
-                "coordinate",
-                "coordinates",
-                "rectangular",
-            }
-            and not polar_curve
-        ):
+        if token_set & {"convert", "change"} and token_set & {
+            "polar", "cartesian", "coordinate", "coordinates",
+            "rectangular",
+        } and not polar_curve:
             scores["convert_coordinates"] += 8.0
 
         # -- Polar curves r(θ) --
@@ -2632,7 +2313,9 @@ Return a JSON array of up to {max_results} tool names. Example: ["create_circle"
                 if token_set & _POLAR_DRAW_WORDS:
                     scores["draw_polar_function"] += 4.0
             elif (token_set & _POLAR_EDIT_WORDS) and not (
-                token_set & _POLAR_DRAW_WORDS or _POLAR_CURVE_RE.search(raw_lower) or _names_new_polar_curve(raw_lower)
+                token_set & _POLAR_DRAW_WORDS
+                or _POLAR_CURVE_RE.search(raw_lower)
+                or _names_new_polar_curve(raw_lower)
             ):
                 # "make the cardioid blue", "set θ_max of f_polar to 4π"; not "draw it in red"
                 # or "make a cardioid" (a new curve)
@@ -2655,7 +2338,8 @@ Return a JSON array of up to {max_results} tool names. Example: ["create_circle"
         if parametric_words:
             scores["draw_parametric_function"] += 6.0
         # Detect parametric-like patterns: x=f(t), y=g(t)  or  x(t)=..., y(t)=...
-        if "x=" in raw_lower and "y=" in raw_lower and any(fn in raw_lower for fn in ("cos(t)", "sin(t)", "t*", "(t)")):
+        if ("x=" in raw_lower and "y=" in raw_lower and
+                any(fn in raw_lower for fn in ("cos(t)", "sin(t)", "t*", "(t)"))):
             scores["draw_parametric_function"] += 8.0
         elif _PARAMETRIC_RE.search(raw_lower) and _PARAMETRIC_Y_RE.search(raw_lower):
             # The same with spaces: "x(t) = 3*cos(t), y(t) = 2*sin(t)", "x = t^2, y = t"

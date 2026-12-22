@@ -192,6 +192,35 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         self.assertFalse(api.messages[-1].get("tool_calls"))
 
     @patch("server.openai_api_base.OpenAI")
+    def test_the_stream_is_read_until_the_response_completed_and_closed(self, mock_openai: Mock) -> None:
+        stream = MagicMock()
+        stream.__iter__.return_value = iter(
+            [
+                SimpleNamespace(type="response.output_text.delta", delta="Hi"),
+                SimpleNamespace(type="response.completed", response=SimpleNamespace(status="completed", output=[])),
+                SimpleNamespace(type="response.output_text.delta", delta=" late"),
+            ]
+        )
+        mock_openai.return_value.responses.create.return_value = stream
+
+        final = list(OpenAIResponsesAPI().create_response_stream(json.dumps({"user_message": "Test"})))[-1]
+
+        self.assertEqual(final["ai_message"], "Hi")
+        stream.close.assert_called_once()
+
+    @patch("server.openai_api_base.OpenAI")
+    def test_the_stream_is_closed_when_the_caller_stops_reading(self, mock_openai: Mock) -> None:
+        stream = MagicMock()
+        stream.__iter__.return_value = iter([SimpleNamespace(type="response.output_text.delta", delta="Hi")])
+        mock_openai.return_value.responses.create.return_value = stream
+
+        events = OpenAIResponsesAPI().create_response_stream(json.dumps({"user_message": "Test"}))
+        next(events)
+        events.close()
+
+        stream.close.assert_called_once()
+
+    @patch("server.openai_api_base.OpenAI")
     def test_create_response_stream_incomplete_content_filter(self, mock_openai: Mock) -> None:
         """A reply stopped by the content filter ends the turn as 'content_filter'."""
         mock_client = MagicMock()

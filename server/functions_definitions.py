@@ -1423,10 +1423,7 @@ FUNCTIONS: List[Dict[str, Any]] = [
                         "type": ["string", "null"],
                         "description": "Optional name for the region. Null generates one (R1, R2, ...).",
                     },
-                    "color": {
-                        "type": ["string", "null"],
-                        "description": "Optional fill color (the boundary uses it too).",
-                    },
+                    "color": {"type": ["string", "null"], "description": "Optional fill color (the boundary uses it too)."},
                     "opacity": {
                         "type": ["number", "null"],
                         "description": "Optional fill opacity between 0 and 1. Null means 0.3.",
@@ -1747,10 +1744,7 @@ FUNCTIONS: List[Dict[str, Any]] = [
                     },
                     "p2_name": {"type": ["string", "null"], "description": "Name of the second point"},
                     "p3_name": {"type": ["string", "null"], "description": "Name of the third point"},
-                    "name": {
-                        "type": ["string", "null"],
-                        "description": "Optional name for the created circumcircle, such as 'c1': letters, digits, underscores and primes, starting with a letter or an underscore. A name already in use gets a '_<n>' suffix",
-                    },
+                    "name": {"type": ["string", "null"], "description": "Optional name for the created circumcircle, such as 'c1': letters, digits, underscores and primes, starting with a letter or an underscore. A name already in use gets a '_<n>' suffix"},
                     "color": {"type": ["string", "null"], "description": "Optional color for the circumcircle"},
                 },
                 "required": ["triangle_name", "p1_name", "p2_name", "p3_name", "name", "color"],
@@ -1768,10 +1762,7 @@ FUNCTIONS: List[Dict[str, Any]] = [
                 "type": "object",
                 "properties": {
                     "triangle_name": {"type": "string", "description": "Name of an existing triangle"},
-                    "name": {
-                        "type": ["string", "null"],
-                        "description": "Optional name for the created incircle, such as 'c1': letters, digits, underscores and primes, starting with a letter or an underscore. A name already in use gets a '_<n>' suffix",
-                    },
+                    "name": {"type": ["string", "null"], "description": "Optional name for the created incircle, such as 'c1': letters, digits, underscores and primes, starting with a letter or an underscore. A name already in use gets a '_<n>' suffix"},
                     "color": {"type": ["string", "null"], "description": "Optional color for the incircle"},
                 },
                 "required": ["triangle_name", "name", "color"],
