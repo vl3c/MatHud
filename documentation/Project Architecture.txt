@@ -297,13 +297,11 @@ static/client/
 │       ├── shape_decorator.py         # Shape lifecycle management
 │       ├── world_label_helper.py      # World-space label positioning
 │       ├── screen_offset_label_helper.py   # Screen-offset label rendering
-│       ├── screen_offset_label_layout.py   # Label overlap resolution
-│       └── label_overlap_resolver.py  # Greedy overlap resolution algorithm
+│       └── screen_offset_label_layout.py   # Label overlap resolution
 ├── managers/                          # Specialized object managers
 │   ├── base_drawable_manager.py       # Base class for drawable managers
 │   ├── drawable_manager.py            # Central drawable orchestrator
 │   ├── drawable_manager_proxy.py      # Initialization dependency management
-│   ├── visibility_manager.py          # Drawable visibility control (extracted from Canvas)
 │   ├── drawables_container.py         # Drawable storage and organization
 │   ├── drawable_dependency_manager.py # Object dependency tracking
 │   ├── undo_redo_manager.py           # Undo/redo functionality
@@ -350,7 +348,6 @@ static/client/
 │   ├── style_utils.py                 # Style and UI utility functions
 │   ├── polygon_subtypes.py            # Triangle/quadrilateral subtype enums
 │   ├── polygon_subtype_checks.py      # Fit given vertices to a requested subtype (verbatim, adjusted or refused)
-│   ├── polygon_canonicalizer.py       # Re-export module for the rectangle canonicalizer
 │   ├── canonicalizers/                # Rectangle corners from a diagonal or noisy vertices
 │   │   ├── __init__.py                # Package exports
 │   │   ├── common.py                  # Shared types and helpers
@@ -501,7 +498,6 @@ server_tests/
   - `DrawableDependencyManager`: Tracks dependencies between drawable objects.
   - `DrawableManagerProxy`: A proxy to help manage initialization dependencies for `DrawableManager`.
   - `DrawablesContainer`: A data structure used by `DrawableManager` to hold drawable instances.
-  - `VisibilityManager`: Controls drawable visibility state (extracted from `Canvas`).
 - These managers are responsible for creating, deleting, updating, and querying drawable objects on the canvas, and are used by `ProcessFunctionCalls` when executing drawing-related function calls.
 
 ## Workspace Management
@@ -608,8 +604,7 @@ server_tests/
           - Client-side workspace operations (e.g., `save_workspace`) that call methods on the client `WorkspaceManager`, which then makes further AJAX calls.
       iii. Results from `ProcessFunctionCalls.get_results` are collected.
       iv. `ToolCallLogManager` records each tool call in the tool call log dropdown, updating the live count in the UI.
-      v. `AIInterface._store_results_in_canvas_state` updates canvas computations.
-      vi. `AIInterface._send_prompt_to_ai` is called again, this time with `tool_call_results` (one `{tool_call_id, result}` entry per call) and the post-batch canvas state (and no `user_message`), looping back to step 4. The backend writes each result into its own tool message, appends `[canvas changes]` to the batch's last tool message, and forwards them to the model.
+      v. `AIInterface._send_prompt_to_ai` is called again, this time with `tool_call_results` (one `{tool_call_id, result}` entry per call) and the post-batch canvas state (and no `user_message`), looping back to step 4. The backend writes each result into its own tool message, appends `[canvas changes]` to the batch's last tool message, and forwards them to the model.
 8. Canvas is updated by the managers if drawing functions were called. Results are displayed in chat.
 
 ## Workspace Flow

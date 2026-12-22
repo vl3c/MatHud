@@ -347,12 +347,6 @@ class AIInterface:
         """Programmatically trigger the file picker for image attachment."""
         self._image_attachment.trigger_file_picker()
 
-            # DISABLED: Saving basic calculations to canvas state (takes up too many tokens, not useful info to store)
-            # self.canvas.add_computation(
-            #     expression=key,  # The key is already the expression
-            #     result=formatted_value
-            # )
-
     def _print_ai_message_in_chat(self, ai_message: str) -> None:
         """Print an AI message to the chat history (delegates to ChatUIManager)."""
         self._chat_ui.print_ai_message(ai_message)

@@ -527,7 +527,6 @@ class Tests:
         return [
             TestOptimizedRendererParity,
             # TestRendererPerformance,
-            # TestRendererPrimitives,
             TestRendererLogic,
             TestRendererSelection,
             TestCanvas2DBatching,
