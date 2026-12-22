@@ -303,20 +303,22 @@ class CanvasNames:
         """
         functions = set(self._functions) - letters - _PLAIN_LETTERS
         quantities: Set[str] = set()
+        bare = [item.name for found in references for item in found if item.kind == "bare"]
         suspects: List[Tuple[str, str]] = []
         for text, found in zip(texts, references):
             named = [item.name for item in found if item.kind == "bare" and item.name in functions]
-            others = {item.name for item in found} - functions - {"x", "y"}
+            others = {item.name for item in found} - functions - {"x"}
             sides = [side.strip() for side in _RELATION.split(text)]
+            if set(sides) <= functions | {"y"}:
+                others = set()  # y = f
             alone = [name for name in named if name in sides]
             only_functions = len(sides) == 1 and "x" not in {item.name for item in found}
             if others or not (alone or only_functions):
                 quantities.update(named)
             else:
                 suspects.extend((name, text) for name in alone or named)
-        names = [name for name, _ in suspects]
         for name, text in suspects:
-            if name not in quantities and names.count(name) == 1:  # R = 20x next to R = C: a quantity
+            if name not in quantities and bare.count(name) == 1:  # R = 20x next to P = R - C: a quantity
                 raise ValueError(
                     f"'{text}': {name} is a plotted function; write it with its argument, {name}(x). For a quantity "
                     f"named {name}, use another letter."

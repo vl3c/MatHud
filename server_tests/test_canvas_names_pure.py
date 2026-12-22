@@ -103,6 +103,7 @@ class TestReadNames(_CleanNamespace):
             "g = v^2/r",
             "f*T = 1",
             "y = 2x + 1",
+            "P = 2x + 2y",
             "n^2 - 1",
             "summation(n^2, n, 1, k)",
             "summation(n(n+1), n, 1, 5)",
@@ -124,6 +125,7 @@ class TestReadNames(_CleanNamespace):
         self.assertEqual(self._read("h(2x)/2", ("h",)), "h(2x)/2")
         self.assertEqual(self._read("g*t^2/2 = 5", ("t",)), "g*t^2/2 = 5")
         self.assertEqual(self._read("g = 9.8", ("g",)), "g = 9.8")
+        self.assertEqual(_names().resolve(["g = 20x", "P = g - 5x", "P = 0"])[0], "g = 20x")
         self.assertEqual(_names().resolve(["g = 20x", "P = 5x", "g = P"]), ["g = 20x", "P = 5x", "g = P"])
         self.assertEqual(_names().resolve(["g = 9.8", "d = g*t^2/2"]), ["g = 9.8", "d = g*t^2/2"])
 
@@ -253,6 +255,20 @@ class TestCanvasNameTools(_CleanNamespace):
                 self.calls.clear()
                 solve(equations=equations)
                 self.assertEqual(self.calls, [{"equations": sent}])
+
+    def test_a_system_without_a_solution_is_asked_again_when_all_sliders_can_be_unknowns(self) -> None:
+        self.canvas.drawables["Function"][0].function_string = "a*x+b"
+        ce.set_parameter_values({"a": 2.0, "b": 1.0})
+        solve = reading_canvas_names(self.canvas, "solve_system_of_equations", self._tool("No solution: x", "a = 3"))
+        self.assertEqual(solve(equations=["f(1) = 5", "a = 3"]), "a = 3")
+        self.assertEqual(self.calls[1], {"equations": ["(a*(1)+b) = 5", "a = 3"]})
+        self.calls.clear()  # x, y, a and b cannot follow from two equations
+        solve = reading_canvas_names(self.canvas, "solve_system_of_equations", self._tool("No real solution.", "?"))
+        self.assertEqual(
+            solve(equations=["y = f(x)", "x^2 + y^2 = 0"]),
+            "No real solution. This is with the parameters at their current values: a = 2, b = 1.",
+        )
+        self.assertEqual(len(self.calls), 1)
 
     def test_tools_that_depend_on_the_values_get_them(self) -> None:
         for tool, extra in (("integrate", {}), ("limit", {"value_to_approach": "a"}), ("solve", {"interval": None})):

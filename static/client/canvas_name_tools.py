@@ -42,6 +42,18 @@ class _Texts(NamedTuple):
     system: bool = False
 
 
+class _Reading(NamedTuple):
+    """One way to read the sliders in a call.
+
+    Attributes:
+        values_of: The sliders read at their values; the others stay letters.
+        determined: A system has at least as many equations as unknowns this way.
+    """
+
+    values_of: Tuple[str, ...]
+    determined: bool = False
+
+
 _TOOLS: Dict[str, _Texts] = {
     "derive": _Texts(("expression", "variable"), ("expression",), "variable"),
     "limit": _Texts(
@@ -124,23 +136,25 @@ def reading_canvas_names(canvas: "Canvas", tool_name: str, tool: Callable[..., A
         if texts.system and not letters:
             choices = _system_values(canvas, texts, given, sliders)
         elif texts.system or texts.parameter_values:
-            choices = [tuple(name for name in sliders if name not in letters)]
+            choices = [_Reading(tuple(name for name in sliders if name not in letters))]
         else:
-            choices = [(), tuple(name for name in sliders if name not in letters)]
-        first = resolved = _resolved(canvas, texts, given, choices[0])
-        first_result = tool(**resolved)
-        for values_of in choices[1:]:
-            if not _is_error(first_result):
-                break
+            choices = [_Reading(()), _Reading(tuple(name for name in sliders if name not in letters))]
+        first = _resolved(canvas, texts, given, choices[0].values_of)
+        first_result = tool(**first)
+        for reading in choices[1:]:
+            if not (_is_error(first_result) or (reading.determined and _has_no_solution(first_result))):
+                continue
             try:
-                other = _resolved(canvas, texts, given, values_of)
+                other = _resolved(canvas, texts, given, reading.values_of)
             except ValueError:
                 continue  # unclear with these letters: the first answer stands
             if other == first:
                 continue
             result = tool(**other)
-            if not _is_error(result):
+            if not _is_error(result) and not _has_no_solution(result):
                 return result
+        if _has_no_solution(first_result) and not first_result.startswith("{"):
+            return first_result + _values_note(canvas, texts, given, choices[0].values_of)
         return first_result
 
     return run
@@ -148,18 +162,19 @@ def reading_canvas_names(canvas: "Canvas", tool_name: str, tool: Callable[..., A
 
 def _system_values(
     canvas: "Canvas", texts: _Texts, given: Mapping[str, Any], sliders: Tuple[str, ...]
-) -> List[Tuple[str, ...]]:
-    """The sliders to read at their values in a system, the best choice first.
+) -> List[_Reading]:
+    """The ways to read the sliders of a system, the best first.
 
     In y = f(x), y = m*x + b with sliders m and b the unknowns are x and y. The points on
     y = a*x^2 + b*x + c give three equations for a, b and c, and f(1) = 3, f(2) = 5 two for
     the parameters inside f. So a slider is an unknown where there are equations enough:
-    first the sliders the equations name, then all of them.
+    first the sliders the equations name, then all of them (f(1) = 5, m = 3 gives the b of
+    m*x + b).
     """
     if not sliders:
-        return [()]
+        return [_Reading(())]
     named = names_read([text for key in texts.read for text in given.get(key) or () if isinstance(text, str)])
-    choices: List[Tuple[str, ...]] = []
+    choices: List[_Reading] = []
     for values_of in (tuple(name for name in sliders if name not in named), ()):
         try:
             equations = _resolved(canvas, texts, given, values_of)[texts.read[0]]
@@ -167,12 +182,30 @@ def _system_values(
             continue  # a letter of both f and its argument; the values below settle it
         unknowns = names_read([text for text in equations if isinstance(text, str)])
         if unknowns and len(unknowns) <= len(equations):
-            choices.append(values_of)
-    return choices + [sliders, ()]
+            choices.append(_Reading(values_of, determined=True))
+    return choices + [_Reading(sliders), _Reading(())]
+
+
+def _values_note(canvas: "Canvas", texts: _Texts, given: Mapping[str, Any], values_of: Sequence[str]) -> str:
+    """Which slider values a "no solution" answer rests on; "" when it rests on none."""
+    try:
+        equations = _resolved(canvas, texts, given, ())[texts.read[0]]
+    except ValueError:
+        return ""
+    if equations == given.get(texts.read[0]):
+        return ""  # no drawing named, so no value was used
+    read = names_read([text for text in equations if isinstance(text, str)])
+    used = [f"{name} = {compiled_expression.parameter_value(name):g}" for name in values_of if name in read]
+    return f" This is with the parameters at their current values: {', '.join(used)}." if used else ""
 
 
 def _is_error(result: Any) -> bool:
     return isinstance(result, str) and result.startswith("Error")
+
+
+def _has_no_solution(result: Any) -> bool:
+    """Whether a system solver says that there is no solution, or found none."""
+    return isinstance(result, str) and (result.startswith("No ") or '"solutions": []' in result)
 
 
 def _resolved(canvas: "Canvas", texts: _Texts, given: Mapping[str, Any], values_of: Sequence[str]) -> Dict[str, Any]:
