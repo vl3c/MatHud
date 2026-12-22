@@ -250,7 +250,10 @@ class OpenAIChatCompletionsAPI(OpenAIAPIBase):
                     metrics.add_output_text(reasoning_piece)
                     yield from heartbeat.beat()
                 if self.PRESERVE_REASONING_DETAILS and delta is not None:
-                    accumulate_reasoning_details(getattr(delta, "reasoning_details", None), reasoning_details)
+                    details = getattr(delta, "reasoning_details", None)
+                    accumulate_reasoning_details(details, reasoning_details)
+                    if details and not reasoning_piece:  # encrypted reasoning has no text
+                        yield from heartbeat.beat()
 
                 content_piece = self._extract_content_piece(delta)
                 if content_piece:
