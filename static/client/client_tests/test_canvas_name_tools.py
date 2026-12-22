@@ -29,6 +29,8 @@ class TestCanvasNameTools(_ParameterTestCase):
         self.assertEqual(self._evaluate("f(x)", x=3), 10)
         self.assertEqual(self._evaluate("summation('f(n)', 'n', 0, 3)"), 18)
         self.assertEqual(self._evaluate("5*x - 1", x=2), 9)
+        self.assertEqual(self._evaluate("f(2)f(1)"), 10)
+        self.assertEqual(self._evaluate("summation('k(k+1)', 'k', 1, 5)"), 70)
         self.assertIn("F is not a plotted function", self._evaluate("F(3)"))
         self.assertIn("no point named B", self._evaluate("B.x"))
 
@@ -72,6 +74,8 @@ class TestCanvasNameTools(_ParameterTestCase):
         self.run_single("draw_function", **{**_DRAW, "function_string": "a*x^2", "name": "k"})
         self.assertEqual(self.run_single("derive", expression="k(x)", variable="x"), "2*a*x")
         self.assertEqual(self.run_single("solve", equation="k(2) = 12", variable="a", interval=None), "[3]")
+        slope = {"expression": "(k(x+a)-k(x))/a", "variable": "a", "value_to_approach": "0"}
+        self.assertIn("a is a parameter inside k", self.run_single("limit", **slope))
         numeric = {"variable": "x", "lower_bound": 0, "upper_bound": 3, "method": None, "steps": None}
         self.assertAlmostEqual(self.run_single("numeric_integrate", expression="k(x)", **numeric)["value"], 18)
         inequality = self.run_single("solve", equation="k(x) < 8", variable="x", interval=None)

@@ -83,6 +83,14 @@ class TestReadNames(_CleanNamespace):
             "sin(x) + ln(2)",
             "arctan(x)",
             "m(1) + b",
+            "A = h(b+c)/2",
+            "F = G(m1*m2)/r^2",
+            "E = m*h(k2-k1)",
+            "F(1+d)",
+            "f = 1/T",
+            "g = v^2/r",
+            "f*T = 1",
+            "y = 2x + 1",
             "e(x)",
             "1.5e3*x",
             "summation('n^2', 'n', 0, 5)",
@@ -105,6 +113,14 @@ class TestReadNames(_CleanNamespace):
             ("h(x)", "h is not a plotted function (plotted: f, g, g1, hole, p)"),
             ("F(2)", "F is not a plotted function"),
             ("f2(x+1)", "write f2*(x+1) for a product"),
+            ("(h(b+k)-h(b))/k", "h is not a plotted function"),
+            ("h(2x)", "h is not a plotted function"),
+            ("G(3)", "G is not a plotted function"),
+            ("g1(x+a)", "a is a parameter inside g1 and also a letter of g1(x+a). Use another letter"),
+            ("f*g", "f is a plotted function"),
+            ("sin(f)", "f is a plotted function"),
+            ("f(g)", "g is a plotted function"),
+            ("f = 2x + 1", "f is a plotted function"),
             ("u(x)*v(x)", "Plot it first (draw_function with name 'u')"),
             ("f'(x) = 0", "Call derive with expression 'f(x)'"),
             ("y''(x)", "Call derive"),
@@ -134,6 +150,10 @@ class TestReadNames(_CleanNamespace):
         self.assertEqual(self._read("p(0.5) + p(1)", (), {}), "(0.25) + (3.0)")
         self.assertEqual(self._read("p(x)", ("x",), {"x": 3}), "(7.0)")
         self.assertEqual(self._read("p(f(a))", (), {}), "(11.0)")
+        self.assertEqual(self._read("f(1)g(2)", (), {}), "((1)^2+1)*(sin((2)))")
+        for text in ("summation('k(k+1)', 'k', 1, 5)", "product('2x(x-1)', 'x', 1, 3)"):
+            self.assertEqual(self._read(text, (), {}), text)
+        self._refused("f(A)", "write f(A.x)", (), numeric=True)
         self._refused("p(x)", "needs a number, as in p(2)", (), numeric=True)
         self._refused("p(11)", "p is undefined at x = 11", (), numeric=True)
         self._refused("q(3)", "q is not a plotted function", (), numeric=True)
@@ -185,8 +205,21 @@ class TestCanvasNameTools(_CleanNamespace):
         )
 
     def test_tools_that_need_numbers_get_the_values(self) -> None:
-        reading_canvas_names(self.canvas, "solve_system_of_equations", self._tool())(equations=["y = f(x)", "y = a"])
-        self.assertEqual(self.calls, [{"equations": ["y = ((2.0)*(x)^2)", "y = a"]}])
+        reading_canvas_names(self.canvas, "solve_system_of_equations", self._tool())(equations=["y = f(x)", "y = 5"])
+        self.assertEqual(self.calls, [{"equations": ["y = ((2.0)*(x)^2)", "y = 5"]}])
+
+    def test_a_letter_means_one_thing_in_a_call(self) -> None:
+        system = reading_canvas_names(self.canvas, "solve_system_of_equations", self._tool())
+        system(equations=["f(1) = b", "a + b = 7"])
+        self.assertEqual(self.calls, [{"equations": ["(a*(1)^2) = b", "a + b = 7"]}])
+        integrate = reading_canvas_names(self.canvas, "integrate", self._tool("Error: first", "[1]"))
+        self.assertEqual(integrate(expression="f(2)", variable="a"), "Error: first")  # a stays a letter
+
+    def test_equations_for_the_parameters_are_asked_with_letters(self) -> None:
+        tool = self._tool("Error: The equations have no unknowns.", "a = 3")
+        solve = reading_canvas_names(self.canvas, "solve_system_of_equations", tool)
+        self.assertEqual(solve(equations=["f(1) = 3"]), "a = 3")
+        self.assertEqual([call["equations"] for call in self.calls], [["((2.0)*(1)^2) = 3"], ["(a*(1)^2) = 3"]])
 
     def test_a_symbolic_tool_without_an_answer_is_asked_again_with_values(self) -> None:
         solve = reading_canvas_names(self.canvas, "solve", self._tool("Error: no", "[1]"))

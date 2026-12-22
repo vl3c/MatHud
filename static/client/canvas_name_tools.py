@@ -6,8 +6,9 @@ name is read and what is refused). A text without such names is passed on unchan
 
 Parameters in a plotted function (a in a*x^2) stay letters for the symbolic tools, so
 derive gives 2*a*x. The tools that need numbers (numeric_integrate, solve_numeric,
-solve_system_of_equations, whose unknowns are all the letters) get their current values, and
-so does a symbolic tool that has no answer with the letters.
+solve_system_of_equations, whose unknowns are all the letters) get their current values. A
+tool that has no answer one way is asked the other way: cos(x) = a*x^2 has numeric roots
+only, and f(1) = 3, f(2) = 5 are equations for the parameters of f.
 
 No browser imports, so server-side pytest can import it.
 """
@@ -17,7 +18,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Mapping, NamedTuple, Optional, Sequence, Tuple
 
 import compiled_expression
-from utils.canvas_names import CanvasNames, PlottedFunction, plotted_function
+from utils.canvas_names import CanvasNames, PlottedFunction, names_read, plotted_function
 
 if TYPE_CHECKING:
     from canvas import Canvas
@@ -106,15 +107,13 @@ def reading_canvas_names(canvas: "Canvas", tool_name: str, tool: Callable[..., A
         given = {**dict(zip(texts.parameters, args)), **kwargs}
         resolved = _resolved(canvas, texts, given, texts.parameter_values)
         result = tool(**resolved)
-        if resolved == given or texts.parameter_values or not _is_error(result):
+        if resolved == given or not compiled_expression.has_parameters() or not _is_error(result):
             return result
-        if not compiled_expression.has_parameters():
+        other = _resolved(canvas, texts, given, not texts.parameter_values)
+        if other == resolved:
             return result
-        with_values = _resolved(canvas, texts, given, True)
-        if with_values == resolved:
-            return result
-        numeric_result = tool(**with_values)
-        return result if _is_error(numeric_result) else numeric_result
+        other_result = tool(**other)
+        return result if _is_error(other_result) else other_result
 
     return run
 
@@ -125,7 +124,11 @@ def _is_error(result: Any) -> bool:
 
 def _resolved(canvas: "Canvas", texts: _Texts, given: Mapping[str, Any], with_values: bool) -> Dict[str, Any]:
     """The arguments with every expression resolved; other arguments, and values that are
-    not text, are kept as they are for the tool to judge."""
+    not text, are kept as they are for the tool to judge.
+
+    with_values writes the parameters inside a function or point as their values, except
+    those the call itself uses as letters: a letter means one thing in a call.
+    """
     slots: List[Tuple[str, Optional[int]]] = []
     expressions: List[str] = []
     for key in texts.read:
@@ -138,8 +141,9 @@ def _resolved(canvas: "Canvas", texts: _Texts, given: Mapping[str, Any], with_va
     resolved = dict(given)
     if not expressions:
         return resolved
-    names = canvas_names(canvas, tuple(compiled_expression.parameter_values()) if with_values else ())
-    for (key, index), text in zip(slots, names.resolve(expressions, _letters(texts, given))):
+    letters = _letters(texts, given)
+    names = canvas_names(canvas, _sliders_not_read(expressions, letters) if with_values else ())
+    for (key, index), text in zip(slots, names.resolve(expressions, letters)):
         if index is None:
             resolved[key] = text
         else:
@@ -147,6 +151,12 @@ def _resolved(canvas: "Canvas", texts: _Texts, given: Mapping[str, Any], with_va
             entries_now[index] = text
             resolved[key] = entries_now
     return resolved
+
+
+def _sliders_not_read(expressions: Sequence[str], letters: Sequence[str]) -> Tuple[str, ...]:
+    """The parameters that the call does not name itself."""
+    read = names_read(expressions) | set(letters)
+    return tuple(name for name in compiled_expression.parameter_values() if name not in read)
 
 
 def _letters(texts: _Texts, given: Mapping[str, Any]) -> Tuple[str, ...]:
@@ -159,7 +169,8 @@ def _letters(texts: _Texts, given: Mapping[str, Any]) -> Tuple[str, ...]:
 def evaluate_with_canvas_names(canvas: "Canvas", evaluate: Callable[..., Any]) -> Callable[..., Any]:
     """evaluate_expression reading f(3), 2*f(A.x) and A.x from the canvas.
 
-    A letter given in variables wins over a parameter of the same name, also inside f.
+    A letter given in variables wins over a parameter of the same name, also inside f; it is
+    refused as a letter of f's argument then (f(3+h) with h given and (x-h)^2 plotted).
     """
 
     def run(expression: Any, variables: Optional[Dict[str, Any]] = None, **kwargs: Any) -> Any:
