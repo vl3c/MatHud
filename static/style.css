@@ -1637,7 +1637,7 @@ input, select, textarea, button {
     white-space: nowrap;
 }
 
-/* TEMPORARY: Run Tests Button Styles (see documentation/development/removing_run_tests_button.md) */
+/* Run Tests button */
 #run-tests-button {
     padding: 12px 20px;
     background: var(--primary-color); /* Changed to blue for visual consistency */
@@ -1674,7 +1674,7 @@ button#run-tests-button.stop-mode {
 button#run-tests-button.stop-mode:hover {
     background: var(--danger-hover);
 }
-/* END TEMPORARY */
+/* End of the Run Tests button */
 
 /* ===== RESPONSIVE DESIGN ===== */
 /* Mobile-first responsive breakpoints for tablets and phones */

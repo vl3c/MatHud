@@ -1,6 +1,6 @@
 ---
 name: docs-sync-reviewer
-description: Use this agent after completing features or before merging branches to audit documentation against recent commits. It examines git history and updates README, CLI docs, Reference Manual, Example Prompts, and CLAUDE.md to reflect code changes.
+description: Use this agent after completing features or before merging branches to audit documentation against recent commits. It examines git history and updates README, CLI docs, Example Prompts, and CLAUDE.md to reflect code changes.
 model: opus
 color: blue
 ---
@@ -45,26 +45,21 @@ Check each of these documentation sources against the discovered changes:
    - Changed command behavior or output.
    - Updated examples.
 
-3. **`documentation/Reference Manual.txt`** — Comprehensive API and module reference. Check for:
-   - New functions, classes, or methods that need documenting.
-   - Changed function signatures or parameters.
-   - Removed or deprecated features.
-
-4. **`documentation/Example Prompts.txt`** — Curated prompts for common workflows. Check for:
+3. **`documentation/Example Prompts.txt`** — Curated prompts for common workflows. Check for:
    - New capabilities that deserve example prompts.
    - Changed syntax or behavior in existing examples.
 
-5. **`documentation/Project Architecture.txt`** — System design deep dive. Check for:
+4. **`documentation/Project Architecture.txt`** — System design deep dive. Check for:
    - New modules or significant architectural changes.
    - Changed data flows or component relationships.
 
-6. **`.claude/CLAUDE.md`** — Project instructions and developer guide. Check for:
+5. **`.claude/CLAUDE.md`** — Project instructions and developer guide. Check for:
    - New setup steps or prerequisites.
    - Changed project structure.
    - New testing patterns.
    - Updated feature lists or capability descriptions.
 
-7. **`static/functions_definitions.py`** — AI function definitions (while code, its docstrings and descriptions serve as documentation). Cross-reference to ensure new tool definitions match the documentation.
+6. **`static/functions_definitions.py`** — AI function definitions (while code, its docstrings and descriptions serve as documentation). Cross-reference to ensure new tool definitions match the documentation.
 
 ### Phase 4: Make Updates
 
@@ -93,5 +88,5 @@ After completing all updates, provide a summary report:
 - **Preserve existing content.** Don't rewrite sections that are already accurate. Only add, modify, or remove what's needed.
 - **Follow the project's conventions.** This project uses snake_case for modules/functions, PascalCase for classes, UPPER_SNAKE_CASE for constants. Documentation should reflect these conventions.
 - **Check for todo.txt.** If there's a `todo.txt` or similar tracking file, update it if completed items are documented in the commits.
-- **Git commit guidelines.** When committing documentation changes, use imperative mood (e.g., 'Update Reference Manual with regression API'). Do NOT add Co-Authored-By lines. Always review diffs before committing.
+- **Git commit guidelines.** When committing documentation changes, use imperative mood (e.g., 'Update Example Prompts with regression prompts'). Do NOT add Co-Authored-By lines. Always review diffs before committing.
 - **Don't commit automatically.** Present the changes for review. Only commit if the user asks you to.

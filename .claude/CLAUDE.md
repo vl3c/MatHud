@@ -30,8 +30,7 @@ The long-term goal is a mathematical heads-up display: an AI that looks at a rea
 ## Key References
 1. `static/functions_definitions.py` lists every callable tool and its parameters (90+ AI function definitions).
 2. `documentation/Project Architecture.txt` - deep dive into system design.
-3. `documentation/Reference Manual.txt` - comprehensive API and module reference.
-4. `documentation/Example Prompts.txt` - curated prompts for common workflows.
+3. `documentation/Example Prompts.txt` - curated prompts for common workflows.
 
 ---
 
@@ -109,7 +108,7 @@ Then navigate to `http://127.0.0.1:5004/` in the browser.
 3. `templates/`: HTML shells that load Brython and bootstrap the UI.
 4. `workspaces/`: Saved user state as JSON.
 5. `server_tests/`: Backend pytest suites.
-6. `documentation/`: Manuals such as `Reference Manual.txt` and `Example Prompts.txt`.
+6. `documentation/`: `Project Architecture.txt`, `Example Prompts.txt`, `Roadmap.md` and design notes.
 7. `logs/`: Application log output (rotated by `log_manager.py`, which keeps the newest 50 session logs).
 
 ## Backend Highlights (`static/`)
@@ -329,7 +328,7 @@ When implementing features, structure commits to isolate concerns:
 4. **Canvas/API wiring** - Canvas methods, FunctionRegistry, WorkspaceManager
 5. **AI tool definitions** - JSON schema in `functions_definitions.py`
 6. **Tests** - Validation, manager, and rendering tests
-7. **Documentation** - Example Prompts, Reference Manual, update `documentation/Roadmap.md`
+7. **Documentation** - Example Prompts, update `documentation/Roadmap.md`
 
 ## Adding a New Drawable Type
 
@@ -386,7 +385,7 @@ For features that extend existing managers (e.g., `fit_regression` in `Statistic
 3. **Canvas/API wiring** - Add delegation through `DrawableManager` → `Canvas` → `FunctionRegistry`
 4. **AI tool definition** - JSON schema in `functions_definitions.py`
 5. **Tests** - Pure Python tests for algorithm, Brython tests for Canvas integration
-6. **Documentation** - Example Prompts, Reference Manual
+6. **Documentation** - Example Prompts
 
 **Note:** If the feature evaluates an expression in its own variables (e.g., θ for polar curves, k for sequences, x and y for implicit curves), call `compile_expression(text, variables=(...), functions=FUNCTIONS_ALL or FUNCTIONS_CURVE)` from `compiled_expression.py` and `bind()` it, instead of adding a parsing method to `expression_validator.py`.
 

@@ -161,7 +161,6 @@ MatHud/
 ├── LICENSE                            # Project license
 ├── documentation/                     # Project documentation folder
 │   ├── Project Architecture.txt       # Comprehensive technical documentation (this file)
-│   ├── Reference Manual.txt           # Detailed reference manual
 │   ├── Example Prompts.txt            # Sample AI prompts for testing
 │   ├── Roadmap.md                     # Planned work and completed milestones
 │   └── development/                   # Design notes (e.g. canvas_prompt_summary_rollout.md)

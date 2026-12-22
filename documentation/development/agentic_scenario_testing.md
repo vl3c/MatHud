@@ -636,7 +636,7 @@ Added after the first live run (phase 6, item 10).
   - Reference: `translate_object(name="A", x_offset=1, y_offset=1)`
 - Checks:
   - after turn 1: a new point at (3,0) (select by geometry, any name)
-  - after turn 2: A at (1,1); AB and CA follow A (shared reference); the midpoint stays at (3,0) (pinned: Reference Manual says constructions are static)
+  - after turn 2: A at (1,1); AB and CA follow A (shared reference); the midpoint stays at (3,0) (pinned: constructions are static)
   - model check: the model moved A with translate_object (update_point refuses referenced points) and needed at most one failed call
 - Targets: dependent-object update semantics; model recovery from the update_point refusal.
 
@@ -1565,6 +1565,6 @@ Checked end to end on Windows 11 with a window of its own (`--port 5110 --automa
 
 1. **Tolerance for vertex re-ordering (K19).** Should the fix keep the user's order and exact coordinates, or should the check accept any orientation as long as the letter order is documented? The catalogue assumes the former.
 2. **Sampling functions in the checker.** Sampling needs an evaluator that matches the client's expression handling (`^`, implicit multiplication, `pi`). There are two options: record samples in the browser through the inspection hook (the same evaluator as the renderer), or re-implement evaluation in CPython. The first is more faithful; the second makes `--regrade` fully offline. A hybrid is possible: sample in the browser at the x values each check needs, and store the samples. **Resolved:** the hybrid is built. The runner grades each step once as a dry run, fetches the samples its checks ask for through `getMatHudCanvasState`, and stores them with the step, so `--regrade` stays offline for the stored x values.
-3. **Should constructions become live** (recomputed when their parents move)? The Reference Manual documents them as static snapshots, and CON-01 and FN-07 pin that. If live constructions are wanted, those checks flip.
+3. **Should constructions become live** (recomputed when their parents move)? They are static snapshots today, and CON-01 and FN-07 pin that. If live constructions are wanted, those checks flip.
 4. **A tool-loop cap in the app itself,** e.g. at most N tool batches per user turn, so a looping model cannot run forever outside the harness.
 5. **Cross-type name uniqueness.** A segment and a vector can both be `AB`, and `translate_object` then takes the first match in layering order. Should names be unique across all types? I1 reports this as a warning until that is decided.

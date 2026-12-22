@@ -381,5 +381,4 @@ llama-server passes the variable to the template, and templates that do not use 
 ## 10. Additional Documentation
 
 1. `documentation/Project Architecture.txt` – deep dive into system design.
-2. `documentation/Reference Manual.txt` – comprehensive API and module reference.
-3. `documentation/Example Prompts.txt` – curated prompts for common workflows.
+2. `documentation/Example Prompts.txt` – curated prompts for common workflows.
