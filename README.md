@@ -52,7 +52,7 @@ The app may be rewritten in another language or stack along the way. What has to
 ## 3. Architecture Overview
 
 1. **Frontend (Brython)** – `static/client/` hosts the Brython application (`main.py`) that wires a `Canvas`, `AIInterface`, `CanvasEventHandler`, and numerous managers. Canvas objects stay math-only; renderers translate them to screen primitives via shared plan builders.
-2. **Backend (Flask)** – `app.py` boots a Flask app assembled by `server/app_manager.py`, registers routes (`server/routes.py`), and injects OpenAI, workspace, and logging services.
+2. **Backend (Flask)** – `app.py` boots a Flask app assembled by `server/app_manager.py`, registers routes (`server/routes/`), and injects OpenAI, workspace, and logging services.
 3. **AI integration** – `server/providers/` implements a multi-provider architecture supporting LocalAgent (`server/providers/local/`, a local `llama-server`), OpenAI, Anthropic (Claude), and OpenRouter. `server/ai_model.py` stores model configs with per-model vision and reasoning flags. The model dropdown is populated dynamically from `GET /api/available_models`, which filters by which API keys are present in the environment and whether the local server answers. Each user message carries the canvas as a compact text block rendered by `server/canvas_state_formatter.py` (see 5.1).
 4. **Rendering** – `static/client/rendering/factory.py` prefers Canvas2D and falls back to SVG if Canvas2D fails. Canvas and SVG renderers include opt-in offscreen staging toggled by `window.MatHudCanvas2DOffscreen` / `window.MatHudSvgOffscreen` or matching `localStorage` flags.
 5. **Vision pipeline** – When vision is on, the browser composites the visible canvas layers (`static/client/chat/canvas_snapshot.py`) into a PNG and sends it as `canvas_snapshot` in the prompt JSON; the provider adds it as an image part next to the `<canvas>` text block. No server-side browser is involved.
@@ -369,7 +369,7 @@ llama-server passes the variable to the template, and templates that do not use 
 
 1. `app.py` – entry point with graceful shutdown and threaded dev server.
 2. `server/` – Flask backend.
-   a. `app_manager.py`, `routes.py`, `openai_api_base.py` / `openai_completions_api.py` / `openai_responses_api.py`, `ai_model.py`, `tool_call_processor.py`, `tool_search_service.py`, `canvas_state_formatter.py`, `canvas_view_note.py`, `workspace_manager.py`, `log_manager.py`.
+   a. `app_manager.py`, `routes/`, `openai_api_base.py` / `openai_completions_api.py` / `openai_responses_api.py`, `ai_model.py`, `tool_call_processor.py`, `tool_search_service.py`, `canvas_state_formatter.py`, `canvas_view_note.py`, `workspace_manager.py`, `log_manager.py`.
    b. `providers/` – Multi-provider AI backend (LocalAgent, Anthropic, OpenRouter; OpenAI lives in the `openai_*_api.py` modules) with `ProviderRegistry` for provider detection.
 3. `static/` – what the browser loads: `client/` (Brython modules: canvas, managers, rendering, slash commands, tests, utilities, workspace manager), `style.css` and `vendor/` libraries.
 4. `templates/index.html` – main HTML shell that loads Brython, MathJax, styles, and UI controls.

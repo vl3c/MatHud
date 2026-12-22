@@ -9,7 +9,7 @@ Pure functions, so the guards are tested without a server, a browser or a model:
   provider by falling back to it.
 - ``check_models`` is the spend guard before the first message: an id the
   server has not registered under the run's provider falls back to the OpenAI
-  provider (``routes.py``), so it aborts the run.
+  provider (``provider_lookup.py``), so it aborts the run.
 - ``live_plan`` gives the planned turns and requests, and an OpenRouter cost estimate.
 """
 

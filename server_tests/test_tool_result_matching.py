@@ -291,7 +291,7 @@ class TestCallsWithoutIds(unittest.TestCase):
             os.environ.pop("REQUIRE_AUTH", None)
 
     def test_search_then_dropped_then_kept_call_without_ids(self) -> None:
-        from server.routes import _intercept_search_tools
+        from server.tool_loading import _intercept_search_tools
 
         provider = LocalAgentAPI(model=AIModel.from_identifier("local-model"))
         provider.set_tool_mode("search")
@@ -301,7 +301,7 @@ class TestCallsWithoutIds(unittest.TestCase):
 
         with patch("server.tool_search_service.ToolSearchService") as service_class:
             service_class.return_value.search_tools.return_value = [{"function": {"name": "create_circle"}}]
-            with self.assertLogs("server.routes", level="WARNING"):
+            with self.assertLogs("server.tool_loading", level="WARNING"):
                 kept = _intercept_search_tools(self.app, [dict(c) for c in self.CALLS], provider)
         self.assertEqual([c["function_name"] for c in kept], ["search_tools", "create_circle"])
 

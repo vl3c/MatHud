@@ -88,7 +88,7 @@ class TestToolExposureWiring(unittest.TestCase):
             os.environ.pop("REQUIRE_AUTH", None)
 
     def test_full_exposure_gives_every_provider_all_tools(self) -> None:
-        from server.routes import get_provider_for_model
+        from server.provider_lookup import get_provider_for_model
 
         with patch.dict(os.environ, {"MATHUD_TOOL_EXPOSURE": "full", "ANTHROPIC_API_KEY": "test-key"}):
             app = AppManager.create_app()

@@ -23,7 +23,7 @@ from werkzeug.test import TestResponse
 
 from server.app_manager import AppManager, MatHudFlask
 from server.config import MAX_ATTACHED_IMAGES, MAX_CONTENT_LENGTH_BYTES, MAX_IMAGE_BASE64_BYTES
-from server.routes import GLOBAL_FAILED_ATTEMPTS_LIMIT, reset_login_rate_limit_state
+from server.routes.login_limiter import GLOBAL_FAILED_ATTEMPTS_LIMIT, login_limiter
 
 
 TEST_PIN = "123456"
@@ -43,10 +43,10 @@ class TestLoginRateLimiting(unittest.TestCase):
         self.client = self.app.test_client()
 
         # Ensure no leaked rate-limit state from other tests.
-        reset_login_rate_limit_state()
+        login_limiter.reset()
 
     def tearDown(self) -> None:
-        reset_login_rate_limit_state()
+        login_limiter.reset()
         self._restore_env("REQUIRE_AUTH", self._original_require_auth)
         self._restore_env("AUTH_PIN", self._original_auth_pin)
 
