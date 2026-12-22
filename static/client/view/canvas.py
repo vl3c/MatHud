@@ -1063,7 +1063,7 @@ class Canvas:
     def generate_graph(
         self,
         *,
-        name: str = "Graph",
+        name: Optional[str] = None,
         graph_type: str = "graph",
         vertices: Optional[List[Dict[str, Any]]] = None,
         edges: Optional[List[Dict[str, Any]]] = None,
@@ -1075,7 +1075,7 @@ class Canvas:
         metadata: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         state = self.drawable_manager.build_graph_state(
-            name=name,
+            name=name or "Graph",
             graph_type=graph_type,
             vertices=vertices or [],
             edges=edges or [],

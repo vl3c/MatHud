@@ -80,12 +80,10 @@ EMPTY_TEXT_ARGUMENTS: Dict[str, frozenset] = {
 
 # Nullable arguments whose client handler treats None differently from an omitted argument:
 # create_angle's is_reflex defaults to False, while None matches an existing angle of either
-# kind; generate_graph's name defaults to "Graph", while None would name the graph None.
-# An omitted one stays absent and is not reported as missing; the rest of the call is still
+# kind. An omitted one stays absent and is not reported as missing; the rest of the call is still
 # validated and coerced.
 NO_NULL_FILL: Dict[str, frozenset] = {
     "create_angle": frozenset({"is_reflex"}),
-    "generate_graph": frozenset({"name"}),
 }
 
 

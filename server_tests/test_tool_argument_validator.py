@@ -1469,7 +1469,7 @@ class TestOmittedNullableArguments(unittest.TestCase):
         self.assertIn("missing required argument 'data'", " ".join(result["errors"]))
         self.assertEqual(result["arguments"], {"y_data": [1, 2]})
 
-    def test_arguments_whose_handler_treats_none_differently_stay_missing(self) -> None:
+    def test_only_an_argument_whose_handler_treats_none_differently_stays_missing(self) -> None:
         # Left absent and not reported missing; the other arguments are still coerced and filled
         angle = {"vx": "0", "vy": 0, "p1x": "1", "p1y": 0, "p2x": 0, "p2y": 1}
         result = ToolArgumentValidator.validate("create_angle", angle)
@@ -1490,7 +1490,7 @@ class TestOmittedNullableArguments(unittest.TestCase):
             },
         )
         self.assertTrue(graph["valid"], graph["errors"])
-        self.assertNotIn("name", graph["arguments"])
+        self.assertIsNone(graph["arguments"]["name"])
         self.assertEqual(graph["arguments"]["vertices"][0]["x"], 0.0)
         self.assertEqual(graph["arguments"]["edges"][0]["weight"], 2.0)
         self.assertIsNone(graph["arguments"]["layout"])

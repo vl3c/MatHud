@@ -652,3 +652,14 @@ class TestTruthfulNoOps(_NullToolTestCase):
         self.assertEqual((function.left_bound, function.right_bound), (-2, 2))
         self.assertEqual(function.function_string, expression)
         self.assertAlmostEqual(function.function(1), 1.0)
+
+
+class TestNamelessGraph(_NullToolTestCase):
+    """A graph without a name is called "Graph", whether the name is left out, null or empty."""
+
+    def test_the_default_name(self) -> None:
+        for name in ({}, {"name": None}, {"name": ""}):
+            with self.subTest(name=name):
+                self.canvas.clear()
+                self.call("generate_graph", graph_type="graph", vertices=[{"name": "A", "x": 0, "y": 0}], **name)
+                self.assertIsNotNone(self.canvas.get_graph("Graph"))
