@@ -43,7 +43,7 @@ python -m cli.main test scenarios --mode live --attach-desktop 9333 --ids GEO-01
 4. **Checks select objects by type and geometry**, not by names the model invents. There are two kinds: outcome checks (did the request get done?) and invariants that must hold after every step (unique names, no dangling references, derived fields consistent with geometry, truthful tool results, one undo entry per batch).
 5. **Two run modes.** `replay` runs the reference calls with no model: deterministic, about 3 minutes for the whole catalogue, and suitable for CI. `live` sends the prompts to a model: LocalAgent on llama-server by default, OpenRouter behind the canvas benchmark's spend guards.
 6. **Failures are classified** as app bug, model mistake, non-deterministic, infrastructure or known bug. Two tools do the classifying: invariants, and re-executing a live run's actual tool calls on a fresh canvas.
-7. **Integration:** `python -m cli.main test scenarios --mode replay|live`, with `results.jsonl`, `summary.md`, failure screenshots and saved states, and `--regrade`. Replay runs in CI, non-blocking at first, with known bugs as expected failures.
+7. **Integration:** `python -m cli.main test scenarios --mode replay|live`, with `results.jsonl`, `summary.md`, failure screenshots and saved states, and `--regrade`. Replay runs in CI, where a failure fails the job, with known bugs as expected failures.
 
 ## 2. Goals and non-goals
 
@@ -355,7 +355,7 @@ Output goes to `logs/scenario_runs/<time>/`, following `logs/canvas_format_bench
    `--start-server`, `--port` and `--json` behave as in `test client`.
 2. CI: add a `scenario-replay` job to `.github/workflows/tests.yml` alongside `client-tests`. It uses the same venv, Chrome setup and `--start-server`.
    - It runs the full replay (about 3 to 4 minutes including set-up) on pushes and pull requests.
-   - It is non-blocking at first, with `continue-on-error`, like the client tests.
+   - It was non-blocking at first, with `continue-on-error`; since December 2026 a failure fails the job, like the client tests.
    - Once known bugs are marked and the job is stable, it should block. At that point, known bugs count as passes, and XPASS fails the job until the marker is removed.
    - The pytest gates (the scenario loader, argument validation and the pure check engine) join the blocking `server-tests` job straight away.
 3. Live runs never run in CI: there are no keys by policy (`tests.yml:15`) and no GPU. They run by hand on the workstation.
@@ -794,7 +794,7 @@ Added after the first live run (phase 6, item 10).
   - Reference: `limit(expression="abs(x)/x", variable="x", value_to_approach="0")`; `limit(expression="abs(x)/x", variable="x", value_to_approach="inf")`
 - Checks:
   - after turn 1: no tool errors (before the fix the turn never finished); s(2) = 1, s(-3) = -1; horizontal asymptotes [-1, 1]; no vertical asymptote; a point discontinuity at 0
-  - after turn 2: the limit at 0 is an error saying the two-sided limit does not exist; the limit at infinity says the expression approaches 1
+  - after turn 2: the limit at 0 says the limit does not exist and gives both one-sided limits, -1 and 1; the limit at infinity is 1
 - Targets: a `limit()` looping forever on quotients with `abs()` (the old nerdamer engine's).
 - Known bugs: K28, fixed on `claude/fix-batch-7`; the checks are regression guards.
 
@@ -1511,14 +1511,14 @@ Sizes are rough: S is under a day, M is 1 to 3 days, L is 3 to 5 days.
 | 4. Replay runner | `cli/scenarios/runner.py`: server start with pinned env, browser session, reset, setup, steps, snapshots, per-step timeout, browser restart, screenshots. `test scenarios --mode replay`, `--smoke`, `--only`, `--tags`. First full replay: every non-known check green. | M | 1, 2, 3 |
 | 5. Reporting | `results.jsonl`, `results.json`, `summary.md`, failure artefacts, `--regrade`, `--dry-run`. Move the benchmark's price table and `ResultSink` into a shared module. | M | 4 |
 | 6. Live runner | `sendMatHudMessage` loop, turn caps and stop, local model discovery and the `local_agent` check, the OpenRouter guards, `--repeats`, `retrace` mode and failure classification. The first live smoke run on the local model gives real timings for 4.9. | L | 4, 5 |
-| 7. CI | A `scenario-replay` job in `tests.yml`, non-blocking at first. The pytest gates join `server-tests` straight away. Make the job blocking once it is stable, with XPASS failing it. | S | 4 |
+| 7. CI | A `scenario-replay` job in `tests.yml`, non-blocking at first (blocking since December 2026). The pytest gates join `server-tests` straight away. | S | 4 |
 | 8. Bug fixing | Work through K1 to K24 (K1, K2, K5, K6 and K10 first: they affect every model interaction), removing `known` markers as fixes land. | ongoing | 4 |
 
 A reasonable first milestone is phases 1 to 4 with the smoke subset. That already turns section 6 into regression tests.
 
 Status: phases 1 to 5 are done, with the whole catalogue rather than only the smoke subset. Differences from the plan: the benchmark's price table and `ResultSink` were not moved into a shared module (the scenario reports have their own sink; the price table is needed only by live mode); a `grade.py` module shares step grading between the runner and `--regrade`; and the runner resets the session between scenarios, restarting Chrome only after a hang (it retries the scenario once).
 
-Phase 7 status: the `scenario-replay` job in `.github/workflows/tests.yml` replays the whole catalogue on pushes and pull requests with `--start-server`, non-blocking (`continue-on-error`) like `client-tests`; on a failure it uploads `logs/scenario_runs/ci` as the `scenario-replay-report` artifact. The pytest gates (`server_tests/test_cli/test_scenario_*.py`: loader, argument validation, catalogue and check engine) already run in the blocking `server-tests` job. Still to do: make the job blocking once it is stable, with XPASS failing it.
+Phase 7 status: the `scenario-replay` job in `.github/workflows/tests.yml` replays the whole catalogue on pushes and pull requests with `--start-server`; an unexpected failure fails the job (since December 2026, like `client-tests`); on a failure it uploads `logs/scenario_runs/ci` as the `scenario-replay-report` artifact. The pytest gates (`server_tests/test_cli/test_scenario_*.py`: loader, argument validation, catalogue and check engine) already run in the blocking `server-tests` job.
 
 Phase 6 is done on `claude/scenario-live-mode` (`cli/scenarios/live.py`, `live_config.py`, `classify.py`; usage in "How to run", items 8 and 9). Differences from the plan:
 
