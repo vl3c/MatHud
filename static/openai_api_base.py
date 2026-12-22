@@ -779,13 +779,16 @@ class OpenAIAPIBase:
 
         This reduces token usage: every provider resends this history with each request.
         While the current turn still waits for tool results, its own message keeps its
-        images: the model has not finished the request they belong to, and the client
-        sends them only once.
+        images, and so do the unanswered messages right before it: the model has not
+        finished the request they belong to, and the client sends them only once.
         """
-        user_messages = [message for message in self.messages if message.get("role") == "user"]
+        end = len(self.messages)
         if self.messages and self.messages[-1].get("role") == "tool":
-            user_messages = user_messages[:-1]
-        self._strip_images(user_messages)
+            while end > 0 and self.messages[end - 1].get("role") != "user":
+                end -= 1
+            while end > 0 and self.messages[end - 1].get("role") == "user":
+                end -= 1
+        self._strip_images([message for message in self.messages[:end] if message.get("role") == "user"])
 
     def _remove_images_of_earlier_turns(self) -> None:
         """Remove the images of a turn that was stopped or failed after a tool round.

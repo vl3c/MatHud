@@ -152,6 +152,7 @@ class TestChatMathTypeset(unittest.TestCase):
         self.assertIn("(Reasoning in progress...)", self.ui._reasoning_buffer)
         self.ui.on_stream_reasoning("Thinking")
         self.ui.on_stream_reasoning(" about it")
+        self.ui.on_stream_reasoning("(Reasoning in progress...)\n")  # the next round starts to reason
         self.assertEqual(self.ui._reasoning_buffer, "Thinking about it")
 
     def test_streamed_reply_with_reasoning_is_typeset_once(self) -> None:

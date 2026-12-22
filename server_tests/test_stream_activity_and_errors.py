@@ -146,6 +146,13 @@ class TestChatCompletionsStream:
         assert _streamed_text(events) == "\n"
 
 
+def test_encrypted_reasoning_is_reported_as_activity() -> None:
+    encrypted = {"reasoning_details": [{"type": "reasoning.encrypted", "data": "x", "index": 0}]}
+    body = _chat_chunk(encrypted) + _chat_chunk({"content": "42"}) + _chat_chunk({}, "stop") + "data: [DONE]\n\n"
+    events = list(_replying(_openrouter_api(), body).create_chat_completion_stream(_user_prompt()))
+    assert _types(events) == ["activity", "token", "final"]
+
+
 class TestAnthropicStream(_AnthropicTransportTest):
     def test_thinking_and_tool_input_are_reported_as_activity(self) -> None:
         api = self._make_api()
@@ -305,7 +312,21 @@ class TestImagesLastTheWholeTurn:
             image = {"type": "image_url", "image_url": {"url": IMAGE}}
             return {"role": "user", "content": [{"type": "text", "text": text}, image]}
 
-        api.messages = [message("stopped"), message("now"), {"role": "tool", "tool_call_id": "c", "content": "x"}]
+        reply = {"role": "assistant", "content": "ok"}
+        results = {"role": "tool", "tool_call_id": "c", "content": "x"}
+        api.messages = [message("earlier"), reply, message("now"), reply, results]
         api._remove_images_from_user_messages()
-        assert api.messages[0]["content"] == "stopped"
+        assert api.messages[0]["content"] == "earlier"
         assert _has_image(api.messages[1:])
+
+    def test_images_of_an_unanswered_message_last_through_the_next_turn(self) -> None:
+        tool_reply = _chat_chunk(_tool_delta("{}")) + _chat_chunk({}, "tool_calls")
+        answer = _chat_chunk({"content": "done"}) + _chat_chunk({}, "stop")
+        api = _replying(_openrouter_api(), tool_reply, tool_reply, answer, answer)
+        api.create_chat_completion_stream(_user_prompt("Trace this", attached_images=[IMAGE]), api.begin_turn())
+        assert api.abandon_turn(api.turn_token, "")
+        list(api.create_chat_completion_stream(_user_prompt("try again"), api.begin_turn()))
+        list(api.create_chat_completion_stream(_results_prompt("c1")))
+        list(api.create_chat_completion_stream(_results_prompt("c1")))
+        list(api.create_chat_completion_stream(_user_prompt("Thanks"), api.begin_turn()))
+        assert [_has_image(messages) for messages in api.sent] == [True, True, True, False]

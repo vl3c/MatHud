@@ -549,8 +549,8 @@ class ChatUIManager:
                 self._on_start_timeout(True)
             self._is_reasoning = True
 
-            # Don't repeat the placeholder if we already have it
-            if REASONING_PLACEHOLDER in text and REASONING_PLACEHOLDER in self._reasoning_buffer:
+            # The placeholder only stands in for text: not repeated, nor added after some
+            if REASONING_PLACEHOLDER in text and self._reasoning_buffer.strip():
                 return
             if self._reasoning_buffer.strip() == REASONING_PLACEHOLDER:
                 self._reasoning_buffer = ""  # the real reasoning replaces it
