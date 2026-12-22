@@ -55,7 +55,7 @@ The app may be rewritten in another language or stack along the way. What has to
 2. **Backend (Flask)** – `app.py` boots a Flask app assembled by `server/app_manager.py`, registers routes (`server/routes.py`), and injects OpenAI, workspace, and logging services.
 3. **AI integration** – `server/providers/` implements a multi-provider architecture supporting LocalAgent (`server/providers/local/`, a local `llama-server`), OpenAI, Anthropic (Claude), and OpenRouter. `server/ai_model.py` stores model configs with per-model vision and reasoning flags. The model dropdown is populated dynamically from `GET /api/available_models`, which filters by which API keys are present in the environment and whether the local server answers. Each user message carries the canvas as a compact text block rendered by `server/canvas_state_formatter.py` (see 5.1).
 4. **Rendering** – `static/client/rendering/factory.py` prefers Canvas2D and falls back to SVG if Canvas2D fails. Canvas and SVG renderers include opt-in offscreen staging toggled by `window.MatHudCanvas2DOffscreen` / `window.MatHudSvgOffscreen` or matching `localStorage` flags.
-5. **Vision pipeline** – When vision is on, the browser composites the visible canvas layers (`static/client/canvas_snapshot.py`) into a PNG and sends it as `canvas_snapshot` in the prompt JSON; the provider adds it as an image part next to the `<canvas>` text block. No server-side browser is involved.
+5. **Vision pipeline** – When vision is on, the browser composites the visible canvas layers (`static/client/chat/canvas_snapshot.py`) into a PNG and sends it as `canvas_snapshot` in the prompt JSON; the provider adds it as an image part next to the `<canvas>` text block. No server-side browser is involved.
 
 ## 4. Getting Started
 
@@ -277,7 +277,7 @@ Type math symbols straight into the chat input (they are sent as plain Unicode t
 | `Alt+O` | ° | `Alt+-` | ⁻ |
 | `Alt+,` / `Alt+.` | ≤ / ≥ | `Alt+=` | ≠ |
 
-The symbol table lives in `static/client/math_symbols.py`.
+The symbol table lives in `static/client/chat/math_symbols.py`.
 
 ### 6.5 Image Attachment
 
@@ -336,14 +336,14 @@ llama-server passes the variable to the template, and templates that do not use 
 
 1. Workspaces are persisted as JSON under `workspaces/`.
 2. The chat tools `save_workspace`, `load_workspace`, `list_workspaces`, and `delete_workspace` are exposed to the assistant and UI.
-3. Client-side restores rebuild the Brython objects through `static/client/workspace_manager.py`.
+3. Client-side restores rebuild the Brython objects through `static/client/workspace/workspace_manager.py`.
 4. Saves are atomic (written to a temporary file, then swapped in); overwriting a workspace keeps its previous version as `<name>.json.bak`.
 5. Deleting a workspace moves it to `workspaces/.trash/` under a timestamped name instead of removing it. The `/delete_workspace` route only accepts a POST with a JSON body (`{"name": ...}`).
 
 ### 6.9 Testing
 
 1. Server tests: run `python run_server_tests.py` (add `--with-auth` to exercise authenticated flows). Provider API keys, including those in `.env`, are blanked for the run unless `MATHUD_LIVE_TESTS=1` is set in the shell; live tests make paid API calls. The guard lives in `server_tests/conftest.py` and applies only under pytest, so running a test file directly with `python file.py` bypasses it.
-2. Client tests: click **Run Tests** in the UI or ask the assistant to "run tests". Results stream back into the chat after execution (`static/client/test_runner.py`).
+2. Client tests: click **Run Tests** in the UI or ask the assistant to "run tests". Results stream back into the chat after execution (`static/client/testing/test_runner.py`).
 3. Scenario tests: `python -m cli.main test scenarios --mode replay --start-server` replays the catalogue in `scenarios/` (85 scenarios of chained tool calls: creating, relating, transforming, deleting, undoing and saving objects) in headless Chrome with no model, and checks the canvas after every step by geometry plus invariants such as unique names, no dangling references and one undo entry per assistant reply. Add `--smoke` for the 11-scenario subset, `--ids GEO-04,CV` or `--tags undo` to filter, `--port N` to use a running server. Known app bugs (`scenarios/known_bugs.json`) are expected failures; a known check that passes is reported as "fixed? K<n>", and the command fails only on unexpected failures. Reports go to `logs/scenario_runs/<time>/` (`summary.md`, `results.json`, a screenshot and state for each failure); `--regrade <results.json>` re-checks stored states without a browser. `--start-server` points the server's workspace storage at a temporary directory (`MATHUD_WORKSPACES_DIR`), so runs never touch `workspaces/`. `--mode live` sends the same prompts to a model instead (the local model on llama-server by default; OpenRouter only with `--provider openrouter`, `--models` and a request cap), on a server it starts with the model-facing settings pinned, and classifies each failure as an app bug, a model mistake, non-determinism, a known bug or infrastructure; `--mode retrace <results.json>` re-executes a live run's tool calls with no model. Design, check language and bug list: `documentation/development/agentic_scenario_testing.md`.
 4. Linting: run `python -m cli.main test lint` (ruff + mypy). The optional pre-commit hook runs ruff on staged files (see 4.2).
 5. CI: every pull request and every push to `main` runs lint, the server tests and the client tests (headless Chrome) via `.github/workflows/tests.yml`, with the packages in `requirements-ci.txt` (no text-to-speech stack). Client-test failures are reported as a warning, not a failed check, for now.

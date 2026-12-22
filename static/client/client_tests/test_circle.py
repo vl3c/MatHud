@@ -1,8 +1,8 @@
 import unittest
 import copy
-from drawables_aggregator import Point, Position, Circle
+from drawables.drawables_aggregator import Point, Position, Circle
 from .simple_mock import SimpleMock
-from coordinate_mapper import CoordinateMapper
+from view.coordinate_mapper import CoordinateMapper
 
 
 class TestCircle(unittest.TestCase):

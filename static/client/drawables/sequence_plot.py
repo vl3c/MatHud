@@ -1,7 +1,7 @@
 """Sequence plot: the terms u(n) of a sequence, drawn as dots at (n, u(n)).
 
 The term is explicit (``1/n``) or recursive (``u(n-1) + u(n-2)`` from ``initial_terms``);
-``utils.sequences`` parses it and computes the terms. The plot saves its inputs and a
+``utils.calculus.sequences`` parses it and computes the terms. The plot saves its inputs and a
 ``summary`` of the terms for the canvas text; a restore recomputes the terms.
 """
 
@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from drawables.data_plot import DataPlot
-from utils.sequences import SequenceRule, saved_summary, sequence_summary, sequence_terms
+from utils.calculus.sequences import SequenceRule, saved_summary, sequence_summary, sequence_terms
 
 
 class SequencePlot(DataPlot):

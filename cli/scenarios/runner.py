@@ -1,7 +1,7 @@
 """Replay runner: run each scenario's reference tool calls in the real app, with no model.
 
 The runner drives headless Chrome through ``cli.browser.BrowserAutomation`` and
-the app's scenario hooks (``static/client/scenario_hooks.py``). Per scenario it
+the app's scenario hooks (``static/client/testing/scenario_hooks.py``). Per scenario it
 resets the session, runs the setup calls, then every step's reference or
 scripted calls through ``runMatHudToolCalls`` (the path a model's batch takes),
 reads the canvas with ``getMatHudCanvasState`` and grades the step.

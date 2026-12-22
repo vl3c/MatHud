@@ -8,10 +8,10 @@ from typing import Any, Dict, List, Optional
 
 from browser import html
 
-from chat_ui_manager import ChatUIManager
-from message_menu_manager import MessageMenuManager
-from tool_call_log_manager import ToolCallLogManager
-from turn_metrics import (
+from chat.chat_ui_manager import ChatUIManager
+from chat.message_menu_manager import MessageMenuManager
+from chat.tool_call_log_manager import ToolCallLogManager
+from chat.turn_metrics import (
     MAX_TURN_HISTORY,
     TurnMetricsCollector,
     aggregate_turn,
@@ -268,7 +268,7 @@ class TestTurnBookkeeping(unittest.TestCase):
     """AIInterface closes the turn on every way a request can end."""
 
     def _ai(self) -> Any:
-        from ai_interface import AIInterface
+        from chat.ai_interface import AIInterface
 
         ai = AIInterface.__new__(AIInterface)
         tool_call_log = ToolCallLogManager()
@@ -408,7 +408,7 @@ class TestTurnLifecycle(unittest.TestCase):
     """Stops, timeouts, request caps and abandoned replies end the turn and tell the server which turn."""
 
     def setUp(self) -> None:
-        import ai_interface
+        from chat import ai_interface
 
         self.module = ai_interface
         self.original_ajax = ai_interface.ajax
@@ -472,7 +472,7 @@ class TestTurnLifecycle(unittest.TestCase):
         self.assertEqual(post["data"], {"partial_message": "half an answer", "turn": "abc:4"})
 
     def test_abandoned_final_ends_the_turn_quietly(self) -> None:
-        from ai_interface import ABANDONED_ELSEWHERE_NOTE
+        from chat.ai_interface import ABANDONED_ELSEWHERE_NOTE
 
         ai = self._ai()
         event = {"type": "final", "finish_reason": "abandoned", "ai_tool_calls": [], "ai_message": ""}

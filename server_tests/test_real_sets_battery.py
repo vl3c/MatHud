@@ -1,4 +1,4 @@
-"""A regression battery for the numeric sign chart (utils.real_sets), as the browser runs it
+"""A regression battery for the numeric sign chart (utils.cas.real_sets), as the browser runs it
 without SymPy: every input the reviews of the inequality solver found failing, and the
 cases that were already right, each with its solution set written out.
 
@@ -22,9 +22,9 @@ from typing import List, Optional, Tuple, Union
 import pytest
 
 from server_tests import real_sets_harness as harness
-from utils import real_sets
-from utils.inequality_solver import InequalitySolver
-from utils.real_sets import verify_solution_set
+from utils.cas import real_sets
+from utils.cas.inequality_solver import InequalitySolver
+from utils.cas.real_sets import verify_solution_set
 
 ERROR = "error"
 
@@ -605,7 +605,7 @@ def test_the_chart_says_how_far_it_could_read() -> None:
 
 
 def test_the_numeric_answer_notes_the_range_it_read(monkeypatch: pytest.MonkeyPatch) -> None:
-    from utils.sympy_client import SympyClient
+    from utils.cas.sympy_client import SympyClient
 
     monkeypatch.setattr(SympyClient, "compute", staticmethod(lambda operation, **args: None))
     with warnings.catch_warnings():

@@ -1,4 +1,4 @@
-"""Pure Python tests for the graph algorithms (utils.graph_utils, utils.graph_analyzer, utils.graph_layout).
+"""Pure Python tests for the graph algorithms (utils.graphs.graph_utils, utils.graphs.graph_analyzer, utils.graphs.graph_layout).
 
 The Brython suites (static/client/client_tests/test_graph_*.py) cover the same modules in the
 browser and the graph tools on a canvas.
@@ -17,9 +17,9 @@ from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 from server_tests import client_renderer  # noqa: F401  (installs the browser stub)
 from geometry.graph_state import GraphEdgeDescriptor, GraphState, GraphVertexDescriptor, TreeState
-from utils.graph_analyzer import GraphAnalyzer
-from utils.graph_layout import layout_vertices
-from utils.graph_utils import Edge, GraphUtils
+from utils.graphs.graph_analyzer import GraphAnalyzer
+from utils.graphs.graph_layout import layout_vertices
+from utils.graphs.graph_utils import Edge, GraphUtils
 
 
 def _state(
@@ -208,7 +208,7 @@ sys.path.insert(0, ".")
 sys.path.insert(0, "static/client")
 from server_tests import client_renderer
 from geometry.graph_state import GraphEdgeDescriptor as E, GraphState, GraphVertexDescriptor as V
-from utils.graph_analyzer import GraphAnalyzer as A
+from utils.graphs.graph_analyzer import GraphAnalyzer as A
 names = "ABCDEFGH"
 star = [E("e%d" % k, "A", t) for k, t in enumerate(names[1:])]
 diamond = [E("e0", "A", "B"), E("e1", "A", "C"), E("e2", "B", "D"), E("e3", "C", "D")]

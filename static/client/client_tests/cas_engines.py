@@ -1,6 +1,6 @@
 """Helpers for CAS tests: run a block as on a server without SymPy, and read results by value.
 
-The CAS tools ask the server's SymPy engine (utils/sympy_client.py). ``WithoutSympy`` makes
+The CAS tools ask the server's SymPy engine (utils/cas/sympy_client.py). ``WithoutSympy`` makes
 it unavailable for a block, so a test can pin what the tools do without it: the symbolic
 ones give an error, the numeric ones still answer.
 """
@@ -12,7 +12,7 @@ from typing import Any, List, Optional
 from browser import window
 
 from utils.math_utils import MathUtils
-from utils.sympy_client import SympyClient
+from utils.cas.sympy_client import SympyClient
 
 
 class WithoutSympy:

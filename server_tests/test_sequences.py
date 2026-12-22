@@ -1,6 +1,6 @@
 """Sequences and cobweb diagrams: parsing, terms, orbits, drawables, the manager and the canvas text.
 
-The math (``utils/sequences.py``), the drawables and ``SequencePlotManager`` are pure Python,
+The math (``utils/calculus/sequences.py``), the drawables and ``SequencePlotManager`` are pure Python,
 so they run under CPython with a stub canvas; rendering is tested in the browser
 (``client_tests/test_sequence_plots.py``).
 """
@@ -21,11 +21,11 @@ from drawables.cobweb_plot import CobwebPlot
 from drawables.sequence_plot import SequencePlot
 from managers.drawables_container import DrawablesContainer
 from managers.sequence_plot_manager import SequencePlotManager
-from plot_kinds import build_saved_plot, plot_kind
+from managers.plot_kinds import build_saved_plot, plot_kind
 from server.canvas_state_formatter import render_state
 from server.canvas_view_note import measure_shapes
 from server.tool_search_service import ToolSearchService
-from utils.sequences import (
+from utils.calculus.sequences import (
     CLASSIFY_STEPS,
     MAX_SEQUENCE_TERMS,
     Orbit,

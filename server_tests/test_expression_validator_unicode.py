@@ -17,7 +17,7 @@ import unittest
 from typing import Dict, List, Tuple
 
 from server_tests import python_path_setup  # noqa: F401
-from expression_validator import ExpressionValidator
+from expressions.expression_validator import ExpressionValidator
 
 # Input -> (python_compatible=True, python_compatible=False)
 FIX_CASES: Dict[str, Tuple[str, str]] = {

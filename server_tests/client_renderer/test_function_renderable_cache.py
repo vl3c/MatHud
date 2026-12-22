@@ -6,7 +6,7 @@ import math
 import unittest
 from typing import Any, Callable, Dict, List, Optional
 
-from coordinate_mapper import CoordinateMapper
+from view.coordinate_mapper import CoordinateMapper
 from drawables.function import Function
 from rendering.cached_render_plan import _CachedCoordinateMapper
 from rendering.helpers import function_renderer

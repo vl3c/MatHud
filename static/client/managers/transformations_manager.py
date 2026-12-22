@@ -39,7 +39,7 @@ from drawables.colored_area import ColoredArea
 from drawables.segment import Segment
 
 if TYPE_CHECKING:
-    from canvas import Canvas
+    from view.canvas import Canvas
 
 # An arc, its circle's centre (x, y) and its endpoints with their (x, y), before a transform.
 _ArcSnapshot = Tuple[Any, float, float, List[Tuple[Any, float, float]]]

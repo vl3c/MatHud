@@ -21,7 +21,7 @@ Dependencies:
     - constants: Default styling values
     - drawables.drawable: Base class interface
     - drawables.polygon: Rotation capabilities
-    - utils.geometry_utils: Type classification helpers
+    - utils.geometry.geometry_utils: Type classification helpers
     - utils.math_utils: Geometric validation
 """
 
@@ -34,7 +34,7 @@ from constants import default_color
 from drawables.point import Point
 from drawables.polygon import Polygon
 from drawables.segment import Segment
-from utils.geometry_utils import GeometryUtils
+from utils.geometry.geometry_utils import GeometryUtils
 
 
 class Triangle(Polygon):

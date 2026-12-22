@@ -1,4 +1,4 @@
-"""Tests for the check_steps tool (utils.step_checker, utils.equivalence in Brython).
+"""Tests for the check_steps tool (utils.cas.step_checker, utils.cas.equivalence in Brython).
 
 TestStepCheckerSympy pins the reasons with SymPy's difference; TestStepCheckerWithoutSympy
 pins the numeric verdicts, which answer when SymPy is unavailable. TestStepCheckerHelpers
@@ -13,10 +13,10 @@ import math
 import unittest
 from typing import Any, Dict, List
 
-from utils.cas_text import NAME_HINT
-from utils.equivalence import distinct_value_texts, json_number, point_text, value_text
-from utils.step_checker import StepChecker
-from utils.symbolic_checks import SymbolicChecks
+from utils.cas.cas_text import NAME_HINT
+from utils.cas.equivalence import distinct_value_texts, json_number, point_text, value_text
+from utils.cas.step_checker import StepChecker
+from utils.cas.symbolic_checks import SymbolicChecks
 
 from .cas_engines import WithoutSympy
 

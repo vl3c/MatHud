@@ -12,11 +12,11 @@ from __future__ import annotations
 import math
 import unittest
 
-import compiled_expression as ce
-from compiled_expression import FUNCTIONS_ALL, FUNCTIONS_CURVE, compile_expression, substitute_variable
+import expressions.compiled_expression as ce
+from expressions.compiled_expression import FUNCTIONS_ALL, FUNCTIONS_CURVE, compile_expression, substitute_variable
 from drawables.function import Function
 from drawables.piecewise_function import PiecewiseFunction
-from expression_validator import ExpressionValidator
+from expressions.expression_validator import ExpressionValidator
 
 
 class TestCompiledExpression(unittest.TestCase):

@@ -19,7 +19,7 @@ from managers.edit_policy import EditRule
 from utils.math_utils import MathUtils
 
 if TYPE_CHECKING:
-    from canvas import Canvas
+    from view.canvas import Canvas
     from drawables.circle import Circle
     from drawables.point import Point
     from managers.drawables_container import DrawablesContainer

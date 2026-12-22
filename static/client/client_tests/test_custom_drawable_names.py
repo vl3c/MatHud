@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import unittest
 
-from canvas import Canvas
+from view.canvas import Canvas
 from managers.polygon_type import PolygonType
-from utils.canonicalizers import canonicalize_rectangle
-from drawables_aggregator import Position
+from utils.geometry.canonicalizers import canonicalize_rectangle
+from drawables.drawables_aggregator import Position
 from client_tests.simple_mock import SimpleMock
 
 

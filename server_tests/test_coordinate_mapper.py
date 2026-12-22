@@ -17,7 +17,7 @@ from server_tests import python_path_setup  # noqa: F401
 import unittest
 from types import SimpleNamespace
 
-from coordinate_mapper import CoordinateMapper
+from view.coordinate_mapper import CoordinateMapper
 from drawables.position import Position
 
 SimpleMock = SimpleNamespace

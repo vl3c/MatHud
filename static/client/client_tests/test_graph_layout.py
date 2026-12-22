@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 import unittest
 
-from utils.graph_layout import (
+from utils.graphs.graph_layout import (
     layout_vertices,
     _circular_layout,
     _grid_layout,
@@ -15,7 +15,7 @@ from utils.graph_layout import (
     _infer_root,
     _is_tree_structure,
 )
-from utils.graph_utils import Edge, GraphUtils
+from utils.graphs.graph_utils import Edge, GraphUtils
 
 
 class TestGraphLayout(unittest.TestCase):

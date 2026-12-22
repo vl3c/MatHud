@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from expression_evaluator import ExpressionEvaluator
+from expressions.expression_evaluator import ExpressionEvaluator
 from .simple_mock import SimpleMock
 
 

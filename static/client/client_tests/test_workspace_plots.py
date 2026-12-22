@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import unittest
 
-from canvas import Canvas
-from workspace_manager import WorkspaceManager
+from view.canvas import Canvas
+from workspace.workspace_manager import WorkspaceManager
 
 
 class TestWorkspacePlotsRestore(unittest.TestCase):

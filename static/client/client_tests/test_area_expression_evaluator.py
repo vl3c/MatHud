@@ -10,7 +10,7 @@ import math
 import unittest
 from typing import Any, Dict, List, Optional
 
-from utils.area_expression_evaluator import (
+from utils.geometry.area_expression_evaluator import (
     AreaExpressionEvaluator,
     AreaExpressionResult,
     _NameNode,

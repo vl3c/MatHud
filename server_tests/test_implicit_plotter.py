@@ -1,7 +1,7 @@
 """Pure Python tests for implicit curves and inequality regions.
 
-Covers static/client/utils/implicit_relations.py (reading equations and inequalities,
-every refusal and its hint), static/client/utils/implicit_plotter.py (marching squares on
+Covers static/client/utils/implicit/implicit_relations.py (reading equations and inequalities,
+every refusal and its hint), static/client/utils/implicit/implicit_plotter.py (marching squares on
 the two-level grid: accuracy against exact curves, poles, undefined areas, saddles, small
 loops, region rings and their orientation, the budget) and the polygon and dash helpers
 of static/client/rendering/helpers/implicit_renderer.py. The Brython suite
@@ -15,11 +15,11 @@ import unittest
 from typing import Callable, Sequence, Tuple
 
 from server_tests import client_renderer  # noqa: F401  (browser stub, so MathUtils resolves)
-import compiled_expression
+from expressions import compiled_expression
 from rendering.helpers.implicit_renderer import bridged_polygon, dashed
-from utils.implicit_plotter import PlotResult, plot, ring_area
-from utils.implicit_relations import parse_equation, parse_inequality
-from utils.implicit_summary import fractional_power_note, region_in_view
+from utils.implicit.implicit_plotter import PlotResult, plot, ring_area
+from utils.implicit.implicit_relations import parse_equation, parse_inequality
+from utils.implicit.implicit_summary import fractional_power_note, region_in_view
 
 Point = Tuple[float, float]
 
@@ -61,7 +61,7 @@ def _region(text: str, rect: Tuple[float, float, float, float] = RECT, cell: flo
 
 def _grid_rect(rect: Tuple[float, float, float, float], cell: float = CELL, block: int = 16) -> Tuple[float, ...]:
     """The block-aligned rectangle the plotter actually covers."""
-    from utils.implicit_plotter import _layout
+    from utils.implicit.implicit_plotter import _layout
 
     i0, j0, phase, blocks_i, blocks_j = _layout(rect[0], rect[1], rect[2], rect[3], cell, block)
     x0, y0 = phase + i0 * cell, phase + j0 * cell

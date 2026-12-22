@@ -101,7 +101,7 @@ class TestDrawableWiring(unittest.TestCase):
         self.assertEqual(sorted(self.buckets - _KNOWN_BUCKETS), [])
 
     def test_every_drawable_is_restored_from_saved_workspaces(self) -> None:
-        restored = set(_literal("workspace_manager.py", "RESTORED_BUCKETS"))
+        restored = set(_literal(os.path.join("workspace", "workspace_manager.py"), "RESTORED_BUCKETS"))
         self.assertEqual(sorted(self.buckets - restored), [])
 
     def test_every_drawable_has_a_plan_helper_or_is_drawn_by_its_parts(self) -> None:

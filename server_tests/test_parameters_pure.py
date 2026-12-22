@@ -14,8 +14,8 @@ import random
 import unittest
 
 from server_tests import client_renderer  # noqa: F401  (browser stub, so MathUtils resolves)
-import compiled_expression as ce
-from utils.parameter_expressions import called_name_hint, read_definition, undefined_names_hint
+import expressions.compiled_expression as ce
+from expressions.parameter_expressions import called_name_hint, read_definition, undefined_names_hint
 from drawables.parameter import Parameter, check_parameter_name, format_value, resolve_range, snap_to_step
 
 

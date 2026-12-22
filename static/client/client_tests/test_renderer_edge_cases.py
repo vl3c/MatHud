@@ -3,7 +3,7 @@ from __future__ import annotations
 import unittest
 from types import SimpleNamespace
 
-from coordinate_mapper import CoordinateMapper
+from view.coordinate_mapper import CoordinateMapper
 from drawables.point import Point
 from drawables.segment import Segment
 from drawables.circle import Circle

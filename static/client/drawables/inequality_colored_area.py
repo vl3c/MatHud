@@ -5,7 +5,7 @@ The region of the plane where inequalities in x and y hold: y < x^2, x^2 + y^2 <
 y > x^2 - 2 and y < 1, the feasible region x + y <= 10, x >= 0, y >= 0.
 
 Key Features:
-    - Comparisons joined by and/or (and commas), read by utils.implicit_relations
+    - Comparisons joined by and/or (and commas), read by utils.implicit.implicit_relations
     - Shaded over the visible view, with its boundary dashed where strict (<, >) and solid
       where not (<=, >=), as graphing calculators draw it
     - A colored area: drawn below other objects, deleted and edited with the colored-area tools
@@ -17,7 +17,7 @@ from typing import Any, Callable, Dict, Optional, Tuple, cast
 
 from constants import default_area_fill_color, default_area_opacity
 from drawables.colored_area import ColoredArea
-from utils.implicit_relations import InequalityTree, parse_inequality
+from utils.implicit.implicit_relations import InequalityTree, parse_inequality
 
 
 class InequalityColoredArea(ColoredArea):

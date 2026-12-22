@@ -19,15 +19,15 @@ from __future__ import annotations
 
 from typing import Optional
 
-from ai_interface import AIInterface
+from chat.ai_interface import AIInterface
 from browser import aio, document, window
-from canvas import Canvas
-from parameter_animation import ParameterAnimator
-from parameter_panel import ParameterPanel
-from canvas_backup_manager import CanvasBackupManager
-from canvas_event_handler import CanvasEventHandler
-from math_symbol_input import MathSymbolInput
-from scenario_hooks import ScenarioHooks
+from view.canvas import Canvas
+from view.parameter_animation import ParameterAnimator
+from view.parameter_panel import ParameterPanel
+from workspace.canvas_backup_manager import CanvasBackupManager
+from view.canvas_event_handler import CanvasEventHandler
+from chat.math_symbol_input import MathSymbolInput
+from testing.scenario_hooks import ScenarioHooks
 
 # Module-level reference for programmatic test access
 _ai_interface: Optional[AIInterface] = None
@@ -150,14 +150,14 @@ def start_perf_benchmark(options_json: str = "{}") -> str:
     window.getMatHudPerfBenchmarkResult(). Imported on first use so normal page loads
     don't load the benchmark or its test scenes.
     """
-    from perf_benchmark import start_benchmark_json
+    from testing.perf_benchmark import start_benchmark_json
 
     return str(start_benchmark_json(options_json))
 
 
 def get_perf_benchmark_result() -> str:
     """Exposed on window as: window.getMatHudPerfBenchmarkResult()"""
-    from perf_benchmark import get_benchmark_result_json
+    from testing.perf_benchmark import get_benchmark_result_json
 
     return str(get_benchmark_result_json())
 

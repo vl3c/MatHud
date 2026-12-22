@@ -5,8 +5,8 @@ Represents the curve of an equation in x and y, such as x^2 + y^2 = 25, x^2/9 + 
 y^2 = x^3 - x or x = 3: every conic, vertical lines and curves that are not functions of x.
 
 Key Features:
-    - One equation, read by utils.implicit_relations (standard syntax, no guessing)
-    - Plotted over the visible view (utils.implicit_plotter), so it follows pans and zooms
+    - One equation, read by utils.implicit.implicit_relations (standard syntax, no guessing)
+    - Plotted over the visible view (utils.implicit.implicit_plotter), so it follows pans and zooms
     - May read parameters (sliders), and follows them
     - No translate or rotate: draw a new equation instead
 """
@@ -17,7 +17,7 @@ from typing import Any, Callable, Dict, Optional, Tuple, cast
 
 from constants import default_color
 from drawables.drawable import Drawable
-from utils.implicit_relations import ImplicitEquation, parse_equation
+from utils.implicit.implicit_relations import ImplicitEquation, parse_equation
 
 
 class ImplicitCurve(Drawable):

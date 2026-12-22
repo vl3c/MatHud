@@ -22,11 +22,11 @@ import math
 import time
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Sequence, Set, Tuple
 
-import compiled_expression
+from expressions import compiled_expression
 from drawables.parameter import ANIMATION_REPEATS, Parameter, check_parameter_name, resolve_range
 
 if TYPE_CHECKING:
-    from canvas import Canvas
+    from view.canvas import Canvas
     from managers.drawables_container import DrawablesContainer
 
 # During a live change (slider drag, animation frame) a function's analysis runs at most

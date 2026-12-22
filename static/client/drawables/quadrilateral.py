@@ -7,7 +7,7 @@ indicating whether the shape is a rectangle, square, rhombus, or irregular.
 
 Dependencies:
     - drawables.polygon: Base polygon behaviors
-    - utils.geometry_utils: Quadrilateral classification
+    - utils.geometry.geometry_utils: Quadrilateral classification
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from drawables.drawable import Drawable
 from drawables.point import Point
 from drawables.polygon import Polygon
 from drawables.segment import Segment
-from utils.geometry_utils import GeometryUtils
+from utils.geometry.geometry_utils import GeometryUtils
 
 
 class Quadrilateral(Polygon):

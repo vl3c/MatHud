@@ -141,7 +141,7 @@ class TestSlashCommandHandler(unittest.TestCase):
 
     def setUp(self) -> None:
         """Set up test fixtures."""
-        from slash_command_handler import SlashCommandHandler
+        from chat.slash_command_handler import SlashCommandHandler
 
         self.canvas = MockCanvas()
         self.workspace_manager = MockWorkspaceManager()
@@ -237,7 +237,7 @@ class TestEssentialCommands(unittest.TestCase):
 
     def setUp(self) -> None:
         """Set up test fixtures."""
-        from slash_command_handler import SlashCommandHandler
+        from chat.slash_command_handler import SlashCommandHandler
 
         self.canvas = MockCanvas()
         self.workspace_manager = MockWorkspaceManager()
@@ -328,7 +328,7 @@ class TestCanvasViewCommands(unittest.TestCase):
 
     def setUp(self) -> None:
         """Set up test fixtures."""
-        from slash_command_handler import SlashCommandHandler
+        from chat.slash_command_handler import SlashCommandHandler
 
         self.canvas = MockCanvas()
         self.workspace_manager = MockWorkspaceManager()
@@ -416,7 +416,7 @@ class TestUtilityCommands(unittest.TestCase):
 
     def setUp(self) -> None:
         """Set up test fixtures."""
-        from slash_command_handler import SlashCommandHandler
+        from chat.slash_command_handler import SlashCommandHandler
 
         self.canvas = MockCanvas()
         self.workspace_manager = MockWorkspaceManager()
@@ -476,7 +476,7 @@ class TestCommandResult(unittest.TestCase):
 
     def test_command_result_success(self) -> None:
         """Test creating a successful result."""
-        from slash_command_handler import CommandResult
+        from chat.slash_command_handler import CommandResult
 
         result = CommandResult(success=True, message="Operation completed")
         self.assertTrue(result.success)
@@ -485,7 +485,7 @@ class TestCommandResult(unittest.TestCase):
 
     def test_command_result_with_data(self) -> None:
         """Test creating a result with data."""
-        from slash_command_handler import CommandResult
+        from chat.slash_command_handler import CommandResult
 
         data = {"key": "value"}
         result = CommandResult(success=True, message="Done", data=data)
@@ -493,7 +493,7 @@ class TestCommandResult(unittest.TestCase):
 
     def test_command_result_failure(self) -> None:
         """Test creating a failure result."""
-        from slash_command_handler import CommandResult
+        from chat.slash_command_handler import CommandResult
 
         result = CommandResult(success=False, message="Error occurred")
         self.assertFalse(result.success)
@@ -504,7 +504,7 @@ class TestEditDistance(unittest.TestCase):
 
     def setUp(self) -> None:
         """Set up test fixtures."""
-        from slash_command_handler import SlashCommandHandler
+        from chat.slash_command_handler import SlashCommandHandler
 
         self.canvas = MockCanvas()
         self.workspace_manager = MockWorkspaceManager()
@@ -540,7 +540,7 @@ class TestModelCommand(unittest.TestCase):
 
     def setUp(self) -> None:
         """Set up test fixtures."""
-        from slash_command_handler import SlashCommandHandler
+        from chat.slash_command_handler import SlashCommandHandler
 
         self.canvas = MockCanvas()
         self.workspace_manager = MockWorkspaceManager()
@@ -579,7 +579,7 @@ class TestVisionCommand(unittest.TestCase):
 
     def setUp(self) -> None:
         """Set up test fixtures."""
-        from slash_command_handler import SlashCommandHandler
+        from chat.slash_command_handler import SlashCommandHandler
 
         self.canvas = MockCanvas()
         self.workspace_manager = MockWorkspaceManager()
@@ -674,7 +674,7 @@ class TestCommandAutocomplete(unittest.TestCase):
 
     def setUp(self) -> None:
         """Set up test fixtures."""
-        from command_autocomplete import CommandAutocomplete
+        from chat.command_autocomplete import CommandAutocomplete
 
         self.input_element = MockInputElement()
         self.command_handler = MockCommandHandler()
@@ -766,7 +766,7 @@ class TestWorkspaceSuggestions(unittest.TestCase):
 
     def setUp(self) -> None:
         """Set up test fixtures."""
-        from command_autocomplete import CommandAutocomplete
+        from chat.command_autocomplete import CommandAutocomplete
 
         self.input_element = MockInputElement()
         self.command_handler = MockCommandHandler()
@@ -809,7 +809,7 @@ class TestModelSuggestions(unittest.TestCase):
 
     def setUp(self) -> None:
         """Set up test fixtures."""
-        from command_autocomplete import CommandAutocomplete
+        from chat.command_autocomplete import CommandAutocomplete
 
         self.input_element = MockInputElement()
         self.command_handler = MockCommandHandler()
@@ -900,7 +900,7 @@ class TestExportCommandOutput(unittest.TestCase):
 
     def setUp(self) -> None:
         """Set up test fixtures."""
-        from slash_command_handler import SlashCommandHandler
+        from chat.slash_command_handler import SlashCommandHandler
 
         self.canvas = MockCanvas()
         self.workspace_manager = MockWorkspaceManager()
@@ -948,7 +948,7 @@ class TestStatusCommandOutput(unittest.TestCase):
 
     def setUp(self) -> None:
         """Set up test fixtures."""
-        from slash_command_handler import SlashCommandHandler
+        from chat.slash_command_handler import SlashCommandHandler
 
         self.canvas = MockCanvas()
         self.workspace_manager = MockWorkspaceManager()

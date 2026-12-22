@@ -14,10 +14,10 @@ from __future__ import annotations
 import math
 from typing import Any, Dict, Iterable, List, Optional, Tuple, cast
 
-import expression_functions as ef
+import expressions.expression_functions as ef
 from constants import default_color
 from drawables.drawable import Drawable
-from expression_validator import ExpressionValidator
+from expressions.expression_validator import ExpressionValidator
 
 DEFAULT_MIN = -10.0
 DEFAULT_MAX = 10.0

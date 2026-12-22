@@ -24,7 +24,7 @@ _GEOMETRY_UTILS = None
 def _get_geometry_utils():
     global _GEOMETRY_UTILS
     if _GEOMETRY_UTILS is None:
-        from utils.geometry_utils import GeometryUtils as _GeometryUtils
+        from utils.geometry.geometry_utils import GeometryUtils as _GeometryUtils
 
         _GEOMETRY_UTILS = _GeometryUtils
     return _GEOMETRY_UTILS

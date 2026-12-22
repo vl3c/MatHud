@@ -12,17 +12,17 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple
 
-import compiled_expression
+from expressions import compiled_expression
 from constants import default_area_fill_color, default_area_opacity, default_color
 from drawables.implicit_curve import ImplicitCurve
 from drawables.inequality_colored_area import InequalityColoredArea
 from managers.dependency_removal import remove_drawable_with_dependencies
-from utils.implicit_plotter import PlotResult
-from utils.implicit_summary import curve_in_view, region_in_view
+from utils.implicit.implicit_plotter import PlotResult
+from utils.implicit.implicit_summary import curve_in_view, region_in_view
 from utils.style_utils import StyleUtils
 
 if TYPE_CHECKING:
-    from canvas import Canvas
+    from view.canvas import Canvas
     from managers.drawables_container import DrawablesContainer
     from managers.drawable_dependency_manager import DrawableDependencyManager
 

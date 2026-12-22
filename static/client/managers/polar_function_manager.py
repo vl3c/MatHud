@@ -16,7 +16,7 @@ from drawables.polar_function import PolarFunction
 from managers.dependency_removal import remove_drawable_with_dependencies
 
 if TYPE_CHECKING:
-    from canvas import Canvas
+    from view.canvas import Canvas
     from managers.drawables_container import DrawablesContainer
     from managers.drawable_dependency_manager import DrawableDependencyManager
     from name_generator.drawable import DrawableNameGenerator

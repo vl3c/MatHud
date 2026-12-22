@@ -15,7 +15,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Tuple
 
 from constants import successful_call_message
-from expression_validator import ExpressionValidator
+from expressions.expression_validator import ExpressionValidator
 
 from .test_tool_batch_results import _ToolBatchTestCase
 

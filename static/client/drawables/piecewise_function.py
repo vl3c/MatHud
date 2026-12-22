@@ -28,12 +28,12 @@ from __future__ import annotations
 import math
 from typing import Any, Dict, List, Optional, Set, Tuple, cast
 
-import compiled_expression
-from compiled_expression import substitute_variable
+from expressions import compiled_expression
+from expressions.compiled_expression import substitute_variable
 from constants import default_color
 from drawables.drawable import Drawable
 from drawables.piecewise_function_interval import PiecewiseFunctionInterval
-from expression_validator import ExpressionValidator
+from expressions.expression_validator import ExpressionValidator
 from utils.math_utils import MathUtils
 
 

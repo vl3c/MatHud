@@ -6,7 +6,7 @@ import math
 import unittest
 from typing import Any, Dict, List, Optional
 
-from prompt_canvas_state import (
+from chat.prompt_canvas_state import (
     CANVAS_SIZE_KEY,
     CURVE_EXTENTS_KEY,
     CURVE_SAMPLES,
@@ -108,7 +108,7 @@ class TestPromptCanvasSize(unittest.TestCase):
         self.assertIs(with_view_info(None, _Sized(800, 600)), None)
 
     def test_live_canvas_exposes_its_size(self) -> None:
-        from canvas import Canvas
+        from view.canvas import Canvas
 
         self.assertEqual(canvas_size_px(Canvas(640, 480, draw_enabled=False)), {"width": 640.0, "height": 480.0})
 
@@ -312,7 +312,7 @@ class TestPromptCarriesViewInfo(unittest.TestCase):
             self.assertNotIn(CURVE_EXTENTS_KEY, sent, f"streamed={streamed}")
 
     def test_prompt_is_sent_when_measuring_fails(self) -> None:
-        import ai_interface
+        from chat import ai_interface
 
         def broken(*args: Any) -> Any:
             raise RuntimeError("measuring failed")

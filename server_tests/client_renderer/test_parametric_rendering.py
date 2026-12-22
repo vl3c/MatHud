@@ -7,7 +7,7 @@ import unittest
 from types import SimpleNamespace
 from typing import Any, Callable, List, Tuple
 
-from coordinate_mapper import CoordinateMapper
+from view.coordinate_mapper import CoordinateMapper
 from rendering import canvas2d_renderer
 from rendering.helpers import parametric_function_renderer
 from rendering.renderables.parametric_function_renderable import ParametricFunctionRenderable

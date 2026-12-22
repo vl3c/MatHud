@@ -20,7 +20,7 @@ from typing import Any, Dict, List, Optional
 from unittest.mock import MagicMock
 
 from constants import IMAGE_SIZE_WARNING_BYTES, MAX_ATTACHED_IMAGES
-from image_attachment_manager import ImageAttachmentManager
+from chat.image_attachment_manager import ImageAttachmentManager
 
 
 class MockCanvas:
@@ -255,7 +255,7 @@ class TestSlashCommandImage(unittest.TestCase):
 
     def setUp(self) -> None:
         """Set up test fixtures."""
-        from slash_command_handler import SlashCommandHandler
+        from chat.slash_command_handler import SlashCommandHandler
 
         self.canvas = MockCanvas()
         self.workspace_manager = MockWorkspaceManager()

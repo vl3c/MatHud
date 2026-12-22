@@ -10,9 +10,9 @@ import unittest
 from browser import document, window
 from constants import DEFAULT_RENDERER_MODE
 
-from canvas import Canvas
+from view.canvas import Canvas
 from managers.polygon_type import PolygonType
-from utils.canonicalizers import canonicalize_rectangle
+from utils.geometry.canonicalizers import canonicalize_rectangle
 
 
 # Baseline workload used when no custom scene is supplied

@@ -4,7 +4,7 @@ import math
 import unittest
 from typing import Tuple
 
-from coordinate_mapper import CoordinateMapper
+from view.coordinate_mapper import CoordinateMapper
 from drawables.point import Point
 from drawables.segment import Segment
 from drawables.function import Function

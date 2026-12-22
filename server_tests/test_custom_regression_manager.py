@@ -13,7 +13,7 @@ from typing import Any, Dict
 from server_tests import client_renderer  # noqa: F401  (browser stub, so MathUtils resolves)
 from drawables.function import Function
 from drawables.point import Point
-from json_safe import _STRING_OR_PLUS_EXPONENT, _drop_exponent_plus, loads_json
+from tools.json_safe import _STRING_OR_PLUS_EXPONENT, _drop_exponent_plus, loads_json
 from drawables.parameter import range_around
 from managers.parameter_manager import ParameterManager
 from server_tests.test_statistics_manager_dispatch import StatisticsManagerHarness

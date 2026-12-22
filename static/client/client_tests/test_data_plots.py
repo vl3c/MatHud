@@ -9,18 +9,18 @@ from __future__ import annotations
 import unittest
 from typing import Any, Dict, List, Tuple
 
-from canvas import Canvas
+from view.canvas import Canvas
 from constants import successful_call_message
 from drawables.box_plot import BoxPlot
 from drawables.histogram_plot import HistogramPlot
 from drawables.scatter_plot import ScatterPlot
-from function_registry import FunctionRegistry
-from process_function_calls import ProcessFunctionCalls
+from tools.function_registry import FunctionRegistry
+from tools.process_function_calls import ProcessFunctionCalls
 from rendering import shared_drawable_renderers as shared
 from rendering.cached_render_plan import build_plan_for_drawable, has_plan_helper
-from scenario_hooks import content_extent
+from testing.scenario_hooks import content_extent
 from utils.statistics.data_plots import Bins
-from workspace_manager import WorkspaceManager
+from workspace.workspace_manager import WorkspaceManager
 
 
 class _Recorder(shared.RendererPrimitives):

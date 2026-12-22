@@ -7,8 +7,8 @@ from drawables.point import Point
 from drawables.segment import Segment
 from drawables.vector import Vector
 from geometry.graph_state import GraphEdgeDescriptor, GraphState, GraphVertexDescriptor, TreeState
-from utils.graph_analyzer import GraphAnalyzer
-from utils.graph_utils import Edge, GraphUtils
+from utils.graphs.graph_analyzer import GraphAnalyzer
+from utils.graphs.graph_utils import Edge, GraphUtils
 
 
 class TestGraph(unittest.TestCase):

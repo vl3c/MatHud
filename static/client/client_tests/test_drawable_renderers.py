@@ -3,7 +3,7 @@ from __future__ import annotations
 import unittest
 import math
 
-from coordinate_mapper import CoordinateMapper
+from view.coordinate_mapper import CoordinateMapper
 from constants import point_label_font_size
 from drawables.point import Point
 from drawables.segment import Segment

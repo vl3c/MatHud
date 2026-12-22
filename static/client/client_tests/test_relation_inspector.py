@@ -5,9 +5,9 @@ from __future__ import annotations
 import unittest
 from typing import Dict, Any
 
-from canvas import Canvas
+from view.canvas import Canvas
 from managers.polygon_type import PolygonType
-from utils.relation_inspector import RelationInspector
+from utils.geometry.relation_inspector import RelationInspector
 
 from .simple_mock import SimpleMock
 

@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Optional
 from drawables.bar import Bar
 
 if TYPE_CHECKING:
-    from canvas import Canvas
+    from view.canvas import Canvas
     from managers.drawable_dependency_manager import DrawableDependencyManager
     from managers.drawable_manager_proxy import DrawableManagerProxy
     from managers.drawables_container import DrawablesContainer

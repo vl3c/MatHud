@@ -12,7 +12,7 @@ from typing import List
 
 from browser import window
 
-from tts_controller import TTSController, get_tts_controller
+from chat.tts_controller import TTSController, get_tts_controller
 
 
 class TestTTSControllerState(unittest.TestCase):

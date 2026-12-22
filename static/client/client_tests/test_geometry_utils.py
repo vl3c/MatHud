@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 import unittest
 
-from utils.geometry_utils import GeometryUtils
+from utils.geometry.geometry_utils import GeometryUtils
 from .simple_mock import SimpleMock
 
 

@@ -11,7 +11,7 @@ MatHud is an interactive mathematical visualization tool that combines a drawing
   - Tool contract: `server/functions_definitions.py` holds the JSON-schema tool definitions from which every provider's tool list is built; the model's whole vocabulary is defined here, independent of the UI.
   - Math-only models: drawables in `static/client/drawables/` hold geometry and state (labels also keep a screen-space render mode), and renderers (`static/client/rendering/`, chosen by `factory.create_renderer`) turn them into screen primitives. A 3D, mobile or AR display is another renderer over the models (3D also needs 3D models, which do not exist yet).
   - Scene state for the model: `server/canvas_state_formatter.py` renders the canvas as compact text in every prompt and as `[canvas changes]` after each tool batch, so the model reasons over exact state rather than pixels.
-  - Checked math: SymPy on the server (`server/sympy_cas.py`, `/api/cas`) is the only symbolic engine, with numeric checks of symbolic results in the client (`static/client/utils/symbolic_checks.py`).
+  - Checked math: SymPy on the server (`server/sympy_cas.py`, `/api/cas`) is the only symbolic engine, with numeric checks of symbolic results in the client (`static/client/utils/cas/symbolic_checks.py`).
   - Saved state: workspace JSON with a schema version (`CURRENT_WORKSPACE_SCHEMA_VERSION` in `server/config.py`).
   - Behavior specification: the scenario catalogue in `scenarios/*.json` (prompts, reference tool calls and geometric checks) describes correct behavior in data, not in code.
 
@@ -46,10 +46,10 @@ MatHud is an interactive mathematical visualization tool that combines a drawing
 - Statistical Functions: mean, median, mode, standard deviation, variance
 - Probability Distributions: normal, uniform, exponential, t, χ², F, binomial, Poisson and geometric; density or P(X = x), tails, interval probabilities, quantiles and moments (`compute_distribution`), and plots with shaded ranges and their probability (`plot_distribution`)
 - Hypothesis Tests and Confidence Intervals: z, t, two-sample z and t (Welch or pooled), paired t, one- and two-proportion tests with p-value, critical values and decision (`hypothesis_test`), the matching intervals (`confidence_interval`), and χ² goodness of fit and independence (`chi_squared_test`); samples as raw data or summary statistics
-- Calculus Operations: derivatives, integrals, limits, and the arc length of functions, parametric and polar curves, by expression or a plotted curve by name (`arc_length`: `utils/arc_length.py` measures adaptively with an error estimate and refuses curves that break; `utils/arc_length_tool.py` reads the tool's arguments; `managers/plotted_curves.py` finds a plotted curve by name)
+- Calculus Operations: derivatives, integrals, limits, and the arc length of functions, parametric and polar curves, by expression or a plotted curve by name (`arc_length`: `utils/calculus/arc_length.py` measures adaptively with an error estimate and refuses curves that break; `utils/calculus/arc_length_tool.py` reads the tool's arguments; `managers/plotted_curves.py` finds a plotted curve by name)
 - Complex Numbers: operations with real and imaginary components
-- Graphing Functions: plot functions, piecewise functions, parametric curves x(t), y(t) and polar curves r(θ) (`drawables/polar_function.py`, drawn by the parametric renderer, which ends a path where the curve's domain ends between samples), and switch to a polar grid; implicit curves F(x, y) = 0 (`draw_implicit_curve`) and regions where inequalities in x and y hold (`shade_inequality`, with and/or and dashed strict boundaries), plotted over the view by `utils/implicit_plotter.py` (coarse blocks, then marching squares traced from sign changes, poles not joined) from relations parsed by `utils/implicit_relations.py`
-- Sequences and Iteration: sequence plots of u(n), explicit in n or recursive in u(n-1) and u(n-2) (`plot_sequence`), and cobweb diagrams of x -> g(x) that say whether the orbit settles on a fixed point or a cycle, escapes or diverges (`plot_cobweb`); math in `utils/sequences.py`, drawables `drawables/sequence_plot.py` and `drawables/cobweb_plot.py`, tools in `managers/sequence_plot_manager.py`
+- Graphing Functions: plot functions, piecewise functions, parametric curves x(t), y(t) and polar curves r(θ) (`drawables/polar_function.py`, drawn by the parametric renderer, which ends a path where the curve's domain ends between samples), and switch to a polar grid; implicit curves F(x, y) = 0 (`draw_implicit_curve`) and regions where inequalities in x and y hold (`shade_inequality`, with and/or and dashed strict boundaries), plotted over the view by `utils/implicit/implicit_plotter.py` (coarse blocks, then marching squares traced from sign changes, poles not joined) from relations parsed by `utils/implicit/implicit_relations.py`
+- Sequences and Iteration: sequence plots of u(n), explicit in n or recursive in u(n-1) and u(n-2) (`plot_sequence`), and cobweb diagrams of x -> g(x) that say whether the orbit settles on a fixed point or a cycle, escapes or diverges (`plot_cobweb`); math in `utils/calculus/sequences.py`, drawables `drawables/sequence_plot.py` and `drawables/cobweb_plot.py`, tools in `managers/sequence_plot_manager.py`
 - Regression: seven fixed models (linear, polynomial, exponential, logarithmic, power, logistic, sinusoidal; `utils/statistics/regression.py`) and custom models with named constants such as `a*exp(-b*x)*cos(c*x) + d` (`fit_regression` with `model_type` custom). A custom fit (`utils/statistics/custom_regression.py`) splits the constants into linear ones, solved exactly for any values of the others (`variable_projection.py`), and nonlinear ones, screened over candidate values (`fit_starts.py`) and refined by Levenberg-Marquardt (`levenberg_marquardt.py`) within a fixed count of model evaluations, so results are the same on every machine; `custom_model.py` reads and checks the model. `managers/custom_regression.py` turns the fitted constants into parameters, so the plotted model follows their sliders. Every fit reports R², RMSE and the residuals.
 - Parameters and Sliders: named numbers with a range and step (`set_parameter`, `animate_parameter`, `delete_parameter`; `managers/parameter_manager.py`, `drawables/parameter.py`) that function plots, piecewise pieces, parametric and polar curves, point coordinates and circle radii read through one live namespace (`compiled_expression.set_parameter_values`, owned by the page canvas). A change refreshes defined points and radii and re-analyses functions (throttled to the visible range while a slider moves or an animation runs); render caches key on `rendering/signature_state.py`. Animations run on one `requestAnimationFrame` loop (`parameter_animation.py`), one undo entry each; the slider panel (`parameter_panel.py`, `#parameter-panel`) sits over the canvas.
 - Geometric Calculations: distance, angle, area, volume, intersections
@@ -214,29 +214,61 @@ static/
 
 static/client/
 ├── main.py                            # Brython initialization and entry point
-├── ai_interface.py                    # AI communication orchestration and request building (refactored, ~1,078 lines)
-├── chat_ui_manager.py                 # Message rendering, streaming display, markdown (extracted from ai_interface)
-├── message_menu_manager.py            # Context menus and clipboard (extracted from ai_interface)
-├── tool_call_log_manager.py           # Tool call visualization (extracted from ai_interface)
-├── image_attachment_manager.py        # Image attachment handling (extracted from ai_interface)
-├── tts_ui_manager.py                  # Text-to-speech UI (extracted from ai_interface)
-├── markdown_parser.py                 # Comprehensive markdown parser with LaTeX support
-├── canvas_event_handler.py            # Mouse/keyboard event handling with extensive error handling
-├── canvas.py                          # Core canvas management (renderer-agnostic)
-├── workspace_manager.py               # Client-side workspace operations
-├── function_registry.py               # Available function mapping and registration
-├── process_function_calls.py          # Function call facade pattern implementation
-├── result_processor.py                # Function call execution engine
-├── expression_evaluator.py            # Mathematical expression evaluation
-├── expression_validator.py            # Expression syntax validation
-├── expression_functions.py            # Function rows the validator and MathUtils derive from
-├── compiled_expression.py             # Expressions compiled once, bound to named variables
-├── result_validator.py                # Result validation utilities
-├── cartesian_system_2axis.py          # 2D Cartesian coordinate system management
-├── polar_grid.py                      # Polar coordinate grid system
-├── test_runner.py                     # Client-side test execution framework
 ├── constants.py                       # Application constants
-├── geometry.py                        # Geometric utility functions
+├── chat/                             # The chat panel and the AI requests
+│   ├── ai_interface.py               # AI communication orchestration and request building
+│   ├── canvas_snapshot.py            # PNG of the visible canvas for vision
+│   ├── chat_persistence_manager.py   # Saves and restores the chat with a workspace
+│   ├── chat_transcript.py            # The transcript record saved with a workspace
+│   ├── chat_ui_manager.py            # Message rendering, streaming display, markdown
+│   ├── command_autocomplete.py       # Slash command popup
+│   ├── image_attachment_manager.py   # Image attachment handling
+│   ├── markdown_parser.py            # Comprehensive markdown parser with LaTeX support
+│   ├── math_symbol_input.py          # Symbol insertion in the chat box
+│   ├── math_symbol_palette.py        # Symbol palette popover
+│   ├── math_symbols.py               # The symbol table
+│   ├── message_menu_manager.py       # Context menus and clipboard
+│   ├── prompt_canvas_state.py        # Canvas state as sent to the model
+│   ├── slash_command_handler.py      # Slash commands
+│   ├── symbol_completion_popup.py    # Backslash completion of symbols
+│   ├── tool_call_log_manager.py      # Tool call visualization
+│   ├── tts_controller.py             # Speech requests and playback
+│   ├── tts_ui_manager.py             # Text-to-speech UI
+│   └── turn_metrics.py               # Per-turn metrics under the answer
+├── expressions/                      # Reading and evaluating expressions
+│   ├── canvas_names.py               # f(3) and A.x of drawings, read in tool expressions
+│   ├── compiled_expression.py        # Expressions compiled once, bound to named variables
+│   ├── expression_evaluator.py       # Mathematical expression evaluation
+│   ├── expression_functions.py       # Function rows the validator and MathUtils derive from
+│   ├── expression_validator.py       # Expression syntax validation
+│   └── parameter_expressions.py      # Coordinates and radii written in parameters
+├── tools/                            # The AI tools: registry, execution, results
+│   ├── canvas_name_tools.py          # Math tools that read names of drawings
+│   ├── creation_report.py            # Results that name the created objects
+│   ├── function_registry.py          # Available function mapping and registration
+│   ├── json_safe.py                  # Tool results as plain JSON data
+│   ├── no_change_result.py           # Result of a call that changed nothing
+│   ├── no_op_tools.py                # Tools that report a change already in effect
+│   ├── parameter_tools.py            # Tools that create objects reading parameters
+│   ├── process_function_calls.py     # Function call facade pattern implementation
+│   ├── result_processor.py           # Function call execution engine
+│   ├── result_validator.py           # Result validation utilities
+│   └── tool_kinds.py                 # Which kind each tool is (pure Python)
+├── view/                             # The canvas, its coordinates and input
+│   ├── canvas.py                     # Core canvas management (renderer-agnostic)
+│   ├── canvas_event_handler.py       # Mouse/keyboard event handling with extensive error handling
+│   ├── cartesian_system_2axis.py     # 2D Cartesian axes and grid
+│   ├── coordinate_mapper.py          # Math to screen coordinates, zoom and pan
+│   ├── parameter_animation.py        # Animated parameters, one frame loop
+│   ├── parameter_panel.py            # The slider panel
+│   └── polar_grid.py                 # Polar coordinate grid system
+├── workspace/                        # Saving and restoring
+│   ├── canvas_backup_manager.py      # Canvas mirrored to localStorage, restored on reload
+│   └── workspace_manager.py          # Client-side workspace operations
+├── testing/                          # Browser test runner, scenario hooks, benchmark
+│   ├── perf_benchmark.py             # Fixed scenes for `cli test perf`
+│   ├── scenario_hooks.py             # Hooks the scenario runner calls
+│   └── test_runner.py                # Client-side test execution framework
 ├── geometry/                          # Geometry primitives and algorithms
 │   ├── graph_state.py                 # Graph vertex/edge descriptors for serialization
 │   ├── region.py                      # Region geometry utilities
@@ -278,6 +310,7 @@ static/client/
 │   ├── scatter_plot.py                # Scatter plot of (x, y) pairs
 │   ├── sequence_plot.py               # Sequence u(n) drawn as dots at (n, u(n))
 │   ├── cobweb_plot.py                 # Cobweb diagram of an iteration x -> g(x)
+│   ├── drawables_aggregator.py       # All drawable classes in one import
 │   ├── bar.py                         # Bar chart rectangle elements
 │   ├── attached_label.py              # Labels embedded in other drawables
 │   └── label_render_mode.py           # Label rendering configuration (world/screen-offset)
@@ -325,37 +358,57 @@ static/client/
 │   ├── bar_manager.py                 # Bar chart element management
 │   ├── statistics_manager.py          # Distribution and regression plotting
 │   ├── custom_regression.py           # Custom-model fits: canvas checks, parameters from the fitted constants
+│   ├── plot_kinds.py                  # One row per plot class (bucket, builder, methods)
 │   ├── data_plot_manager.py           # plot_histogram, plot_box, plot_scatter
 │   ├── sequence_plot_manager.py       # plot_sequence, plot_cobweb
 │   └── polygon_type.py                # Polygon type enumeration
 ├── utils/                             # Utility modules
-│   ├── math_utils.py                  # Mathematical utility functions (the CAS tools ask the server's SymPy)
-│   ├── sympy_client.py                # Synchronous POST /api/cas requests to the server's SymPy engine
-│   ├── sequences.py                   # Sequence terms, orbits of x -> g(x) and their classification
-│   ├── numeric_equations.py           # solve without a closed form: real roots from the sign chart
-│   ├── polynomials.py                 # Polynomial coefficients read exactly from math.js's parse tree
-│   ├── inequality_solver.py           # Inequalities in solve: SymPy's set checked, else a numeric sign chart
-│   ├── real_sets.py                   # Real solution sets: checks, the sign chart, interval notation
-│   ├── step_checker.py                # check_steps: each step of a derivation against the one before
-│   ├── equivalence.py                 # Numeric equivalence of two expressions in every variable
-│   ├── taylor.py                      # taylor_polynomial: SymPy's Taylor polynomial, checked numerically
-│   ├── series_checks.py               # Taylor polynomials (error ratios) and sums (terms, partial sums) checked numerically
-│   ├── closed_form_sums.py            # simplify of summation(term, k, a, b): SymPy's closed form, checked
-│   ├── partial_fractions.py           # expand with a variable: SymPy's partial fractions, checked
-│   ├── arc_length.py                  # Arc length of a curve: adaptive Romberg chords, an error estimate, breaks refused
-│   ├── arc_length_tool.py             # arc_length tool: curve by expression or by name, bounds, retracing, rounding
-│   ├── computation_utils.py           # Computational helper functions
-│   ├── geometry_utils.py              # Geometric utility functions
-│   ├── graph_utils.py                 # Graph theory algorithms and helpers
-│   ├── graph_layout.py                # Graph layout algorithms (tree, radial, circular, grid, force)
-│   ├── graph_analyzer.py              # Graph analysis dispatcher (shortest path, MST, etc.)
-│   ├── style_utils.py                 # Style and UI utility functions
-│   ├── polygon_subtypes.py            # Triangle/quadrilateral subtype enums
-│   ├── polygon_subtype_checks.py      # Fit given vertices to a requested subtype (verbatim, adjusted or refused)
-│   ├── canonicalizers/                # Rectangle corners from a diagonal or noisy vertices
-│   │   ├── __init__.py                # Package exports
-│   │   ├── common.py                  # Shared types and helpers
-│   │   └── quadrilateral.py           # Rectangle canonicalization
+│   ├── math_utils.py                 # Mathematical utility functions (the CAS tools ask the server's SymPy)
+│   ├── computation_utils.py          # Computational helper functions
+│   ├── style_utils.py                # Style and UI utility functions
+│   ├── algebra/                      # Linear algebra, polynomials, number theory
+│   │   ├── linear_algebra_utils.py   # Matrix and vector expressions
+│   │   ├── linear_systems.py         # Linear systems without SymPy
+│   │   ├── matrix_rref.py            # Row reduction
+│   │   ├── number_theory.py          # Primality, factors, exact series sums
+│   │   └── polynomials.py            # Polynomial coefficients read exactly from math.js's parse tree
+│   ├── calculus/                     # Integration, arc length, features, sequences
+│   │   ├── arc_length.py             # Arc length of a curve: adaptive Romberg chords, an error estimate, breaks refused
+│   │   ├── arc_length_tool.py        # arc_length tool: curve by expression or by name, bounds, retracing, rounding
+│   │   ├── curve_pair_intersections.py # Crossings of two plotted curves
+│   │   ├── function_features.py      # Zeros, extrema, inflections, discontinuities
+│   │   ├── numeric_integration.py    # Adaptive quadrature
+│   │   └── sequences.py              # Sequence terms, orbits of x -> g(x) and their classification
+│   ├── cas/                          # Symbolic tools: SymPy requests and checks
+│   │   ├── cas_numeric.py            # Adaptive quadrature, polynomial roots, tidy number text
+│   │   ├── cas_text.py               # Reading tool input: relations, intervals, products, sums
+│   │   ├── closed_form_sums.py       # simplify of summation(term, k, a, b): SymPy's closed form, checked
+│   │   ├── equivalence.py            # Numeric equivalence of two expressions in every variable
+│   │   ├── inequality_solver.py      # Inequalities in solve: SymPy's set checked, else a numeric sign chart
+│   │   ├── numeric_equations.py      # solve without a closed form: real roots from the sign chart
+│   │   ├── partial_fractions.py      # expand with a variable: SymPy's partial fractions, checked
+│   │   ├── real_sets.py              # Real solution sets: checks, the sign chart, interval notation
+│   │   ├── series_checks.py          # Taylor polynomials (error ratios) and sums (terms, partial sums) checked numerically
+│   │   ├── step_checker.py           # check_steps: each step of a derivation against the one before
+│   │   ├── symbolic_checks.py        # Numeric checks of symbolic answers
+│   │   ├── sympy_client.py           # Synchronous POST /api/cas requests to the server's SymPy engine
+│   │   └── taylor.py                 # taylor_polynomial: SymPy's Taylor polynomial, checked numerically
+│   ├── geometry/                     # Polygons, intersections, relations, areas
+│   │   ├── area_expression_evaluator.py # Area of unions, intersections and differences of regions
+│   │   ├── canonicalizers/           # Rectangle corners from a diagonal or noisy vertices
+│   │   ├── geometry_utils.py         # Geometric utility functions
+│   │   ├── object_intersections.py   # Where two drawn objects meet
+│   │   ├── polygon_subtype_checks.py # Fit given vertices to a requested subtype (verbatim, adjusted or refused)
+│   │   ├── polygon_subtypes.py       # Triangle/quadrilateral subtype enums
+│   │   └── relation_inspector.py     # Checks parallel, tangent, congruent and similar relations
+│   ├── graphs/                       # Graph algorithms, layout, analysis
+│   │   ├── graph_analyzer.py         # Graph analysis dispatcher (shortest path, MST, etc.)
+│   │   ├── graph_layout.py           # Graph layout algorithms (tree, radial, circular, grid, force)
+│   │   └── graph_utils.py            # Graph theory algorithms and helpers
+│   ├── implicit/                     # Implicit curves and inequality regions
+│   │   ├── implicit_plotter.py       # Marching squares over the view
+│   │   ├── implicit_relations.py     # Equations and inequalities in x and y
+│   │   └── implicit_summary.py       # What a curve or region shows in a view
 │   └── statistics/                    # Statistical utilities
 │       ├── __init__.py                # Package exports
 │       ├── special_functions.py       # Log-gamma, incomplete gamma and beta, bisection
@@ -446,8 +499,8 @@ server_tests/
 - **Error Handling**: Comprehensive try-catch blocks throughout client-side code
 - **Testing**: Dual testing system with server-side pytest and client-side Brython unittest
 - **Renderer Logic Tests**: `server_tests/client_renderer/` houses pytest suites that exercise plan caching, factory fallbacks, helper metadata, and color normalization using lightweight browser stubs. The harness runs through `run_server_tests.py`, which now injects `static/client` into `PYTHONPATH` so the renderer modules and shared utilities import correctly during server-side runs.
-- **Vision System**: The browser composites the visible canvas layers into a PNG (`static/client/canvas_snapshot.py`) and sends it with the prompt; no server-side browser
-- **Renderer Performance Harness**: `static/client/client_tests/renderer_performance_tests.py` builds a deterministic workload (points, segments, vectors, polygons, circles, ellipses, functions, parametric curves, shaded areas, statistics plots), times the first frame and draw/pan/zoom loops with `window.performance.now()`, and reports renderer telemetry and the time to create each kind of drawable. `static/client/perf_benchmark.py` runs it on fixed scenes plus expression micro-benchmarks; `python -m cli.main test perf` drives that in headless Chrome, keeps medians and compares against a saved run (see `cli/README.md` and `documentation/development/performance/`).
+- **Vision System**: The browser composites the visible canvas layers into a PNG (`static/client/chat/canvas_snapshot.py`) and sends it with the prompt; no server-side browser
+- **Renderer Performance Harness**: `static/client/client_tests/renderer_performance_tests.py` builds a deterministic workload (points, segments, vectors, polygons, circles, ellipses, functions, parametric curves, shaded areas, statistics plots), times the first frame and draw/pan/zoom loops with `window.performance.now()`, and reports renderer telemetry and the time to create each kind of drawable. `static/client/testing/perf_benchmark.py` runs it on fixed scenes plus expression micro-benchmarks; `python -m cli.main test perf` drives that in headless Chrome, keeps medians and compares against a saved run (see `cli/README.md` and `documentation/development/performance/`).
 
 ---
 
@@ -461,9 +514,9 @@ server_tests/
 - Uses Brython (Python in the browser) for frontend logic, initialized by `main.py`.
 - **MathJax 3.0 Integration**: Automatic LaTeX rendering for mathematical expressions in chat messages.
 - **Comprehensive Markdown Support**: Real-time rendering of headers, lists, tables, code blocks, and formatted text.
-- `static/client/canvas_event_handler.py` manages user interactions with the canvas.
+- `static/client/view/canvas_event_handler.py` manages user interactions with the canvas.
 
-## AI Interface Layer (`static/client/ai_interface.py`)
+## AI Interface Layer (`static/client/chat/ai_interface.py`)
 - Core class `AIInterface` manages Brython-side AI communication orchestration and request building (~1,078 lines, refactored down from ~2,339).
 - Five UI-focused concerns were extracted into dedicated managers:
   - `ChatUIManager` (`chat_ui_manager.py`): message rendering, streaming display, and markdown formatting.
@@ -472,7 +525,7 @@ server_tests/
   - `ImageAttachmentManager` (`image_attachment_manager.py`): image attachment handling.
   - `TTSUIManager` (`tts_ui_manager.py`): text-to-speech UI controls.
 - Instantiated in `main.py` and receives events from `CanvasEventHandler`.
-- Initializes client-side `WorkspaceManager` (from `static/client/workspace_manager.py`) and `FunctionRegistry`.
+- Initializes client-side `WorkspaceManager` (from `static/client/workspace/workspace_manager.py`) and `FunctionRegistry`.
 - Maintains dictionary of available functions for math operations and canvas manipulation (via `FunctionRegistry`).
 - Handles function call results and maintains state between interactions.
 - Key methods:
@@ -505,7 +558,7 @@ server_tests/
 - These managers are responsible for creating, deleting, updating, and querying drawable objects on the canvas, and are used by `ProcessFunctionCalls` when executing drawing-related function calls.
 
 ## Workspace Management
-- **Client-Side Workspace Interactions (`static/client/workspace_manager.py`)**:
+- **Client-Side Workspace Interactions (`static/client/workspace/workspace_manager.py`)**:
   - A `WorkspaceManager` class, instantiated by `AIInterface` and running in Brython.
   - Provides methods (`save_workspace`, `load_workspace`, `list_workspaces`, `delete_workspace`) that make synchronous AJAX calls to the respective Flask backend endpoints (e.g., `/save_workspace`, `/load_workspace`).
   - For `load_workspace`, it receives canvas state from the backend and uses methods like `_restore_workspace_state` to repopulate the Brython-managed canvas by calling appropriate `Canvas` methods.
@@ -541,13 +594,13 @@ server_tests/
   - `LogManager` class handles application logging on the server.
   - Configures session-based log files with timestamped entries in the `logs/` directory, pruning all but the newest 50 session logs on startup.
 
-## Function Call Processing (`static/client/process_function_calls.py`)
+## Function Call Processing (`static/client/tools/process_function_calls.py`)
 - `ProcessFunctionCalls` class (Brython client-side) acts as a **facade pattern** for executing function calls requested by the AI.
 - It is invoked by `AIInterface`'s `_process_ai_response` method.
   - Key static methods:
-    - `get_results`: Delegates to `ResultProcessor` (in `static/client/result_processor.py`) to iterate through tool calls, execute them using the `available_functions` map (from `FunctionRegistry`), and collect results. `ResultProcessor` interacts with `DrawableManager`, specific drawable managers, `Canvas`, client-side `WorkspaceManager`, etc., to perform actions.
-  - `evaluate_expression`: Delegates to `ExpressionEvaluator` (in `static/client/expression_evaluator.py`).
-- `validate_results` and `is_successful_result`: Delegate to `ResultValidator` (in `static/client/result_validator.py`).
+    - `get_results`: Delegates to `ResultProcessor` (in `static/client/tools/result_processor.py`) to iterate through tool calls, execute them using the `available_functions` map (from `FunctionRegistry`), and collect results. `ResultProcessor` interacts with `DrawableManager`, specific drawable managers, `Canvas`, client-side `WorkspaceManager`, etc., to perform actions.
+  - `evaluate_expression`: Delegates to `ExpressionEvaluator` (in `static/client/expressions/expression_evaluator.py`).
+- `validate_results` and `is_successful_result`: Delegate to `ResultValidator` (in `static/client/tools/result_validator.py`).
 - Execution of drawing operations, canvas manipulations, and client-side workspace calls are routed through this system.
 - Undo/redo capabilities are coordinated by `ResultProcessor` potentially interacting with `UndoRedoManager` and `Canvas.archive()`.
 
@@ -579,7 +632,7 @@ server_tests/
 - Graceful fallbacks for vision failures: if the browser cannot capture the canvas, the message is sent without an image (text and `<canvas>` block only).
 
 ## Vision Integration
-- **Client Capture**: When the vision toggle is on for a user message, `AIInterface` asks `CanvasSnapshotter` (`static/client/canvas_snapshot.py`) for a snapshot before sending. It composites what the user sees in `#math-container` onto an offscreen canvas: a white background, the `#math-svg` layer (serialized and decoded as an image; asynchronous, only when it has content) and the Canvas2D bitmap on top, at CSS-pixel size with the longest side capped at 1280 px (HiDPI bitmaps are scaled down). The PNG data URL is added to the prompt JSON as `canvas_snapshot` next to `use_vision: true`.
+- **Client Capture**: When the vision toggle is on for a user message, `AIInterface` asks `CanvasSnapshotter` (`static/client/chat/canvas_snapshot.py`) for a snapshot before sending. It composites what the user sees in `#math-container` onto an offscreen canvas: a white background, the `#math-svg` layer (serialized and decoded as an image; asynchronous, only when it has content) and the Canvas2D bitmap on top, at CSS-pixel size with the longest side capped at 1280 px (HiDPI bitmaps are scaled down). The PNG data URL is added to the prompt JSON as `canvas_snapshot` next to `use_vision: true`.
 - **Server**: `/send_message` and `/send_message_stream` enforce `MAX_IMAGE_BASE64_BYTES` on the snapshot and pass the prompt to the provider unchanged. Nothing is written to disk and no server-side browser is used.
 - **AI Processing**:
   - The active provider takes `canvas_snapshot` from the prompt (only when `use_vision` is true) and sends it as the first image part, after the text part that holds the `<canvas>` block and the user's text; user-attached images follow. Responses API and Anthropic convert the part to their own image formats; LocalAgent sends text only.
@@ -620,4 +673,4 @@ server_tests/
    e. The server-side `WorkspaceManager` validates the name, sanitizes and caps the chat (`server/workspace_chat.py`) and writes the JSON atomically to `workspaces/<name>.json`, keeping any previous version as `<name>.json.bak`.
 2. **Load Workspace**: the client requests `/load_workspace`, and the client-side `WorkspaceManager` rebuilds the drawables on the canvas from the returned state. When the user loads with `/load`, it then replaces the chat with the returned `chat` and posts it to `/restore_conversation`, which rebuilds a plain-text AI history for every provider. The AI's `load_workspace` tool restores the canvas only, so a load in the middle of a turn leaves the chat and the running conversation alone.
 3. **Delete Workspace**: the client posts `{"name": ...}` as JSON to `/delete_workspace`; the server moves the file to `workspaces/.trash/`.
-4. **Browser backup**: independently of named workspaces, `CanvasBackupManager` (`static/client/canvas_backup_manager.py`) mirrors the canvas and its view to `localStorage` after it draws (at most once a second) and when the page is hidden or unloaded, and `main.py` restores it when the page loads, so a reload keeps the canvas. The chat is not part of it.
+4. **Browser backup**: independently of named workspaces, `CanvasBackupManager` (`static/client/workspace/canvas_backup_manager.py`) mirrors the canvas and its view to `localStorage` after it draws (at most once a second) and when the page is hidden or unloaded, and `main.py` restores it when the page loads, so a reload keeps the canvas. The chat is not part of it.

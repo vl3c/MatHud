@@ -7,9 +7,9 @@ import math
 import unittest
 from typing import Any, Callable, Dict, List, Tuple
 
-from canvas import Canvas
-from utils.graph_analyzer import GraphAnalyzer
-from workspace_manager import WorkspaceManager
+from view.canvas import Canvas
+from utils.graphs.graph_analyzer import GraphAnalyzer
+from workspace.workspace_manager import WorkspaceManager
 
 
 # Every drawable bucket that a saved workspace can contain. Bars are derived from

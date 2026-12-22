@@ -1,4 +1,4 @@
-"""Tests for the taylor_polynomial tool (utils.taylor, utils.series_checks in Brython).
+"""Tests for the taylor_polynomial tool (utils.cas.taylor, utils.cas.series_checks in Brython).
 
 TestTaylorSympy pins the polynomials and notes; TestTaylorWithoutSympy pins the input
 refusals, which need no engine, and the error that says SymPy is needed.
@@ -9,9 +9,9 @@ from __future__ import annotations
 import unittest
 from typing import Any, Dict
 
-from utils.series_checks import taylor_matches
-from utils.symbolic_checks import SymbolicChecks
-from utils.taylor import Taylor
+from utils.cas.series_checks import taylor_matches
+from utils.cas.symbolic_checks import SymbolicChecks
+from utils.cas.taylor import Taylor
 
 from .cas_engines import WithoutSympy
 

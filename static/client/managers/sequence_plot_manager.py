@@ -1,6 +1,6 @@
 """The sequence tools: plot_sequence and plot_cobweb.
 
-Each tool parses its expression (``utils.sequences``), builds one self-drawing plot
+Each tool parses its expression (``utils.calculus.sequences``), builds one self-drawing plot
 (``drawables/sequence_plot.py``, ``drawables/cobweb_plot.py``), adds it as one undo step
 and returns the numbers the plot shows. Like the data plots, the tools are value tools
 (``tool_kinds.VALUE_TOOLS``) that archive their own undo step; the function registry
@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence
 from drawables.cobweb_plot import CobwebPlot
 from drawables.data_plot import DataPlot
 from drawables.sequence_plot import SequencePlot
-from utils.sequences import (
+from utils.calculus.sequences import (
     MAX_LISTED_UNDEFINED,
     check_index_range,
     check_initial_terms,
@@ -26,7 +26,7 @@ from utils.sequences import (
 from utils.statistics.data_plots import round_significant
 
 if TYPE_CHECKING:
-    from canvas import Canvas
+    from view.canvas import Canvas
     from managers.drawables_container import DrawablesContainer
     from name_generator.drawable import DrawableNameGenerator
 

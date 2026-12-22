@@ -6,12 +6,12 @@ from typing import Any, Dict, List, Optional, cast
 import re
 import math
 
-from canvas import Canvas
-from expression_validator import ExpressionValidator
+from view.canvas import Canvas
+from expressions.expression_validator import ExpressionValidator
 from utils.math_utils import MathUtils
-from utils.canonicalizers import canonicalize_rectangle
+from utils.geometry.canonicalizers import canonicalize_rectangle
 from types import SimpleNamespace
-from drawables_aggregator import Position
+from drawables.drawables_aggregator import Position
 from managers.polygon_type import PolygonType
 from .simple_mock import SimpleMock
 

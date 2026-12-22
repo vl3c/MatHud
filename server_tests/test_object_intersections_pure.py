@@ -1,4 +1,4 @@
-"""Pure Python tests for intersections of canvas objects (utils.object_intersections).
+"""Pure Python tests for intersections of canvas objects (utils.geometry.object_intersections).
 
 The Brython suite (static/client/client_tests/test_object_intersections.py) covers the
 find_intersections tool on the canvas.
@@ -12,8 +12,8 @@ import time
 import unittest
 from typing import Any, Dict, List, Tuple
 
-from utils.function_features import scan_roots
-from utils.object_intersections import (
+from utils.calculus.function_features import scan_roots
+from utils.geometry.object_intersections import (
     CURVE_PAIR_SAMPLING_NOTE,
     CircleShape,
     EllipseShape,

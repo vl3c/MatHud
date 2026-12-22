@@ -18,10 +18,10 @@ import math
 import re
 from typing import Any, Callable, Dict, Optional, Tuple, cast
 
-import compiled_expression
+from expressions import compiled_expression
 from constants import default_color
 from drawables.drawable import Drawable
-from expression_validator import ExpressionValidator
+from expressions.expression_validator import ExpressionValidator
 
 # A leading "r =", "r(θ) =" or "r(theta) =" has one reading: the right-hand side follows
 _R_PREFIX = re.compile(r"^\s*r\s*(?:\(\s*(?:θ|ϑ|theta)\s*\)\s*)?=(?!=)\s*")

@@ -6,7 +6,7 @@ import math
 import unittest
 from typing import List, Optional
 
-from canvas import Canvas
+from view.canvas import Canvas
 from drawables.segment import Segment
 from utils.math_utils import MathUtils
 

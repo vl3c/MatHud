@@ -5,8 +5,8 @@ import copy
 import math
 
 from drawables.parametric_function import ParametricFunction
-from expression_validator import ExpressionValidator
-from coordinate_mapper import CoordinateMapper
+from expressions.expression_validator import ExpressionValidator
+from view.coordinate_mapper import CoordinateMapper
 from rendering.renderables import ParametricFunctionRenderable
 
 

@@ -1,4 +1,4 @@
-"""Tests for utils.polynomials, the expander behind the asymptote analysis and the sign chart's seeds.
+"""Tests for utils.algebra.polynomials, the expander behind the asymptote analysis and the sign chart's seeds.
 
 The trees are built from Python's ast by real_sets_harness.ast_tree, as MathUtils._math_tree
 builds them from math.js's parse tree in the browser.
@@ -10,7 +10,7 @@ import unittest
 from fractions import Fraction
 
 from server_tests import real_sets_harness as harness
-from utils.polynomials import MAX_DEGREE, _exact_number, coefficients
+from utils.algebra.polynomials import MAX_DEGREE, _exact_number, coefficients
 
 
 def _coefficients(text: str):  # type: ignore[no-untyped-def]

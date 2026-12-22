@@ -5,10 +5,10 @@ from __future__ import annotations
 import unittest
 from typing import Any, Dict
 
-from canvas import Canvas
+from view.canvas import Canvas
 from constants import successful_call_message
-from process_function_calls import ProcessFunctionCalls
-from drawables_aggregator import Position
+from tools.process_function_calls import ProcessFunctionCalls
+from drawables.drawables_aggregator import Position
 from .simple_mock import SimpleMock
 
 

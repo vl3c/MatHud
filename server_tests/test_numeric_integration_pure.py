@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import unittest
 
-from utils.numeric_integration import find_interior_singularity, integrate
+from utils.calculus.numeric_integration import find_interior_singularity, integrate
 
 
 class TestNumericIntegrationPure(unittest.TestCase):

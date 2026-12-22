@@ -10,9 +10,9 @@ import unittest
 from typing import Any, List
 
 from server_tests import client_renderer  # noqa: F401  (installs the browser stub)
-import utils.linear_algebra_utils as linear_algebra_utils_module
-from utils.linear_algebra_utils import LinearAlgebraUtils
-from utils.matrix_rref import matrix_rank, rref
+import utils.algebra.linear_algebra_utils as linear_algebra_utils_module
+from utils.algebra.linear_algebra_utils import LinearAlgebraUtils
+from utils.algebra.matrix_rref import matrix_rank, rref
 
 
 def _assert_rows_close(case: unittest.TestCase, actual: List[List[float]], expected: List[List[float]]) -> None:

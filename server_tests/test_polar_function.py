@@ -2,7 +2,7 @@
 
 Parsing (θ, the word theta, a leading "r ="), refusals, the calculator convention for
 negative r, the θ range, the "has a real value" guard, saved state, and polar curves in
-utils.object_intersections. The Brython suite (client_tests/test_polar_function_manager.py)
+utils.geometry.object_intersections. The Brython suite (client_tests/test_polar_function_manager.py)
 covers the manager, undo, the tools, tangents and workspace restore.
 """
 
@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Tuple
 
 from server_tests import client_renderer  # noqa: F401  (browser stub, so MathUtils resolves)
 from drawables.polar_function import PolarFunction
-from utils.object_intersections import (
+from utils.geometry.object_intersections import (
     FunctionShape,
     ParametricShape,
     circle_shape,

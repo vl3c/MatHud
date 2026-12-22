@@ -13,7 +13,7 @@ import unittest
 from typing import Dict, Tuple
 
 from server_tests import client_renderer  # noqa: F401  (installs the browser stub)
-from expression_validator import ExpressionValidator
+from expressions.expression_validator import ExpressionValidator
 
 # Input -> (python_compatible=True, python_compatible=False)
 CARET_CASES: Dict[str, Tuple[str, str]] = {
@@ -126,7 +126,7 @@ class TestAbsoluteBars(unittest.TestCase):
                 self.assertEqual(ExpressionValidator.fix_math_expression(expression, python_compatible=True), expected)
 
     def test_math_js_text_keeps_bars_until_the_math_js_boundary(self) -> None:
-        import expression_functions as ef
+        import expressions.expression_functions as ef
 
         self.assertEqual(ExpressionValidator.fix_math_expression("ln|x|"), "log|x|")
         cases = {
@@ -142,7 +142,7 @@ class TestAbsoluteBars(unittest.TestCase):
                 self.assertEqual(ef.rename_for_mathjs(expected), expected)
 
     def test_math_js_text_reads_call_aliases_before_bars(self) -> None:
-        import expression_functions as ef
+        import expressions.expression_functions as ef
 
         self.assertEqual(ExpressionValidator.fix_math_expression("cosine|x|"), "cos|x|")
         self.assertEqual(ExpressionValidator.fix_math_expression("|sine|"), "|sine|")

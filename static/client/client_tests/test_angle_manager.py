@@ -2,8 +2,8 @@ import unittest
 from unittest.mock import MagicMock, patch
 from managers.angle_manager import AngleManager
 from .simple_mock import SimpleMock
-from coordinate_mapper import CoordinateMapper
-from drawables_aggregator import Position
+from view.coordinate_mapper import CoordinateMapper
+from drawables.drawables_aggregator import Position
 from typing import Any
 
 

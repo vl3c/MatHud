@@ -13,8 +13,8 @@ from typing import Dict, List, Sequence, Tuple
 
 from browser import window
 
-import expression_functions as ef
-from expression_validator import ExpressionValidator
+import expressions.expression_functions as ef
+from expressions.expression_validator import ExpressionValidator
 from utils.math_utils import MathUtils
 
 # Rows math.js lacks that are not python-only: other tools compute them (pinned, so a new
@@ -160,7 +160,7 @@ class TestExpressionFunctions(unittest.TestCase):
                 self.assertEqual(ef.replace_aliases(text), expected)
 
     def test_mathjs_renames_reach_every_call_site(self) -> None:
-        from utils.symbolic_checks import SymbolicChecks
+        from utils.cas.symbolic_checks import SymbolicChecks
 
         self.assertEqual(ef.rename_for_mathjs("trunc(x) + xtrunc(x)"), "fix(x) + xtrunc(x)")
         self.assertAlmostEqual(SymbolicChecks.numeric_value("trunc(2.5) + stdev([1, 3])"), 2 + 2**0.5)

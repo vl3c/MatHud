@@ -28,11 +28,11 @@ from managers.dependency_removal import (
     release_segment,
     remove_drawable_with_dependencies,
 )
-from utils.graph_layout import layout_vertices
-from utils.graph_utils import Edge, GraphUtils
+from utils.graphs.graph_layout import layout_vertices
+from utils.graphs.graph_utils import Edge, GraphUtils
 
 if TYPE_CHECKING:
-    from canvas import Canvas
+    from view.canvas import Canvas
     from drawables.point import Point
     from drawables.vector import Vector
     from drawables.segment import Segment

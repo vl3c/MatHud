@@ -11,7 +11,7 @@ from typing import List, Optional, Sequence
 
 from browser import window
 
-from expression_functions import rename_for_mathjs
+from expressions.expression_functions import rename_for_mathjs
 
 
 # Math function names to exclude from variable detection

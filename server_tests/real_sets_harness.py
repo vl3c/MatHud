@@ -5,7 +5,7 @@ with numpy float64 arithmetic so that an overflow is +-inf, inf - inf is NaN and
 as in math.js, and log, gamma, floor, ceil and sqrt as math.js has them (log(0) is
 -Infinity; floor(1.999999999998) is 2; sqrt(-1) and (-2)^(1/2) are complex, so not real). The relations are InequalitySolver._relations' own; the seeds (the real roots of the
 polynomial parts) are found as InequalitySolver._seeds finds them, with the same expander
-(utils.polynomials) on a tree built from Python's ast instead of math.js's parse tree.
+(utils.algebra.polynomials) on a tree built from Python's ast instead of math.js's parse tree.
 Used by test_real_sets_battery.py, test_polynomials.py and test_numeric_equations.py.
 """
 
@@ -20,12 +20,12 @@ from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Tupl
 import numpy as np
 
 from server_tests import client_renderer  # noqa: F401  (browser stub, so the client modules import)
-import compiled_expression as ce
-from utils.cas_numeric import polynomial_roots
-from utils.cas_text import split_relation
-from utils.inequality_solver import _TRIG_CALL, _TRIG_WINDOW, InequalitySolver
-from utils.real_sets import Piece, Relation, SignChartFailure, Window, format_solution, sign_chart
-from utils.symbolic_checks import SymbolicChecks
+import expressions.compiled_expression as ce
+from utils.cas.cas_numeric import polynomial_roots
+from utils.cas.cas_text import split_relation
+from utils.cas.inequality_solver import _TRIG_CALL, _TRIG_WINDOW, InequalitySolver
+from utils.cas.real_sets import Piece, Relation, SignChartFailure, Window, format_solution, sign_chart
+from utils.cas.symbolic_checks import SymbolicChecks
 
 MAX_SEED_DEGREE = 40  # MathUtils._MAX_NUMERIC_POLYNOMIAL_DEGREE
 
@@ -187,7 +187,7 @@ _OPERATORS = {ast.Add: "add", ast.Sub: "subtract", ast.Mult: "multiply", ast.Div
 
 
 def ast_tree(text: str, variable: str = "x") -> Any:
-    """text as the tuples utils.polynomials reads, built from Python's ast as MathUtils._math_tree
+    """text as the tuples utils.algebra.polynomials reads, built from Python's ast as MathUtils._math_tree
     builds them from math.js's tree: a part without the variable is a "const" when it evaluates
     to a finite real number."""
     python_text = ce.compile_expression(text, (variable,), ce.FUNCTIONS_ALL).python_text
@@ -217,7 +217,7 @@ def _tree(node: ast.AST, variable: str) -> Any:
 def polynomial_coefficients(text: str) -> Optional[List[float]]:
     """[c0, c1, ...] of text as a polynomial in x, as MathUtils._polynomial_coefficients finds them
     (the expander, confirmed at sample points), or None."""
-    from utils.polynomials import coefficients
+    from utils.algebra.polynomials import coefficients
 
     try:
         found = coefficients(ast_tree(text))
@@ -314,7 +314,7 @@ def pieces_of(expected: Sequence[Tuple[float, float, bool, bool]]) -> List[Piece
 
 def solve_equation(text: str, interval: Optional[str] = None, reason: str = "SymPy found no closed form") -> str:
     """NumericEquations.solve for lhs = rhs (solve's answer without SymPy), with the evaluator for math.js."""
-    from utils.numeric_equations import NumericEquations
+    from utils.cas.numeric_equations import NumericEquations
 
     with _evaluated_here(), _seeded_here():
         sides = InequalitySolver.prepared(text).split("=")

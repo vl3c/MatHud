@@ -29,7 +29,7 @@ from server_tests import client_renderer  # noqa: F401  (installs the browser st
 from server_tests.golden_compare import same_outcome
 from drawables.function import Function
 from drawables.piecewise_function import PiecewiseFunction
-from expression_validator import ExpressionValidator
+from expressions.expression_validator import ExpressionValidator
 
 GOLDEN_PATH = os.path.join(os.path.dirname(__file__), "data", "compiled_expressions_golden.json")
 

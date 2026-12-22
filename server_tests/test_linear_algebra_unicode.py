@@ -10,8 +10,8 @@ import unittest
 from typing import Any, Dict, List, Tuple
 
 from server_tests import client_renderer  # noqa: F401  (installs the browser stub)
-import utils.linear_algebra_utils as linear_algebra_utils_module
-from utils.linear_algebra_utils import LinearAlgebraUtils
+import utils.algebra.linear_algebra_utils as linear_algebra_utils_module
+from utils.algebra.linear_algebra_utils import LinearAlgebraUtils
 
 
 class _RecordingMath:

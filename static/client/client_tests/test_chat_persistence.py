@@ -13,18 +13,18 @@ from typing import Any, Dict, List, Optional
 
 from browser import html
 
-from chat_persistence_manager import ChatPersistenceManager
-from chat_transcript import TRUNCATION_MARKER, ChatTranscript
-from chat_ui_manager import ChatUIManager
+from chat.chat_persistence_manager import ChatPersistenceManager
+from chat.chat_transcript import TRUNCATION_MARKER, ChatTranscript
+from chat.chat_ui_manager import ChatUIManager
 from constants import (
     MAX_SAVED_CHAT_MESSAGE_CHARS,
     MAX_SAVED_CHAT_MESSAGES,
     MAX_SAVED_CHAT_TOOL_ENTRIES,
     MAX_SAVED_CHAT_TOTAL_CHARS,
 )
-from message_menu_manager import MessageMenuManager
-from tool_call_log_manager import ToolCallLogManager
-from workspace_manager import WorkspaceManager
+from chat.message_menu_manager import MessageMenuManager
+from chat.tool_call_log_manager import ToolCallLogManager
+from workspace.workspace_manager import WorkspaceManager
 from .simple_mock import get_class_attr
 
 
@@ -378,7 +378,7 @@ class TestWorkspaceManagerChat(unittest.TestCase):
 
     def test_sync_request_runs_on_complete_once(self) -> None:
         """A synchronous request completes inside send(); the load must not restore twice."""
-        import workspace_manager as workspace_manager_module
+        import workspace.workspace_manager as workspace_manager_module
 
         class _SyncAjax:
             def __init__(self) -> None:

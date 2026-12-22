@@ -6,7 +6,7 @@ loop and tags the shape as regular or irregular.
 
 Dependencies:
     - drawables.polygon: Base polygon behaviors
-    - utils.geometry_utils: Polygon classification helpers
+    - utils.geometry.geometry_utils: Polygon classification helpers
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from constants import default_color
 from drawables.point import Point
 from drawables.polygon import Polygon
 from drawables.segment import Segment
-from utils.geometry_utils import GeometryUtils
+from utils.geometry.geometry_utils import GeometryUtils
 
 
 class Octagon(Polygon):

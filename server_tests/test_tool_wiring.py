@@ -1,7 +1,7 @@
 """Every AI tool is defined, registered in the browser, searchable and of exactly one kind.
 
-``static/client/function_registry.py`` imports browser modules, so its tool names are read
-with ``ast``. The kinds live in the pure module ``static/client/tool_kinds.py``.
+``static/client/tools/function_registry.py`` imports browser modules, so its tool names are read
+with ``ast``. The kinds live in the pure module ``static/client/tools/tool_kinds.py``.
 """
 
 from __future__ import annotations
@@ -14,10 +14,10 @@ from typing import Set
 
 from server.functions_definitions import FUNCTIONS
 from server.tool_search_service import TOOL_CATEGORIES
-from tool_kinds import DRAWING_VALUE_TOOLS, META_TOOLS, UNDOABLE_TOOLS, VALUE_TOOLS
+from tools.tool_kinds import DRAWING_VALUE_TOOLS, META_TOOLS, UNDOABLE_TOOLS, VALUE_TOOLS
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REGISTRY_PATH = os.path.join(PROJECT_ROOT, "static", "client", "function_registry.py")
+REGISTRY_PATH = os.path.join(PROJECT_ROOT, "static", "client", "tools", "function_registry.py")
 
 # The search tool is how the model finds the others, so it belongs to no search category.
 UNCATEGORIZED_TOOLS = {"search_tools"}

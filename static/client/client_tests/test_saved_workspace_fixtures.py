@@ -26,8 +26,8 @@ from typing import Any, Dict, List
 
 from browser import ajax
 
-from canvas import Canvas
-from workspace_manager import WorkspaceManager
+from view.canvas import Canvas
+from workspace.workspace_manager import WorkspaceManager
 
 FIXTURE_DIR = "/static/client/client_tests/data/saved_workspaces_2026-10-15"
 

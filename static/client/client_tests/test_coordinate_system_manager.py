@@ -1,9 +1,9 @@
 import unittest
-from drawables_aggregator import Position
+from drawables.drawables_aggregator import Position
 from managers.coordinate_system_manager import CoordinateSystemManager
-from cartesian_system_2axis import Cartesian2Axis
+from view.cartesian_system_2axis import Cartesian2Axis
 from .simple_mock import SimpleMock
-from coordinate_mapper import CoordinateMapper
+from view.coordinate_mapper import CoordinateMapper
 
 
 class TestCoordinateSystemManager(unittest.TestCase):

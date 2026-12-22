@@ -10,7 +10,7 @@ from __future__ import annotations
 import unittest
 from typing import Any, Dict, List
 
-from utils.linear_algebra_utils import LinearAlgebraResult, LinearAlgebraUtils
+from utils.algebra.linear_algebra_utils import LinearAlgebraResult, LinearAlgebraUtils
 
 Rows = List[List[Any]]
 

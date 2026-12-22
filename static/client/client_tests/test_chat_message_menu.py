@@ -5,7 +5,7 @@ from typing import Any, Optional
 
 from browser import html, window
 
-from message_menu_manager import MessageMenuManager
+from chat.message_menu_manager import MessageMenuManager
 from .simple_mock import SimpleMock, get_class_attr as _get_class_attr
 
 

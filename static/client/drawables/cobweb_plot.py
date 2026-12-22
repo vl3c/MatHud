@@ -1,7 +1,7 @@
 """Cobweb (web) diagram of the orbit x0, g(x0), g(g(x0)), ... of a function g.
 
 It draws y = g(x) and y = x over ``x_range`` and the web (x0, 0) -> (x0, x1) -> (x1, x1)
--> (x1, x2) -> ...; ``utils.sequences`` computes the orbit and says what it does. The plot
+-> (x1, x2) -> ...; ``utils.calculus.sequences`` computes the orbit and says what it does. The plot
 saves its inputs and a ``summary`` for the canvas text; a restore recomputes the orbit.
 """
 
@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional, Tuple
 
 from drawables.data_plot import DataPlot
-from utils.sequences import IterationFunction, drawn_orbit, orbit_until_settled, orbit_x_range, saved_summary
+from utils.calculus.sequences import IterationFunction, drawn_orbit, orbit_until_settled, orbit_x_range, saved_summary
 
 
 class CobwebCurve:

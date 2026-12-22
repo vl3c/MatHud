@@ -7,13 +7,13 @@ import json
 import unittest
 from typing import Any, List
 
-from canvas import Canvas
+from view.canvas import Canvas
 from drawables.circle import Circle
 from drawables.point import Point
 from managers.drawables_container import DrawablesContainer
 from name_generator.base import with_unique_suffix
-from utils.area_expression_evaluator import AreaExpressionEvaluator
-from workspace_manager import WorkspaceManager
+from utils.geometry.area_expression_evaluator import AreaExpressionEvaluator
+from workspace.workspace_manager import WorkspaceManager
 
 
 class TestUniqueSuffix(unittest.TestCase):

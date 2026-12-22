@@ -1,9 +1,9 @@
 import unittest
 import copy
-from drawables_aggregator import Position, Function
-from expression_validator import ExpressionValidator
+from drawables.drawables_aggregator import Position, Function
+from expressions.expression_validator import ExpressionValidator
 from .simple_mock import SimpleMock
-from coordinate_mapper import CoordinateMapper
+from view.coordinate_mapper import CoordinateMapper
 from rendering.renderables import FunctionRenderable
 
 

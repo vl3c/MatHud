@@ -1,4 +1,4 @@
-"""Tests for partial fractions in the expand tool (MathUtils.expand with a variable, utils.partial_fractions).
+"""Tests for partial fractions in the expand tool (MathUtils.expand with a variable, utils.cas.partial_fractions).
 
 TestPartialFractionsSympy pins SymPy's decompositions; TestPartialFractionsWithoutSympy pins
 what happens with no engine: an error.
@@ -9,7 +9,7 @@ from __future__ import annotations
 import unittest
 
 from utils.math_utils import MathUtils
-from utils.partial_fractions import UNCHANGED_NOTE, PartialFractions
+from utils.cas.partial_fractions import UNCHANGED_NOTE, PartialFractions
 
 from .cas_engines import WithoutSympy
 

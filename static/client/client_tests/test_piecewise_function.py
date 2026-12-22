@@ -7,7 +7,7 @@ from __future__ import annotations
 import math
 import unittest
 
-from coordinate_mapper import CoordinateMapper
+from view.coordinate_mapper import CoordinateMapper
 from drawables.piecewise_function import PiecewiseFunction
 from drawables.piecewise_function_interval import PiecewiseFunctionInterval
 from rendering.renderables import FunctionRenderable
@@ -185,7 +185,7 @@ class TestPiecewiseFunction(unittest.TestCase):
 
     def test_root_at_a_jump_is_found(self) -> None:
         """{x for x <= 0; x + 1 for x > 0} is 0 at the jump: 0 is a root."""
-        from utils.function_features import find_function_features
+        from utils.calculus.function_features import find_function_features
 
         pieces = [
             {"expression": "x", "left": None, "right": 0, "left_inclusive": True, "right_inclusive": True},

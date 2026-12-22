@@ -1,7 +1,7 @@
 import unittest
 import math
 from typing import Callable, Dict
-from expression_validator import ExpressionValidator
+from expressions.expression_validator import ExpressionValidator
 
 
 class TestExpressionValidator(unittest.TestCase):

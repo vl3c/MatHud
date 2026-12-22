@@ -12,15 +12,15 @@ import json
 import unittest
 from typing import Any, Dict, List
 
-import result_processor as result_processor_module
-from canvas import Canvas
-from function_registry import FunctionRegistry
-from json_safe import CIRCULAR_REFERENCE_TEXT, is_json_plain, to_json_safe
+import tools.result_processor as result_processor_module
+from view.canvas import Canvas
+from tools.function_registry import FunctionRegistry
+from tools.json_safe import CIRCULAR_REFERENCE_TEXT, is_json_plain, to_json_safe
 from managers.action_trace_collector import ActionTraceCollector
-from process_function_calls import ProcessFunctionCalls
-from result_processor import ResultProcessor
-from turn_metrics import TurnMetricsCollector
-from workspace_manager import WorkspaceManager
+from tools.process_function_calls import ProcessFunctionCalls
+from tools.result_processor import ResultProcessor
+from chat.turn_metrics import TurnMetricsCollector
+from workspace.workspace_manager import WorkspaceManager
 
 # Scenario GR-06: square A-B-C-D with weighted edges; the MST is AB, BC, CD (weight 4)
 GR06_VERTICES: List[Dict[str, Any]] = [
@@ -39,7 +39,7 @@ GR06_EDGES: List[Dict[str, Any]] = [
 
 def _make_ai(canvas: Canvas) -> Any:
     """An AIInterface without __init__ (no DOM), wired to a real canvas and registry."""
-    from ai_interface import AIInterface
+    from chat.ai_interface import AIInterface
 
     ai = AIInterface.__new__(AIInterface)
     ai.canvas = canvas

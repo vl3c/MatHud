@@ -10,7 +10,7 @@ from __future__ import annotations
 import unittest
 from typing import List
 
-from canvas import Canvas
+from view.canvas import Canvas
 
 
 class TestRegressionCanvas(unittest.TestCase):

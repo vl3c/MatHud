@@ -6,7 +6,7 @@ import unittest
 from itertools import combinations
 from typing import List, Tuple
 
-from canvas import Canvas
+from view.canvas import Canvas
 from utils.math_utils import MathUtils
 
 

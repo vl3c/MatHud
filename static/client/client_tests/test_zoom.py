@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from canvas import Canvas
+from view.canvas import Canvas
 from .simple_mock import SimpleMock
 
 

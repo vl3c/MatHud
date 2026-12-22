@@ -21,15 +21,15 @@ from unittest import mock
 
 from server_tests import client_renderer  # noqa: F401  (installs the browser stub)
 from server_tests.golden_compare import same_outcome
-import expression_functions as ef
-from expression_validator import ExpressionValidator
+import expressions.expression_functions as ef
+from expressions.expression_validator import ExpressionValidator
 from utils.math_utils import MathUtils
 
 GOLDEN_PATH = os.path.join(os.path.dirname(__file__), "data", "expression_function_tables_golden.json")
 
 # Modules whose callables are labelled by their namespace key, so moving a helper between
 # them does not change the label
-_LOCAL_MODULES = ("expression_validator", "expression_functions")
+_LOCAL_MODULES = ("expressions.expression_validator", "expressions.expression_functions")
 _CURVE_SAMPLE_POINTS = (0.25, 0.5, 2)
 
 # Contexts every function name and alias is written in; N stands for the name
@@ -215,7 +215,7 @@ def _recorded(call: Callable[[], Any]) -> Dict[str, Any]:
 
 def _mathjs_bridge() -> Dict[str, Any]:
     from numeric_solver.expression_utils import equation_to_residual, evaluate_residuals
-    from utils.symbolic_checks import SymbolicChecks
+    from utils.cas.symbolic_checks import SymbolicChecks
 
     evaluate: Dict[str, Any] = {}
     for expression, variables in _EVALUATE_CASES:

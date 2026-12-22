@@ -1,7 +1,7 @@
 """Known-answer tests for the CAS tools (derive, integrate, limit, solve, simplify, systems).
 
 TestCasKnownAnswers runs on the server's SymPy engine, each result checked numerically by
-utils.symbolic_checks. Many cases are ones the earlier nerdamer engine got wrong: a misread
+utils.cas.symbolic_checks. Many cases are ones the earlier nerdamer engine got wrong: a misread
 function name, a wrong antiderivative or limit, a lost or spurious root. Answers are compared
 by value, not by spelling. TestCasWithoutSympy pins a server without SymPy: the symbolic
 tools give an error, the numeric ones still answer.
@@ -16,7 +16,7 @@ from typing import Any, Dict, List, Optional
 from browser import window
 
 from utils.math_utils import MathUtils
-from utils.sympy_client import SympyClient
+from utils.cas.sympy_client import SympyClient
 
 from .cas_engines import real_roots, roots_of, value_of
 
@@ -55,7 +55,7 @@ class TestCasKnownAnswers(unittest.TestCase):
 
     def test_checks_read_ln_and_sgn(self) -> None:
         # math.js has no ln or sgn; the numeric checks of every tool must still read them
-        from utils.symbolic_checks import SymbolicChecks
+        from utils.cas.symbolic_checks import SymbolicChecks
 
         self.assertIs(SymbolicChecks.equivalent("x*ln(x)", "x*log(x)"), True)
         self.assertIs(SymbolicChecks.equivalent("sgn(x)*x", "abs(x)"), True)

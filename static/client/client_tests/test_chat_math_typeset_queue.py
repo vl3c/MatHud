@@ -19,9 +19,9 @@ from typing import Any, ClassVar, Dict, List, Optional
 
 from browser import aio, document, window
 
-from chat_ui_manager import ChatUIManager
-from message_menu_manager import MessageMenuManager
-from tool_call_log_manager import ToolCallLogManager
+from chat.chat_ui_manager import ChatUIManager
+from chat.message_menu_manager import MessageMenuManager
+from chat.tool_call_log_manager import ToolCallLogManager
 
 # (extension, formula needing it, a piece of its correct MathML)
 AUTOLOADED = (

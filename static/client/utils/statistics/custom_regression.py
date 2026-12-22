@@ -913,7 +913,7 @@ def _shifted(model: CustomModel, xs: List[float]) -> Optional[Tuple[CustomModel,
         return None
     unit = 10.0 ** math.floor(math.log10(span))
     shift_text = _number(math.floor(low / unit) * unit)
-    from compiled_expression import substitute_variable
+    from expressions.compiled_expression import substitute_variable
 
     shifted_variable = f"(x - {shift_text})"
     rewritten = substitute_variable(model.text, "x", shifted_variable).replace(

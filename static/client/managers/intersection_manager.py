@@ -4,7 +4,7 @@ Intersection Manager for MatHud
 Finds where two canvas objects meet (the find_intersections tool): segments, vectors,
 circles, circle arcs, ellipses, functions, piecewise functions, parametric curves, polar
 curves and polygons (triangles, rectangles, any polygon), in any mix. The geometry lives in
-``utils.object_intersections``; this manager looks the objects up by name, describes them
+``utils.geometry.object_intersections``; this manager looks the objects up by name, describes them
 as shapes, words the result for the AI and optionally places a point at each intersection
 (one undo step).
 """
@@ -17,9 +17,9 @@ from typing import TYPE_CHECKING, Any, Dict, List, MutableMapping, Optional, Seq
 from managers.dependency_removal import get_polygon_segments
 from managers.implicit_refusals import implicit_refusal
 from managers.point_placement import place_points_at
-from utils.function_features import round_report_value
-from utils.geometry_utils import GeometryUtils
-from utils.object_intersections import (
+from utils.calculus.function_features import round_report_value
+from utils.geometry.geometry_utils import GeometryUtils
+from utils.geometry.object_intersections import (
     FunctionShape,
     IntersectionReport,
     ParametricShape,
@@ -32,7 +32,7 @@ from utils.object_intersections import (
 )
 
 if TYPE_CHECKING:
-    from canvas import Canvas
+    from view.canvas import Canvas
     from managers.drawables_container import DrawablesContainer
     from managers.point_manager import PointManager
 

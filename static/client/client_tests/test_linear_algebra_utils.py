@@ -4,8 +4,8 @@ import unittest
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from .simple_mock import SimpleMock
-from utils.linear_algebra_utils import LinearAlgebraObject, LinearAlgebraUtils
-import utils.linear_algebra_utils as linear_algebra_utils_module
+from utils.algebra.linear_algebra_utils import LinearAlgebraObject, LinearAlgebraUtils
+import utils.algebra.linear_algebra_utils as linear_algebra_utils_module
 
 A_MATRIX: List[List[int]] = [
     [42, -17, 63, -5],

@@ -14,8 +14,8 @@ import math
 from typing import Any, Callable, List, Optional, Sequence, Tuple
 
 from managers.implicit_refusals import implicit_refusal
-from utils.arc_length import Point
-from utils.arc_length_tool import NamedCurve
+from utils.calculus.arc_length import Point
+from utils.calculus.arc_length_tool import NamedCurve
 
 # Containers searched, in order, and how each kind of drawable becomes a NamedCurve
 _KINDS: Sequence[Tuple[str, str]] = (
