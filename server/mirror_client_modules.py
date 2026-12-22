@@ -14,13 +14,14 @@ import shutil
 from pathlib import Path
 
 _BASE_DIR = Path(__file__).resolve().parent
+_CLIENT_DIR = _BASE_DIR.parent / "static" / "client"
 
-_CLIENT_CONSTANTS_PATH = _BASE_DIR / "client" / "constants.py"
+_CLIENT_CONSTANTS_PATH = _CLIENT_DIR / "constants.py"
 _SERVER_MIRROR_NAME = "_client_constants_runtime"
 _SERVER_CONSTANTS_PATH = _BASE_DIR / f"{_SERVER_MIRROR_NAME}.py"
 SERVER_CONSTANTS_MODULE = f"{__package__}.{_SERVER_MIRROR_NAME}"
 
-_POLYGON_SUBTYPES_CLIENT_PATH = _BASE_DIR / "client" / "utils" / "polygon_subtypes.py"
+_POLYGON_SUBTYPES_CLIENT_PATH = _CLIENT_DIR / "utils" / "polygon_subtypes.py"
 _POLYGON_SUBTYPES_MIRROR_NAME = "_polygon_subtypes_runtime"
 _POLYGON_SUBTYPES_SERVER_PATH = _BASE_DIR / f"{_POLYGON_SUBTYPES_MIRROR_NAME}.py"
 POLYGON_SUBTYPES_MODULE = f"{__package__}.{_POLYGON_SUBTYPES_MIRROR_NAME}"

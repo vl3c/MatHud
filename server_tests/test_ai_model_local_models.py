@@ -1,5 +1,5 @@
 """
-Tests for the local-model registration helpers in static.ai_model.
+Tests for the local-model registration helpers in server.ai_model.
 
 Covers the module-level _format_display_name function and the
 AIModel.register_local_models and AIModel.unregister_local_models classmethods. Every expected value is derived by
@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import unittest
 
-from static.ai_model import AIModel, _format_display_name
+from server.ai_model import AIModel, _format_display_name
 
 
 class TestFormatDisplayName(unittest.TestCase):

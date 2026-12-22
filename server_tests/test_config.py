@@ -1,4 +1,4 @@
-"""Tests for static.config — server-side configuration constants."""
+"""Tests for server.config — server-side configuration constants."""
 
 from __future__ import annotations
 
@@ -7,13 +7,13 @@ import tempfile
 import unittest
 from unittest import mock
 
-from static.config import (
+from server.config import (
     CURRENT_WORKSPACE_SCHEMA_VERSION,
     WORKSPACES_DIR,
     WORKSPACES_DIR_ENV,
     get_workspaces_dir,
 )
-from static.workspace_manager import WorkspaceManager
+from server.workspace_manager import WorkspaceManager
 
 
 class TestConfigConstants(unittest.TestCase):

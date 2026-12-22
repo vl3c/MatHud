@@ -22,9 +22,9 @@ from drawables.sequence_plot import SequencePlot
 from managers.drawables_container import DrawablesContainer
 from managers.sequence_plot_manager import SequencePlotManager
 from plot_kinds import build_saved_plot, plot_kind
-from static.canvas_state_formatter import render_state
-from static.canvas_view_note import measure_shapes
-from static.tool_search_service import ToolSearchService
+from server.canvas_state_formatter import render_state
+from server.canvas_view_note import measure_shapes
+from server.tool_search_service import ToolSearchService
 from utils.sequences import (
     CLASSIFY_STEPS,
     MAX_SEQUENCE_TERMS,

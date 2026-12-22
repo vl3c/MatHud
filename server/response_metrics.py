@@ -41,7 +41,7 @@ import math
 import time
 from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple, TypedDict
 
-from static.token_estimation import estimate_tokens_from_text
+from server.token_estimation import estimate_tokens_from_text
 
 _logger = logging.getLogger("mathud")
 

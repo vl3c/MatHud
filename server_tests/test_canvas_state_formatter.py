@@ -1,4 +1,4 @@
-"""Tests for static/canvas_state_formatter.py (canvas state rendering for LLM prompts)."""
+"""Tests for server/canvas_state_formatter.py (canvas state rendering for LLM prompts)."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import unittest
 import unittest.mock
 from typing import Any, Dict, List
 
-from static.canvas_state_formatter import (
+from server.canvas_state_formatter import (
     CHANGES_HEADER,
     CURRENT_HEADER,
     OMITTED_NOTE,
@@ -23,7 +23,7 @@ from static.canvas_state_formatter import (
     render_text,
     render_update,
 )
-from static.token_estimation import estimate_tokens_from_text
+from server.token_estimation import estimate_tokens_from_text
 
 FIXTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "canvas_states")
 
@@ -685,7 +685,7 @@ class TestLargeScenes(unittest.TestCase):
         self.assertIn("passes through ON", render_text(small))
 
     def test_update_renders_each_state_once(self) -> None:
-        import static.canvas_state_formatter as formatter
+        import server.canvas_state_formatter as formatter
 
         before = self._scene(50, 5)
         after = copy.deepcopy(before)
@@ -832,7 +832,7 @@ class TestMalformedStates(unittest.TestCase):
 
     def test_render_state_and_update_fall_back_to_json(self) -> None:
         state = load_scene("triangle_circle")
-        with unittest.mock.patch("static.canvas_state_formatter._collect_groups", side_effect=RuntimeError("boom")):
+        with unittest.mock.patch("server.canvas_state_formatter._collect_groups", side_effect=RuntimeError("boom")):
             with self.assertLogs("mathud", level="WARNING"):
                 self.assertEqual(json.loads(render_state(state, "text")), state)
             with self.assertLogs("mathud", level="WARNING"):

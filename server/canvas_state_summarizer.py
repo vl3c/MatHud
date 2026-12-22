@@ -11,7 +11,7 @@ import copy
 import json
 from typing import Any, Dict, List, Tuple, cast
 
-from static.token_estimation import estimate_tokens_from_text
+from server.token_estimation import estimate_tokens_from_text
 
 _DRAWABLE_FIELD_PRUNE_RULES: Dict[str, set[str]] = {
     "Segments": {"_p1_coords", "_p2_coords"},

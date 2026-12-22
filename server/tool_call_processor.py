@@ -15,7 +15,7 @@ import json
 import logging
 from typing import Any, Dict, List, Protocol, Sequence, TypedDict
 
-from static.tool_argument_validator import ToolArgumentValidator
+from server.tool_argument_validator import ToolArgumentValidator
 
 
 class ToolCallFunction(Protocol):

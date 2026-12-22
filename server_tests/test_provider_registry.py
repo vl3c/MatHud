@@ -2,7 +2,7 @@
 Tests for the provider registry.
 
 Covers registration, availability checks, provider instantiation and
-model-to-provider resolution in static/providers/__init__.py using
+model-to-provider resolution in server/providers/__init__.py using
 fake providers only (no .env files, no real API keys, no network).
 """
 
@@ -12,13 +12,13 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from static.providers import (
+from server.providers import (
     ProviderRegistry,
     create_provider_instance,
     get_provider_for_model,
     is_local_provider,
 )
-from static.providers.local import LocalProviderRegistry
+from server.providers.local import LocalProviderRegistry
 
 
 class FakeProvider:
@@ -42,7 +42,7 @@ class RaisingProvider:
 def mock_load_env_files(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     """Patch load_env_files where the registry looks it up so no .env file is read."""
     load_env_files = MagicMock(name="load_env_files")
-    monkeypatch.setattr("static.providers.load_env_files", load_env_files)
+    monkeypatch.setattr("server.providers.load_env_files", load_env_files)
     return load_env_files
 
 
@@ -289,7 +289,7 @@ class TestGetProviderForModel:
     def test_model_with_provider(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """A model with a provider attribute maps to it."""
         monkeypatch.setattr(
-            "static.ai_model.AIModel.from_identifier",
+            "server.ai_model.AIModel.from_identifier",
             MagicMock(return_value=types.SimpleNamespace(provider="anthropic")),
         )
         assert get_provider_for_model("claude-3-5") == "anthropic"
@@ -297,7 +297,7 @@ class TestGetProviderForModel:
     def test_model_without_provider_falls_back(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """A model without a provider attribute falls back to openai."""
         monkeypatch.setattr(
-            "static.ai_model.AIModel.from_identifier",
+            "server.ai_model.AIModel.from_identifier",
             MagicMock(return_value=object()),
         )
         assert get_provider_for_model("gpt-6-sol") == "openai"

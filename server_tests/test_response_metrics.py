@@ -1,5 +1,5 @@
 """
-Tests for per-request response metrics (static/response_metrics.py).
+Tests for per-request response metrics (server/response_metrics.py).
 
 Unit tests drive ``ResponseMetricsTracker`` with a fake clock. Provider tests
 stream mocked responses through each provider path and check the ``metrics``
@@ -24,13 +24,13 @@ import anthropic
 import httpx2
 from openai import OpenAI
 
-from static.ai_model import AIModel
-from static.log_manager import LogManager
-from static.openai_completions_api import OpenAIChatCompletionsAPI
-from static.openai_responses_api import OpenAIResponsesAPI
-from static.providers.anthropic_api import AnthropicAPI
-from static.providers.local.local_agent_api import LocalAgentAPI
-from static.response_metrics import (
+from server.ai_model import AIModel
+from server.log_manager import LogManager
+from server.openai_completions_api import OpenAIChatCompletionsAPI
+from server.openai_responses_api import OpenAIResponsesAPI
+from server.providers.anthropic_api import AnthropicAPI
+from server.providers.local.local_agent_api import LocalAgentAPI
+from server.response_metrics import (
     ResponseMetricsTracker,
     llama_timings_from,
     record_chat_completions_usage,
@@ -620,7 +620,7 @@ class TestChatCompletionsStreamMetrics(_OpenAIStreamCase):
         self.assertEqual(final["finish_reason"], "stop")
         self.assertLessEqual(len(read_chunks), OpenAIChatCompletionsAPI.MAX_CHUNKS_AFTER_FINISH)
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_non_streaming_completion_records_last_metrics(self, mock_openai: Mock) -> None:
         api = OpenAIChatCompletionsAPI(tools=[])
         message = SimpleNamespace(content="ok", tool_calls=None)
@@ -722,7 +722,7 @@ class TestLocalAgentStreamMetrics(_OpenAIStreamCase):
 
 
 class TestResponsesStreamMetrics(unittest.TestCase):
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_usage_and_first_token_from_response_events(self, mock_openai: Mock) -> None:
         api = OpenAIResponsesAPI()
         api.model = AIModel.from_identifier("gpt-6-sol")
@@ -758,7 +758,7 @@ class TestResponsesStreamMetrics(unittest.TestCase):
         # The mocked events arrive at once, so the generation window is below the minimum.
         self.assertEqual(metrics["tokens_per_s_source"], "usage_request")
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_stream_error_carries_metrics(self, mock_openai: Mock) -> None:
         api = OpenAIResponsesAPI()
         api.client.responses.create.side_effect = RuntimeError("down")
@@ -856,7 +856,7 @@ class TestRoutesForwardMetrics(unittest.TestCase):
     def setUp(self) -> None:
         self.original_require_auth = os.environ.get("REQUIRE_AUTH")
         os.environ["REQUIRE_AUTH"] = "false"
-        from static.app_manager import AppManager
+        from server.app_manager import AppManager
 
         self.app = AppManager.create_app()
         self.app.config["TESTING"] = True

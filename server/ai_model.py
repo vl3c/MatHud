@@ -338,7 +338,7 @@ class AIModel:
             List of registered model identifiers
         """
         # Import here to avoid circular imports
-        from static.providers.local import LocalProviderRegistry
+        from server.providers.local import LocalProviderRegistry
 
         provider_class = LocalProviderRegistry.get_provider_class(provider)
         if provider_class is None:

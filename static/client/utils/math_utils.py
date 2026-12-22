@@ -1086,7 +1086,7 @@ class MathUtils:
 
         return cast(Optional[Dict[str, Any]], SympyClient.answer(operation, **args))
 
-    # The server's SymPy worker is stopped after this many seconds (static/sympy_engine.py).
+    # The server's SymPy worker is stopped after this many seconds (server/sympy_engine.py).
     SYMPY_TIME_LIMIT_S = 6
 
     @staticmethod

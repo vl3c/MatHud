@@ -39,7 +39,7 @@ dev = [
 mathud = "cli.main:cli"
 
 [tool.setuptools.packages.find]
-include = ["cli*", "static*"]
+include = ["cli*", "server", "server.*", "static*"]
 
 [tool.ruff]
 target-version = "py311"

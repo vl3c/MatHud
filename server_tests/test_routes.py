@@ -7,11 +7,11 @@ import unittest
 from typing import Any, Dict, List, Optional
 from unittest.mock import Mock, patch
 
-from static.app_manager import AppManager, MatHudFlask
-from static.workspace_manager import WorkspaceManager
-from static.openai_completions_api import OpenAIChatCompletionsAPI
-from static.openai_responses_api import OpenAIResponsesAPI
-from static.tool_search_service import DEFAULT_SEARCH_RESULTS
+from server.app_manager import AppManager, MatHudFlask
+from server.workspace_manager import WorkspaceManager
+from server.openai_completions_api import OpenAIChatCompletionsAPI
+from server.openai_responses_api import OpenAIResponsesAPI
+from server.tool_search_service import DEFAULT_SEARCH_RESULTS
 
 
 class TestRoutes(unittest.TestCase):
@@ -111,7 +111,7 @@ class TestRoutes(unittest.TestCase):
 
         self.assertTrue(os.path.exists(os.path.join(workspaces_dir, "keep_me.json")))
 
-    @patch("static.openai_completions_api.OpenAIChatCompletionsAPI.create_chat_completion")
+    @patch("server.openai_completions_api.OpenAIChatCompletionsAPI.create_chat_completion")
     def test_send_message(self, mock_chat: Mock) -> None:
         """Test the send_message route."""
 
@@ -197,8 +197,8 @@ class TestRoutes(unittest.TestCase):
 
     def test_debug_canvas_state_comparison_is_disabled_when_deployed(self) -> None:
         with (
-            patch("static.routes.AppManager.requires_auth", return_value=False),
-            patch("static.routes.AppManager.is_deployed", return_value=True),
+            patch("server.routes.AppManager.requires_auth", return_value=False),
+            patch("server.routes.AppManager.is_deployed", return_value=True),
         ):
             response = self.client.post(
                 "/api/debug/canvas-state-comparison",
@@ -344,7 +344,7 @@ class TestAPIRouting(unittest.TestCase):
 
     def test_model_selector_options(self) -> None:
         """Test that all expected models are configured."""
-        from static.ai_model import AIModel
+        from server.ai_model import AIModel
 
         # Every OpenAI model uses the Responses API; OpenRouter models use Chat Completions.
         reasoning_models = ["gpt-6-sol", "gpt-6-astra", "gpt-6-luna", "gpt-5.6-sol"]
@@ -465,7 +465,7 @@ class TestInterceptSearchTools(unittest.TestCase):
 
     def test_no_search_tools_returns_unchanged(self) -> None:
         """When no search_tools call, tool_calls should be returned unchanged."""
-        from static.routes import _intercept_search_tools
+        from server.routes import _intercept_search_tools
 
         tool_calls = [
             {"function_name": "create_circle", "arguments": {"x": 0, "y": 0}},
@@ -479,16 +479,16 @@ class TestInterceptSearchTools(unittest.TestCase):
 
     def test_empty_tool_calls_returns_empty(self) -> None:
         """Empty tool_calls should return empty list."""
-        from static.routes import _intercept_search_tools
+        from server.routes import _intercept_search_tools
 
         result = _intercept_search_tools(self.app, [])
 
         self.assertEqual(result, [])
 
-    @patch("static.tool_search_service.ToolSearchService")
+    @patch("server.tool_search_service.ToolSearchService")
     def test_filters_disallowed_tools(self, mock_service_class: Mock) -> None:
         """Tools not in search results should be filtered out."""
-        from static.routes import _intercept_search_tools
+        from server.routes import _intercept_search_tools
 
         # Mock search_tools to return only create_circle
         mock_service = Mock()
@@ -512,10 +512,10 @@ class TestInterceptSearchTools(unittest.TestCase):
         self.assertIn("create_circle", names)
         self.assertNotIn("delete_all", names)
 
-    @patch("static.tool_search_service.ToolSearchService")
+    @patch("server.tool_search_service.ToolSearchService")
     def test_essential_tools_always_allowed(self, mock_service_class: Mock) -> None:
         """Essential tools should always be allowed even if not in search results."""
-        from static.routes import _intercept_search_tools
+        from server.routes import _intercept_search_tools
 
         # Mock search_tools to return only create_circle (no essentials)
         mock_service = Mock()
@@ -536,10 +536,10 @@ class TestInterceptSearchTools(unittest.TestCase):
         self.assertIn("undo", names)  # Essential should be allowed
         self.assertIn("create_circle", names)
 
-    @patch("static.tool_search_service.ToolSearchService")
+    @patch("server.tool_search_service.ToolSearchService")
     def test_every_search_call_loads_its_tools(self, mock_service_class: Mock) -> None:
         """Each search_tools call of a reply runs, and the tools of all of them are loaded."""
-        from static.routes import _intercept_search_tools
+        from server.routes import _intercept_search_tools
 
         found = {
             "draw a graph": [{"function": {"name": "generate_graph"}}],
@@ -561,10 +561,10 @@ class TestInterceptSearchTools(unittest.TestCase):
         self.assertEqual(self.app.ai_api.loaded_tool_names(), ["generate_graph", "analyze_graph"])
         self.assertIn("analyze_graph", [c.get("function_name") for c in result])
 
-    @patch("static.tool_search_service.ToolSearchService")
+    @patch("server.tool_search_service.ToolSearchService")
     def test_tools_loaded_by_an_earlier_search_stay_allowed(self, mock_service_class: Mock) -> None:
         """A call to a tool an earlier search loaded is kept next to a new search."""
-        from static.routes import _intercept_search_tools
+        from server.routes import _intercept_search_tools
 
         self.app.ai_api.inject_tools([{"function": {"name": "create_point"}}])
         mock_service = Mock()
@@ -580,11 +580,11 @@ class TestInterceptSearchTools(unittest.TestCase):
 
         self.assertIn("create_point", [c.get("function_name") for c in result])
 
-    @patch("static.tool_search_service.ToolSearchService")
+    @patch("server.tool_search_service.ToolSearchService")
     def test_found_tools_that_do_not_fit_are_not_allowed(self, mock_service_class: Mock) -> None:
         """A reply's searches finding more tools than can be loaded keep only the loaded ones callable."""
-        from static.openai_api_base import MAX_LOADED_TOOLS
-        from static.routes import _intercept_search_tools
+        from server.openai_api_base import MAX_LOADED_TOOLS
+        from server.routes import _intercept_search_tools
 
         found = [{"function": {"name": f"tool_{i}"}} for i in range(MAX_LOADED_TOOLS + 2)]
         mock_service = Mock()
@@ -604,7 +604,7 @@ class TestInterceptSearchTools(unittest.TestCase):
 
     def test_empty_query_returns_unchanged(self) -> None:
         """search_tools with empty query should return tool_calls unchanged."""
-        from static.routes import _intercept_search_tools
+        from server.routes import _intercept_search_tools
 
         tool_calls = [
             {"function_name": "search_tools", "arguments": {"query": ""}},
@@ -616,10 +616,10 @@ class TestInterceptSearchTools(unittest.TestCase):
         # Should return unchanged because query is empty
         self.assertEqual(result, tool_calls)
 
-    @patch("static.tool_search_service.ToolSearchService")
+    @patch("server.tool_search_service.ToolSearchService")
     def test_service_error_returns_unchanged(self, mock_service_class: Mock) -> None:
         """On ToolSearchService error, original tool_calls should be returned."""
-        from static.routes import _intercept_search_tools
+        from server.routes import _intercept_search_tools
 
         mock_service = Mock()
         mock_service.search_tools.side_effect = Exception("API Error")
@@ -636,10 +636,10 @@ class TestInterceptSearchTools(unittest.TestCase):
         # On error, should return original calls unchanged
         self.assertEqual(result, tool_calls)
 
-    @patch("static.tool_search_service.ToolSearchService")
+    @patch("server.tool_search_service.ToolSearchService")
     def test_handles_json_string_arguments(self, mock_service_class: Mock) -> None:
         """Should handle arguments as JSON string (from some API responses)."""
-        from static.routes import _intercept_search_tools
+        from server.routes import _intercept_search_tools
 
         mock_service = Mock()
         mock_service.search_tools.return_value = [
@@ -661,10 +661,10 @@ class TestInterceptSearchTools(unittest.TestCase):
         self.assertIn("search_tools", names)
         self.assertIn("create_point", names)
 
-    @patch("static.tool_search_service.ToolSearchService")
+    @patch("server.tool_search_service.ToolSearchService")
     def test_handles_alternative_function_key(self, mock_service_class: Mock) -> None:
         """Should handle tool calls with 'function' key instead of 'function_name'."""
-        from static.routes import _intercept_search_tools
+        from server.routes import _intercept_search_tools
 
         mock_service = Mock()
         mock_service.search_tools.return_value = [
@@ -687,10 +687,10 @@ class TestInterceptSearchTools(unittest.TestCase):
         self.assertIn("create_circle", names)
         self.assertNotIn("delete_all", names)
 
-    @patch("static.tool_search_service.ToolSearchService")
+    @patch("server.tool_search_service.ToolSearchService")
     def test_injects_tools_into_both_apis(self, mock_service_class: Mock) -> None:
         """Should inject tools into both ai_api and responses_api."""
-        from static.routes import _intercept_search_tools
+        from server.routes import _intercept_search_tools
 
         mock_service = Mock()
         returned_tools = [{"function": {"name": "create_circle"}}]
@@ -711,10 +711,10 @@ class TestInterceptSearchTools(unittest.TestCase):
             mock_ai_inject.assert_called_once_with(returned_tools, include_essentials=True)
             mock_resp_inject.assert_called_once_with(returned_tools, include_essentials=True)
 
-    @patch("static.tool_search_service.ToolSearchService")
+    @patch("server.tool_search_service.ToolSearchService")
     def test_injects_tools_into_active_provider_when_distinct(self, mock_service_class: Mock) -> None:
         """Should inject into the active non-OpenAI provider as well."""
-        from static.routes import _intercept_search_tools
+        from server.routes import _intercept_search_tools
 
         mock_service = Mock()
         returned_tools = [{"function": {"name": "create_circle"}}]
@@ -745,7 +745,7 @@ class TestSearchToolHelpers(unittest.TestCase):
     """Helper-level tests for search tool interception/injection parsing."""
 
     def test_extract_search_query_and_limit_handles_json_args(self) -> None:
-        from static.routes import _extract_search_query_and_limit
+        from server.routes import _extract_search_query_and_limit
 
         call = {"function_name": "search_tools", "arguments": '{"query":"area","max_results":3}'}
         query, limit = _extract_search_query_and_limit(call)
@@ -753,7 +753,7 @@ class TestSearchToolHelpers(unittest.TestCase):
         self.assertEqual(limit, 3)
 
     def test_extract_search_query_and_limit_defaults_on_invalid(self) -> None:
-        from static.routes import _extract_search_query_and_limit
+        from server.routes import _extract_search_query_and_limit
 
         call = {"function_name": "search_tools", "arguments": "not-json"}
         query, limit = _extract_search_query_and_limit(call)
@@ -762,7 +762,7 @@ class TestSearchToolHelpers(unittest.TestCase):
 
     def test_extract_injectable_tools_ignores_tool_definitions(self) -> None:
         """Only the app's own definitions load: a result carrying definitions loads nothing."""
-        from static.routes import _extract_injectable_tools
+        from server.routes import _extract_injectable_tools
 
         payload = json.dumps(
             {
@@ -775,8 +775,8 @@ class TestSearchToolHelpers(unittest.TestCase):
         self.assertIsNone(_extract_injectable_tools(payload))
 
     def test_extract_injectable_tools_resolves_tool_names(self) -> None:
-        from static.functions_definitions import FUNCTIONS
-        from static.routes import _extract_injectable_tools
+        from server.functions_definitions import FUNCTIONS
+        from server.routes import _extract_injectable_tools
 
         payload = json.dumps({"tool_call_1": {"query": "circle", "tools": ["create_circle", "no_such_tool"]}})
         tools = _extract_injectable_tools(payload)
@@ -784,7 +784,7 @@ class TestSearchToolHelpers(unittest.TestCase):
         self.assertEqual(tools, [expected])
 
     def test_extract_injectable_tools_merges_every_search_result(self) -> None:
-        from static.routes import _extract_injectable_tools
+        from server.routes import _extract_injectable_tools
 
         payload = json.dumps(
             {
@@ -799,7 +799,7 @@ class TestSearchToolHelpers(unittest.TestCase):
         )
 
     def test_extract_injectable_tools_ignores_non_search_payload(self) -> None:
-        from static.routes import _extract_injectable_tools
+        from server.routes import _extract_injectable_tools
 
         payload = json.dumps({"tool_call_1": {"value": 123}})
         tools = _extract_injectable_tools(payload)

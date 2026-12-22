@@ -4,7 +4,7 @@
    calculator spelling (sinx, sin x) is refused with the form to write.
 2. The server's SymPy engine splits a ratio of polynomials in the variable alone, with the
    variable in the denominator, into partial fractions over the rationals (operation apart,
-   static/sympy_cas.py). Anything else (a polynomial, sin(x)/x, a second variable, a variable
+   server/sympy_cas.py). Anything else (a polynomial, sin(x)/x, a second variable, a variable
    the expression does not contain) is expanded as usual, so a variable given by mistake
    never turns a valid expansion into an error.
 3. The result is checked numerically (utils.equivalence.compare, the step checker's check);

@@ -13,14 +13,14 @@ from collections.abc import Iterator
 from types import SimpleNamespace
 from typing import Any, Dict, List, Optional
 
-from static.openai_api_base import (
+from server.openai_api_base import (
     MessageDict,
     OpenAIAPIBase,
     ProviderReportedError,
     StreamEvent,
     StreamHeartbeat,
 )
-from static.response_metrics import ResponseMetricsTracker, tool_call_argument_text, usage_from_responses
+from server.response_metrics import ResponseMetricsTracker, tool_call_argument_text, usage_from_responses
 
 # Use the shared MatHud logger for file logging
 _logger = logging.getLogger("mathud")
@@ -218,7 +218,7 @@ class OpenAIResponsesAPI(OpenAIAPIBase):
         The prompt joins the history right away, under ``generation`` (the one the
         route claimed for the request; see ``_start_request``); the model is called
         once the returned stream is iterated. The final event carries the request's
-        ``metrics`` (see static/response_metrics.py).
+        ``metrics`` (see server/response_metrics.py).
         """
         claimed = self._start_request(generation, lambda: self._prepare_messages_for_stream(full_prompt))
         if claimed is None:

@@ -10,7 +10,7 @@ them so the chat can show a placeholder. Assistant messages keep compact
 tool-call entries (name, short arguments, error flag). The oldest messages are
 dropped when the transcript exceeds the caps in ``constants.py``, and
 ``truncated`` counts them. The server applies the same caps again
-(``static/workspace_chat.py``).
+(``server/workspace_chat.py``).
 
 This module does not import ``browser``; its logic is plain Python.
 """

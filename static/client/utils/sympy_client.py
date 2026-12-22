@@ -1,4 +1,4 @@
-"""Asks the server's SymPy engine (POST /api/cas, static/sympy_cas.py) for a CAS result.
+"""Asks the server's SymPy engine (POST /api/cas, server/sympy_cas.py) for a CAS result.
 
 The request is synchronous, like search_tools: the CAS tools return their result directly.
 SymPy is the app's only symbolic engine. When the server has no SymPy (503) the client stops

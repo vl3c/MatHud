@@ -11,8 +11,8 @@ import os
 import unittest
 from unittest.mock import Mock, patch
 
-from static.openai_api_base import OpenAIAPIBase
-from static.ai_model import AIModel
+from server.openai_api_base import OpenAIAPIBase
+from server.ai_model import AIModel
 
 
 class TestOpenAIAPIBase(unittest.TestCase):
@@ -56,7 +56,7 @@ class TestOpenAIAPIBase(unittest.TestCase):
         else:
             os.environ["MATHUD_CANVAS_FORMAT"] = self.original_canvas_format
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_initialization_default_model(self, mock_openai: Mock) -> None:
         """Test API initializes with default model."""
         api = OpenAIAPIBase()
@@ -64,14 +64,14 @@ class TestOpenAIAPIBase(unittest.TestCase):
         self.assertEqual(api.temperature, 0.2)
         self.assertEqual(api.max_tokens, 16000)
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_initialization_custom_model(self, mock_openai: Mock) -> None:
         """Test API initializes with custom model."""
         custom_model = AIModel.from_identifier("gpt-6-luna")
         api = OpenAIAPIBase(model=custom_model)
         self.assertEqual(api.model.id, "gpt-6-luna")
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_initialization_messages(self, mock_openai: Mock) -> None:
         """Test API initializes with developer message."""
         api = OpenAIAPIBase()
@@ -79,14 +79,14 @@ class TestOpenAIAPIBase(unittest.TestCase):
         self.assertEqual(api.messages[0]["role"], "developer")
         self.assertIn("educational graphing calculator", api.messages[0]["content"])
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_get_model(self, mock_openai: Mock) -> None:
         """Test get_model returns current model."""
         api = OpenAIAPIBase()
         model = api.get_model()
         self.assertEqual(model.id, AIModel.DEFAULT_MODEL)
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_reset_conversation(self, mock_openai: Mock) -> None:
         """Test reset_conversation clears messages except developer message."""
         api = OpenAIAPIBase()
@@ -100,7 +100,7 @@ class TestOpenAIAPIBase(unittest.TestCase):
         self.assertEqual(len(api.messages), 1)
         self.assertEqual(api.messages[0]["role"], "developer")
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_set_model(self, mock_openai: Mock) -> None:
         """Test set_model changes the model."""
         api = OpenAIAPIBase()
@@ -108,7 +108,7 @@ class TestOpenAIAPIBase(unittest.TestCase):
         self.assertEqual(api.model.id, "google/gemini-3.8-flash")
         self.assertFalse(api.model.is_reasoning_model)
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_set_model_to_reasoning(self, mock_openai: Mock) -> None:
         """Test set_model to a reasoning model."""
         api = OpenAIAPIBase()
@@ -116,7 +116,7 @@ class TestOpenAIAPIBase(unittest.TestCase):
         self.assertEqual(api.model.id, "gpt-6-sol")
         self.assertTrue(api.model.is_reasoning_model)
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_set_model_same_model_no_change(self, mock_openai: Mock) -> None:
         """Test set_model with same model doesn't change."""
         api = OpenAIAPIBase()
@@ -125,7 +125,7 @@ class TestOpenAIAPIBase(unittest.TestCase):
         # Model should be the same instance (no change)
         self.assertEqual(api.model.id, original_model.id)
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_create_tool_message(self, mock_openai: Mock) -> None:
         """Test _create_tool_message creates correct format."""
         api = OpenAIAPIBase()
@@ -134,7 +134,7 @@ class TestOpenAIAPIBase(unittest.TestCase):
         self.assertEqual(tool_msg["tool_call_id"], "call_123")
         self.assertEqual(tool_msg["content"], "result content")
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_append_tool_messages(self, mock_openai: Mock) -> None:
         """Test _append_tool_messages adds placeholder messages."""
         api = OpenAIAPIBase()
@@ -152,7 +152,7 @@ class TestOpenAIAPIBase(unittest.TestCase):
         self.assertEqual(api.messages[-2]["tool_call_id"], "call_1")
         self.assertEqual(api.messages[-1]["tool_call_id"], "call_2")
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_append_tool_messages_none(self, mock_openai: Mock) -> None:
         """Test _append_tool_messages with None does nothing."""
         api = OpenAIAPIBase()
@@ -160,7 +160,7 @@ class TestOpenAIAPIBase(unittest.TestCase):
         api._append_tool_messages(None)
         self.assertEqual(len(api.messages), initial_count)
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_update_tool_messages_with_results(self, mock_openai: Mock) -> None:
         """Test _update_tool_messages_with_results updates last tool message."""
         api = OpenAIAPIBase()
@@ -172,7 +172,7 @@ class TestOpenAIAPIBase(unittest.TestCase):
 
         self.assertEqual(api.messages[-1]["content"], json.dumps(results))
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_parse_prompt_json_valid(self, mock_openai: Mock) -> None:
         """Test _parse_prompt_json with valid JSON."""
         api = OpenAIAPIBase()
@@ -181,21 +181,21 @@ class TestOpenAIAPIBase(unittest.TestCase):
         self.assertIsNotNone(result)
         self.assertEqual(result["user_message"], "test")
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_parse_prompt_json_invalid(self, mock_openai: Mock) -> None:
         """Test _parse_prompt_json with invalid JSON returns None."""
         api = OpenAIAPIBase()
         result = api._parse_prompt_json("not valid json")
         self.assertIsNone(result)
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_parse_prompt_json_non_dict(self, mock_openai: Mock) -> None:
         """Test _parse_prompt_json with non-dict JSON returns None."""
         api = OpenAIAPIBase()
         result = api._parse_prompt_json(json.dumps(["list", "not", "dict"]))
         self.assertIsNone(result)
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_prepare_message_content_no_vision(self, mock_openai: Mock) -> None:
         """Test _prepare_message_content without vision returns original prompt."""
         api = OpenAIAPIBase()
@@ -204,7 +204,7 @@ class TestOpenAIAPIBase(unittest.TestCase):
         result = api._prepare_message_content(prompt)
         self.assertEqual(result, prompt)
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_prepare_message_content_summary_only_removes_full_canvas_state(self, mock_openai: Mock) -> None:
         api = OpenAIAPIBase()
         os.environ["AI_CANVAS_SUMMARY_MODE"] = "summary_only"
@@ -227,7 +227,7 @@ class TestOpenAIAPIBase(unittest.TestCase):
         # Size metrics are telemetry only; the model never sees them.
         self.assertNotIn("metrics", summary)
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_prepare_message_content_hybrid_keeps_small_full_state(self, mock_openai: Mock) -> None:
         api = OpenAIAPIBase()
         os.environ["AI_CANVAS_SUMMARY_MODE"] = "hybrid"
@@ -246,7 +246,7 @@ class TestOpenAIAPIBase(unittest.TestCase):
         self.assertNotIn("canvas_state_summary", parsed)
         self.assertEqual(parsed["canvas_state"], {"Points": [{"name": "A", "args": {"position": {"x": 1, "y": 2}}}]})
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_prepare_message_content_hybrid_drops_large_full_state(self, mock_openai: Mock) -> None:
         api = OpenAIAPIBase()
         os.environ["AI_CANVAS_SUMMARY_MODE"] = "hybrid"
@@ -266,7 +266,7 @@ class TestOpenAIAPIBase(unittest.TestCase):
         self.assertFalse(parsed["canvas_state_summary"]["includes_full_state"])
         self.assertIn("state", parsed["canvas_state_summary"])
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_prepare_message_content_default_mode_is_hybrid(self, mock_openai: Mock) -> None:
         api = OpenAIAPIBase()
         os.environ["AI_CANVAS_HYBRID_FULL_MAX_BYTES"] = "10"
@@ -283,7 +283,7 @@ class TestOpenAIAPIBase(unittest.TestCase):
         self.assertEqual(parsed["canvas_state_summary"]["mode"], "hybrid")
         self.assertNotIn("canvas_state", parsed)
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_prepare_message_content_invalid_mode_falls_back_to_hybrid(self, mock_openai: Mock) -> None:
         api = OpenAIAPIBase()
         os.environ["AI_CANVAS_SUMMARY_MODE"] = "garbage"
@@ -301,7 +301,7 @@ class TestOpenAIAPIBase(unittest.TestCase):
         self.assertEqual(parsed["canvas_state_summary"]["mode"], "hybrid")
         self.assertNotIn("canvas_state", parsed)
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_prepare_message_content_invalid_json(self, mock_openai: Mock) -> None:
         """Test _prepare_message_content with invalid JSON returns original."""
         api = OpenAIAPIBase()
@@ -309,8 +309,8 @@ class TestOpenAIAPIBase(unittest.TestCase):
         result = api._prepare_message_content(prompt)
         self.assertEqual(result, prompt)
 
-    @patch("static.openai_api_base.OpenAI")
-    @patch("static.openai_api_base._logger")
+    @patch("server.openai_api_base.OpenAI")
+    @patch("server.openai_api_base._logger")
     def test_prepare_message_content_emits_telemetry_when_enabled(self, mock_logger: Mock, mock_openai: Mock) -> None:
         api = OpenAIAPIBase()
         os.environ["AI_CANVAS_SUMMARY_MODE"] = "summary_only"
@@ -340,8 +340,8 @@ class TestOpenAIAPIBase(unittest.TestCase):
         self.assertEqual(payload["canvas_format"], "json")
         self.assertIn("full_bytes", payload["summary_metrics"])
 
-    @patch("static.openai_api_base.OpenAI")
-    @patch("static.openai_api_base._logger")
+    @patch("server.openai_api_base.OpenAI")
+    @patch("server.openai_api_base._logger")
     def test_prepare_message_content_skips_telemetry_when_disabled(self, mock_logger: Mock, mock_openai: Mock) -> None:
         api = OpenAIAPIBase()
         os.environ["AI_CANVAS_SUMMARY_MODE"] = "summary_only"
@@ -357,8 +357,8 @@ class TestOpenAIAPIBase(unittest.TestCase):
 
         mock_logger.info.assert_not_called()
 
-    @patch("static.openai_api_base.OpenAI")
-    @patch("static.openai_api_base._logger")
+    @patch("server.openai_api_base.OpenAI")
+    @patch("server.openai_api_base._logger")
     def test_prepare_message_content_telemetry_multimodal_reports_output_payload_size(
         self, mock_logger: Mock, mock_openai: Mock
     ) -> None:
@@ -384,8 +384,8 @@ class TestOpenAIAPIBase(unittest.TestCase):
         self.assertIn("normalized_prompt_bytes", payload)
         self.assertIn("output_payload_bytes", payload)
 
-    @patch("static.openai_api_base.OpenAI")
-    @patch("static.openai_api_base._logger")
+    @patch("server.openai_api_base.OpenAI")
+    @patch("server.openai_api_base._logger")
     def test_prepare_message_content_telemetry_hybrid_small_scene_infers_full_state(
         self, mock_logger: Mock, mock_openai: Mock
     ) -> None:
@@ -411,7 +411,7 @@ class TestOpenAIAPIBase(unittest.TestCase):
         self.assertEqual(payload["mode"], "hybrid")
         self.assertTrue(payload["includes_full_state"])
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_create_error_response(self, mock_openai: Mock) -> None:
         """Test _create_error_response creates proper error structure."""
         api = OpenAIAPIBase()
@@ -422,14 +422,14 @@ class TestOpenAIAPIBase(unittest.TestCase):
         self.assertEqual(error_resp.message.tool_calls, [])
         self.assertEqual(error_resp.finish_reason, "error")
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_create_error_response_custom_message(self, mock_openai: Mock) -> None:
         """Test _create_error_response with custom message."""
         api = OpenAIAPIBase()
         error_resp = api._create_error_response("Custom error message")
         self.assertEqual(error_resp.message.content, "Custom error message")
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_remove_canvas_state_from_user_messages(self, mock_openai: Mock) -> None:
         """Test _remove_canvas_state_from_user_messages removes state payloads."""
         api = OpenAIAPIBase()
@@ -453,7 +453,7 @@ class TestOpenAIAPIBase(unittest.TestCase):
         self.assertNotIn("canvas_state_summary", content)
         self.assertEqual(content["user_message"], "test")
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_remove_images_from_user_messages(self, mock_openai: Mock) -> None:
         """Test _remove_images_from_user_messages removes image content."""
         api = OpenAIAPIBase()
@@ -485,7 +485,7 @@ class TestOpenAIAPIBaseInitialization(unittest.TestCase):
         finally:
             os.environ.pop("OPENAI_API_KEY", None)
 
-    @patch("static.openai_api_base.get_api_key", return_value="")
+    @patch("server.openai_api_base.get_api_key", return_value="")
     def test_api_key_missing_returns_placeholder(self, mock_get_key: Mock) -> None:
         """Test missing API key returns placeholder instead of crashing."""
         result = OpenAIAPIBase._initialize_api_key()

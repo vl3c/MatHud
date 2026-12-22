@@ -6,8 +6,8 @@ and authentication. Handles JSON requests and provides consistent API responses.
 
 Dependencies:
     - flask: Request handling, templating, JSON processing, and session management
-    - static.tool_call_processor: OpenAI tool call format conversion
-    - static.app_manager: Consistent API response formatting and deployment detection
+    - server.tool_call_processor: OpenAI tool call format conversion
+    - server.app_manager: Consistent API response formatting and deployment detection
 """
 
 from __future__ import annotations
@@ -25,21 +25,21 @@ from typing import Any, Dict, List, Optional, Tuple, TypeVar, Union, cast
 from flask import Response, flash, jsonify, redirect, render_template, request, session, stream_with_context, url_for
 from flask.typing import ResponseReturnValue
 
-from static.ai_model import AIModel, PROVIDER_OPENAI, PROVIDER_ANTHROPIC, PROVIDER_OPENROUTER, PROVIDER_LOCAL_AGENT
-from static.app_manager import AppManager, MatHudFlask
-from static.canvas_state_summarizer import compare_canvas_states
-from static.config import (
+from server.ai_model import AIModel, PROVIDER_OPENAI, PROVIDER_ANTHROPIC, PROVIDER_OPENROUTER, PROVIDER_LOCAL_AGENT
+from server.app_manager import AppManager, MatHudFlask
+from server.canvas_state_summarizer import compare_canvas_states
+from server.config import (
     MAX_ATTACHED_IMAGES,
     MAX_IMAGE_BASE64_BYTES,
 )
-from static.openai_api_base import OpenAIAPIBase, get_configured_tool_mode
-from static.providers import ProviderRegistry, create_provider_instance, is_local_provider
-from static.route_helpers import conversation_apis, get_active_provider
-from static.tool_argument_validator import ToolArgumentValidator
-from static.tool_call_processor import ProcessedToolCall, ToolCallProcessor
-from static.tool_search_service import DEFAULT_SEARCH_RESULTS
-from static.tts_manager import get_tts_manager
-from static.workspace_chat import build_restored_history, sanitize_chat_record
+from server.openai_api_base import OpenAIAPIBase, get_configured_tool_mode
+from server.providers import ProviderRegistry, create_provider_instance, is_local_provider
+from server.route_helpers import conversation_apis, get_active_provider
+from server.tool_argument_validator import ToolArgumentValidator
+from server.tool_call_processor import ProcessedToolCall, ToolCallProcessor
+from server.tool_search_service import DEFAULT_SEARCH_RESULTS
+from server.tts_manager import get_tts_manager
+from server.workspace_chat import build_restored_history, sanitize_chat_record
 
 F = TypeVar("F", bound=Callable[..., ResponseReturnValue])
 
@@ -225,8 +225,8 @@ def _intercept_search_tools(
     Returns:
         Filtered list of tool calls (only allowed tools).
     """
-    from static.tool_search_service import ToolSearchService
-    from static.openai_api_base import ESSENTIAL_TOOLS
+    from server.tool_search_service import ToolSearchService
+    from server.openai_api_base import ESSENTIAL_TOOLS
 
     search_calls = _find_search_tools_calls(tool_calls)
 
@@ -428,7 +428,7 @@ def _extract_injectable_tools(tool_call_results: str) -> Optional[List[Dict[str,
 
 def _resolve_tool_names(entries: List[Any]) -> List[Dict[str, Any]]:
     """The app's tool definitions for the tool names among a search result's entries."""
-    from static.tool_search_service import ToolSearchService
+    from server.tool_search_service import ToolSearchService
 
     tools: List[Dict[str, Any]] = []
     for entry in entries:
@@ -1399,8 +1399,8 @@ def register_routes(app: MatHudFlask) -> None:
         local and OpenRouter does not retry (both would send requests its
         request cap cannot count).
         """
-        from static.providers.openrouter_api import OpenRouterAPI, configured_max_retries
-        from static.tool_search_service import configured_search_mode
+        from server.providers.openrouter_api import OpenRouterAPI, configured_max_retries
+        from server.tool_search_service import configured_search_mode
 
         return AppManager.make_response(
             data={
@@ -1425,7 +1425,7 @@ def register_routes(app: MatHudFlask) -> None:
         Returns:
             JSON response with the names of the matching tools
         """
-        from static.tool_search_service import ToolSearchService
+        from server.tool_search_service import ToolSearchService
 
         request_payload = request.get_json(silent=True)
         if not isinstance(request_payload, dict):
@@ -1479,7 +1479,7 @@ def register_routes(app: MatHudFlask) -> None:
     @app.route("/api/cas", methods=["POST"])
     @require_auth
     def cas_route() -> ResponseReturnValue:
-        """Run one SymPy computation for the CAS tools (static/sympy_cas.py).
+        """Run one SymPy computation for the CAS tools (server/sympy_cas.py).
 
         Request body:
             operation (str): limit, integrate, solve, solve_system, solve_inequality, simplify,
@@ -1493,8 +1493,8 @@ def register_routes(app: MatHudFlask) -> None:
             client then stops asking; its symbolic tools say so and its numeric ones still
             answer) or 502 when its worker did not answer.
         """
-        from static.sympy_cas import MAX_EXPRESSION_LENGTH, MAX_SYSTEM_TEXT_LENGTH
-        from static.sympy_engine import get_engine
+        from server.sympy_cas import MAX_EXPRESSION_LENGTH, MAX_SYSTEM_TEXT_LENGTH
+        from server.sympy_engine import get_engine
 
         payload = request.get_json(silent=True)
         if not isinstance(payload, dict) or not isinstance(payload.get("operation"), str):

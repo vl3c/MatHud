@@ -16,14 +16,14 @@ from types import SimpleNamespace
 from typing import Any, Dict, List, Optional
 from unittest.mock import Mock, patch
 
-from static.ai_model import AIModel
-from static.app_manager import AppManager, MatHudFlask
-from static.openai_api_base import OpenAIAPIBase
-from static.openai_completions_api import OpenAIChatCompletionsAPI
-from static.openai_responses_api import OpenAIResponsesAPI
-from static.providers.anthropic_api import AnthropicAPI
-from static.providers.local.local_agent_api import LocalAgentAPI
-from static.providers.openrouter_api import OpenRouterAPI
+from server.ai_model import AIModel
+from server.app_manager import AppManager, MatHudFlask
+from server.openai_api_base import OpenAIAPIBase
+from server.openai_completions_api import OpenAIChatCompletionsAPI
+from server.openai_responses_api import OpenAIResponsesAPI
+from server.providers.anthropic_api import AnthropicAPI
+from server.providers.local.local_agent_api import LocalAgentAPI
+from server.providers.openrouter_api import OpenRouterAPI
 
 PLACEHOLDER = "Awaiting result..."
 
@@ -56,7 +56,7 @@ class TestBaseToolResultMatching(unittest.TestCase):
     """Matching rules of OpenAIAPIBase._update_tool_messages_with_results."""
 
     def setUp(self) -> None:
-        with patch("static.openai_api_base.OpenAI"):
+        with patch("server.openai_api_base.OpenAI"):
             self.api = OpenAIAPIBase()
         self.api.messages.append({"role": "assistant", "content": "", "tool_calls": TWO_CALLS})
         self.api.messages.append({"role": "tool", "tool_call_id": "call_a", "content": PLACEHOLDER})
@@ -129,7 +129,7 @@ class TestProviderToolResultRoundTrip(unittest.TestCase):
         self.assertEqual([c["function_name"] for c in ai_tool_calls], ["create_point", "evaluate_expression"])
 
     def test_chat_completions(self) -> None:
-        with patch("static.openai_api_base.OpenAI"):
+        with patch("server.openai_api_base.OpenAI"):
             api = OpenAIChatCompletionsAPI()
         api._finalize_stream("", TWO_CALLS)
         self._assert_ids_exposed(api._prepare_tool_calls_for_response(TWO_CALLS))
@@ -145,7 +145,7 @@ class TestProviderToolResultRoundTrip(unittest.TestCase):
         self._assert_each_call_answered(api)
 
     def test_responses_api(self) -> None:
-        with patch("static.openai_api_base.OpenAI"):
+        with patch("server.openai_api_base.OpenAI"):
             api = OpenAIResponsesAPI()
         api._finalize_stream("", TWO_CALLS)
         self._assert_ids_exposed(api._prepare_tool_calls_for_response(TWO_CALLS))
@@ -202,7 +202,7 @@ class TestUnrunToolCallsAreNotStored(unittest.TestCase):
         self.assertNotIn("tool_calls", assistant[-1])
 
     def test_chat_completions_non_streaming_length(self) -> None:
-        with patch("static.openai_api_base.OpenAI"):
+        with patch("server.openai_api_base.OpenAI"):
             api = OpenAIChatCompletionsAPI()
         message = SimpleNamespace(content="Placing", tool_calls=[self.PARTIAL_CALL])
         api.client = Mock()
@@ -217,7 +217,7 @@ class TestUnrunToolCallsAreNotStored(unittest.TestCase):
 
     def test_chat_completions_unrun_calls_without_text_store_empty_content(self) -> None:
         """Null content is only valid alongside tool calls, so it becomes an empty string."""
-        with patch("static.openai_api_base.OpenAI"):
+        with patch("server.openai_api_base.OpenAI"):
             api = OpenAIChatCompletionsAPI()
         message = SimpleNamespace(content=None, tool_calls=[self.PARTIAL_CALL])
 
@@ -226,7 +226,7 @@ class TestUnrunToolCallsAreNotStored(unittest.TestCase):
         self.assertEqual(stored, {"role": "assistant", "content": ""})
 
     def test_chat_completions_streaming_length(self) -> None:
-        with patch("static.openai_api_base.OpenAI"):
+        with patch("server.openai_api_base.OpenAI"):
             api = OpenAIChatCompletionsAPI()
         api.client = Mock()
         api.client.chat.completions.create.return_value = iter(self._partial_stream("length"))
@@ -237,7 +237,7 @@ class TestUnrunToolCallsAreNotStored(unittest.TestCase):
         self._assert_nothing_pending(api)
 
     def test_chat_completions_streaming_tool_calls_are_stored(self) -> None:
-        with patch("static.openai_api_base.OpenAI"):
+        with patch("server.openai_api_base.OpenAI"):
             api = OpenAIChatCompletionsAPI()
         api.client = Mock()
         api.client.chat.completions.create.return_value = iter(self._partial_stream("tool_calls"))
@@ -291,7 +291,7 @@ class TestCallsWithoutIds(unittest.TestCase):
             os.environ.pop("REQUIRE_AUTH", None)
 
     def test_search_then_dropped_then_kept_call_without_ids(self) -> None:
-        from static.routes import _intercept_search_tools
+        from server.routes import _intercept_search_tools
 
         provider = LocalAgentAPI(model=AIModel.from_identifier("local-model"))
         provider.set_tool_mode("search")
@@ -299,9 +299,9 @@ class TestCallsWithoutIds(unittest.TestCase):
         for _ in self.CALLS:
             provider.messages.append({"role": "tool", "tool_call_id": "", "content": PLACEHOLDER})
 
-        with patch("static.tool_search_service.ToolSearchService") as service_class:
+        with patch("server.tool_search_service.ToolSearchService") as service_class:
             service_class.return_value.search_tools.return_value = [{"function": {"name": "create_circle"}}]
-            with self.assertLogs("static.routes", level="WARNING"):
+            with self.assertLogs("server.routes", level="WARNING"):
                 kept = _intercept_search_tools(self.app, [dict(c) for c in self.CALLS], provider)
         self.assertEqual([c["function_name"] for c in kept], ["search_tools", "create_circle"])
 
@@ -358,7 +358,7 @@ class TestNonStreamingRouteExposesIds(unittest.TestCase):
         else:
             os.environ.pop("REQUIRE_AUTH", None)
 
-    @patch("static.openai_completions_api.OpenAIChatCompletionsAPI.create_chat_completion")
+    @patch("server.openai_completions_api.OpenAIChatCompletionsAPI.create_chat_completion")
     def test_send_message_includes_tool_call_ids(self, mock_chat: Mock) -> None:
         tool_calls = [SimpleNamespace(id=tc["id"], function=SimpleNamespace(**tc["function"])) for tc in TWO_CALLS]
         mock_chat.return_value = SimpleNamespace(

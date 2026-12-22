@@ -99,7 +99,7 @@ class ValidationResult(TypedDict):
 _SCHEMA_INDEX: Dict[str, Dict[str, Any]] = {}
 
 try:
-    from static.functions_definitions import FUNCTIONS
+    from server.functions_definitions import FUNCTIONS
 
     for _entry in FUNCTIONS:
         if not isinstance(_entry, dict):

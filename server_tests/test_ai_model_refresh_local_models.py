@@ -1,7 +1,7 @@
 """
 Tests for AIModel.refresh_local_models.
 
-Covers only refresh_local_models in static/ai_model.py using fake local provider
+Covers only refresh_local_models in server/ai_model.py using fake local provider
 classes and patched LocalProviderRegistry lookups (no network, no .env, no API keys).
 """
 
@@ -13,8 +13,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from static.ai_model import AIModel
-from static.providers.local import LocalProviderRegistry
+from server.ai_model import AIModel
+from server.providers.local import LocalProviderRegistry
 
 
 class ClassMethodProvider:

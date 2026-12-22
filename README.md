@@ -52,8 +52,8 @@ The app may be rewritten in another language or stack along the way. What has to
 ## 3. Architecture Overview
 
 1. **Frontend (Brython)** – `static/client/` hosts the Brython application (`main.py`) that wires a `Canvas`, `AIInterface`, `CanvasEventHandler`, and numerous managers. Canvas objects stay math-only; renderers translate them to screen primitives via shared plan builders.
-2. **Backend (Flask)** – `app.py` boots a Flask app assembled by `static/app_manager.py`, registers routes (`static/routes.py`), and injects OpenAI, workspace, and logging services.
-3. **AI integration** – `static/providers/` implements a multi-provider architecture supporting LocalAgent (`static/providers/local/`, a local `llama-server`), OpenAI, Anthropic (Claude), and OpenRouter. `static/ai_model.py` stores model configs with per-model vision and reasoning flags. The model dropdown is populated dynamically from `GET /api/available_models`, which filters by which API keys are present in the environment and whether the local server answers. Each user message carries the canvas as a compact text block rendered by `static/canvas_state_formatter.py` (see 5.1).
+2. **Backend (Flask)** – `app.py` boots a Flask app assembled by `server/app_manager.py`, registers routes (`server/routes.py`), and injects OpenAI, workspace, and logging services.
+3. **AI integration** – `server/providers/` implements a multi-provider architecture supporting LocalAgent (`server/providers/local/`, a local `llama-server`), OpenAI, Anthropic (Claude), and OpenRouter. `server/ai_model.py` stores model configs with per-model vision and reasoning flags. The model dropdown is populated dynamically from `GET /api/available_models`, which filters by which API keys are present in the environment and whether the local server answers. Each user message carries the canvas as a compact text block rendered by `server/canvas_state_formatter.py` (see 5.1).
 4. **Rendering** – `static/client/rendering/factory.py` prefers Canvas2D and falls back to SVG if Canvas2D fails. Canvas and SVG renderers include opt-in offscreen staging toggled by `window.MatHudCanvas2DOffscreen` / `window.MatHudSvgOffscreen` or matching `localStorage` flags.
 5. **Vision pipeline** – When vision is on, the browser composites the visible canvas layers (`static/client/canvas_snapshot.py`) into a PNG and sends it as `canvas_snapshot` in the prompt JSON; the provider adds it as an image part next to the `<canvas>` text block. No server-side browser is involved.
 
@@ -154,7 +154,7 @@ Licenses are listed in `static/vendor/LICENSES.md`.
    LOCAL_AGENT_BASE_URL=http://127.0.0.1:8080  # LocalAgent server (default shown)
    MATHUD_LOCAL_REASONING_EFFORT=medium  # LocalAgent: low | medium (default) | high | xhigh | max | default (send no effort)
    ```
-2. Authentication rules (`static/app_manager.py`):
+2. Authentication rules (`server/app_manager.py`):
    1. When `PORT` is set (typical in hosted deployments), authentication is enforced automatically.
    2. Locally, you can opt-in by setting `REQUIRE_AUTH=true`. The login page accepts the `AUTH_PIN` value.
    3. Sessions use `flask-session` with a CacheLib-backed store; cookies are upgraded to secure/HTTP-only in deployed mode.
@@ -368,15 +368,15 @@ llama-server passes the variable to the template, and templates that do not use 
 ## 9. Repository Guide
 
 1. `app.py` – entry point with graceful shutdown and threaded dev server.
-2. `static/`
+2. `server/` – Flask backend.
    a. `app_manager.py`, `routes.py`, `openai_api_base.py` / `openai_completions_api.py` / `openai_responses_api.py`, `ai_model.py`, `tool_call_processor.py`, `tool_search_service.py`, `canvas_state_formatter.py`, `canvas_view_note.py`, `workspace_manager.py`, `log_manager.py`.
    b. `providers/` – Multi-provider AI backend (LocalAgent, Anthropic, OpenRouter; OpenAI lives in the `openai_*_api.py` modules) with `ProviderRegistry` for provider detection.
-   c. `client/` – Brython modules (canvas, managers, rendering, slash commands, tests, utilities, workspace manager).
-3. `templates/index.html` – main HTML shell that loads Brython, MathJax, styles, and UI controls.
-4. `workspaces/` – saved canvas states.
-5. `server_tests/` – pytest suites, including renderer plan tests under `server_tests/client_renderer/`.
-6. `documentation/` – extended reference material.
-7. `logs/` – session-specific server logs (the newest 50 are kept).
+3. `static/` – what the browser loads: `client/` (Brython modules: canvas, managers, rendering, slash commands, tests, utilities, workspace manager), `style.css` and `vendor/` libraries.
+4. `templates/index.html` – main HTML shell that loads Brython, MathJax, styles, and UI controls.
+5. `workspaces/` – saved canvas states.
+6. `server_tests/` – pytest suites, including renderer plan tests under `server_tests/client_renderer/`.
+7. `documentation/` – extended reference material.
+8. `logs/` – session-specific server logs (the newest 50 are kept).
 
 ## 10. Additional Documentation
 

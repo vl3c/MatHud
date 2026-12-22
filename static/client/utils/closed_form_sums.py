@@ -5,7 +5,7 @@
    (InequalitySolver.prepared), with calculator spellings and ambiguous divisions refused;
    an index named like a constant (i, e, pi) is renamed in the term first, so no engine
    reads it as the constant.
-2. SymPy finds the closed form (operation summation, static/sympy_cas.py): bounds are
+2. SymPy finds the closed form (operation summation, server/sympy_cas.py): bounds are
    integers, a symbol n (or c*n + d), or Infinity for the upper one.
 3. series_checks compares it with the sum of the terms evaluated by math.js: term by term
    for numeric bounds, at several n for a symbolic bound, against extrapolated partial sums

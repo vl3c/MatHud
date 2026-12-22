@@ -8,11 +8,11 @@ MatHud is an interactive mathematical visualization tool that combines a drawing
 - This codebase is the prototype and foundation: a desktop and web app (Flask and Brython, 2D canvas) now; Android is the next platform, then glasses and VR. 3D comes to this app first. It may be rewritten in another language or stack on the way; `documentation/Roadmap.md` ("The path to the HUD") orders the steps.
 - Build the parts below so they can outlive this stack. They are the design a rewrite keeps:
   - AI-first operating model: the user states intent, the model calls tools, the canvas shows and verifies the result (next section).
-  - Tool contract: `static/functions_definitions.py` holds the JSON-schema tool definitions from which every provider's tool list is built; the model's whole vocabulary is defined here, independent of the UI.
+  - Tool contract: `server/functions_definitions.py` holds the JSON-schema tool definitions from which every provider's tool list is built; the model's whole vocabulary is defined here, independent of the UI.
   - Math-only models: drawables in `static/client/drawables/` hold geometry and state (labels also keep a screen-space render mode), and renderers (`static/client/rendering/`, chosen by `factory.create_renderer`) turn them into screen primitives. A 3D, mobile or AR display is another renderer over the models (3D also needs 3D models, which do not exist yet).
-  - Scene state for the model: `static/canvas_state_formatter.py` renders the canvas as compact text in every prompt and as `[canvas changes]` after each tool batch, so the model reasons over exact state rather than pixels.
-  - Checked math: SymPy on the server (`static/sympy_cas.py`, `/api/cas`) is the only symbolic engine, with numeric checks of symbolic results in the client (`static/client/utils/symbolic_checks.py`).
-  - Saved state: workspace JSON with a schema version (`CURRENT_WORKSPACE_SCHEMA_VERSION` in `static/config.py`).
+  - Scene state for the model: `server/canvas_state_formatter.py` renders the canvas as compact text in every prompt and as `[canvas changes]` after each tool batch, so the model reasons over exact state rather than pixels.
+  - Checked math: SymPy on the server (`server/sympy_cas.py`, `/api/cas`) is the only symbolic engine, with numeric checks of symbolic results in the client (`static/client/utils/symbolic_checks.py`).
+  - Saved state: workspace JSON with a schema version (`CURRENT_WORKSPACE_SCHEMA_VERSION` in `server/config.py`).
   - Behavior specification: the scenario catalogue in `scenarios/*.json` (prompts, reference tool calls and geometric checks) describes correct behavior in data, not in code.
 
 ## AI-First Operating Model
@@ -56,8 +56,8 @@ MatHud is an interactive mathematical visualization tool that combines a drawing
 - Coordinate Conversion: rectangular to polar and polar to rectangular transformations
 - Equation Solving: linear equations, quadratic equations, systems of equations (two-equation x/y systems report every intersection, found by substitution with numeric root checks), numeric solving for transcendental/nonlinear systems via multi-start Newton-Raphson (Gauss-Newton or minimum-norm steps for over/underdetermined systems)
 - Linear Algebra: matrix and vector arithmetic, transpose, inverse, determinant, dot/cross products, norms, traces, diagonal/identity/zeros/ones helpers, reshape/size queries, and grouped expressions evaluated via MathJS
-- Advanced Operations: 90+ AI tool definitions available in `static/functions_definitions.py` including canvas operations, geometric shape creation/deletion, mathematical operations, transformations, coordinate system management, and workspace management
-- Tool Discovery: `static/tool_search_service.py` provides fast local keyword/category search (hybrid mode by default) to select relevant tools per query without requiring an API call for every interaction
+- Advanced Operations: 90+ AI tool definitions available in `server/functions_definitions.py` including canvas operations, geometric shape creation/deletion, mathematical operations, transformations, coordinate system management, and workspace management
+- Tool Discovery: `server/tool_search_service.py` provides fast local keyword/category search (hybrid mode by default) to select relevant tools per query without requiring an API call for every interaction
 
 ## Geometric Shape Management
 - Points: create, delete, translate points with coordinates and labels
@@ -168,14 +168,15 @@ MatHud/
 ├── workspaces/                        # Saved workspace JSON files
 ├── server_tests/                       # Server-side test files
 ├── templates/                         # HTML templates
-├── static/                            # Backend Python modules and frontend assets
+├── server/                            # Backend Python modules (Flask, providers, SymPy, storage)
+├── static/                            # What the browser loads: Brython client, styles, vendored libraries
 ├── venv/                              # Python virtual environment
 └── .vscode/                           # VS Code configuration
 ```
 
-## Backend Structure (`static/`)
+## Backend Structure (`server/`)
 ```
-static/
+server/
 ├── app_manager.py                     # Flask application configuration and initialization
 ├── routes.py                          # All Flask route definitions (/send_message, /save_workspace, etc.)
 ├── openai_api_base.py                 # Shared provider base: history, system prompt, canvas blocks, tool results
@@ -195,18 +196,21 @@ static/
 ├── config.py                          # Centralized server-side constants
 ├── env_config.py                      # Shared environment loading utility
 ├── route_helpers.py                   # Extracted route helper functions
-├── canvas2d_paths.js                  # JavaScript path-tracing helpers for the Canvas2D renderer
 ├── sympy_cas.py                       # SymPy CAS operations behind /api/cas, with a safe ast parser (run as a worker process)
-├── sympy_engine.py                    # Runs the sympy_cas worker with a per-request time limit
-├── style.css                          # Frontend CSS styling
-└── client/                           # Custom Python modules for Brython (moved from Brython-3.11.3/Lib/site-packages/)
-    # Note: Brython core (3.12.5), Math.js (14.5.2) and MathJax are served from static/vendor/
+└── sympy_engine.py                    # Runs the sympy_cas worker with a per-request time limit
 ```
 
 ## Frontend Structure (`templates/` and Brython Client-Side)
 ```
 templates/
 └── index.html                         # Main HTML template with canvas and chat interface
+
+static/
+├── canvas2d_paths.js                  # JavaScript path-tracing helpers for the Canvas2D renderer
+├── math_output_sanitizer.js           # Cleans what MathJax typesets
+├── style.css                          # Styles
+├── vendor/                            # Brython 3.12.5, Math.js 14.5.2, MathJax, Inter font (scripts/vendor_js_libs.py)
+└── client/                            # Brython modules
 
 static/client/
 ├── main.py                            # Brython initialization and entry point
@@ -427,7 +431,7 @@ server_tests/
 - **`requirements.txt`**: Python dependencies (openai, flask, flask-session, cachelib, python-dotenv, selenium, requests, types-requests, mypy)
 - **`.env`**: Environment variables (provider API keys, auth flags, canvas/tool settings such as `MATHUD_CANVAS_FORMAT`) - create this in the project root
 - **`app.py`**: Main entry point including threaded server startup and graceful shutdown handling
-- **`static/functions_definitions.py`**: Defines 90+ AI functions with full JSON schema
+- **`server/functions_definitions.py`**: Defines 90+ AI functions with full JSON schema
 - **`templates/index.html`**: Main HTML template with canvas, chat interface, AI model selector, and vision toggle
 
 ## Data Directories
@@ -505,7 +509,7 @@ server_tests/
   - A `WorkspaceManager` class, instantiated by `AIInterface` and running in Brython.
   - Provides methods (`save_workspace`, `load_workspace`, `list_workspaces`, `delete_workspace`) that make synchronous AJAX calls to the respective Flask backend endpoints (e.g., `/save_workspace`, `/load_workspace`).
   - For `load_workspace`, it receives canvas state from the backend and uses methods like `_restore_workspace_state` to repopulate the Brython-managed canvas by calling appropriate `Canvas` methods.
-- **Server-Side Workspace Management (`static/workspace_manager.py`)**:
+- **Server-Side Workspace Management (`server/workspace_manager.py`)**:
   - A `WorkspaceManager` class (used by `app.py`) that handles actual workspace file operations on the server.
   - Responds to AJAX calls from the client-side `WorkspaceManager` via Flask routes.
   - Saves canvas states (received from client) with metadata and timestamps to JSON files in the `workspaces/` directory.
@@ -517,23 +521,23 @@ server_tests/
   - Deletes move the file to `workspaces/.trash/` under a timestamped name. The `/delete_workspace` route only accepts a POST with a JSON body, which forces a CORS preflight for cross-site callers.
   - Key features: JSON-based storage, automatic timestamping, metadata tracking, directory management, safe file operations.
 
-## Backend API (`app.py`, `static/app_manager.py`, `static/routes.py`, `static/openai_api_base.py`, `static/providers/`, `static/log_manager.py`)
-- **Flask Application Core (`app.py`, `static/app_manager.py`, `static/routes.py`)**:
+## Backend API (`app.py`, `server/app_manager.py`, `server/routes.py`, `server/openai_api_base.py`, `server/providers/`, `server/log_manager.py`)
+- **Flask Application Core (`app.py`, `server/app_manager.py`, `server/routes.py`)**:
   - `app.py`: Main entry point for the Flask server. Initializes the application using `AppManager` and starts the server. Handles graceful shutdown.
-  - `static/app_manager.py`: Contains `AppManager` class responsible for creating and configuring the Flask `app` object. Initializes server-side managers (like `LogManager`, `OpenAIChatCompletionsAPI`, `OpenAIResponsesAPI`, and server-side `WorkspaceManager`); other providers are created on demand through `ProviderRegistry`.
-  - `static/routes.py`: Defines all Flask routes (e.g., `/`, `/send_message`, `/save_workspace`, `/load_workspace`, `/list_workspaces`, `/delete_workspace` (POST, JSON body), `/api/available_models`). Imported and registered by `AppManager`.
-- **AI Communication (`static/openai_api_base.py` and `static/providers/`)**:
+  - `server/app_manager.py`: Contains `AppManager` class responsible for creating and configuring the Flask `app` object. Initializes server-side managers (like `LogManager`, `OpenAIChatCompletionsAPI`, `OpenAIResponsesAPI`, and server-side `WorkspaceManager`); other providers are created on demand through `ProviderRegistry`.
+  - `server/routes.py`: Defines all Flask routes (e.g., `/`, `/send_message`, `/save_workspace`, `/load_workspace`, `/list_workspaces`, `/delete_workspace` (POST, JSON body), `/api/available_models`). Imported and registered by `AppManager`.
+- **AI Communication (`server/openai_api_base.py` and `server/providers/`)**:
   - `OpenAIAPIBase` holds what every provider shares: conversation history, the system prompt, tool exposure (`MATHUD_TOOL_EXPOSURE`: `search` starts the model with `search_tools` plus essentials, `full` sends every tool), canvas rendering, and tool-result bookkeeping.
-  - `OpenAIChatCompletionsAPI` and `OpenAIResponsesAPI` (reasoning models) talk to OpenAI; `static/providers/` adds Anthropic, OpenRouter and LocalAgent (`providers/local/`, a local `llama-server` whose model is read from `/v1/models`). `ProviderRegistry` reports which providers are available (API key present, or local server reachable).
-  - Tool definitions come from `static.functions_definitions`. Each result the client returns is written into the tool message of its own call (matched by tool-call id); calls dropped by `search_tools` filtering get an explicit error, and small return values of canvas-mutating tools (strings, or dicts up to 2000 characters of JSON) are passed through instead of a bare success message.
+  - `OpenAIChatCompletionsAPI` and `OpenAIResponsesAPI` (reasoning models) talk to OpenAI; `server/providers/` adds Anthropic, OpenRouter and LocalAgent (`providers/local/`, a local `llama-server` whose model is read from `/v1/models`). `ProviderRegistry` reports which providers are available (API key present, or local server reachable).
+  - Tool definitions come from `server.functions_definitions`. Each result the client returns is written into the tool message of its own call (matched by tool-call id); calls dropped by `search_tools` filtering get an explicit error, and small return values of canvas-mutating tools (strings, or dicts up to 2000 characters of JSON) are passed through instead of a bare success message.
   - If vision is enabled and the prompt carries the browser's `canvas_snapshot`, the image is included in the request for vision-capable models; the canvas block stays in the text part. LocalAgent sends text only.
-- **Canvas State in Prompts (`static/canvas_state_formatter.py`)**:
+- **Canvas State in Prompts (`server/canvas_state_formatter.py`)**:
   - The client sends `Canvas.get_canvas_state()` with every message; the provider renders it according to `MATHUD_CANVAS_FORMAT`. The default `text` format puts a `<canvas>` block in front of the user's text with one object per line in math notation and facts computed from the coordinates (lengths, areas, angle sizes, graph edge weights), numbers limited to 6 significant digits. `min_json` puts compact JSON in the same block; `json` keeps the legacy behaviour of sending the whole prompt JSON (summarized per `AI_CANVAS_SUMMARY_MODE` by `canvas_state_summarizer.py`).
   - `MATHUD_CANVAS_BUDGET_TOKENS` caps the block (default 4000 estimated tokens for cloud providers, 1500 for local ones, `0` = unlimited); larger scenes pack points several per line, then list the least important objects as omitted with a pointer to `get_current_canvas_state`.
   - After each tool batch the provider compares the client's `state_after` with the state it last showed the model and appends a `[canvas changes]` report (or `[canvas now]` with the full canvas) to the batch's last tool message. `get_current_canvas_state` results are rendered in the same format and never shortened. Only the latest user message keeps its canvas block.
-  - View notes (`static/canvas_view_note.py`): after a tool batch, with the canvas size and the new curves' sampled boxes, which the client adds to the prompt's copy of the state, the provider ends the `[canvas changes]` with one `View note:` line when something the batch drew is too small, too flat or outside the view, so the model can offer a zoom; the app never moves the view itself, and user messages carry no note.
+  - View notes (`server/canvas_view_note.py`): after a tool batch, with the canvas size and the new curves' sampled boxes, which the client adds to the prompt's copy of the state, the provider ends the `[canvas changes]` with one `View note:` line when something the batch drew is too small, too flat or outside the view, so the model can offer a zoom; the app never moves the view itself, and user messages carry no note.
   - Details and measurements: `documentation/development/canvas_prompt_summary_rollout.md`.
-- **Server-Side Logging (`static/log_manager.py`)**:
+- **Server-Side Logging (`server/log_manager.py`)**:
   - `LogManager` class handles application logging on the server.
   - Configures session-based log files with timestamped entries in the `logs/` directory, pruning all but the newest 50 session logs on startup.
 
@@ -569,7 +573,7 @@ server_tests/
   - `WorkspaceManager`: Error handling for workspace operations and AJAX calls
   - Error messages from function calls or AJAX requests are displayed in the chat interface. JavaScript console logs for Brython-specific issues.
 - **Server-Side (Flask)**:
-  - `static/log_manager.py` (`LogManager` class) provides comprehensive logging for debugging and session tracking.
+  - `server/log_manager.py` (`LogManager` class) provides comprehensive logging for debugging and session tracking.
   - Session-based log files with timestamped entries are created in the `logs/` directory.
   - Flask's built-in error handling for HTTP errors. API responses use a consistent JSON structure (`AppManager.make_response`) to report success or errors.
 - Graceful fallbacks for vision failures: if the browser cannot capture the canvas, the message is sent without an image (text and `<canvas>` block only).
@@ -587,9 +591,9 @@ server_tests/
 2. `AIInterface._print_user_message_in_chat` updates UI.
 3. `AIInterface._send_prompt_to_ai` bundles `user_message`, `canvas_state` (from `Canvas.get_canvas_state()`), `use_vision` flag, the turn's `ai_model` (`turn_model_id()`) and, with vision on, the browser-captured `canvas_snapshot` into a JSON prompt.
 4. `AIInterface` sends the JSON prompt to the Flask backend (`/send_message_stream`, or `/send_message` as a fallback).
-5. Flask backend (`static/routes.py` - `/send_message`):
+5. Flask backend (`server/routes.py` - `/send_message`):
    a. Receives the JSON prompt and validates attached images and the canvas snapshot.
-   b. Calls the selected provider (`OpenAIChatCompletionsAPI`, `OpenAIResponsesAPI`, or one from `static/providers/`), which renders the canvas state into the prompt (see Canvas State in Prompts) and adds the user message, image if vision, and conversation history.
+   b. Calls the selected provider (`OpenAIChatCompletionsAPI`, `OpenAIResponsesAPI`, or one from `server/providers/`), which renders the canvas state into the prompt (see Canvas State in Prompts) and adds the user message, image if vision, and conversation history.
    c. The provider makes a (usually streaming) call to its API.
    d. The response (text, and/or tool_calls with their ids) is returned to `routes.py`.
    e. `routes.py` sends response back to client `AIInterface` (as JSON containing `ai_message`, `ai_tool_calls`, `finish_reason`).
@@ -613,7 +617,7 @@ server_tests/
    b. AI responds with a tool call: `{"function_name": "save_workspace", "arguments": {"name": "my_work"}}`.
    c. Client `AIInterface` processes this via `ProcessFunctionCalls.get_results`.
    d. The client-side `WorkspaceManager` posts the current canvas state, with the chat transcript (`ChatPersistenceManager.export_chat_state()`), to `/save_workspace`.
-   e. The server-side `WorkspaceManager` validates the name, sanitizes and caps the chat (`static/workspace_chat.py`) and writes the JSON atomically to `workspaces/<name>.json`, keeping any previous version as `<name>.json.bak`.
+   e. The server-side `WorkspaceManager` validates the name, sanitizes and caps the chat (`server/workspace_chat.py`) and writes the JSON atomically to `workspaces/<name>.json`, keeping any previous version as `<name>.json.bak`.
 2. **Load Workspace**: the client requests `/load_workspace`, and the client-side `WorkspaceManager` rebuilds the drawables on the canvas from the returned state. When the user loads with `/load`, it then replaces the chat with the returned `chat` and posts it to `/restore_conversation`, which rebuilds a plain-text AI history for every provider. The AI's `load_workspace` tool restores the canvas only, so a load in the middle of a turn leaves the chat and the running conversation alone.
 3. **Delete Workspace**: the client posts `{"name": ...}` as JSON to `/delete_workspace`; the server moves the file to `workspaces/.trash/`.
 4. **Browser backup**: independently of named workspaces, `CanvasBackupManager` (`static/client/canvas_backup_manager.py`) mirrors the canvas and its view to `localStorage` after it draws (at most once a second) and when the page is hidden or unloaded, and `main.py` restores it when the page loads, so a reload keeps the canvas. The chat is not part of it.

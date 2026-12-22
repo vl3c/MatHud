@@ -19,7 +19,7 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 
 if TYPE_CHECKING:
-    from static.tts_manager import TTSManager
+    from server.tts_manager import TTSManager
 
 
 class TestTTSManager(unittest.TestCase):
@@ -27,7 +27,7 @@ class TestTTSManager(unittest.TestCase):
 
     def test_get_voices(self) -> None:
         """Test that get_voices returns expected voice list."""
-        from static.tts_manager import TTSManager
+        from server.tts_manager import TTSManager
 
         manager = TTSManager()
         voices = manager.get_voices()
@@ -39,7 +39,7 @@ class TestTTSManager(unittest.TestCase):
 
     def test_default_values(self) -> None:
         """Test default voice value."""
-        from static.tts_manager import TTSManager
+        from server.tts_manager import TTSManager
 
         manager = TTSManager()
 
@@ -48,7 +48,7 @@ class TestTTSManager(unittest.TestCase):
 
     def test_generate_speech_empty_text(self) -> None:
         """Test that empty text returns error."""
-        from static.tts_manager import TTSManager
+        from server.tts_manager import TTSManager
 
         manager = TTSManager()
         success, result = manager.generate_speech("")
@@ -58,7 +58,7 @@ class TestTTSManager(unittest.TestCase):
 
     def test_generate_speech_whitespace_text(self) -> None:
         """Test that whitespace-only text returns error."""
-        from static.tts_manager import TTSManager
+        from server.tts_manager import TTSManager
 
         manager = TTSManager()
         success, result = manager.generate_speech("   \n\t  ")
@@ -68,7 +68,7 @@ class TestTTSManager(unittest.TestCase):
 
     def test_generate_speech_invalid_voice_uses_default(self) -> None:
         """Test that invalid voice falls back to default."""
-        from static.tts_manager import TTSManager
+        from server.tts_manager import TTSManager
 
         manager = TTSManager()
         # Mock the pipeline to avoid actual TTS
@@ -81,7 +81,7 @@ class TestTTSManager(unittest.TestCase):
 
     def test_is_available_caches_error(self) -> None:
         """Test that pipeline errors are cached."""
-        from static.tts_manager import TTSManager
+        from server.tts_manager import TTSManager
 
         manager = TTSManager()
         manager._pipeline_error = "Test error"
@@ -90,7 +90,7 @@ class TestTTSManager(unittest.TestCase):
 
     def test_generate_speech_threaded_empty_text(self) -> None:
         """Test that threaded method handles empty text."""
-        from static.tts_manager import TTSManager
+        from server.tts_manager import TTSManager
 
         manager = TTSManager()
         success, result = manager.generate_speech_threaded("")
@@ -100,7 +100,7 @@ class TestTTSManager(unittest.TestCase):
 
     def test_get_tts_manager_singleton(self) -> None:
         """Test that get_tts_manager returns same instance."""
-        from static.tts_manager import get_tts_manager
+        from server.tts_manager import get_tts_manager
 
         manager1 = get_tts_manager()
         manager2 = get_tts_manager()
@@ -129,7 +129,7 @@ class TestTTSLazyLoading(unittest.TestCase):
         self.addCleanup(modules_patch.stop)
 
     def _manager(self) -> "TTSManager":
-        from static.tts_manager import TTSManager
+        from server.tts_manager import TTSManager
 
         manager = TTSManager()
         # soundfile is not installed in every environment; WAV encoding is not under test.
@@ -141,7 +141,7 @@ class TestTTSLazyLoading(unittest.TestCase):
     def test_is_available_checks_packages_without_loading_model(self) -> None:
         manager = self._manager()
 
-        with patch("static.tts_manager._module_installed", return_value=True) as installed:
+        with patch("server.tts_manager._module_installed", return_value=True) as installed:
             self.assertTrue(manager.is_available())
 
         installed.assert_any_call("kokoro")
@@ -151,13 +151,13 @@ class TestTTSLazyLoading(unittest.TestCase):
     def test_is_available_false_when_a_package_is_missing(self) -> None:
         manager = self._manager()
 
-        with patch("static.tts_manager._module_installed", side_effect=lambda name: name != "kokoro"):
+        with patch("server.tts_manager._module_installed", side_effect=lambda name: name != "kokoro"):
             self.assertFalse(manager.is_available())
 
         self.kpipeline.assert_not_called()
 
     def test_module_installed_does_not_import(self) -> None:
-        from static.tts_manager import _module_installed
+        from server.tts_manager import _module_installed
 
         self.assertTrue(_module_installed("json"))
         self.assertFalse(_module_installed("mathud_no_such_module_xyz"))
@@ -283,11 +283,11 @@ class TestTTSLazyLoading(unittest.TestCase):
         self.assertEqual(max(peak), 1)
 
     def test_app_startup_does_not_load_kokoro(self) -> None:
-        from static.app_manager import AppManager
+        from server.app_manager import AppManager
 
         with (
-            patch("static.tts_manager._tts_manager", None),
-            patch("static.tts_manager._module_installed", return_value=True),
+            patch("server.tts_manager._tts_manager", None),
+            patch("server.tts_manager._module_installed", return_value=True),
             patch("builtins.print") as mock_print,
         ):
             AppManager._initialize_tts()
@@ -321,7 +321,7 @@ class TestTTSManagerWithKokoro(unittest.TestCase):
 
     def test_is_available_with_kokoro(self) -> None:
         """Test that is_available returns True when Kokoro is installed."""
-        from static.tts_manager import TTSManager
+        from server.tts_manager import TTSManager
 
         manager = TTSManager()
         # Don't call is_available() as it will try to initialize
@@ -330,7 +330,7 @@ class TestTTSManagerWithKokoro(unittest.TestCase):
 
     def test_generate_speech_produces_wav(self) -> None:
         """Test that generate_speech produces valid WAV bytes."""
-        from static.tts_manager import TTSManager
+        from server.tts_manager import TTSManager
 
         manager = TTSManager()
         success, result = manager.generate_speech(

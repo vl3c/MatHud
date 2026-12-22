@@ -10,12 +10,12 @@ import unittest
 from typing import Optional
 from unittest.mock import patch
 
-from static.ai_model import AIModel
-from static.app_manager import AppManager
-from static.functions_definitions import FUNCTIONS
-from static.openai_api_base import SEARCH_MODE_TOOLS, OpenAIAPIBase, get_configured_tool_mode
-from static.providers.anthropic_api import AnthropicAPI
-from static.providers.local.local_agent_api import LocalAgentAPI
+from server.ai_model import AIModel
+from server.app_manager import AppManager
+from server.functions_definitions import FUNCTIONS
+from server.openai_api_base import SEARCH_MODE_TOOLS, OpenAIAPIBase, get_configured_tool_mode
+from server.providers.anthropic_api import AnthropicAPI
+from server.providers.local.local_agent_api import LocalAgentAPI
 
 SEARCH_MSG = OpenAIAPIBase.SEARCH_MODE_MSG
 
@@ -37,7 +37,7 @@ class TestConfiguredToolMode(unittest.TestCase):
 
 class TestSearchModeSystemPrompt(unittest.TestCase):
     def _api(self, **kwargs: object) -> OpenAIAPIBase:
-        with patch("static.openai_api_base.OpenAI"):
+        with patch("server.openai_api_base.OpenAI"):
             return OpenAIAPIBase(**kwargs)  # type: ignore[arg-type]
 
     def test_search_mode_explains_search_tools(self) -> None:
@@ -88,7 +88,7 @@ class TestToolExposureWiring(unittest.TestCase):
             os.environ.pop("REQUIRE_AUTH", None)
 
     def test_full_exposure_gives_every_provider_all_tools(self) -> None:
-        from static.routes import get_provider_for_model
+        from server.routes import get_provider_for_model
 
         with patch.dict(os.environ, {"MATHUD_TOOL_EXPOSURE": "full", "ANTHROPIC_API_KEY": "test-key"}):
             app = AppManager.create_app()

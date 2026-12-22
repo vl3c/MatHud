@@ -12,8 +12,8 @@ Python's ``ast`` module, accepts only numbers, names, arithmetic and calls to th
 functions in ``_FUNCTIONS``, and builds the SymPy expression from that tree. Results are
 printed back in the same notation, so math.js can read them.
 
-This module runs in a worker process (``python -m static.sympy_cas``, managed by
-``static.sympy_engine``) that is killed when a computation runs too long; it reads one
+This module runs in a worker process (``python -m server.sympy_cas``, managed by
+``server.sympy_engine``) that is killed when a computation runs too long; it reads one
 JSON request per line on stdin and writes one JSON response per line on stdout.
 """
 

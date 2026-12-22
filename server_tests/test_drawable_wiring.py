@@ -14,8 +14,8 @@ import os
 import unittest
 from typing import Any, Set
 
-from static.canvas_state_formatter import _KNOWN_BUCKETS
-from static.workspace_manager import WorkspaceManager as ServerWorkspaceManager
+from server.canvas_state_formatter import _KNOWN_BUCKETS
+from server.workspace_manager import WorkspaceManager as ServerWorkspaceManager
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CLIENT_DIR = os.path.join(PROJECT_ROOT, "static", "client")

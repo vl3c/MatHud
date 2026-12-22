@@ -3,7 +3,7 @@ The canvas state as sent after a tool batch.
 
 The prompt that returns a batch's results carries ``Canvas.get_canvas_state()`` plus
 what the server needs to tell whether something the batch drew can be seen
-(``static/canvas_view_note.py``):
+(``server/canvas_view_note.py``):
 
 ``canvas_size_px``  the canvas size in CSS pixels, ``{"width", "height"}``
 ``curve_extents``   for each function graph and parametric curve the batch created or
@@ -38,7 +38,7 @@ import math
 import time
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-# Mirror static/canvas_state_formatter.CANVAS_SIZE_KEY and CURVE_EXTENTS_KEY.
+# Mirror server/canvas_state_formatter.CANVAS_SIZE_KEY and CURVE_EXTENTS_KEY.
 CANVAS_SIZE_KEY = "canvas_size_px"
 CURVE_EXTENTS_KEY = "curve_extents"
 

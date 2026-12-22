@@ -22,14 +22,14 @@ from unittest.mock import MagicMock, patch
 import anthropic
 import httpx2
 
-from static.ai_model import AIModel
-from static.app_manager import AppManager
-from static.functions_definitions import FUNCTIONS
-from static.openai_api_base import TOOL_RESULT_NOT_RETURNED, TOOL_RESULT_PLACEHOLDER
-from static.openai_completions_api import OpenAIChatCompletionsAPI
-from static.openai_responses_api import OpenAIResponsesAPI
-from static.providers.anthropic_api import AnthropicAPI
-from static.providers.local.local_agent_api import LocalAgentAPI
+from server.ai_model import AIModel
+from server.app_manager import AppManager
+from server.functions_definitions import FUNCTIONS
+from server.openai_api_base import TOOL_RESULT_NOT_RETURNED, TOOL_RESULT_PLACEHOLDER
+from server.openai_completions_api import OpenAIChatCompletionsAPI
+from server.openai_responses_api import OpenAIResponsesAPI
+from server.providers.anthropic_api import AnthropicAPI
+from server.providers.local.local_agent_api import LocalAgentAPI
 from server_tests.test_anthropic_stop_reasons import _opus_model, _sse, _text_block
 
 
@@ -303,7 +303,7 @@ class TestRoutes(unittest.TestCase):
         def events() -> Iterator[Dict[str, Any]]:
             yield {"type": "final", "ai_message": "", "ai_tool_calls": [], "finish_reason": "abandoned", "metrics": {}}
 
-        with patch("static.routes._intercept_search_tools") as intercept:
+        with patch("server.routes._intercept_search_tools") as intercept:
             lines = self.stream(events())
         intercept.assert_not_called()
         self.assertEqual(lines[-1]["finish_reason"], "abandoned")

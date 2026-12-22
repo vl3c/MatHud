@@ -14,7 +14,7 @@ from typing import Any, Dict, List, Optional
 import mpmath
 
 from server_tests.test_plot_tool_schemas import _find_tool
-from static.tool_argument_validator import ToolArgumentValidator
+from server.tool_argument_validator import ToolArgumentValidator
 from utils.statistics.chi_squared_tests import CHI_SQUARED_TEST_TYPES
 from utils.statistics.confidence_intervals import INTERVAL_NAMES
 from utils.statistics.hypothesis_tests import TEST_NAMES

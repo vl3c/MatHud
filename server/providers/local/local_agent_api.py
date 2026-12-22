@@ -18,9 +18,9 @@ import os
 from collections.abc import Sequence
 from typing import Any, Dict, List, Optional
 
-from static.ai_model import AIModel
-from static.functions_definitions import FunctionDefinition
-from static.providers.local import LocalLLMBase, LocalProviderRegistry
+from server.ai_model import AIModel
+from server.functions_definitions import FunctionDefinition
+from server.providers.local import LocalLLMBase, LocalProviderRegistry
 
 _logger = logging.getLogger("mathud")
 

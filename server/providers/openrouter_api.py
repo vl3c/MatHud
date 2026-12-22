@@ -15,12 +15,12 @@ from typing import List, Optional
 import httpx2
 from openai import OpenAI
 
-from static.ai_model import AIModel
-from static.env_config import get_api_key
-from static.functions_definitions import FunctionDefinition
-from static.openai_api_base import ToolMode
-from static.openai_completions_api import OpenAIChatCompletionsAPI
-from static.providers import PROVIDER_OPENROUTER, ProviderRegistry
+from server.ai_model import AIModel
+from server.env_config import get_api_key
+from server.functions_definitions import FunctionDefinition
+from server.openai_api_base import ToolMode
+from server.openai_completions_api import OpenAIChatCompletionsAPI
+from server.providers import PROVIDER_OPENROUTER, ProviderRegistry
 
 
 _logger = logging.getLogger("mathud")

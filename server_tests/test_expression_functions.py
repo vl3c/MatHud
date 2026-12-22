@@ -69,7 +69,7 @@ def _signature_arity(function: Any) -> Optional[Tuple[int, Optional[int]]]:
 
 
 def _evaluate_expression_description() -> str:
-    from static.functions_definitions import FUNCTIONS
+    from server.functions_definitions import FUNCTIONS
 
     for definition in FUNCTIONS:
         if definition["function"]["name"] == "evaluate_expression":
@@ -540,13 +540,13 @@ class TestToolDescription(unittest.TestCase):
 
 @unittest.skipUnless(find_spec("sympy"), "SymPy is not installed")
 class TestSympyTable(unittest.TestCase):
-    """The SymPy parser (static/sympy_cas.py) and the registry agree on names and arities."""
+    """The SymPy parser (server/sympy_cas.py) and the registry agree on names and arities."""
 
     table: Dict[str, Any] = {}
 
     @classmethod
     def setUpClass(cls) -> None:
-        from static import sympy_cas
+        from server import sympy_cas
 
         cls.table = sympy_cas._function_table()
 
@@ -572,7 +572,7 @@ class TestSympyTable(unittest.TestCase):
                     self.assertTrue(maximum is None or count <= maximum)
 
     def test_constants_are_known_to_sympy(self) -> None:
-        from static import sympy_cas
+        from server import sympy_cas
 
         self.assertLessEqual(set(ef.CONSTANTS) | {"i"}, set(sympy_cas._CONSTANTS))
 

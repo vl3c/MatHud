@@ -5,7 +5,7 @@
    sin x, xe^x) are refused with the form to write, and it must have one variable.
 2. The point is a real number in standard syntax (0, -1, 1/2, pi/4), the order a whole
    number from 0 to MAX_ORDER.
-3. SymPy computes the polynomial (operation taylor, static/sympy_cas.py), refusing points
+3. SymPy computes the polynomial (operation taylor, server/sympy_cas.py), refusing points
    where the function is not smooth (abs(x), sqrt(x), 1/x or ln(x) at 0).
 4. series_checks.taylor_matches checks it against the function's math.js values beside the
    point; a refuted polynomial is an error, one the check cannot judge is given.

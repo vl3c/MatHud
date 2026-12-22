@@ -10,8 +10,8 @@ or AI-powered semantic matching.  The search mode is selected by the
 * ``hybrid`` (default) -- local first, fall back to API when confidence is low
 
 Dependencies:
-    - static.ai_model: AI model configuration
-    - static.functions_definitions: Tool definitions to search through
+    - server.ai_model: AI model configuration
+    - server.functions_definitions: Tool definitions to search through
     - openai: OpenAI API client (only needed for ``api`` / ``hybrid`` modes)
 """
 
@@ -27,9 +27,9 @@ from typing import Any, Dict, List, Optional, Set, Tuple, TypedDict
 
 from openai import OpenAI
 
-from static.ai_model import PROVIDER_LOCAL_AGENT, PROVIDER_OPENAI, AIModel
-from static.env_config import get_api_key
-from static.functions_definitions import FUNCTIONS, FunctionDefinition
+from server.ai_model import PROVIDER_LOCAL_AGENT, PROVIDER_OPENAI, AIModel
+from server.env_config import get_api_key
+from server.functions_definitions import FUNCTIONS, FunctionDefinition
 
 _logger = logging.getLogger("mathud")
 
@@ -2549,7 +2549,7 @@ Return a JSON array of up to {max_results} tool names. Example: ["create_circle"
         if model.provider == PROVIDER_LOCAL_AGENT:
             # Same reasoning effort as LocalAgent's chat requests; without one a
             # reasoning model can spend the whole 500 tokens thinking.
-            from static.providers.local import get_configured_reasoning_effort
+            from server.providers.local import get_configured_reasoning_effort
 
             effort = get_configured_reasoning_effort()
             if effort is not None:

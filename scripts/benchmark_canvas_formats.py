@@ -67,17 +67,17 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from static import env_config  # noqa: E402
-from static.ai_model import AIModel  # noqa: E402
-from static.canvas_state_formatter import CANVAS_FORMATS, CanvasFormat  # noqa: E402
+from server import env_config  # noqa: E402
+from server.ai_model import AIModel  # noqa: E402
+from server.canvas_state_formatter import CANVAS_FORMATS, CanvasFormat  # noqa: E402
 from static.client.constants import successful_call_message  # noqa: E402
-from static.openai_api_base import CANVAS_BUDGET_ENV, CANVAS_FORMAT_ENV, TOOL_EXPOSURE_ENV, OpenAIAPIBase  # noqa: E402
-from static.model_prices import ESTIMATED_COMPLETION_TOKENS, PRICES_AS_OF, PRICES_PER_MTOK  # noqa: E402
-from static.providers.local import REASONING_EFFORT_CHOICES, REASONING_EFFORT_ENV  # noqa: E402
-from static.providers.local.local_agent_api import LocalAgentAPI  # noqa: E402
-from static.providers.openrouter_api import OpenRouterAPI  # noqa: E402
-from static.response_metrics import ResponseMetricsTracker, record_chat_completions_usage  # noqa: E402
-from static.token_estimation import estimate_tokens_from_text  # noqa: E402
+from server.openai_api_base import CANVAS_BUDGET_ENV, CANVAS_FORMAT_ENV, TOOL_EXPOSURE_ENV, OpenAIAPIBase  # noqa: E402
+from server.model_prices import ESTIMATED_COMPLETION_TOKENS, PRICES_AS_OF, PRICES_PER_MTOK  # noqa: E402
+from server.providers.local import REASONING_EFFORT_CHOICES, REASONING_EFFORT_ENV  # noqa: E402
+from server.providers.local.local_agent_api import LocalAgentAPI  # noqa: E402
+from server.providers.openrouter_api import OpenRouterAPI  # noqa: E402
+from server.response_metrics import ResponseMetricsTracker, record_chat_completions_usage  # noqa: E402
+from server.token_estimation import estimate_tokens_from_text  # noqa: E402
 
 FIXTURES_DIR = REPO_ROOT / "server_tests" / "fixtures" / "canvas_states"
 
@@ -1229,7 +1229,7 @@ def build_conversation(api: Provider, scene: Scene, question: Question, model_id
 
 
 def estimate_prompt_tokens(messages: Sequence[Mapping[str, Any]]) -> int:
-    """Estimated prompt tokens (static/token_estimation.py): message text plus tool-call names and arguments."""
+    """Estimated prompt tokens (server/token_estimation.py): message text plus tool-call names and arguments."""
     total = 0
     for message in messages:
         content = message.get("content")
@@ -1961,7 +1961,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         report, text = dry_run_report(requests, args.repeats)
         if planned > args.max_requests:
             print(f"Warning: a live run would abort ({planned} requests > --max-requests {args.max_requests}).")
-        print("\nEstimated prompt tokens (heuristic, static/token_estimation.py):\n")
+        print("\nEstimated prompt tokens (heuristic, server/token_estimation.py):\n")
         print(text)
         (out_dir / "dry_run.json").write_text(json.dumps({"config": config, **report}, indent=2), encoding="utf-8")
         print(f"\nPrompts written to {prompts_dir}")

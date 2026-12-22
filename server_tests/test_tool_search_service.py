@@ -19,7 +19,7 @@ _project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _project_root not in sys.path:
     sys.path.insert(0, _project_root)
 
-from static.tool_search_service import (
+from server.tool_search_service import (
     API_SEARCH_FALLBACK_MODEL,
     MAX_SEARCH_RESULTS,
     TOOL_CATEGORIES,
@@ -29,8 +29,8 @@ from static.tool_search_service import (
     _search_cache,
     clear_search_cache,
 )
-from static.ai_model import AIModel
-from static.functions_definitions import FUNCTIONS
+from server.ai_model import AIModel
+from server.functions_definitions import FUNCTIONS
 
 
 @pytest.fixture(autouse=True)
@@ -338,7 +338,7 @@ class TestSearchToolsWithMock:
         """A service with no client passed in; its lazily built OpenAI client is the mock."""
         service = ToolSearchService(default_model=AIModel.from_identifier(model_id))
         patch.object(ToolSearchService, "_initialize_api_key", return_value="test-key").start()
-        patch("static.tool_search_service.OpenAI", return_value=mock_client).start()
+        patch("server.tool_search_service.OpenAI", return_value=mock_client).start()
         return service
 
     def test_search_own_client_replaces_non_openai_model(self, mock_client: MagicMock) -> None:
@@ -528,21 +528,21 @@ class TestToolModeConfiguration:
 
     def test_search_mode_tools_exist(self) -> None:
         """SEARCH_MODE_TOOLS should be defined and non-empty."""
-        from static.openai_api_base import SEARCH_MODE_TOOLS
+        from server.openai_api_base import SEARCH_MODE_TOOLS
 
         assert isinstance(SEARCH_MODE_TOOLS, list)
         assert len(SEARCH_MODE_TOOLS) > 0
 
     def test_search_mode_contains_search_tools(self) -> None:
         """SEARCH_MODE_TOOLS should contain search_tools."""
-        from static.openai_api_base import SEARCH_MODE_TOOLS
+        from server.openai_api_base import SEARCH_MODE_TOOLS
 
         names = [t.get("function", {}).get("name") for t in SEARCH_MODE_TOOLS]
         assert "search_tools" in names
 
     def test_search_mode_contains_essential_tools(self) -> None:
         """SEARCH_MODE_TOOLS should contain essential tools."""
-        from static.openai_api_base import SEARCH_MODE_TOOLS, ESSENTIAL_TOOLS
+        from server.openai_api_base import SEARCH_MODE_TOOLS, ESSENTIAL_TOOLS
 
         names = set(t.get("function", {}).get("name") for t in SEARCH_MODE_TOOLS)
         for essential in ESSENTIAL_TOOLS:
@@ -550,14 +550,14 @@ class TestToolModeConfiguration:
 
     def test_search_mode_is_minimal(self) -> None:
         """SEARCH_MODE_TOOLS should be smaller than full FUNCTIONS."""
-        from static.openai_api_base import SEARCH_MODE_TOOLS
-        from static.functions_definitions import FUNCTIONS
+        from server.openai_api_base import SEARCH_MODE_TOOLS
+        from server.functions_definitions import FUNCTIONS
 
         assert len(SEARCH_MODE_TOOLS) < len(FUNCTIONS)
 
     def test_essential_tools_defined(self) -> None:
         """ESSENTIAL_TOOLS should contain expected tools."""
-        from static.openai_api_base import ESSENTIAL_TOOLS
+        from server.openai_api_base import ESSENTIAL_TOOLS
 
         assert "undo" in ESSENTIAL_TOOLS
         assert "redo" in ESSENTIAL_TOOLS
@@ -569,8 +569,8 @@ class TestOpenAIAPIBaseToolModes:
 
     def test_default_tool_mode_is_full(self) -> None:
         """Default tool mode should be 'full'."""
-        with patch("static.openai_api_base.OpenAI"):
-            from static.openai_api_base import OpenAIAPIBase
+        with patch("server.openai_api_base.OpenAI"):
+            from server.openai_api_base import OpenAIAPIBase
 
             with patch.object(OpenAIAPIBase, "_initialize_api_key", return_value="test-key"):
                 api = OpenAIAPIBase()
@@ -578,8 +578,8 @@ class TestOpenAIAPIBaseToolModes:
 
     def test_can_initialize_with_search_mode(self) -> None:
         """Should be able to initialize with search mode."""
-        with patch("static.openai_api_base.OpenAI"):
-            from static.openai_api_base import OpenAIAPIBase, SEARCH_MODE_TOOLS
+        with patch("server.openai_api_base.OpenAI"):
+            from server.openai_api_base import OpenAIAPIBase, SEARCH_MODE_TOOLS
 
             with patch.object(OpenAIAPIBase, "_initialize_api_key", return_value="test-key"):
                 api = OpenAIAPIBase(tool_mode="search")
@@ -588,8 +588,8 @@ class TestOpenAIAPIBaseToolModes:
 
     def test_set_tool_mode_to_search(self) -> None:
         """set_tool_mode should switch to search mode."""
-        with patch("static.openai_api_base.OpenAI"):
-            from static.openai_api_base import OpenAIAPIBase, SEARCH_MODE_TOOLS
+        with patch("server.openai_api_base.OpenAI"):
+            from server.openai_api_base import OpenAIAPIBase, SEARCH_MODE_TOOLS
 
             with patch.object(OpenAIAPIBase, "_initialize_api_key", return_value="test-key"):
                 api = OpenAIAPIBase()
@@ -599,9 +599,9 @@ class TestOpenAIAPIBaseToolModes:
 
     def test_set_tool_mode_to_full(self) -> None:
         """set_tool_mode should switch back to full mode."""
-        with patch("static.openai_api_base.OpenAI"):
-            from static.openai_api_base import OpenAIAPIBase
-            from static.functions_definitions import FUNCTIONS
+        with patch("server.openai_api_base.OpenAI"):
+            from server.openai_api_base import OpenAIAPIBase
+            from server.functions_definitions import FUNCTIONS
 
             with patch.object(OpenAIAPIBase, "_initialize_api_key", return_value="test-key"):
                 api = OpenAIAPIBase(tool_mode="search")
@@ -611,8 +611,8 @@ class TestOpenAIAPIBaseToolModes:
 
     def test_set_tool_mode_invalid_raises(self) -> None:
         """set_tool_mode should raise for invalid mode."""
-        with patch("static.openai_api_base.OpenAI"):
-            from static.openai_api_base import OpenAIAPIBase
+        with patch("server.openai_api_base.OpenAI"):
+            from server.openai_api_base import OpenAIAPIBase
 
             with patch.object(OpenAIAPIBase, "_initialize_api_key", return_value="test-key"):
                 api = OpenAIAPIBase()
@@ -621,8 +621,8 @@ class TestOpenAIAPIBaseToolModes:
 
     def test_custom_tools_override_mode(self) -> None:
         """Custom tools should override tool mode selection."""
-        with patch("static.openai_api_base.OpenAI"):
-            from static.openai_api_base import OpenAIAPIBase
+        with patch("server.openai_api_base.OpenAI"):
+            from server.openai_api_base import OpenAIAPIBase
 
             custom_tools = [{"type": "function", "function": {"name": "custom"}}]
             with patch.object(OpenAIAPIBase, "_initialize_api_key", return_value="test-key"):
@@ -637,7 +637,7 @@ class TestSearchToolsFunctionDefinition:
 
     def test_search_tools_in_functions(self) -> None:
         """search_tools should be in FUNCTIONS list."""
-        from static.functions_definitions import FUNCTIONS
+        from server.functions_definitions import FUNCTIONS
 
         names = [f.get("function", {}).get("name") for f in FUNCTIONS]
         assert "search_tools" in names
@@ -763,8 +763,8 @@ class TestDynamicToolInjection:
 
     def test_inject_tools_replaces_tool_set(self) -> None:
         """A first inject_tools should replace the default tool set."""
-        with patch("static.openai_api_base.OpenAI"):
-            from static.openai_api_base import OpenAIAPIBase
+        with patch("server.openai_api_base.OpenAI"):
+            from server.openai_api_base import OpenAIAPIBase
 
             with patch.object(OpenAIAPIBase, "_initialize_api_key", return_value="test-key"):
                 api = OpenAIAPIBase()
@@ -782,8 +782,8 @@ class TestDynamicToolInjection:
 
     def test_inject_tools_includes_essentials_by_default(self) -> None:
         """inject_tools should include essential tools by default."""
-        with patch("static.openai_api_base.OpenAI"):
-            from static.openai_api_base import OpenAIAPIBase, ESSENTIAL_TOOLS
+        with patch("server.openai_api_base.OpenAI"):
+            from server.openai_api_base import OpenAIAPIBase, ESSENTIAL_TOOLS
 
             with patch.object(OpenAIAPIBase, "_initialize_api_key", return_value="test-key"):
                 api = OpenAIAPIBase()
@@ -800,8 +800,8 @@ class TestDynamicToolInjection:
 
     def test_inject_tools_no_duplicate_essentials(self) -> None:
         """inject_tools should not duplicate essentials if already present."""
-        with patch("static.openai_api_base.OpenAI"):
-            from static.openai_api_base import OpenAIAPIBase
+        with patch("server.openai_api_base.OpenAI"):
+            from server.openai_api_base import OpenAIAPIBase
 
             with patch.object(OpenAIAPIBase, "_initialize_api_key", return_value="test-key"):
                 api = OpenAIAPIBase()
@@ -819,9 +819,9 @@ class TestDynamicToolInjection:
 
     def test_reset_tools_restores_full_mode(self) -> None:
         """reset_tools should restore tools based on current mode."""
-        with patch("static.openai_api_base.OpenAI"):
-            from static.openai_api_base import OpenAIAPIBase
-            from static.functions_definitions import FUNCTIONS
+        with patch("server.openai_api_base.OpenAI"):
+            from server.openai_api_base import OpenAIAPIBase
+            from server.functions_definitions import FUNCTIONS
 
             with patch.object(OpenAIAPIBase, "_initialize_api_key", return_value="test-key"):
                 api = OpenAIAPIBase(tool_mode="full")
@@ -836,8 +836,8 @@ class TestDynamicToolInjection:
 
     def test_reset_tools_restores_search_mode(self) -> None:
         """reset_tools should restore search mode tools if in search mode."""
-        with patch("static.openai_api_base.OpenAI"):
-            from static.openai_api_base import OpenAIAPIBase, SEARCH_MODE_TOOLS
+        with patch("server.openai_api_base.OpenAI"):
+            from server.openai_api_base import OpenAIAPIBase, SEARCH_MODE_TOOLS
 
             with patch.object(OpenAIAPIBase, "_initialize_api_key", return_value="test-key"):
                 api = OpenAIAPIBase(tool_mode="search")
@@ -851,8 +851,8 @@ class TestDynamicToolInjection:
 
     @staticmethod
     def _search_mode_api() -> Any:
-        with patch("static.openai_api_base.OpenAI"):
-            from static.openai_api_base import OpenAIAPIBase
+        with patch("server.openai_api_base.OpenAI"):
+            from server.openai_api_base import OpenAIAPIBase
 
             with patch.object(OpenAIAPIBase, "_initialize_api_key", return_value="test-key"):
                 return OpenAIAPIBase(tool_mode="search")
@@ -863,7 +863,7 @@ class TestDynamicToolInjection:
 
     def test_injected_tools_accumulate_after_the_essentials(self) -> None:
         """Later searches add tools after those already loaded, which keep their place."""
-        from static.openai_api_base import SEARCH_MODE_TOOLS
+        from server.openai_api_base import SEARCH_MODE_TOOLS
 
         api = self._search_mode_api()
         api.inject_tools([self._tool("create_circle"), self._tool("create_point")])
@@ -884,7 +884,7 @@ class TestDynamicToolInjection:
 
     def test_loaded_tools_past_the_limit_keep_only_the_latest_search(self) -> None:
         """Past MAX_LOADED_TOOLS only the latest search's tools stay loaded."""
-        from static.openai_api_base import MAX_LOADED_TOOLS
+        from server.openai_api_base import MAX_LOADED_TOOLS
 
         api = self._search_mode_api()
         api.inject_tools([self._tool(f"tool_{i}") for i in range(MAX_LOADED_TOOLS)])
@@ -894,7 +894,7 @@ class TestDynamicToolInjection:
 
     def test_changing_tool_mode_unloads_searched_tools(self) -> None:
         """Switching tool mode starts from that mode's default tools."""
-        from static.functions_definitions import FUNCTIONS
+        from server.functions_definitions import FUNCTIONS
 
         api = self._search_mode_api()
         api.inject_tools([self._tool("create_circle")])

@@ -1,8 +1,8 @@
-"""Runs SymPy computations (static/sympy_cas.py) in a worker process with a time limit.
+"""Runs SymPy computations (server/sympy_cas.py) in a worker process with a time limit.
 
 SymPy has no way to stop a computation, and some (simplify of a huge power, an integral
 it keeps rewriting) run for minutes, so each request goes to a long-lived worker process
-(``python -m static.sympy_cas``) that is killed and started again when a request takes
+(``python -m server.sympy_cas``) that is killed and started again when a request takes
 longer than its time limit. Requests are served one at a time.
 """
 
@@ -95,7 +95,7 @@ class SympyEngine:
         self._lines = queue.Queue()
         try:
             self._process = subprocess.Popen(
-                [sys.executable, "-m", "static.sympy_cas"],
+                [sys.executable, "-m", "server.sympy_cas"],
                 cwd=PROJECT_ROOT,
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,

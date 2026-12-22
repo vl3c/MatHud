@@ -16,9 +16,9 @@ from typing import Any, Dict, Optional
 from unittest.mock import Mock, patch
 
 from server_tests.test_canvas_state_prompts import CANVAS_BLOCK, CanvasFormatEnv, user_prompt
-from static.app_manager import AppManager, MatHudFlask
-from static.config import MAX_IMAGE_BASE64_BYTES
-from static.routes import validate_canvas_snapshot
+from server.app_manager import AppManager, MatHudFlask
+from server.config import MAX_IMAGE_BASE64_BYTES
+from server.routes import validate_canvas_snapshot
 
 PNG_BASE64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=="
 SNAPSHOT = f"data:image/png;base64,{PNG_BASE64}"
@@ -173,7 +173,7 @@ class TestVisionRoutes(unittest.TestCase):
     def test_init_webdriver_route_is_gone(self) -> None:
         self.assertEqual(self.client.get("/init_webdriver").status_code, 404)
 
-    @patch("static.openai_completions_api.OpenAIChatCompletionsAPI.create_chat_completion")
+    @patch("server.openai_completions_api.OpenAIChatCompletionsAPI.create_chat_completion")
     def test_send_message_passes_the_snapshot_to_the_provider(self, mock_chat: Mock) -> None:
         mock_chat.return_value = Mock(message=Mock(content="ok", tool_calls=None), finish_reason="stop")
         response = self.client.post("/send_message", json=self._payload(SNAPSHOT))
@@ -190,8 +190,8 @@ class TestVisionRoutes(unittest.TestCase):
                 self.assertEqual(response.status_code, 400)
                 self.assertIn("Canvas snapshot exceeds", json.loads(response.data)["message"])
 
-    @patch("static.openai_completions_api.OpenAIChatCompletionsAPI.create_chat_completion_stream")
-    @patch("static.openai_completions_api.OpenAIChatCompletionsAPI.create_chat_completion")
+    @patch("server.openai_completions_api.OpenAIChatCompletionsAPI.create_chat_completion_stream")
+    @patch("server.openai_completions_api.OpenAIChatCompletionsAPI.create_chat_completion")
     def test_non_png_snapshot_is_rejected(self, mock_chat: Mock, mock_stream: Mock) -> None:
         for snapshot in (
             "data:image/svg+xml;charset=utf-8,%3Csvg%3E%3C%2Fsvg%3E",
@@ -207,13 +207,13 @@ class TestVisionRoutes(unittest.TestCase):
         mock_chat.assert_not_called()
         mock_stream.assert_not_called()
 
-    @patch("static.openai_completions_api.OpenAIChatCompletionsAPI.create_chat_completion")
+    @patch("server.openai_completions_api.OpenAIChatCompletionsAPI.create_chat_completion")
     def test_non_string_snapshot_is_rejected(self, mock_chat: Mock) -> None:
         response = self.client.post("/send_message", json=self._payload(42))
         self.assertEqual(response.status_code, 400)
         mock_chat.assert_not_called()
 
-    @patch("static.openai_completions_api.OpenAIChatCompletionsAPI.create_chat_completion")
+    @patch("server.openai_completions_api.OpenAIChatCompletionsAPI.create_chat_completion")
     def test_png_snapshot_is_accepted_by_both_routes(self, mock_chat: Mock) -> None:
         mock_chat.return_value = Mock(message=Mock(content="ok", tool_calls=None), finish_reason="stop")
         self.assertEqual(self.client.post("/send_message", json=self._payload(SNAPSHOT)).status_code, 200)

@@ -37,7 +37,7 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Sequence
 from werkzeug.serving import BaseWSGIServer, make_server
 
 if TYPE_CHECKING:
-    from static.app_manager import MatHudFlask
+    from server.app_manager import MatHudFlask
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent

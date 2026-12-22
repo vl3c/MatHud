@@ -26,11 +26,11 @@ from server_tests.test_anthropic_stop_reasons import (
     _thinking_block,
     _tool_block,
 )
-from static.ai_model import AIModel
-from static.openai_api_base import OpenAIAPIBase, StreamHeartbeat
-from static.openai_responses_api import OpenAIResponsesAPI
-from static.providers.local.local_agent_api import LocalAgentAPI
-from static.providers.openrouter_api import OpenRouterAPI
+from server.ai_model import AIModel
+from server.openai_api_base import OpenAIAPIBase, StreamHeartbeat
+from server.openai_responses_api import OpenAIResponsesAPI
+from server.providers.local.local_agent_api import LocalAgentAPI
+from server.providers.openrouter_api import OpenRouterAPI
 
 IMAGE = "data:image/png;base64,AAAA"
 Event = Dict[str, Any]
@@ -166,7 +166,7 @@ class TestAnthropicStream(_AnthropicTransportTest):
 
 
 def _responses_api(*streams: List[SimpleNamespace]) -> OpenAIResponsesAPI:
-    with patch("static.openai_api_base.OpenAI"), patch.dict("os.environ", {"OPENAI_API_KEY": "test-key"}):
+    with patch("server.openai_api_base.OpenAI"), patch.dict("os.environ", {"OPENAI_API_KEY": "test-key"}):
         api = OpenAIResponsesAPI()
     queue = list(streams)
     api.sent = []  # type: ignore[attr-defined]
@@ -305,7 +305,7 @@ class TestImagesLastTheWholeTurn:
         assert _has_image(api.sent[0])
 
     def test_images_of_earlier_turns_are_dropped_while_a_turn_runs(self) -> None:
-        with patch("static.openai_api_base.OpenAI"), patch.dict("os.environ", {"OPENAI_API_KEY": "test-key"}):
+        with patch("server.openai_api_base.OpenAI"), patch.dict("os.environ", {"OPENAI_API_KEY": "test-key"}):
             api = OpenAIAPIBase()
 
         def message(text: str) -> Dict[str, Any]:

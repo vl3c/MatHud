@@ -6,10 +6,10 @@ Manages dependency injection for AI API, workspace operations, and logging.
 
 Dependencies:
     - Flask: Web framework core
-    - static.openai_completions_api: OpenAI Chat Completions API integration
-    - static.workspace_manager: Workspace file operations
-    - static.log_manager: Application logging
-    - static.routes: Route definitions and registration
+    - server.openai_completions_api: OpenAI Chat Completions API integration
+    - server.workspace_manager: Workspace file operations
+    - server.log_manager: Application logging
+    - server.routes: Route definitions and registration
 """
 
 from __future__ import annotations
@@ -23,18 +23,18 @@ from cachelib.file import FileSystemCache
 from flask import Flask, Response, jsonify
 from flask_session import Session as FlaskSession
 
-from static.config import MAX_CONTENT_LENGTH_BYTES
-from static.env_config import load_env_files
-from static.log_manager import LogManager
-from static.openai_api_base import get_configured_tool_mode
-from static.openai_completions_api import OpenAIChatCompletionsAPI
-from static.openai_responses_api import OpenAIResponsesAPI
-from static.providers import discover_providers
-from static.workspace_manager import WorkspaceManager
+from server.config import MAX_CONTENT_LENGTH_BYTES
+from server.env_config import load_env_files
+from server.log_manager import LogManager
+from server.openai_api_base import get_configured_tool_mode
+from server.openai_completions_api import OpenAIChatCompletionsAPI
+from server.openai_responses_api import OpenAIResponsesAPI
+from server.providers import discover_providers
+from server.workspace_manager import WorkspaceManager
 
 
 if TYPE_CHECKING:
-    from static.openai_api_base import OpenAIAPIBase
+    from server.openai_api_base import OpenAIAPIBase
 
 
 _logger = logging.getLogger(__name__)
@@ -250,7 +250,7 @@ class AppManager:
         AppManager._initialize_tts()
 
         # Import and register routes
-        from static.routes import register_routes
+        from server.routes import register_routes
 
         register_routes(app)
 
@@ -264,7 +264,7 @@ class AppManager:
         imported by the first speech request so startup stays fast and light.
         """
         try:
-            from static.tts_manager import get_tts_manager
+            from server.tts_manager import get_tts_manager
 
             manager = get_tts_manager()
             if manager.is_available():

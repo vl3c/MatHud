@@ -14,17 +14,17 @@ from abc import ABC, abstractmethod
 from collections.abc import Iterator, Sequence
 from typing import Any, Dict, List, Optional, Set, Type
 
-from static.ai_model import AIModel
-from static.canvas_state_formatter import CanvasFormat
-from static.functions_definitions import FunctionDefinition
-from static.openai_api_base import (
+from server.ai_model import AIModel
+from server.canvas_state_formatter import CanvasFormat
+from server.functions_definitions import FunctionDefinition
+from server.openai_api_base import (
     TOOL_CALL_FINISH_REASONS,
     OpenAIAPIBase,
     StreamEvent,
     StreamHeartbeat,
     get_configured_tool_mode,
 )
-from static.response_metrics import (
+from server.response_metrics import (
     create_stream_requesting_usage,
     reasoning_text_from_delta,
     record_chat_completions_usage,
@@ -417,7 +417,7 @@ class LocalLLMBase(OpenAIAPIBase, ABC):
 
         Returns:
             Stream events with type 'token' or 'final'; the final event carries
-            the request's ``metrics`` (see static/response_metrics.py), including
+            the request's ``metrics`` (see server/response_metrics.py), including
             llama-server ``timings`` when the server reports them.
         """
         claimed = self._start_request(generation, lambda: self._add_prompt_to_history(full_prompt))

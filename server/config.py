@@ -19,7 +19,7 @@ import os
 WORKSPACES_DIR: str = "workspaces"
 # Version history:
 #   1: {"metadata": {...}, "state": {...}}
-#   2: adds an optional "chat" record next to "state" (see static/workspace_chat.py)
+#   2: adds an optional "chat" record next to "state" (see server/workspace_chat.py)
 CURRENT_WORKSPACE_SCHEMA_VERSION: int = 2
 
 # ===== WORKSPACE CHAT PERSISTENCE CONSTANTS =====

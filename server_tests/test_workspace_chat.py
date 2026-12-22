@@ -1,4 +1,4 @@
-"""Tests for chat persistence with workspaces (static/workspace_chat.py and the workspace routes)."""
+"""Tests for chat persistence with workspaces (server/workspace_chat.py and the workspace routes)."""
 
 from __future__ import annotations
 
@@ -9,8 +9,8 @@ import unittest
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-from static.app_manager import AppManager, MatHudFlask
-from static.config import (
+from server.app_manager import AppManager, MatHudFlask
+from server.config import (
     CURRENT_WORKSPACE_SCHEMA_VERSION,
     MAX_RESTORED_HISTORY_CHARS,
     MAX_RESTORED_HISTORY_MESSAGE_CHARS,
@@ -20,14 +20,14 @@ from static.config import (
     MAX_SAVED_CHAT_TOOL_ENTRIES,
     MAX_SAVED_CHAT_TOTAL_CHARS,
 )
-from static.workspace_chat import (
+from server.workspace_chat import (
     OMITTED_HISTORY_NOTE,
     TRUNCATION_MARKER,
     ChatRecord,
     build_restored_history,
     sanitize_chat_record,
 )
-from static.workspace_manager import WorkspaceManager
+from server.workspace_manager import WorkspaceManager
 
 
 def _chat(*messages: Dict[str, Any], truncated: int = 0) -> Dict[str, Any]:

@@ -3,7 +3,7 @@ Tests for the LocalAgent local LLM provider.
 
 Covers base URL resolution, server availability, model discovery from
 ``/v1/models``, registry self-registration in
-static/providers/local/local_agent_api.py, and the reasoning effort sent with
+server/providers/local/local_agent_api.py, and the reasoning effort sent with
 every chat completion (asserted on the HTTP request body). Every HTTP call is
 faked; no network, no .env files and no API keys are involved.
 """
@@ -19,9 +19,9 @@ import httpx2
 import pytest
 from openai import OpenAI
 
-from static.ai_model import AIModel
-from static.providers.local import REASONING_EFFORT_ENV, LocalProviderRegistry
-from static.providers.local.local_agent_api import (
+from server.ai_model import AIModel
+from server.providers.local import REASONING_EFFORT_ENV, LocalProviderRegistry
+from server.providers.local.local_agent_api import (
     PROVIDER_KEY,
     LocalAgentAPI,
     _display_name_for,

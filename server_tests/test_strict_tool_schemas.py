@@ -10,7 +10,7 @@ from __future__ import annotations
 import unittest
 from typing import Any, Dict, Iterator, List, Tuple
 
-from static.functions_definitions import FUNCTIONS
+from server.functions_definitions import FUNCTIONS
 
 
 def _strict_tools() -> List[Dict[str, Any]]:

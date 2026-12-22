@@ -10,7 +10,7 @@ import time
 from threading import Thread
 from types import FrameType
 
-from static.app_manager import AppManager, MatHudFlask
+from server.app_manager import AppManager, MatHudFlask
 
 
 def signal_handler(sig: int, frame: FrameType | None) -> None:

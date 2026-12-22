@@ -9,7 +9,7 @@ import unittest
 from typing import Any, Dict, List
 from unittest import mock
 
-from static.workspace_manager import WorkspaceManager
+from server.workspace_manager import WorkspaceManager
 
 
 def _state(label: str) -> Dict[str, Any]:
@@ -43,7 +43,7 @@ class TestWorkspaceFileSafety(unittest.TestCase):
     def test_failed_save_keeps_previous_workspace_intact(self) -> None:
         self.assertTrue(self.manager.save_workspace(_state("A"), "ws"))
 
-        with mock.patch("static.workspace_manager.json.dump", side_effect=OSError("disk full")):
+        with mock.patch("server.workspace_manager.json.dump", side_effect=OSError("disk full")):
             self.assertFalse(self.manager.save_workspace(_state("B"), "ws"))
 
         self.assertEqual(self._read_state(self._path("ws.json")), _state("A"))
@@ -97,7 +97,7 @@ class TestWorkspaceFileSafety(unittest.TestCase):
     def test_trash_names_never_overwrite_within_one_clock_tick(self) -> None:
         fixed = mock.Mock(wraps=__import__("datetime").datetime)
         fixed.now.return_value = __import__("datetime").datetime(2026, 1, 2, 3, 4, 5, 6)
-        with mock.patch("static.workspace_manager.datetime", fixed):
+        with mock.patch("server.workspace_manager.datetime", fixed):
             for label in ("A", "B", "C"):
                 self.assertTrue(self.manager.save_workspace(_state(label), "ws"))
                 self.assertTrue(self.manager.delete_workspace("ws"))
@@ -130,8 +130,8 @@ class TestWorkspaceFileSafety(unittest.TestCase):
             real_replace(src, dst)
 
         with (
-            mock.patch("static.workspace_manager.os.replace", side_effect=flaky_replace),
-            mock.patch("static.workspace_manager.time.sleep"),
+            mock.patch("server.workspace_manager.os.replace", side_effect=flaky_replace),
+            mock.patch("server.workspace_manager.time.sleep"),
         ):
             self.assertTrue(self.manager.save_workspace(_state("B"), "ws"))
 

@@ -17,9 +17,9 @@ from types import SimpleNamespace
 from typing import Any, Dict, Iterator, List
 from unittest.mock import MagicMock, patch
 
-from static.ai_model import AIModel
-from static.openai_completions_api import OpenAIChatCompletionsAPI, accumulate_reasoning_details
-from static.providers.openrouter_api import OpenRouterAPI
+from server.ai_model import AIModel
+from server.openai_completions_api import OpenAIChatCompletionsAPI, accumulate_reasoning_details
+from server.providers.openrouter_api import OpenRouterAPI
 
 GEMINI = "google/gemini-3.8-flash"
 
@@ -30,7 +30,7 @@ REASONING_DETAILS: List[Dict[str, Any]] = [
 
 
 def _make_openrouter(model_id: str = GEMINI) -> tuple[OpenRouterAPI, MagicMock]:
-    with patch("static.providers.openrouter_api.OpenAI") as mock_openai:
+    with patch("server.providers.openrouter_api.OpenAI") as mock_openai:
         mock_client = MagicMock()
         mock_openai.return_value = mock_client
         with patch.dict("os.environ", {"OPENROUTER_API_KEY": "test-key"}):
@@ -170,7 +170,7 @@ class TestReasoningDetailsNonStreamed(unittest.TestCase):
         self.assertEqual(turn2_tool_loop[2]["reasoning_details"], REASONING_DETAILS)
         self.assertEqual(turn2_tool_loop[2]["tool_calls"][0]["id"], "call_2")
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_openai_chat_completions_does_not_keep_reasoning_details(self, _mock_openai: MagicMock) -> None:
         api = OpenAIChatCompletionsAPI()
         message = SimpleNamespace(content="", tool_calls=[_tool_call()], reasoning_details=REASONING_DETAILS)
@@ -271,7 +271,7 @@ class TestOpenRouterSystemRole(unittest.TestCase):
         api.create_chat_completion(_user_prompt("hi"))
         self.assertEqual(sent[0][0]["role"], "system")
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_openai_direct_keeps_developer_role(self, _mock_openai: MagicMock) -> None:
         api = OpenAIChatCompletionsAPI()
         self.assertEqual(api.messages[0]["role"], "developer")
