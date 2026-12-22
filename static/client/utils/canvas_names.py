@@ -32,8 +32,9 @@ from utils.cas_text import find_closing_parenthesis, split_top_level_commas
 
 _LETTERS = "A-Za-z_\u0370-\u03ff"
 _SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺"
-# A number (matched whole, so the f of 2f(x) starts a name and the e of 1e5 does not) or a name
-_TOKEN = re.compile(rf"(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?|([{_LETTERS}][{_LETTERS}0-9₀-₉]*)")
+# A number (matched whole, so the f of 2f(x) starts a name and the e of 1e5 does not), π (so that
+# the f of πf(x) does too) or a name
+_TOKEN = re.compile(rf"(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?|(π|[{_LETTERS}][{_LETTERS}0-9₀-₉]*)")
 _PRIMES = re.compile(r"['′’]+")
 _COORDINATE = re.compile(rf"(['′’]*)\.([xy])(?![{_LETTERS}0-9(])")
 _CALL = re.compile(r"\s*\(")
@@ -89,11 +90,10 @@ class CanvasNames:
     def __init__(self, functions: Mapping[str, PlottedFunction], points: Mapping[str, Tuple[str, str]]) -> None:
         """functions by name, and each point's coordinates by name, as expression texts."""
         self._functions = {name: plotted for name, plotted in functions.items() if name not in _BUILT_IN_NAMES}
-        # Plotted under the name of a built-in that is something else (sum = x + 3, but not sin = 2*sin(x))
+        # Plotted under the name of a built-in that is something else (sum = x + 3, but not sin = 2*sin(x)
+        # nor ln = log(x))
         self._hidden = {
-            name
-            for name, plotted in functions.items()
-            if name in _BUILT_IN_NAMES and re.search(rf"\b{re.escape(name)}\(", plotted.expression or "") is None
+            name for name, plotted in functions.items() if name in _BUILT_IN_NAMES and not _is_built_in(name, plotted)
         }
         self._points = dict(points)
 
@@ -353,8 +353,9 @@ class CanvasNames:
             else:
                 continue
             output.append(text[position : item.start])
-            if numeric and "".join(output).rstrip().endswith(")"):
-                output.append("*")  # f(2)g(1): evaluate_expression reads no product after ")"
+            before = "".join(output).rstrip()
+            if before.endswith("π") or (numeric and before.endswith(")")):
+                output.append("*")  # πf(2); and f(2)g(1), as evaluate_expression reads no product after ")"
             output.append(replacement)
             position = end
         output.append(text[position:])
@@ -422,6 +423,18 @@ def names_read(texts: Iterable[str]) -> Set[str]:
             if _COORDINATE.match(text, match.end()) is None:
                 names.add(name)
     return names
+
+
+def _is_built_in(name: str, plotted: PlottedFunction) -> bool:
+    """Whether a function plotted under a built-in's name is made of it (2*sin(x)) or equal to it (e^x as exp)."""
+    if re.search(rf"\b{re.escape(name)}\(", plotted.expression or ""):
+        return True
+    try:
+        built_in = compiled_expression.compile_expression(f"{name}(x)").bind()
+        pairs = [(float(built_in(x)), float(plotted.value(x))) for x in (0.3, 0.7, 1.2)]
+    except Exception:
+        return False
+    return all(math.isclose(ours, theirs, rel_tol=1e-9) for ours, theirs in pairs)
 
 
 def _sum_indices(texts: Sequence[str]) -> Set[str]:
