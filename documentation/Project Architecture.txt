@@ -194,9 +194,17 @@ server/
 │   ├── prompt_json.py                 # Reading the browser's prompt JSON
 │   ├── json_canvas_prompt.py          # Legacy json canvas format: summaries
 │   └── canvas_prompt_telemetry.py     # Optional prompt size log lines
-├── stream_events.py                   # Reply stream: activity beats, error messages
-├── openai_completions_api.py          # OpenAI Chat Completions API
+├── replies/                           # Reading a model's reply, the same way for every provider
+│   ├── streamed_reply.py              # Text, tool calls and finish reason of a reply so far; how it ended
+│   ├── tool_calls.py                  # Putting tool calls together; storing and sending them
+│   ├── stream_events.py               # Activity beats, error messages
+│   ├── chat_stream_reader.py          # Chunks of a Chat Completions stream
+│   ├── reasoning_details.py           # OpenRouter's reasoning_details
+│   └── responses_stream_reader.py     # Events of a Responses API stream
+├── openai_completions_api.py          # Chat Completions API (base of OpenRouter and the local providers)
 ├── openai_responses_api.py            # OpenAI Responses API (reasoning models)
+├── responses_input.py                 # History and tools as the Responses API takes them
+├── collapsing_log.py                  # Log that counts repeated messages
 ├── providers/                         # Anthropic, OpenRouter and LocalAgent (local/) providers + ProviderRegistry
 ├── canvas_state_formatter.py          # Canvas state -> prompt text / compact JSON / change report
 ├── canvas_view_note.py                # "View note:" when what a tool batch drew cannot be seen
@@ -595,6 +603,7 @@ server_tests/
   - `server/routes/`: Defines all Flask routes (e.g., `/`, `/send_message`, `/save_workspace`, `/load_workspace`, `/list_workspaces`, `/delete_workspace` (POST, JSON body), `/api/available_models`). Imported and registered by `AppManager`.
 - **AI Communication (`server/openai_api_base.py` and `server/providers/`)**:
   - `OpenAIAPIBase` holds what every provider shares: the client and model, request metrics, and its parts from `server/conversation/`: the message history and turns (`Conversation`), the system prompt, tool exposure (`ToolSet`; `MATHUD_TOOL_EXPOSURE`: `search` starts the model with `search_tools` plus essentials, `full` sends every tool), the user message with its canvas block (`UserMessageBuilder`) and tool results (`ToolResultWriter`).
+  - It also runs every request the same way (`create_chat_completion_stream`): add the prompt, read the reply, store it, send the final event, report failures. A provider only sends its request and feeds what comes back to a `StreamedReply` (`_read_stream`, with a stream reader per API), then says how the reply ended (`ReplyOutcome`: finish reason, tool calls to run, a note for the user).
   - `OpenAIChatCompletionsAPI` and `OpenAIResponsesAPI` (reasoning models) talk to OpenAI; `server/providers/` adds Anthropic, OpenRouter and LocalAgent (`providers/local/`, a local `llama-server` whose model is read from `/v1/models`). `ProviderRegistry` reports which providers are available (API key present, or local server reachable).
   - Tool definitions come from `server.functions_definitions`. Each result the client returns is written into the tool message of its own call (matched by tool-call id); calls dropped by `search_tools` filtering get an explicit error, and small return values of canvas-mutating tools (strings, or dicts up to 2000 characters of JSON) are passed through instead of a bare success message.
   - If vision is enabled and the prompt carries the browser's `canvas_snapshot`, the image is included in the request for vision-capable models; the canvas block stays in the text part. LocalAgent sends text only.

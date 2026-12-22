@@ -20,7 +20,8 @@ import pytest
 from openai import OpenAI
 
 from server.ai_model import AIModel
-from server.providers.local import REASONING_EFFORT_ENV, LocalProviderRegistry
+from server.providers.local.reasoning_effort import REASONING_EFFORT_ENV
+from server.providers.local.registry import LocalProviderRegistry
 from server.providers.local.local_agent_api import (
     PROVIDER_KEY,
     LocalAgentAPI,
@@ -287,8 +288,7 @@ class TestRegistration:
 
     def test_provider_name(self) -> None:
         """The human-facing provider name is used in log and error messages."""
-        instance = object.__new__(LocalAgentAPI)
-        assert instance._get_provider_name() == "LocalAgent"
+        assert LocalAgentAPI.LOG_NAME == "LocalAgent"
 
     def test_declares_env_var_and_default(self) -> None:
         """The base URL contract is declared as class attributes."""

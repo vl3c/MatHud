@@ -16,6 +16,7 @@ from unittest.mock import patch
 import anthropic
 import httpx2
 
+from server.providers.anthropic_messages import anthropic_messages
 from server.ai_model import PROVIDER_ANTHROPIC, AIModel
 from server.providers.anthropic_api import AnthropicAPI
 
@@ -189,6 +190,16 @@ class TestStreamingMaxTokens(_AnthropicTransportTest):
         self.assertEqual(final["ai_tool_calls"], [])
         self.assertEqual(final["finish_reason"], "length")
 
+    def test_unclosed_tool_block_of_a_reply_that_was_not_cut_off_is_dropped_without_a_note(self) -> None:
+        api = self._make_api()
+        blocks = _text_block(0, "Hello.") + _tool_block(1, "toolu_cut", _TRUNCATED_ARGS, closed=False)
+        self._queue_stream(_sse(blocks, "end_turn"))
+
+        final = self._final(list(api.create_chat_completion_stream("Hi")))
+
+        self.assertEqual((final["ai_tool_calls"], final["finish_reason"]), ([], "stop"))
+        self.assertEqual(final["ai_message"], "Hello.")
+
     def test_dropped_tool_call_is_left_out_of_history(self) -> None:
         api = self._make_api()
         blocks = _text_block(0, "Placing the point.") + _tool_block(1, "toolu_cut", _TRUNCATED_ARGS)
@@ -354,7 +365,7 @@ class TestEmptyAssistantTurns(_AnthropicTransportTest):
             {"role": "user", "content": "Second"},
         ]
 
-        converted = api._convert_messages_to_anthropic()
+        converted = anthropic_messages(api.messages)
 
         self.assertEqual([message["role"] for message in converted], ["user"])
 

@@ -18,8 +18,9 @@ from typing import Any, Dict, Iterator, List
 from unittest.mock import MagicMock, patch
 
 from server.ai_model import AIModel
-from server.openai_completions_api import OpenAIChatCompletionsAPI, accumulate_reasoning_details
+from server.openai_completions_api import OpenAIChatCompletionsAPI
 from server.providers.openrouter_api import OpenRouterAPI
+from server.replies.reasoning_details import accumulate_reasoning_details
 
 GEMINI = "google/gemini-3.8-flash"
 
@@ -106,14 +107,16 @@ class TestReasoningDetailsNonStreamed(unittest.TestCase):
         detail.model_dump.return_value = dict(REASONING_DETAILS[1])
         message = SimpleNamespace(content="", tool_calls=[_tool_call()], reasoning_details=[detail])
 
-        stored = api._create_assistant_message(message)
+        api._store_choice(SimpleNamespace(message=message, finish_reason="tool_calls"))
+        stored = _assistant_messages(api.messages)[-1]
 
         self.assertEqual(stored["reasoning_details"], [REASONING_DETAILS[1]])
 
     def test_no_reasoning_details_key_when_absent(self) -> None:
         api, _ = _make_openrouter()
-        stored = api._create_assistant_message(SimpleNamespace(content="Hi", tool_calls=None))
-        self.assertNotIn("reasoning_details", stored)
+        message = SimpleNamespace(content="Hi", tool_calls=None)
+        api._store_choice(SimpleNamespace(message=message, finish_reason="stop"))
+        self.assertNotIn("reasoning_details", api.messages[-1])
 
     def test_history_cleanup_keeps_reasoning_details(self) -> None:
         api, mock_client = _make_openrouter()
@@ -174,7 +177,8 @@ class TestReasoningDetailsNonStreamed(unittest.TestCase):
     def test_openai_chat_completions_does_not_keep_reasoning_details(self, _mock_openai: MagicMock) -> None:
         api = OpenAIChatCompletionsAPI()
         message = SimpleNamespace(content="", tool_calls=[_tool_call()], reasoning_details=REASONING_DETAILS)
-        self.assertNotIn("reasoning_details", api._create_assistant_message(message))
+        api._store_choice(SimpleNamespace(message=message, finish_reason="tool_calls"))
+        self.assertNotIn("reasoning_details", _assistant_messages(api.messages)[-1])
 
 
 class TestReasoningDetailsStreamed(unittest.TestCase):

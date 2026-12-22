@@ -28,7 +28,7 @@ from server_tests.test_anthropic_stop_reasons import (
 )
 from server.ai_model import AIModel
 from server.openai_api_base import OpenAIAPIBase
-from server.stream_events import StreamHeartbeat
+from server.replies.stream_events import StreamHeartbeat
 from server.openai_responses_api import OpenAIResponsesAPI
 from server.providers.local.local_agent_api import LocalAgentAPI
 from server.providers.openrouter_api import OpenRouterAPI

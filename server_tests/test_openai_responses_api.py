@@ -11,7 +11,7 @@ import json
 import os
 import unittest
 from types import SimpleNamespace
-from typing import Any, Dict
+from typing import Any
 from unittest.mock import Mock, patch, MagicMock
 
 from server.openai_responses_api import OpenAIResponsesAPI
@@ -38,260 +38,6 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         api = OpenAIResponsesAPI()
         self.assertIsNotNone(api.client)
         self.assertIsNotNone(api.model)
-
-    @patch("server.openai_api_base.OpenAI")
-    def test_convert_messages_to_input_developer_to_system(self, mock_openai: Mock) -> None:
-        """Test _convert_messages_to_input converts developer role to system."""
-        api = OpenAIResponsesAPI()
-        # API initializes with a developer message
-
-        result = api._convert_messages_to_input()
-
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0]["role"], "system")  # developer -> system
-
-    @patch("server.openai_api_base.OpenAI")
-    def test_convert_messages_to_input_converts_tool_calls_to_text(self, mock_openai: Mock) -> None:
-        """Test _convert_messages_to_input converts tool call/result pairs to text messages."""
-        api = OpenAIResponsesAPI()
-        api.messages.append(
-            {
-                "role": "assistant",
-                "content": "",
-                "tool_calls": [{"id": "call_1", "function": {"name": "create_point", "arguments": '{"x": 5}'}}],
-            }
-        )
-        api.messages.append({"role": "tool", "tool_call_id": "call_1", "content": "Point created at (5, 0)"})
-
-        result = api._convert_messages_to_input()
-
-        # Should have developer/system message + assistant description + user results
-        self.assertEqual(len(result), 3)
-
-        # Find assistant message describing the call
-        assistant_msgs = [m for m in result if m["role"] == "assistant"]
-        self.assertEqual(len(assistant_msgs), 1)
-        self.assertIn("create_point", assistant_msgs[0]["content"])
-
-        # Find user message with results
-        user_msgs = [m for m in result if m["role"] == "user"]
-        self.assertEqual(len(user_msgs), 1)
-        self.assertIn("Point created", user_msgs[0]["content"])
-
-    @patch("server.openai_api_base.OpenAI")
-    def test_convert_messages_skips_pending_tool_calls(self, mock_openai: Mock) -> None:
-        """Test _convert_messages_to_input skips assistant messages with pending tool calls."""
-        api = OpenAIResponsesAPI()
-        api.messages.append(
-            {
-                "role": "assistant",
-                "content": "",
-                "tool_calls": [{"id": "call_1", "function": {"name": "test", "arguments": "{}"}}],
-            }
-        )
-        # No tool result message - pending
-
-        result = api._convert_messages_to_input()
-
-        # Should only have the initial developer/system message
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0]["role"], "system")
-
-    @patch("server.openai_api_base.OpenAI")
-    def test_convert_tools_for_responses_api(self, mock_openai: Mock) -> None:
-        """Test _convert_tools_for_responses_api flattens tool format."""
-        api = OpenAIResponsesAPI()
-        # Tools are in Chat Completions format (nested function)
-        api.tool_set.tools = [
-            {
-                "type": "function",
-                "function": {
-                    "name": "create_point",
-                    "description": "Create a point",
-                    "parameters": {"type": "object", "properties": {"x": {"type": "number"}}},
-                },
-            }
-        ]
-
-        result = api._convert_tools_for_responses_api()
-
-        # Should be flattened for Responses API
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0]["type"], "function")
-        self.assertEqual(result[0]["name"], "create_point")
-        self.assertEqual(result[0]["description"], "Create a point")
-        self.assertIn("parameters", result[0])
-        # Should NOT have nested "function" key
-        self.assertNotIn("function", result[0])
-
-    @patch("server.openai_api_base.OpenAI")
-    def test_handle_function_call_delta(self, mock_openai: Mock) -> None:
-        """Test _handle_function_call_delta accumulates function call data."""
-        api = OpenAIResponsesAPI()
-        accumulator: Dict[int, Dict[str, Any]] = {}
-
-        # First event with call_id and name
-        event1 = SimpleNamespace(output_index=0, call_id="call_123", name="create_point", delta='{"x":')
-        api._handle_function_call_delta(event1, accumulator)
-
-        # Second event with more arguments
-        event2 = SimpleNamespace(output_index=0, call_id=None, name=None, delta=" 5}")
-        api._handle_function_call_delta(event2, accumulator)
-
-        self.assertEqual(accumulator[0]["id"], "call_123")
-        self.assertEqual(accumulator[0]["function"]["name"], "create_point")
-        self.assertEqual(accumulator[0]["function"]["arguments"], '{"x": 5}')
-
-    @patch("server.openai_api_base.OpenAI")
-    def test_upsert_tool_call_entry_merges_chunks(self, mock_openai: Mock) -> None:
-        """_upsert_tool_call_entry should merge ids/names/argument chunks."""
-        api = OpenAIResponsesAPI()
-        accumulator: Dict[int, Dict[str, Any]] = {}
-
-        api._upsert_tool_call_entry(
-            accumulator,
-            index=2,
-            call_id="call_1",
-            name="create_point",
-            args_delta='{"x":',
-        )
-        api._upsert_tool_call_entry(
-            accumulator,
-            index=2,
-            call_id=None,
-            name=None,
-            args_delta=" 1}",
-        )
-
-        self.assertIn(2, accumulator)
-        self.assertEqual(accumulator[2]["id"], "call_1")
-        self.assertEqual(accumulator[2]["function"]["name"], "create_point")
-        self.assertEqual(accumulator[2]["function"]["arguments"], '{"x": 1}')
-
-    @patch("server.openai_api_base.OpenAI")
-    def test_extract_tool_calls_preserves_existing_accumulator_entries(self, mock_openai: Mock) -> None:
-        """_extract_tool_calls should not overwrite/append to existing accumulator entries."""
-        api = OpenAIResponsesAPI()
-        accumulator: Dict[int, Dict[str, Any]] = {
-            0: {"id": "call_existing", "function": {"name": "create_point", "arguments": '{"x":'}}
-        }
-        response = SimpleNamespace(
-            output=[
-                SimpleNamespace(
-                    type="function_call",
-                    call_id="call_ignored",
-                    name="create_point",
-                    arguments=" 1}",
-                )
-            ]
-        )
-
-        api._extract_tool_calls(response, accumulator)
-
-        self.assertEqual(accumulator[0]["id"], "call_existing")
-        self.assertEqual(accumulator[0]["function"]["arguments"], '{"x":')
-
-    @patch("server.openai_api_base.OpenAI")
-    def test_create_tool_call_entry_if_missing_is_idempotent(self, mock_openai: Mock) -> None:
-        """_create_tool_call_entry_if_missing should not replace existing entry."""
-        api = OpenAIResponsesAPI()
-        accumulator: Dict[int, Dict[str, Any]] = {}
-
-        api._create_tool_call_entry_if_missing(
-            accumulator,
-            index=3,
-            call_id="call_a",
-            name="draw",
-            arguments="{}",
-        )
-        api._create_tool_call_entry_if_missing(
-            accumulator,
-            index=3,
-            call_id="call_b",
-            name="draw2",
-            arguments='{"x":1}',
-        )
-
-        self.assertEqual(accumulator[3]["id"], "call_a")
-        self.assertEqual(accumulator[3]["function"]["name"], "draw")
-        self.assertEqual(accumulator[3]["function"]["arguments"], "{}")
-
-    @patch("server.openai_api_base.OpenAI")
-    def test_extract_tool_calls(self, mock_openai: Mock) -> None:
-        """Test _extract_tool_calls extracts function calls from response."""
-        api = OpenAIResponsesAPI()
-        accumulator: Dict[int, Dict[str, Any]] = {}
-
-        # Mock response with function_call output
-        response = SimpleNamespace(
-            output=[
-                SimpleNamespace(
-                    type="function_call", call_id="call_456", name="create_circle", arguments='{"radius": 10}'
-                )
-            ]
-        )
-
-        api._extract_tool_calls(response, accumulator)
-
-        self.assertEqual(accumulator[0]["id"], "call_456")
-        self.assertEqual(accumulator[0]["function"]["name"], "create_circle")
-        self.assertEqual(accumulator[0]["function"]["arguments"], '{"radius": 10}')
-
-    @patch("server.openai_api_base.OpenAI")
-    def test_normalize_tool_calls(self, mock_openai: Mock) -> None:
-        """Test _normalize_tool_calls converts accumulator to sorted list."""
-        api = OpenAIResponsesAPI()
-        accumulator = {
-            1: {"id": "call_2", "function": {"name": "func2", "arguments": "{}"}},
-            0: {"id": "call_1", "function": {"name": "func1", "arguments": "{}"}},
-        }
-
-        result = api._normalize_tool_calls(accumulator)
-
-        self.assertEqual(len(result), 2)
-        self.assertEqual(result[0]["id"], "call_1")  # Index 0 first
-        self.assertEqual(result[1]["id"], "call_2")  # Index 1 second
-
-    @patch("server.openai_api_base.OpenAI")
-    def test_create_assistant_message(self, mock_openai: Mock) -> None:
-        """Test _create_assistant_message creates correct format."""
-        api = OpenAIResponsesAPI()
-
-        tool_call = SimpleNamespace(
-            id="call_123", function=SimpleNamespace(name="test_func", arguments='{"arg": "value"}')
-        )
-        response_message = SimpleNamespace(content="Test content", tool_calls=[tool_call])
-
-        result = api._create_assistant_message(response_message)
-
-        self.assertEqual(result["role"], "assistant")
-        self.assertEqual(result["content"], "Test content")
-        self.assertEqual(len(result["tool_calls"]), 1)
-        self.assertEqual(result["tool_calls"][0]["id"], "call_123")
-        self.assertEqual(result["tool_calls"][0]["type"], "function")
-
-    @patch("server.openai_api_base.OpenAI")
-    def test_prepare_tool_calls_for_response(self, mock_openai: Mock) -> None:
-        """Test _prepare_tool_calls_for_response formats for JSON response."""
-        api = OpenAIResponsesAPI()
-        tool_calls = [{"id": "call_1", "function": {"name": "create_point", "arguments": '{"x": 1, "y": 2}'}}]
-
-        result = api._prepare_tool_calls_for_response(tool_calls)
-
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0]["function_name"], "create_point")
-        self.assertEqual(result[0]["arguments"], {"x": 1, "y": 2})
-
-    @patch("server.openai_api_base.OpenAI")
-    def test_prepare_tool_calls_invalid_json(self, mock_openai: Mock) -> None:
-        """Test _prepare_tool_calls_for_response handles invalid JSON."""
-        api = OpenAIResponsesAPI()
-        tool_calls = [{"id": "call_1", "function": {"name": "test", "arguments": "not json"}}]
-
-        result = api._prepare_tool_calls_for_response(tool_calls)
-
-        self.assertEqual(result[0]["function_name"], "test")
-        self.assertEqual(result[0]["arguments"], {})
 
     @patch("server.openai_api_base.OpenAI")
     def test_create_response_stream_reasoning_events(self, mock_openai: Mock) -> None:
@@ -444,6 +190,35 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         self.assertEqual(api.messages[-1]["role"], "assistant")
         self.assertEqual(api.messages[-1]["content"], "Drawing it")
         self.assertFalse(api.messages[-1].get("tool_calls"))
+
+    @patch("server.openai_api_base.OpenAI")
+    def test_the_stream_is_read_until_the_response_completed_and_closed(self, mock_openai: Mock) -> None:
+        stream = MagicMock()
+        stream.__iter__.return_value = iter(
+            [
+                SimpleNamespace(type="response.output_text.delta", delta="Hi"),
+                SimpleNamespace(type="response.completed", response=SimpleNamespace(status="completed", output=[])),
+                SimpleNamespace(type="response.output_text.delta", delta=" late"),
+            ]
+        )
+        mock_openai.return_value.responses.create.return_value = stream
+
+        final = list(OpenAIResponsesAPI().create_response_stream(json.dumps({"user_message": "Test"})))[-1]
+
+        self.assertEqual(final["ai_message"], "Hi")
+        stream.close.assert_called_once()
+
+    @patch("server.openai_api_base.OpenAI")
+    def test_the_stream_is_closed_when_the_caller_stops_reading(self, mock_openai: Mock) -> None:
+        stream = MagicMock()
+        stream.__iter__.return_value = iter([SimpleNamespace(type="response.output_text.delta", delta="Hi")])
+        mock_openai.return_value.responses.create.return_value = stream
+
+        events = OpenAIResponsesAPI().create_response_stream(json.dumps({"user_message": "Test"}))
+        next(events)
+        events.close()
+
+        stream.close.assert_called_once()
 
     @patch("server.openai_api_base.OpenAI")
     def test_create_response_stream_incomplete_content_filter(self, mock_openai: Mock) -> None:

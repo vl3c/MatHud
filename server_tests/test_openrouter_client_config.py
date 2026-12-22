@@ -20,7 +20,7 @@ import httpx2
 from openai import APITimeoutError
 
 from server.ai_model import AIModel
-from server.stream_events import PROVIDER_TIMEOUT_MESSAGE, stream_error_user_message
+from server.replies.stream_events import PROVIDER_TIMEOUT_MESSAGE, stream_error_user_message
 from server.providers.openrouter_api import MAX_RETRIES_ENV, OpenRouterAPI, configured_max_retries
 
 
@@ -146,7 +146,8 @@ class TestStreamErrorUserMessage(unittest.TestCase):
 
         with patch("server.openai_api_base.OpenAI"):
             api = OpenAIResponsesAPI()
-        events = list(api._handle_stream_error(_timeout_error()))
+        api.client.responses.create.side_effect = _timeout_error()
+        events = list(api.create_response_stream(json.dumps({"user_message": "Hi"})))
         final_events = [e for e in events if e.get("type") == "final"]
         self.assertEqual(len(final_events), 1)
         self.assertEqual(final_events[0]["ai_message"], PROVIDER_TIMEOUT_MESSAGE)

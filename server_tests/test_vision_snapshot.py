@@ -16,6 +16,8 @@ from typing import Any, Dict, Optional
 from unittest.mock import Mock, patch
 
 from server_tests.test_canvas_state_prompts import CANVAS_BLOCK, CanvasFormatEnv, user_prompt
+from server.responses_input import responses_input
+from server.providers.anthropic_messages import anthropic_messages
 from server.app_manager import AppManager, MatHudFlask
 from server.config import MAX_IMAGE_BASE64_BYTES
 from server.routes.message_request import check_canvas_snapshot
@@ -107,7 +109,7 @@ class TestResponsesVision(CanvasFormatEnv):
         api = self.responses_api()
         api.add_prompt_to_history(vision_prompt())
         self.assertEqual(
-            api._convert_messages_to_input()[-1:],
+            responses_input(api.messages)[-1:],
             [
                 {
                     "role": "user",
@@ -124,7 +126,7 @@ class TestAnthropicVision(CanvasFormatEnv):
     def test_snapshot_becomes_a_base64_image_block(self) -> None:
         api = self.anthropic_api()
         api.add_prompt_to_history(vision_prompt())
-        converted = api._convert_messages_to_anthropic()
+        converted = anthropic_messages(api.messages)
         self.assertEqual(
             converted[-1],
             {

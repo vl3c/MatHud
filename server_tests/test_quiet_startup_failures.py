@@ -16,7 +16,7 @@ from server.sympy_engine import PROJECT_ROOT, SympyEngine
 # In a fresh interpreter: other tests import the provider modules themselves.
 _LIST_PROVIDERS = """
 from server.providers import ProviderRegistry, discover_providers
-from server.providers.local import LocalProviderRegistry
+from server.providers.local.registry import LocalProviderRegistry
 discover_providers()
 print(sorted(ProviderRegistry.get_registered_providers()), LocalProviderRegistry.get_registered_providers())
 """

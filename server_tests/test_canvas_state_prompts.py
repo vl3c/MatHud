@@ -16,6 +16,8 @@ from typing import Any, Dict, List, Sequence
 from unittest.mock import patch
 
 from server_tests.test_canvas_state_formatter import load_scene
+from server.responses_input import responses_input
+from server.providers.anthropic_messages import anthropic_messages
 from server.ai_model import AIModel
 from server.canvas_state_formatter import render_text
 from server.token_estimation import estimate_tokens_from_text
@@ -124,7 +126,7 @@ class TestTextCanvasBlock(CanvasFormatEnv):
         api = self.responses_api()
         api.add_prompt_to_history(user_prompt())
         self.assertEqual(
-            api._convert_messages_to_input()[-1:],
+            responses_input(api.messages)[-1:],
             [{"role": "user", "content": f"{CANVAS_BLOCK}\n\nHow long is AB?"}],
         )
 
@@ -199,7 +201,7 @@ class TestTextCanvasBlock(CanvasFormatEnv):
 
 class TestCanvasBlockHistory(CanvasFormatEnv):
     def _finish_turn(self, api: OpenAIChatCompletionsAPI, text: str = "done") -> None:
-        api._finalize_stream(text, [])
+        api.store_reply(text, [])
 
     def test_latest_canvas_block_survives_cleanup(self) -> None:
         api = self.chat_api()
@@ -274,7 +276,7 @@ class TestJsonFormatKeepsTheCanvasPayload(CanvasFormatEnv):
         prompt = user_prompt()
         api.add_prompt_to_history(prompt)
         self.assertEqual(api.messages[-1], {"role": "user", "content": prompt})
-        api._finalize_stream("done", [])
+        api.store_reply("done", [])
         expected = json.loads(prompt)
         del expected["canvas_state"]
         self.assertEqual(api.messages[1]["content"], json.dumps(expected))
@@ -295,7 +297,7 @@ class TestJsonFormatKeepsTheCanvasPayload(CanvasFormatEnv):
     def test_tool_results_get_no_canvas_changes(self) -> None:
         api = self.chat_api()
         api.add_prompt_to_history(user_prompt())
-        api._finalize_stream("", TWO_CALLS)
+        api.store_reply("", TWO_CALLS)
         api.add_prompt_to_history(results_prompt(STATE_AFTER))
         self.assertEqual(tool_contents(api), {"call_a": json.dumps(RESULT_A), "call_b": json.dumps(RESULT_B)})
 
@@ -350,7 +352,7 @@ class TestCanvasChangesAfterToolCalls(CanvasFormatEnv):
     def test_chat_completions(self) -> None:
         api = self.chat_api()
         api.add_prompt_to_history(user_prompt())
-        api._finalize_stream("", TWO_CALLS)
+        api.store_reply("", TWO_CALLS)
         api.add_prompt_to_history(results_prompt(STATE_AFTER))
         # Results are matched by id even though they arrive in reverse order.
         self.assertEqual(tool_contents(api), self.EXPECTED)
@@ -358,10 +360,10 @@ class TestCanvasChangesAfterToolCalls(CanvasFormatEnv):
     def test_responses_api(self) -> None:
         api = self.responses_api()
         api.add_prompt_to_history(user_prompt())
-        api._finalize_stream("", TWO_CALLS)
+        api.store_reply("", TWO_CALLS)
         api.add_prompt_to_history(results_prompt(STATE_AFTER))
         self.assertEqual(tool_contents(api), self.EXPECTED)
-        converted = api._convert_messages_to_input()
+        converted = responses_input(api.messages)
         self.assertTrue(converted[-1]["content"].endswith(CHANGES))
         # The user message keeps its canvas block for the continuation request.
         self.assertEqual(converted[1]["content"], f"{CANVAS_BLOCK}\n\nHow long is AB?")
@@ -369,33 +371,33 @@ class TestCanvasChangesAfterToolCalls(CanvasFormatEnv):
     def test_anthropic_keeps_changes_inside_the_tool_result_block(self) -> None:
         api = self.anthropic_api()
         api.add_prompt_to_history(user_prompt())
-        api._finalize_anthropic_stream("", TWO_CALLS)
+        api.store_reply("", TWO_CALLS)
         api.add_prompt_to_history(results_prompt(STATE_AFTER))
         self.assertEqual(tool_contents(api), self.EXPECTED)
-        blocks = api._convert_messages_to_anthropic()[-1]["content"]
+        blocks = anthropic_messages(api.messages)[-1]["content"]
         self.assertEqual([b["type"] for b in blocks], ["tool_result", "tool_result"])
         self.assertEqual({b["tool_use_id"]: b["content"] for b in blocks}, self.EXPECTED)
 
     def test_local_agent(self) -> None:
         api = self.local_api()
         api.add_prompt_to_history(user_prompt())
-        api._finalize_stream("", TWO_CALLS)
+        api.store_reply("", TWO_CALLS)
         api.add_prompt_to_history(results_prompt(STATE_AFTER))
         self.assertEqual(tool_contents(api), self.EXPECTED)
 
     def test_unchanged_canvas_adds_nothing(self) -> None:
         api = self.chat_api()
         api.add_prompt_to_history(user_prompt())
-        api._finalize_stream("", TWO_CALLS)
+        api.store_reply("", TWO_CALLS)
         api.add_prompt_to_history(results_prompt(STATE))
         self.assertEqual(tool_contents(api), {"call_a": json.dumps(RESULT_A), "call_b": json.dumps(RESULT_B)})
 
     def test_second_batch_reports_changes_since_the_first(self) -> None:
         api = self.chat_api()
         api.add_prompt_to_history(user_prompt())
-        api._finalize_stream("", TWO_CALLS)
+        api.store_reply("", TWO_CALLS)
         api.add_prompt_to_history(results_prompt(STATE_AFTER))
-        api._finalize_stream("", [{"id": "call_c", "function": {"name": "delete_point", "arguments": "{}"}}])
+        api.store_reply("", [{"id": "call_c", "function": {"name": "delete_point", "arguments": "{}"}}])
         final_state = json.loads(json.dumps(STATE_AFTER))
         final_state["Points"].pop()
         entries = [{"tool_call_id": "call_c", "result": {"delete_point(point_name:C)": "Call successful!"}}]
@@ -408,7 +410,7 @@ class TestCanvasChangesAfterToolCalls(CanvasFormatEnv):
         """A call answered by the server (e.g. a dropped tool) still gets the changes appended last."""
         api = self.chat_api()
         api.add_prompt_to_history(user_prompt())
-        api._finalize_stream("", TWO_CALLS)
+        api.store_reply("", TWO_CALLS)
         api.tool_results.write_for_call("call_b", "Error: tool 'update_point' is not loaded")
         api.add_prompt_to_history(results_prompt(STATE_AFTER, order=("call_a",)))
         contents = tool_contents(api)
@@ -452,7 +454,7 @@ class TestCanvasStateToolResult(CanvasFormatEnv):
     def _api_waiting_for_state(self) -> OpenAIChatCompletionsAPI:
         api = self.chat_api()
         api.add_prompt_to_history(user_prompt())
-        api._finalize_stream("", GET_STATE_CALLS)
+        api.store_reply("", GET_STATE_CALLS)
         return api
 
     def test_full_state_is_rendered_as_text(self) -> None:
@@ -525,7 +527,7 @@ class TestCanvasStateToolResult(CanvasFormatEnv):
     def test_local_agent_renders_the_state(self) -> None:
         api = self.local_api()
         api.add_prompt_to_history(user_prompt())
-        api._finalize_stream("", GET_STATE_CALLS)
+        api.store_reply("", GET_STATE_CALLS)
         result = {STATE_KEY: {"type": "canvas_state", "value": STATE}}
         api.add_prompt_to_history(get_state_results_prompt(result))
         self.assertEqual(tool_contents(api)["call_s"], render_text(STATE))
@@ -561,9 +563,9 @@ def one_call_results_prompt(state: Dict[str, Any], call_id: str = "call_t") -> s
 def draw_tiny_triangle(api: OpenAIAPIBase, text: str = "Draw a triangle", before: Dict[str, Any] = EMPTY_STATE) -> None:
     """A turn: the user asks, the model's tool batch draws the tiny triangle, then answers."""
     api.add_prompt_to_history(user_prompt(text, state=before))  # type: ignore[attr-defined]
-    api._finalize_stream("", ONE_CALL)  # type: ignore[attr-defined]
+    api.store_reply("", ONE_CALL)  # type: ignore[attr-defined]
     api.add_prompt_to_history(one_call_results_prompt(TINY_STATE))  # type: ignore[attr-defined]
-    api._finalize_stream("Drawn; it is tiny at this zoom, want me to zoom in?", [])  # type: ignore[attr-defined]
+    api.store_reply("Drawn; it is tiny at this zoom, want me to zoom in?", [])  # type: ignore[attr-defined]
 
 
 class TestViewNoteInPrompts(CanvasFormatEnv):
@@ -581,7 +583,7 @@ class TestViewNoteInPrompts(CanvasFormatEnv):
         """Whatever the user drew, loaded or zoomed is the user's business."""
         api = self.chat_api()
         api.add_prompt_to_history(user_prompt("Hi", state=EMPTY_STATE))
-        api._finalize_stream("Hello.", [])
+        api.store_reply("Hello.", [])
         api.add_prompt_to_history(user_prompt("What is the area?", state=TINY_STATE))
         self.assertNotIn("View note", api.messages[-1]["content"])
         self.assertNotIn("canvas_size_px", api.messages[-1]["content"])
@@ -590,7 +592,7 @@ class TestViewNoteInPrompts(CanvasFormatEnv):
         api = self.chat_api()
         draw_tiny_triangle(api)
         api.add_prompt_to_history(user_prompt("No thanks. Add D at (1, 1).", state=TINY_STATE))
-        api._finalize_stream("", [{"id": "call_d", "function": {"name": "create_point", "arguments": "{}"}}])
+        api.store_reply("", [{"id": "call_d", "function": {"name": "create_point", "arguments": "{}"}}])
         with_d = json.loads(json.dumps(TINY_STATE))
         with_d["Points"].append({"name": "D", "args": {"position": {"x": 1, "y": 1}}})
         api.add_prompt_to_history(one_call_results_prompt(with_d, "call_d"))
@@ -600,7 +602,7 @@ class TestViewNoteInPrompts(CanvasFormatEnv):
         """The user drew the speck themselves; the model's batch that only answers draws nothing."""
         api = self.chat_api()
         api.add_prompt_to_history(user_prompt("Area?", state=TINY_STATE))
-        api._finalize_stream("", [{"id": "call_a", "function": {"name": "calculate_area", "arguments": "{}"}}])
+        api.store_reply("", [{"id": "call_a", "function": {"name": "calculate_area", "arguments": "{}"}}])
         api.add_prompt_to_history(one_call_results_prompt(TINY_STATE, "call_a"))
         self.assertNotIn("View note", tool_contents(api)["call_a"])
 
@@ -609,10 +611,10 @@ class TestViewNoteInPrompts(CanvasFormatEnv):
         draw_tiny_triangle(api)
         for name, before, after in (("undo", TINY_STATE, EMPTY_STATE), ("redo", EMPTY_STATE, TINY_STATE)):
             api.add_prompt_to_history(user_prompt(f"{name.title()}.", state=before))
-            api._finalize_stream("", [{"id": "call_u", "function": {"name": name, "arguments": "{}"}}])
+            api.store_reply("", [{"id": "call_u", "function": {"name": name, "arguments": "{}"}}])
             api.add_prompt_to_history(one_call_results_prompt(after, "call_u"))
             self.assertNotIn("View note", tool_contents(api)["call_u"])
-            api._finalize_stream("Done.", [])
+            api.store_reply("Done.", [])
 
     def test_every_provider_notes_the_batch(self) -> None:
         for api in (self.local_api(), self.anthropic_api()):
@@ -683,7 +685,7 @@ class TestViewNoteHistory(CanvasFormatEnv):
         api = self.chat_api()
         draw_tiny_triangle(api)
         api.add_prompt_to_history(user_prompt("What is its area?", state=TINY_STATE))
-        api._finalize_stream("12", [])
+        api.store_reply("12", [])
         api.add_prompt_to_history(user_prompt("And its perimeter?", state=TINY_STATE))
         content = tool_contents(api)["call_t"]
         self.assertNotIn("View note:", content)

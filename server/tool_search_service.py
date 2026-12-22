@@ -2549,7 +2549,7 @@ Return a JSON array of up to {max_results} tool names. Example: ["create_circle"
         if model.provider == PROVIDER_LOCAL_AGENT:
             # Same reasoning effort as LocalAgent's chat requests; without one a
             # reasoning model can spend the whole 500 tokens thinking.
-            from server.providers.local import get_configured_reasoning_effort
+            from server.providers.local.reasoning_effort import get_configured_reasoning_effort
 
             effort = get_configured_reasoning_effort()
             if effort is not None:

@@ -13,9 +13,12 @@ import json
 import os
 import unittest
 from types import SimpleNamespace
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterator, List, Optional
 from unittest.mock import Mock, patch
 
+from server.responses_input import responses_input
+from server.replies.tool_calls import tool_calls_for_client
+from server.providers.anthropic_messages import anthropic_messages
 from server.ai_model import AIModel
 from server.app_manager import AppManager, MatHudFlask
 from server.openai_api_base import OpenAIAPIBase
@@ -53,7 +56,7 @@ def _tool_messages(api: OpenAIAPIBase) -> Dict[str, str]:
 
 
 class TestBaseToolResultMatching(unittest.TestCase):
-    """Matching rules of OpenAIAPIBase._update_tool_messages_with_results."""
+    """Matching rules of ToolResultWriter.write."""
 
     def setUp(self) -> None:
         with patch("server.openai_api_base.OpenAI"):
@@ -131,27 +134,27 @@ class TestProviderToolResultRoundTrip(unittest.TestCase):
     def test_chat_completions(self) -> None:
         with patch("server.openai_api_base.OpenAI"):
             api = OpenAIChatCompletionsAPI()
-        api._finalize_stream("", TWO_CALLS)
-        self._assert_ids_exposed(api._prepare_tool_calls_for_response(TWO_CALLS))
+        api.store_reply("", TWO_CALLS)
+        self._assert_ids_exposed(tool_calls_for_client(TWO_CALLS))
         api.add_prompt_to_history(_results_prompt(_per_call_entries(["call_b", "call_a"])))
         self._assert_each_call_answered(api)
 
     def test_openrouter(self) -> None:
         with patch.dict(os.environ, {"OPENROUTER_API_KEY": "test-key"}):
             api = OpenRouterAPI()
-        api._finalize_stream("", TWO_CALLS)
-        self._assert_ids_exposed(api._prepare_tool_calls_for_response(TWO_CALLS))
+        api.store_reply("", TWO_CALLS)
+        self._assert_ids_exposed(tool_calls_for_client(TWO_CALLS))
         api.add_prompt_to_history(_results_prompt(_per_call_entries()))
         self._assert_each_call_answered(api)
 
     def test_responses_api(self) -> None:
         with patch("server.openai_api_base.OpenAI"):
             api = OpenAIResponsesAPI()
-        api._finalize_stream("", TWO_CALLS)
-        self._assert_ids_exposed(api._prepare_tool_calls_for_response(TWO_CALLS))
+        api.store_reply("", TWO_CALLS)
+        self._assert_ids_exposed(tool_calls_for_client(TWO_CALLS))
         api.add_prompt_to_history(_results_prompt(_per_call_entries(["call_b", "call_a"])))
         self._assert_each_call_answered(api)
-        converted = api._convert_messages_to_input()
+        converted = responses_input(api.messages)
         results_text = converted[-1]["content"]
         self.assertIn(json.dumps(RESULT_A), results_text)
         self.assertIn(json.dumps(RESULT_B), results_text)
@@ -159,11 +162,11 @@ class TestProviderToolResultRoundTrip(unittest.TestCase):
     def test_anthropic(self) -> None:
         with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key"}):
             api = AnthropicAPI(model=AIModel.from_identifier("claude-haiku-4-5"))
-        api._finalize_anthropic_stream("", TWO_CALLS)
-        self._assert_ids_exposed(api._prepare_tool_calls_for_response(TWO_CALLS))
+        api.store_reply("", TWO_CALLS)
+        self._assert_ids_exposed(tool_calls_for_client(TWO_CALLS))
         api.add_prompt_to_history(_results_prompt(_per_call_entries(["call_b", "call_a"])))
         self._assert_each_call_answered(api)
-        tool_results = api._convert_messages_to_anthropic()[-1]["content"]
+        tool_results = anthropic_messages(api.messages)[-1]["content"]
         self.assertEqual(
             {block["tool_use_id"]: block["content"] for block in tool_results},
             {"call_a": json.dumps(RESULT_A), "call_b": json.dumps(RESULT_B)},
@@ -171,8 +174,8 @@ class TestProviderToolResultRoundTrip(unittest.TestCase):
 
     def test_local_agent(self) -> None:
         api = LocalAgentAPI(model=AIModel.from_identifier("local-model"))
-        api._finalize_stream("", TWO_CALLS)
-        self._assert_ids_exposed(api._prepare_tool_calls_for_response(TWO_CALLS))
+        api.store_reply("", TWO_CALLS)
+        self._assert_ids_exposed(tool_calls_for_client(TWO_CALLS))
         api.add_prompt_to_history(_results_prompt(_per_call_entries(["call_b", "call_a"])))
         self._assert_each_call_answered(api)
 
@@ -221,9 +224,9 @@ class TestUnrunToolCallsAreNotStored(unittest.TestCase):
             api = OpenAIChatCompletionsAPI()
         message = SimpleNamespace(content=None, tool_calls=[self.PARTIAL_CALL])
 
-        stored = api._create_assistant_message(message, include_tool_calls=False)
+        api._store_choice(SimpleNamespace(message=message, finish_reason="length"))
 
-        self.assertEqual(stored, {"role": "assistant", "content": ""})
+        self.assertEqual(api.messages[-1], {"role": "assistant", "content": ""})
 
     def test_chat_completions_streaming_length(self) -> None:
         with patch("server.openai_api_base.OpenAI"):
@@ -252,7 +255,7 @@ class TestUnrunToolCallsAreNotStored(unittest.TestCase):
             message=SimpleNamespace(content="Placing", tool_calls=[self.PARTIAL_CALL]), finish_reason="length"
         )
 
-        result = api._process_response(choice)
+        result = api._store_choice(choice)
 
         self.assertEqual(result.finish_reason, "length")
         self.assertIsNone(result.message.tool_calls)
@@ -267,6 +270,20 @@ class TestUnrunToolCallsAreNotStored(unittest.TestCase):
 
         self.assertEqual(final["finish_reason"], "length")
         self._assert_nothing_pending(api)
+
+    def test_local_connection_lost_after_the_finish_reason_keeps_the_reply(self) -> None:
+        def broken_stream() -> Iterator[SimpleNamespace]:
+            yield self._stream_chunk("Done.", None, "stop")
+            raise ConnectionError("lost before the usage chunk")
+
+        api = LocalAgentAPI(model=AIModel.from_identifier("local-model"))
+        api.client = Mock()
+        api.client.chat.completions.create.return_value = broken_stream()
+
+        final = list(api.create_chat_completion_stream(json.dumps({"user_message": "hi"})))[-1]
+
+        self.assertEqual((final["finish_reason"], final["ai_message"]), ("stop", "Done."))
+        self.assertEqual(api.messages[-1], {"role": "assistant", "content": "Done."})
 
 
 class TestCallsWithoutIds(unittest.TestCase):
@@ -338,7 +355,7 @@ class TestCallsWithoutIds(unittest.TestCase):
         provider = LocalAgentAPI(model=AIModel.from_identifier("local-model"))
         tool_call = SimpleNamespace(id=None, function=SimpleNamespace(name="undo", arguments="{}"))
         choice = SimpleNamespace(message=SimpleNamespace(content="", tool_calls=[tool_call, tool_call]))
-        response = provider._process_response(choice)
+        response = provider._store_choice(choice)
         self.assertEqual([tc.id for tc in response.message.tool_calls], ["call_0", "call_1"])
 
 

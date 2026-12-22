@@ -761,10 +761,10 @@ class TestObjectFormatParsing:
 
 
 class TestDynamicToolInjection:
-    """Test inject_tools and reset_tools methods."""
+    """Test loading and unloading searched tools (ToolSet)."""
 
-    def test_inject_tools_replaces_tool_set(self) -> None:
-        """A first inject_tools should replace the default tool set."""
+    def test_load_replaces_tool_set(self) -> None:
+        """A first load should replace the default tool set."""
         with patch("server.openai_api_base.OpenAI"):
             from server.openai_api_base import OpenAIAPIBase
 
@@ -782,8 +782,8 @@ class TestDynamicToolInjection:
                 assert len(api.tools) == 2
                 assert len(api.tools) < original_count
 
-    def test_inject_tools_includes_essentials_by_default(self) -> None:
-        """inject_tools should include essential tools by default."""
+    def test_load_includes_essentials_by_default(self) -> None:
+        """load should include essential tools by default."""
         with patch("server.openai_api_base.OpenAI"):
             from server.conversation.tool_set import ESSENTIAL_TOOLS
             from server.openai_api_base import OpenAIAPIBase
@@ -801,8 +801,8 @@ class TestDynamicToolInjection:
                 for essential in ESSENTIAL_TOOLS:
                     assert essential in names
 
-    def test_inject_tools_no_duplicate_essentials(self) -> None:
-        """inject_tools should not duplicate essentials if already present."""
+    def test_load_no_duplicate_essentials(self) -> None:
+        """load should not duplicate essentials if already present."""
         with patch("server.openai_api_base.OpenAI"):
             from server.openai_api_base import OpenAIAPIBase
 
@@ -820,8 +820,8 @@ class TestDynamicToolInjection:
                 # undo should appear only once
                 assert names.count("undo") == 1
 
-    def test_reset_tools_restores_full_mode(self) -> None:
-        """reset_tools should restore tools based on current mode."""
+    def test_unload_restores_full_mode(self) -> None:
+        """unload should restore tools based on current mode."""
         with patch("server.openai_api_base.OpenAI"):
             from server.openai_api_base import OpenAIAPIBase
             from server.functions_definitions import FUNCTIONS
@@ -837,8 +837,8 @@ class TestDynamicToolInjection:
                 api.tool_set.unload()
                 assert len(api.tools) == len(FUNCTIONS)
 
-    def test_reset_tools_restores_search_mode(self) -> None:
-        """reset_tools should restore search mode tools if in search mode."""
+    def test_unload_restores_search_mode(self) -> None:
+        """unload should restore search mode tools if in search mode."""
         with patch("server.openai_api_base.OpenAI"):
             from server.conversation.tool_set import SEARCH_MODE_TOOLS
             from server.openai_api_base import OpenAIAPIBase

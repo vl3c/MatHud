@@ -154,7 +154,7 @@ Mode behavior (only with `MATHUD_CANVAS_FORMAT=json`):
 
 ## 5. Telemetry Payload
 
-Logged from `_log_canvas_summary_telemetry` as:
+Logged from `log_canvas_prompt_telemetry` (`server/conversation/canvas_prompt_telemetry.py`) as:
 
 `canvas_prompt_telemetry { ...json... }`
 
