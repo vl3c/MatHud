@@ -356,7 +356,7 @@ Output goes to `logs/scenario_runs/<time>/`, following `logs/canvas_format_bench
 2. CI: add a `scenario-replay` job to `.github/workflows/tests.yml` alongside `client-tests`. It uses the same venv, Chrome setup and `--start-server`.
    - It runs the full replay (about 3 to 4 minutes including set-up) on pushes and pull requests.
    - It was non-blocking at first, with `continue-on-error`; since December 2026 a failure fails the job, like the client tests.
-   - Once known bugs are marked and the job is stable, it should block. At that point, known bugs count as passes, and XPASS fails the job until the marker is removed.
+   - Known bugs count as passes. An XPASS is reported but does not fail the job.
    - The pytest gates (the scenario loader, argument validation and the pure check engine) join the blocking `server-tests` job straight away.
 3. Live runs never run in CI: there are no keys by policy (`tests.yml:15`) and no GPU. They run by hand on the workstation.
    - They need llama-server with the model loaded on the GPU; the harness itself needs no GPU.

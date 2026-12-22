@@ -72,7 +72,6 @@ jobs:
           venv/bin/pip install -r requirements-ci.txt
       - name: Run client tests
         # Use the Chrome and chromedriver that come with the runner image (fail fast if they are gone).
-        # Plain output (not --json), so failures and timeouts fail the step.
         run: |
           export MATHUD_CHROME_BIN="$(command -v google-chrome)"
           export MATHUD_CHROMEDRIVER_BIN="${CHROMEWEBDRIVER:?the runner image has no chromedriver}/chromedriver"

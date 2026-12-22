@@ -288,7 +288,7 @@ cli/
   1. Navigates to app via headless Chrome
   2. Waits for `window.startMatHudTests` to be available
   3. Calls `window.startMatHudTests()` to begin
-  4. Polls `window.getMatHudTestResults()` until complete or timeout (the suite yields to the browser between test classes; a poll that hits a long class waits for it)
+  4. Polls `window.getMatHudTestResults()` until complete or timeout (the suite yields to the browser between test classes; a poll that hits a long class times out after 30 s and is repeated, and five such polls in a row end the run as an error)
 - Linting: Runs `ruff check .` and `mypy` with the venv interpreter (or the running interpreter when `./venv` is missing); `--install-hook` copies `hooks/pre-commit` into the git hooks directory (resolved via `git rev-parse --git-path hooks`)
 
 ## Configuration

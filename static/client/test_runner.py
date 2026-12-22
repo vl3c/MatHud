@@ -511,15 +511,11 @@ class TestRunner:
 
         client_results: Optional[Dict[str, Any]] = None
         client_error_message: Optional[str] = None
-        client_import_error: bool = False
 
         try:
             # Run the client-side main tests first
             client_results = self._run_client_tests()
             print("[TestRunner] Client tests completed successfully.")
-        except ImportError:
-            print("[TestRunner] client_tests module not available - skipping additional tests.")
-            client_import_error = True
         except Exception as e:
             print(f"[TestRunner] Error running client tests: {repr(e)}")
             traceback.print_exc()
@@ -533,8 +529,6 @@ class TestRunner:
             self.test_results = self._merge_test_results(client_results)
         elif client_error_message is not None:
             self.test_results = self._create_results_with_client_error(client_error_message)
-        elif client_import_error:
-            self.test_results = self._create_results_from_internal_only()
         else:
             self.test_results = self._create_results_from_internal_only()
 
@@ -554,15 +548,11 @@ class TestRunner:
 
         client_results: Optional[Dict[str, Any]] = None
         client_error_message: Optional[str] = None
-        client_import_error: bool = False
 
         try:
             # Run the client-side main tests asynchronously
             client_results = await self._run_client_tests_async(should_stop=should_stop)
             print("[TestRunner] Async client tests completed successfully.")
-        except ImportError:
-            print("[TestRunner] client_tests module not available - skipping additional tests.")
-            client_import_error = True
         except Exception as e:
             print(f"[TestRunner] Error running async client tests: {repr(e)}")
             traceback.print_exc()
@@ -578,8 +568,6 @@ class TestRunner:
             self.test_results = self._merge_test_results(client_results)
         elif client_error_message is not None:
             self.test_results = self._create_results_with_client_error(client_error_message)
-        elif client_import_error:
-            self.test_results = self._create_results_from_internal_only()
         else:
             self.test_results = self._create_results_from_internal_only()
 

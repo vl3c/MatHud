@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
 
+import pytest
 from click.testing import CliRunner
 
 from cli import __version__
@@ -244,6 +245,34 @@ class TestTestCommands:
 
         assert result.exit_code == 1
         assert "Screenshot saved to:" in result.output
+
+    @pytest.mark.parametrize("flags", [[], ["--json"]])
+    @pytest.mark.parametrize(
+        ("results", "exit_code"),
+        [
+            ({"tests_run": 10, "failures": 0, "errors": 0}, 0),
+            ({"tests_run": 10, "failures": 1, "errors": 0}, 1),
+            ({"tests_run": 10, "failures": 0, "errors": 1}, 1),
+            ({"tests_run": 0, "failures": 0, "errors": 0}, 1),
+            ({"status": "no_results"}, 1),
+            ({"status": "error", "error": "x"}, 1),
+            ({"status": "timeout", "error": "x"}, 1),
+        ],
+    )
+    def test_test_client_exit_code(self, results: dict, exit_code: int, flags: list[str]) -> None:
+        """Only a run whose tests all passed exits 0, with and without --json."""
+        with patch("cli.tests.run_client_tests", return_value=results):
+            result = CliRunner().invoke(cli, ["test", "client", *flags])
+
+        assert result.exit_code == exit_code
+
+    @pytest.mark.parametrize("results", [{"status": "timeout", "error": "x"}, {"status": "no_results"}])
+    def test_test_all_fails_when_client_tests_did_not_finish(self, results: dict) -> None:
+        with patch("cli.tests.run_server_tests", return_value=0):
+            with patch("cli.tests.run_client_tests", return_value=results):
+                result = CliRunner().invoke(cli, ["test", "all", "--skip-lint"])
+
+        assert result.exit_code == 1
 
 
 class TestCanvasCommands:
