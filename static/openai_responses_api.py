@@ -13,7 +13,13 @@ from collections.abc import Iterator
 from types import SimpleNamespace
 from typing import Any, Dict, List, Optional
 
-from static.openai_api_base import OpenAIAPIBase, MessageDict, StreamEvent, stream_error_user_message
+from static.openai_api_base import (
+    MessageDict,
+    OpenAIAPIBase,
+    ProviderReportedError,
+    StreamEvent,
+    StreamHeartbeat,
+)
 from static.response_metrics import ResponseMetricsTracker, tool_call_argument_text, usage_from_responses
 
 # Use the shared MatHud logger for file logging
@@ -261,6 +267,7 @@ class OpenAIResponsesAPI(OpenAIAPIBase):
             "finish_reason": None,
             "reasoning_placeholder_sent": False,
             "metrics": self._start_response_metrics("responses"),
+            "heartbeat": StreamHeartbeat(),
         }
 
     def _create_api_stream_with_fallback(self) -> Any:
@@ -334,12 +341,17 @@ class OpenAIResponsesAPI(OpenAIAPIBase):
             self._mark_stream_output(event_type, state["metrics"])
             if event_type == "response.output_item.added":
                 yield from self._handle_output_item_added(event, state)
-            elif event_type == "response.reasoning_text.delta":
+            elif event_type in ("response.reasoning_text.delta", "response.reasoning_summary_text.delta"):
                 yield from self._handle_reasoning_delta(event)
-            elif event_type == "response.output_text.delta":
+            elif event_type == "response.reasoning_summary_text.done":
+                yield {"type": "reasoning", "text": "\n\n"}
+            elif event_type in ("response.output_text.delta", "response.refusal.delta"):
                 yield from self._handle_output_text_delta(event, state)
             elif event_type == "response.function_call_arguments.delta":
                 self._handle_function_call_delta(event, state["tool_calls_accumulator"])
+                yield from state["heartbeat"].beat()
+            elif event_type in ("response.failed", "error"):
+                raise ProviderReportedError(self._reported_error_text(event))
             elif event_type in ("response.completed", "response.incomplete"):
                 self._handle_response_completed(event, state)
                 break
@@ -347,9 +359,16 @@ class OpenAIResponsesAPI(OpenAIAPIBase):
                 break
 
     @staticmethod
+    def _reported_error_text(event: Any) -> str:
+        """The message (or code) of a ``response.failed`` or ``error`` event."""
+        error = getattr(getattr(event, "response", None), "error", None) or event
+        text = getattr(error, "message", None) or getattr(error, "code", None)
+        return str(text) if text else "the reply failed without a reason."
+
+    @staticmethod
     def _mark_stream_output(event_type: Optional[str], metrics: ResponseMetricsTracker) -> None:
         """Mark the first reasoning, text or function-call output of the response."""
-        if event_type == "response.output_text.delta":
+        if event_type in ("response.output_text.delta", "response.refusal.delta"):
             metrics.mark_output("content")
         elif event_type == "response.function_call_arguments.delta":
             metrics.mark_output("tool_call")
@@ -401,13 +420,13 @@ class OpenAIResponsesAPI(OpenAIAPIBase):
         )
 
     def _handle_reasoning_delta(self, event: Any) -> Iterator[StreamEvent]:
-        """Handle response.reasoning_text.delta events."""
+        """Handle reasoning text and reasoning summary deltas."""
         delta = getattr(event, "delta", "")
         if delta:
             yield {"type": "reasoning", "text": delta}
 
     def _handle_output_text_delta(self, event: Any, state: Dict[str, Any]) -> Iterator[StreamEvent]:
-        """Handle response.output_text.delta events."""
+        """Handle deltas of the reply text (or of a refusal, which is the reply then)."""
         delta = getattr(event, "delta", "")
         if delta:
             state["accumulated_text"] += delta
@@ -456,14 +475,10 @@ class OpenAIResponsesAPI(OpenAIAPIBase):
         print(error_msg)  # Console output
         _logger.error(error_msg)  # File logging
         metrics = state["metrics"] if state is not None else self._start_response_metrics("responses")
-        yield {"type": "token", "text": "\n"}
-        yield {
-            "type": "final",
-            "ai_message": stream_error_user_message(exc, "I encountered an error processing your request."),
-            "ai_tool_calls": [],
-            "finish_reason": "error",
-            "metrics": dict(self._finish_response_metrics(metrics, "error", 0, error=str(exc))),
-        }
+        streamed_text = state["accumulated_text"] if state is not None else ""
+        yield from self._stream_error_events(
+            exc, "I encountered an error processing your request.", streamed_text, metrics
+        )
 
     def _build_final_events(self, state: Dict[str, Any]) -> Iterator[StreamEvent]:
         """Yield the closing events: a cut-off note token when needed, then the final event.

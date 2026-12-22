@@ -399,6 +399,12 @@ class AIInterface:
         """Handle a reasoning token (delegates to ChatUIManager)."""
         self._chat_ui.on_stream_reasoning(text)
 
+    def _on_stream_activity(self, turn_token: Optional[int] = None) -> None:
+        """The model is thinking or writing a tool call: wait longer before giving up on it."""
+        if self._is_stale_response(turn_token, "activity event"):
+            return
+        self._start_response_timeout(use_reasoning_timeout=True)
+
     def _on_stream_token(self, text: str) -> None:
         """Handle a streamed token (delegates to ChatUIManager)."""
         self._chat_ui.on_stream_token(text)
@@ -1055,6 +1061,7 @@ class AIInterface:
                 self._on_stream_reasoning,
                 self._on_stream_log,
                 lambda event_obj: self._on_stream_turn(event_obj, turn_token),
+                lambda: self._on_stream_activity(turn_token),
             )
         except Exception as e:
             print(f"Falling back to non-streaming request due to error: {e}")

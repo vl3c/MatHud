@@ -17,7 +17,7 @@ from typing import Any, Dict, List, Optional
 from static.ai_model import AIModel
 from static.env_config import get_api_key
 from static.functions_definitions import FunctionDefinition
-from static.openai_api_base import MessageDict, OpenAIAPIBase, StreamEvent, ToolMode
+from static.openai_api_base import MessageDict, OpenAIAPIBase, StreamEvent, StreamHeartbeat, ToolMode
 from static.providers import PROVIDER_ANTHROPIC, ProviderRegistry
 from static.response_metrics import ResponseMetricsTracker, tool_call_argument_text, usage_from_anthropic
 
@@ -563,6 +563,7 @@ class AnthropicAPI(OpenAIAPIBase):
         stop_details: Any = None
         max_tokens = self._request_max_tokens(streaming=True)
         metrics = self._start_response_metrics("anthropic_messages")
+        heartbeat = StreamHeartbeat()
 
         try:
             anthropic_messages = self._convert_messages_to_anthropic()
@@ -587,6 +588,9 @@ class AnthropicAPI(OpenAIAPIBase):
                         return  # leaving the context manager closes the stream
                     event_type = getattr(event, "type", "")
                     self._record_stream_metrics(event, event_type, metrics)
+                    if self._is_hidden_output(event, event_type):
+                        # A thinking block may stay silent until it ends, so its start always counts
+                        yield from heartbeat.beat(force=event_type == "content_block_start")
 
                     if event_type == "content_block_start":
                         block = getattr(event, "content_block", None)
@@ -630,14 +634,9 @@ class AnthropicAPI(OpenAIAPIBase):
             error_msg = f"[Anthropic API] Streaming exception: {exc}"
             print(error_msg)
             _logger.error(error_msg)
-            yield {"type": "token", "text": "\n"}
-            yield {
-                "type": "final",
-                "ai_message": "I encountered an error processing your request. Please try again.",
-                "ai_tool_calls": [],
-                "finish_reason": "error",
-                "metrics": dict(self._finish_response_metrics(metrics, "error", 0, error=str(exc))),
-            }
+            yield from self._stream_error_events(
+                exc, "I encountered an error processing your request. Please try again.", accumulated_text, metrics
+            )
             return
 
         if current_tool is not None and stop_reason in _TRUNCATION_STOP_REASONS:
@@ -694,6 +693,17 @@ class AnthropicAPI(OpenAIAPIBase):
                 metrics.mark_output("tool_call")
             elif delta_type in ("thinking_delta", "signature_delta"):
                 metrics.mark_output("reasoning")
+
+    @staticmethod
+    def _is_hidden_output(event: Any, event_type: str) -> bool:
+        """True for thinking and tool call output, which is generated but not streamed as text."""
+        if event_type == "content_block_start":
+            block_type = getattr(getattr(event, "content_block", None), "type", "")
+            return block_type in ("thinking", "redacted_thinking", "tool_use")
+        if event_type == "content_block_delta":
+            delta_type = getattr(getattr(event, "delta", None), "type", "")
+            return delta_type in ("thinking_delta", "signature_delta", "input_json_delta")
+        return False
 
     def _drop_refused_user_message(self) -> None:
         """Remove the round a refusal answered, from the user's latest message on.

@@ -17,7 +17,13 @@ from typing import Any, Dict, List, Optional, Set, Type
 from static.ai_model import AIModel
 from static.canvas_state_formatter import CanvasFormat
 from static.functions_definitions import FunctionDefinition
-from static.openai_api_base import TOOL_CALL_FINISH_REASONS, OpenAIAPIBase, StreamEvent, get_configured_tool_mode
+from static.openai_api_base import (
+    TOOL_CALL_FINISH_REASONS,
+    OpenAIAPIBase,
+    StreamEvent,
+    StreamHeartbeat,
+    get_configured_tool_mode,
+)
 from static.response_metrics import (
     create_stream_requesting_usage,
     reasoning_text_from_delta,
@@ -426,6 +432,7 @@ class LocalLLMBase(OpenAIAPIBase, ABC):
         tool_call_deltas: Dict[int, Dict[str, Any]] = {}
         finish_reason: Optional[str] = None
         metrics = self._start_response_metrics("chat_completions")
+        heartbeat = StreamHeartbeat()
         stream: Any = None
 
         try:
@@ -457,6 +464,7 @@ class LocalLLMBase(OpenAIAPIBase, ABC):
                 if reasoning_piece:
                     metrics.mark_output("reasoning")
                     metrics.add_output_text(reasoning_piece)
+                    yield from heartbeat.beat()
 
                 # Handle content tokens
                 if delta.content:
@@ -487,6 +495,7 @@ class LocalLLMBase(OpenAIAPIBase, ABC):
                                 tc["function"]["name"] = tc_delta.function.name
                             if tc_delta.function.arguments:
                                 tc["function"]["arguments"] += tc_delta.function.arguments
+                    yield from heartbeat.beat()
 
                 if chunk_finish:
                     finish_reason = chunk_finish
@@ -495,14 +504,9 @@ class LocalLLMBase(OpenAIAPIBase, ABC):
             error_msg = f"[{self._get_provider_name()}] Streaming error: {e}"
             print(error_msg)
             _logger.error(error_msg)
-            yield {"type": "token", "text": "\n"}
-            yield {
-                "type": "final",
-                "ai_message": "I encountered an error processing your request. Please try again.",
-                "ai_tool_calls": [],
-                "finish_reason": "error",
-                "metrics": dict(self._finish_response_metrics(metrics, "error", 0, error=str(e))),
-            }
+            yield from self._stream_error_events(
+                e, "I encountered an error processing your request. Please try again.", accumulated_text, metrics
+            )
             return
         finally:
             # Also when the caller closes this generator early: llama-server stops generating.

@@ -18,7 +18,7 @@ from static.openai_api_base import (
     MessageDict,
     OpenAIAPIBase,
     StreamEvent,
-    stream_error_user_message,
+    StreamHeartbeat,
 )
 from static.response_metrics import (
     create_stream_requesting_usage,
@@ -211,6 +211,7 @@ class OpenAIChatCompletionsAPI(OpenAIAPIBase):
         chunks_after_finish = 0
         post_finish_watchdog: Optional[threading.Timer] = None
         metrics = self._start_response_metrics("chat_completions")
+        heartbeat = StreamHeartbeat()
         stream: Any = None
 
         try:
@@ -247,6 +248,7 @@ class OpenAIChatCompletionsAPI(OpenAIAPIBase):
                 if reasoning_piece:
                     metrics.mark_output("reasoning")
                     metrics.add_output_text(reasoning_piece)
+                    yield from heartbeat.beat()
                 if self.PRESERVE_REASONING_DETAILS and delta is not None:
                     accumulate_reasoning_details(getattr(delta, "reasoning_details", None), reasoning_details)
 
@@ -261,6 +263,7 @@ class OpenAIChatCompletionsAPI(OpenAIAPIBase):
                 if tool_calls_delta:
                     metrics.mark_output("tool_call")
                     self._accumulate_tool_calls(tool_calls_delta, tool_calls_accumulator)
+                    yield from heartbeat.beat()
 
                 choice_finish_reason = getattr(choice, "finish_reason", None)
                 if choice_finish_reason is not None:
@@ -276,16 +279,9 @@ class OpenAIChatCompletionsAPI(OpenAIAPIBase):
                 error_msg = f"[OpenAI API] Streaming exception: {exc}"
                 print(error_msg)  # Console output
                 _logger.error(error_msg)  # File logging
-                yield {"type": "token", "text": "\n"}
-                yield {
-                    "type": "final",
-                    "ai_message": stream_error_user_message(
-                        exc, "I encountered an error processing your request. Please try again."
-                    ),
-                    "ai_tool_calls": [],
-                    "finish_reason": "error",
-                    "metrics": dict(self._finish_response_metrics(metrics, "error", 0, error=str(exc))),
-                }
+                yield from self._stream_error_events(
+                    exc, "I encountered an error processing your request. Please try again.", accumulated_text, metrics
+                )
                 return
             # The answer was complete; only the trailing usage chunk was lost.
             _logger.warning(f"[OpenAI API] Stream ended with an error after the finish reason: {exc}")
