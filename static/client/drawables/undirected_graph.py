@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 from drawables.graph import Graph
 from geometry.graph_state import GraphEdgeDescriptor, GraphVertexDescriptor
-from utils.graph_utils import GraphUtils
+from utils.graphs.graph_utils import GraphUtils
 
 if TYPE_CHECKING:
     from drawables.point import Point

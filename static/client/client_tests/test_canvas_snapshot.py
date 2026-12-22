@@ -12,7 +12,7 @@ from typing import Any, List, Optional, Tuple
 
 from browser import document, html, svg, window
 
-from canvas_snapshot import SVG_DECODE_TIMEOUT_MS, CanvasSnapshotter, snapshot_size
+from chat.canvas_snapshot import SVG_DECODE_TIMEOUT_MS, CanvasSnapshotter, snapshot_size
 
 CONTAINER_ID = "snapshot-test-container"
 CANVAS_ID = "snapshot-test-canvas"

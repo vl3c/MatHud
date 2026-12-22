@@ -45,7 +45,7 @@ from managers.dependency_removal import get_polygon_segments, remove_drawable_wi
 
 if TYPE_CHECKING:
     from drawables.drawable import Drawable
-    from canvas import Canvas
+    from view.canvas import Canvas
     from managers.drawables_container import DrawablesContainer
     from managers.drawable_dependency_manager import DrawableDependencyManager
     from managers.drawable_manager_proxy import DrawableManagerProxy

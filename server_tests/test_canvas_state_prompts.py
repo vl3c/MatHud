@@ -56,7 +56,7 @@ JSON_DEV_MSG = LEGACY_DEV_MSG.replace(" Never use emoticons", f" {VIEW_NOTE_GUID
 
 
 def user_prompt(text: str = "How long is AB?", state: Dict[str, Any] = STATE, **extra: Any) -> str:
-    """The prompt JSON the client sends with a user message (static/client/ai_interface.py)."""
+    """The prompt JSON the client sends with a user message (static/client/chat/ai_interface.py)."""
     prompt: Dict[str, Any] = {
         "canvas_state": state,
         "user_message": text,

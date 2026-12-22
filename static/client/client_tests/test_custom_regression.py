@@ -11,8 +11,8 @@ import math
 import time
 from typing import Any, Dict, List
 
-import compiled_expression
-from json_safe import loads_json
+from expressions import compiled_expression
+from tools.json_safe import loads_json
 from utils.statistics.custom_model import read_model
 from utils.statistics.custom_regression import fit_custom_model
 from utils.statistics.fit_starts import spectral_counts

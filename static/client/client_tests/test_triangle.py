@@ -1,8 +1,8 @@
 import unittest
 import copy
-from drawables_aggregator import Point, Position, Segment, Triangle
+from drawables.drawables_aggregator import Point, Position, Segment, Triangle
 from .simple_mock import SimpleMock
-from coordinate_mapper import CoordinateMapper
+from view.coordinate_mapper import CoordinateMapper
 
 
 class TestTriangle(unittest.TestCase):

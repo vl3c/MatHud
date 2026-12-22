@@ -4,7 +4,7 @@ from server_tests import python_path_setup  # noqa: F401
 
 import unittest
 
-from markdown_parser import MarkdownParser
+from chat.markdown_parser import MarkdownParser
 
 
 class TestMarkdownParser(unittest.TestCase):

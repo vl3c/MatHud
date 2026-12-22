@@ -20,7 +20,7 @@ from drawables.scatter_plot import ScatterPlot
 from managers.data_plot_manager import MAX_LISTED_OUTLIERS, DataPlotManager
 from managers.drawables_container import DrawablesContainer
 from managers.statistics_manager import StatisticsManager
-from plot_kinds import build_saved_plot, plot_kind
+from managers.plot_kinds import build_saved_plot, plot_kind
 from server.canvas_state_formatter import render_state
 from server.canvas_view_note import Box, measure_shapes
 from utils.statistics.data_plots import (

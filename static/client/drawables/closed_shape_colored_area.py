@@ -20,7 +20,7 @@ from drawables.circle import Circle
 from drawables.colored_area import ColoredArea
 from drawables.ellipse import Ellipse
 from drawables.segment import Segment
-from utils.geometry_utils import GeometryUtils
+from utils.geometry.geometry_utils import GeometryUtils
 
 
 class ClosedShapeColoredArea(ColoredArea):

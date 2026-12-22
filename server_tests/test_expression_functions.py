@@ -1,4 +1,4 @@
-"""Tests for the expression function registry (static/client/expression_functions.py).
+"""Tests for the expression function registry (static/client/expressions/expression_functions.py).
 
 The derived tables must equal the goldens recorded from the hand-written tables they
 replace; the rows must be consistent with each other, with the callables' signatures, with
@@ -19,7 +19,7 @@ from typing import Any, Dict, Optional, Set, Tuple
 
 from server_tests import python_path_setup
 from server_tests import client_renderer  # noqa: F401  (browser stub, so MathUtils resolves)
-import expression_functions as ef
+import expressions.expression_functions as ef
 from server_tests.test_expression_function_tables import GOLDEN_PATH, _label
 
 # Names the server's SymPy parser accepts that are neither rows nor word aliases (sgn is a
@@ -206,7 +206,7 @@ class TestAliasesEvaluate(unittest.TestCase):
     }
 
     def test_aliased_functions_evaluate_like_their_names(self) -> None:
-        from expression_validator import ExpressionValidator
+        from expressions.expression_validator import ExpressionValidator
 
         for text, canonical in self.CASES.items():
             with self.subTest(text=text):
@@ -217,7 +217,7 @@ class TestAliasesEvaluate(unittest.TestCase):
 
     def test_a_name_that_only_starts_with_an_alias_is_not_a_function(self) -> None:
         # ln2(x) and ln10(x) used to become log2(x) and log10(x) by substring replacement
-        from expression_validator import ExpressionValidator
+        from expressions.expression_validator import ExpressionValidator
 
         for text in ("ln2(x)", "ln10(x)"):
             with self.subTest(text=text):
@@ -258,7 +258,7 @@ class TestRemainderOperator(unittest.TestCase):
     """% is Python's floored remainder, with the precedence of * and /; never a percentage."""
 
     def test_percent_validates_and_evaluates_as_the_remainder(self) -> None:
-        from expression_validator import ExpressionValidator
+        from expressions.expression_validator import ExpressionValidator
 
         cases = {"-7 % 3": 2, "x % 3": 1.5, "7 % -3": -2, "2^7 % 5": 3, "2*7 % 3": 2, "-x % 2": 0.5}
         for text, expected in cases.items():
@@ -269,14 +269,14 @@ class TestRemainderOperator(unittest.TestCase):
 
     def test_a_zero_divisor_raises_in_python_but_mod_keeps_x(self) -> None:
         # A plot drops the sample of x % 0; mod(x, 0) is x, as in math.js (one rule is item 11's)
-        from expression_validator import ExpressionValidator
+        from expressions.expression_validator import ExpressionValidator
 
         with self.assertRaises(ZeroDivisionError):
             ExpressionValidator.parse_function_string("x % 0")(3.0)
         self.assertEqual(ExpressionValidator.parse_function_string("mod(x, 0)")(3.0), 3.0)
 
     def test_postfix_percent_is_not_an_expression(self) -> None:
-        from expression_validator import ExpressionValidator
+        from expressions.expression_validator import ExpressionValidator
 
         for text in ("50%", "x*(1 + 5%)"):
             with self.subTest(text=text):
@@ -346,7 +346,7 @@ class TestCalculatorFunctions(unittest.TestCase):
         self.assertEqual(self._call("arg", 2), 0.0)
 
     def test_aliases_evaluate_like_their_names(self) -> None:
-        from expression_validator import ExpressionValidator
+        from expressions.expression_validator import ExpressionValidator
 
         cases = {
             "sgn(x - 1)": "sign(x - 1)",
@@ -403,7 +403,7 @@ class TestPopulationSpread(unittest.TestCase):
             MathUtils.pstdev([1, 2], [3])  # type: ignore[call-arg]
 
     def test_python_path_evaluates_them(self) -> None:
-        from expression_validator import ExpressionValidator
+        from expressions.expression_validator import ExpressionValidator
 
         evaluate = ExpressionValidator.evaluate_expression
         self.assertEqual(evaluate("pstdev([2, 4, 4, 4, 5, 5, 7, 9])"), 2.0)
@@ -417,7 +417,7 @@ class TestNormalizationArgument(unittest.TestCase):
     """A string second argument of stdev or variance is refused: math.js's "biased" divides by n + 1."""
 
     def test_refused_with_a_pointer_to_the_population_functions(self) -> None:
-        from expression_validator import ExpressionValidator
+        from expressions.expression_validator import ExpressionValidator
 
         for text in (
             'stdev([1, 2, 3], "biased")',
@@ -433,7 +433,7 @@ class TestNormalizationArgument(unittest.TestCase):
     def test_checked_names_are_whitelisted_functions(self) -> None:
         # Only whitelisted calls reach the check; the aliases std and var are rewritten
         # to stdev and variance before it and would be refused as unknown functions
-        from expression_validator import ExpressionValidator
+        from expressions.expression_validator import ExpressionValidator
 
         self.assertLessEqual(ExpressionValidator._SAMPLE_SPREAD_FUNCTIONS, ExpressionValidator.ALLOWED_FUNCTIONS)
         for alias in ("std", "var"):
@@ -441,7 +441,7 @@ class TestNormalizationArgument(unittest.TestCase):
                 self.assertNotIn(alias, ExpressionValidator.ALLOWED_FUNCTIONS)
 
     def test_other_calls_are_untouched(self) -> None:
-        from expression_validator import ExpressionValidator
+        from expressions.expression_validator import ExpressionValidator
 
         for text in ("stdev([1, 2, 3])", "variance([1, 2])", "summation('n', 'n', 0, 3)", "pstdev([1, 2])"):
             with self.subTest(text=text):
@@ -503,7 +503,7 @@ class TestReservedNames(unittest.TestCase):
 class TestBrowserFreeImport(unittest.TestCase):
     def test_module_imports_without_browser(self) -> None:
         code = (
-            "import sys; sys.path.insert(0, sys.argv[1]); import expression_functions as ef; "
+            "import sys; sys.path.insert(0, sys.argv[1]); from expressions import expression_functions as ef; "
             "assert 'browser' not in sys.modules; assert 'utils.math_utils' not in sys.modules; "
             "print(len(ef.FUNCTIONS))"
         )

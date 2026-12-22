@@ -1,4 +1,4 @@
-"""Tests for compile_expression (static/client/compiled_expression.py).
+"""Tests for compile_expression (static/client/expressions/compiled_expression.py).
 
 Named variables, free names, variable checks, binding, the parse cache and
 substitute_variable (shifting a graph). The browser
@@ -16,9 +16,9 @@ import unittest
 from typing import Sequence, Tuple
 
 from server_tests import client_renderer  # noqa: F401  (browser stub, so MathUtils resolves)
-import compiled_expression as ce
-from compiled_expression import FUNCTIONS_ALL, FUNCTIONS_CURVE, compile_expression, substitute_variable
-from expression_validator import ExpressionValidator
+import expressions.compiled_expression as ce
+from expressions.compiled_expression import FUNCTIONS_ALL, FUNCTIONS_CURVE, compile_expression, substitute_variable
+from expressions.expression_validator import ExpressionValidator
 
 
 def _free(text: str, variables: Sequence[str] = ("x",), functions: str = FUNCTIONS_ALL) -> Tuple[str, ...]:

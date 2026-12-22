@@ -1,4 +1,4 @@
-"""Tests for utils.real_sets: checking, finding and writing the solution sets of inequalities.
+"""Tests for utils.cas.real_sets: checking, finding and writing the solution sets of inequalities.
 
 The browser evaluates the inequality with math.js; here compile_expression's Python
 evaluators stand in for it (an overflow is +inf, as in math.js).
@@ -11,8 +11,8 @@ import unittest
 from typing import Callable, List, Optional, Sequence, Tuple
 
 from server_tests import client_renderer  # noqa: F401  (browser stub, so compiled_expression imports)
-from compiled_expression import compile_expression
-from utils.real_sets import (
+from expressions.compiled_expression import compile_expression
+from utils.cas.real_sets import (
     Piece,
     RealFunction,
     Relation,

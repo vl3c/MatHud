@@ -14,7 +14,7 @@ from constants import default_font_family
 from rendering.renderables import ParametricFunctionRenderable
 from rendering.helpers.shape_decorator import _manages_shape
 from rendering.primitives import FontStyle, StrokeStyle, TextAlignment
-import compiled_expression
+from expressions import compiled_expression
 
 
 @_manages_shape

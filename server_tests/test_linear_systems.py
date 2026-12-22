@@ -1,10 +1,10 @@
-"""Tests for utils.linear_systems, the elimination behind solve_system_of_equations without SymPy."""
+"""Tests for utils.algebra.linear_systems, the elimination behind solve_system_of_equations without SymPy."""
 
 from __future__ import annotations
 
 import unittest
 
-from utils.linear_systems import solve_linear
+from utils.algebra.linear_systems import solve_linear
 
 
 class TestSolveLinear(unittest.TestCase):

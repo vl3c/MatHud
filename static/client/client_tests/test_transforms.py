@@ -6,7 +6,7 @@ import math
 import unittest
 from typing import Dict, List, Set, Tuple
 
-from drawables_aggregator import Point, Segment, Triangle, Rectangle, Circle, Ellipse
+from drawables.drawables_aggregator import Point, Segment, Triangle, Rectangle, Circle, Ellipse
 from drawables.vector import Vector
 from managers.transformations_manager import TransformationsManager
 from client_tests.simple_mock import SimpleMock

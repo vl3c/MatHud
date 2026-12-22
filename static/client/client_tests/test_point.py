@@ -1,7 +1,7 @@
 import unittest
 import copy
-from drawables_aggregator import Point, Position
-from coordinate_mapper import CoordinateMapper
+from drawables.drawables_aggregator import Point, Position
+from view.coordinate_mapper import CoordinateMapper
 from .simple_mock import SimpleMock
 
 

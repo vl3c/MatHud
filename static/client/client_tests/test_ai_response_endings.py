@@ -29,7 +29,7 @@ class _Stub:
 
 class TestAIResponseEndings(unittest.TestCase):
     def setUp(self) -> None:
-        from ai_interface import AIInterface
+        from chat.ai_interface import AIInterface
 
         self.printed: List[str] = []
         self.outcomes: List[str] = []
@@ -81,7 +81,7 @@ class TestAIResponseEndings(unittest.TestCase):
         self.assertEqual(len(self.printed), 1)
 
     def test_should_run_tools_only_for_tool_call_endings_with_calls(self) -> None:
-        from ai_interface import AIInterface
+        from chat.ai_interface import AIInterface
 
         calls = [{"function_name": "create_point", "arguments": {}}]
         self.assertTrue(AIInterface._should_run_tools("tool_calls", calls))

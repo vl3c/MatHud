@@ -29,7 +29,7 @@ from constants import default_color
 from drawables.attached_label import AttachedLabel
 from drawables.drawable import Drawable
 from utils.math_utils import MathUtils
-from utils.parameter_expressions import definition_parameters, evaluate_definition
+from expressions.parameter_expressions import definition_parameters, evaluate_definition
 
 
 class Point(Drawable):

@@ -1,4 +1,4 @@
-"""Server tests for the pure-Python CAS helpers: utils.cas_text and utils.cas_numeric."""
+"""Server tests for the pure-Python CAS helpers: utils.cas.cas_text and utils.cas.cas_numeric."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from typing import List, Optional, Sequence
 
 sys.path.append(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static", "client"))
 
-from utils.cas_numeric import (  # noqa: E402
+from utils.cas.cas_numeric import (  # noqa: E402
     adaptive_integral,
     distinct_values,
     format_complex,
@@ -19,7 +19,7 @@ from utils.cas_numeric import (  # noqa: E402
     polynomial_roots,
     snap,
 )
-from utils.cas_text import (  # noqa: E402
+from utils.cas.cas_text import (  # noqa: E402
     ambiguous_division,
     decomposes,
     find_closing_parenthesis,

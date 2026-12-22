@@ -51,7 +51,7 @@ import json
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, Set, Tuple, cast
 
 if TYPE_CHECKING:
-    from canvas import Canvas
+    from view.canvas import Canvas
 
 # The view (Canvas.get_view_state) in parts that undo restores independently. Zoom and pan
 # are one part; the grid spacing follows the zoom level, so it is restored with it but

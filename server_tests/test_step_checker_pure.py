@@ -1,4 +1,4 @@
-"""Tests for utils.step_checker (check_steps) with Python stand-ins for the browser parts.
+"""Tests for utils.cas.step_checker (check_steps) with Python stand-ins for the browser parts.
 
 The steps go through the real input pipeline (InequalitySolver.prepared, which runs under
 the browser stub). In the browser math.js then reads them and the SymPy engine is asked
@@ -16,10 +16,10 @@ from typing import Any, Dict, List, Optional
 from unittest import mock
 
 from server_tests import client_renderer  # noqa: F401  (browser stub, so compiled_expression imports)
-from compiled_expression import compile_expression
-from utils import step_checker
-from utils.equivalence import Evaluator, Point
-from utils.step_checker import StepChecker
+from expressions.compiled_expression import compile_expression
+from utils.cas import step_checker
+from utils.cas.equivalence import Evaluator, Point
+from utils.cas.step_checker import StepChecker
 
 try:
     from server.sympy_cas import ExpressionError, compute_equivalent

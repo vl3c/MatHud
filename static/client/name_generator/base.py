@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Collection, List, Set
 import re
 
 if TYPE_CHECKING:
-    from canvas import Canvas
+    from view.canvas import Canvas
 
 
 ALPHABET: str = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"

@@ -10,7 +10,7 @@ from __future__ import annotations
 import unittest
 from typing import Any, Dict
 
-from utils.closed_form_sums import ClosedFormSums
+from utils.cas.closed_form_sums import ClosedFormSums
 from utils.math_utils import MathUtils
 
 from .cas_engines import WithoutSympy

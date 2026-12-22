@@ -1,6 +1,6 @@
 """Brython tests for the find_intersections tool (Canvas -> DrawableManager -> IntersectionManager).
 
-The geometry itself (utils/object_intersections.py) is covered by the pytest suite
+The geometry itself (utils/geometry/object_intersections.py) is covered by the pytest suite
 server_tests/test_object_intersections_pure.py.
 """
 
@@ -10,11 +10,11 @@ import math
 import unittest
 from typing import Any, Dict, List, Optional
 
-from canvas import Canvas
-from function_registry import FunctionRegistry
+from view.canvas import Canvas
+from tools.function_registry import FunctionRegistry
 from managers.polygon_type import PolygonType
-from process_function_calls import ProcessFunctionCalls
-from workspace_manager import WorkspaceManager
+from tools.process_function_calls import ProcessFunctionCalls
+from workspace.workspace_manager import WorkspaceManager
 
 
 class TestObjectIntersectionsCanvas(unittest.TestCase):

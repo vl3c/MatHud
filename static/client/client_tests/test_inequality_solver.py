@@ -1,4 +1,4 @@
-"""Tests for inequalities in the solve tool (utils.inequality_solver, utils.real_sets in Brython).
+"""Tests for inequalities in the solve tool (utils.cas.inequality_solver, utils.cas.real_sets in Brython).
 
 TestInequalitySolverSympy pins SymPy's exact answers; TestInequalitySolverWithoutSympy pins
 the numeric sign chart, which answers when SymPy is unavailable. TestInequalityHelpers pins
@@ -11,9 +11,9 @@ from __future__ import annotations
 import math
 import unittest
 
-from utils.inequality_solver import InequalitySolver
+from utils.cas.inequality_solver import InequalitySolver
 from utils.math_utils import MathUtils
-from utils.real_sets import Piece, format_solution, nice_number, number_text, verify_solution_set
+from utils.cas.real_sets import Piece, format_solution, nice_number, number_text, verify_solution_set
 
 from .cas_engines import WithoutSympy
 

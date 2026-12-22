@@ -8,8 +8,8 @@ from typing import Any, List, Tuple
 
 from browser import document
 
-from cartesian_system_2axis import Cartesian2Axis
-from coordinate_mapper import CoordinateMapper
+from view.cartesian_system_2axis import Cartesian2Axis
+from view.coordinate_mapper import CoordinateMapper
 
 from rendering.base_telemetry import BaseRendererTelemetry
 from rendering.cached_render_plan import (

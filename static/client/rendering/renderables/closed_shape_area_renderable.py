@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional, Tuple
 
 from rendering.primitives import ClosedArea
-from utils.geometry_utils import GeometryUtils
+from utils.geometry.geometry_utils import GeometryUtils
 from utils.math_utils import MathUtils
 
 

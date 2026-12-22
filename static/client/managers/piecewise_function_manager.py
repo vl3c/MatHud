@@ -29,7 +29,7 @@ from managers.dependency_removal import remove_drawable_with_dependencies
 from managers.edit_policy import DrawableEditPolicy, EditRule, get_drawable_edit_policy
 
 if TYPE_CHECKING:
-    from canvas import Canvas
+    from view.canvas import Canvas
     from managers.drawables_container import DrawablesContainer
     from managers.drawable_dependency_manager import DrawableDependencyManager
     from managers.drawable_manager_proxy import DrawableManagerProxy

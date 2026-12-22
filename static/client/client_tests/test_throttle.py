@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from canvas_event_handler import throttle
+from view.canvas_event_handler import throttle
 from .simple_mock import SimpleMock
 from browser import window as browser_window
 

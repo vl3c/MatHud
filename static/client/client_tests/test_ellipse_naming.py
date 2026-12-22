@@ -7,11 +7,11 @@ import json
 import unittest
 from typing import Any, List
 
-from canvas import Canvas
+from view.canvas import Canvas
 from drawables.ellipse import Ellipse
 from drawables.point import Point
-from utils.area_expression_evaluator import AreaExpressionEvaluator
-from workspace_manager import WorkspaceManager
+from utils.geometry.area_expression_evaluator import AreaExpressionEvaluator
+from workspace.workspace_manager import WorkspaceManager
 
 
 class TestEllipseNameModel(unittest.TestCase):

@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set, Tuple
 
 from browser import window
 from constants import MAX_RESULT_STR_LEN, MAX_TRACES
-from json_safe import to_json_safe
+from tools.json_safe import to_json_safe
 
 if TYPE_CHECKING:
     TracedCall = Dict[str, Any]
@@ -212,7 +212,7 @@ class ActionTraceCollector:
             Dict with ``match_report`` (list of per-call dicts) and
             ``skipped`` (list of skipped function names).
         """
-        from result_processor import ResultProcessor
+        from tools.result_processor import ResultProcessor
 
         match_report: List[Dict[str, Any]] = []
         skipped: List[str] = []

@@ -47,7 +47,7 @@ from constants import (
     default_area_opacity,
     default_closed_shape_resolution,
 )
-from drawables_aggregator import Point
+from drawables.drawables_aggregator import Point
 from managers.point_manager import PointManager
 from managers.segment_manager import SegmentManager
 from managers.vector_manager import VectorManager
@@ -80,7 +80,7 @@ from managers.parameter_manager import ParameterManager
 from drawables.closed_shape_colored_area import ClosedShapeColoredArea
 
 if TYPE_CHECKING:
-    from canvas import Canvas
+    from view.canvas import Canvas
     from drawables.drawable import Drawable
     from drawables.point import Point
     from drawables.segment import Segment

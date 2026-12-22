@@ -1,6 +1,6 @@
 """Tests for numeric roots, extrema and intersections of plotted functions.
 
-TestFunctionFeaturesAlgorithm exercises the pure module ``utils.function_features``;
+TestFunctionFeaturesAlgorithm exercises the pure module ``utils.calculus.function_features``;
 TestFunctionFeaturesCanvas the ``find_function_features`` tool through the Canvas.
 """
 
@@ -10,11 +10,11 @@ import math
 import unittest
 from typing import Any, Dict, List, Optional, Tuple
 
-from canvas import Canvas
-from function_registry import FunctionRegistry
-from process_function_calls import ProcessFunctionCalls
-from workspace_manager import WorkspaceManager
-from utils.function_features import (
+from view.canvas import Canvas
+from tools.function_registry import FunctionRegistry
+from tools.process_function_calls import ProcessFunctionCalls
+from workspace.workspace_manager import WorkspaceManager
+from utils.calculus.function_features import (
     KIND_INFLECTION,
     KIND_INTERSECTION,
     KIND_LOCAL_MAX,

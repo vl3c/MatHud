@@ -23,9 +23,9 @@ from typing import Any, List
 
 from browser import document, html, window
 
-from chat_ui_manager import ChatUIManager
-from message_menu_manager import MessageMenuManager
-from tool_call_log_manager import ToolCallLogManager
+from chat.chat_ui_manager import ChatUIManager
+from chat.message_menu_manager import MessageMenuManager
+from chat.tool_call_log_manager import ToolCallLogManager
 
 # Each string holds exactly one formula (bundled TeX, nothing to autoload).
 INLINE = "\\(x^2 + 1\\)"

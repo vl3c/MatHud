@@ -11,7 +11,7 @@ from __future__ import annotations
 import unittest
 from typing import Any, List
 
-from canvas import Canvas
+from view.canvas import Canvas
 from name_generator.point import PointNameGenerator
 from .simple_mock import SimpleMock
 

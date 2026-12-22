@@ -7,7 +7,7 @@ from typing import Any, Dict, List
 from constants import default_area_fill_color, default_area_opacity
 from drawables.bars_plot import BarsPlot
 from drawables.discrete_plot import DiscretePlot
-from canvas import Canvas
+from view.canvas import Canvas
 
 
 class _LoggerSpy:
@@ -821,7 +821,7 @@ class TestDistributionsBeyondNormal(unittest.TestCase):
         self.assertEqual(len(self._drawables("FunctionsBoundedColoredArea")), 1)
 
     def test_binomial_bars_shading_undo_and_restore(self) -> None:
-        from workspace_manager import WorkspaceManager
+        from workspace.workspace_manager import WorkspaceManager
 
         result = self._plot(
             representation="discrete",

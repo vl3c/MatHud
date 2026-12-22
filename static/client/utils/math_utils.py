@@ -43,7 +43,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple, Un
 
 from browser import window
 
-from expression_functions import calls_python_only, rename_for_mathjs, replace_absolute_bars
+from expressions.expression_functions import calls_python_only, rename_for_mathjs, replace_absolute_bars
 from utils.statistics.descriptive import population_spread
 
 Number = Union[int, float]
@@ -388,7 +388,7 @@ class MathUtils:
         tiny circles and tangent segments at any scale are handled. ``epsilon`` is
         kept for compatibility and unused.
         """
-        from utils.object_intersections import segment_circle_points
+        from utils.geometry.object_intersections import segment_circle_points
 
         r = float(radius)
         if r <= 0:
@@ -906,7 +906,7 @@ class MathUtils:
         """
         if not isinstance(value, str):
             return value
-        from expression_validator import ExpressionValidator
+        from expressions.expression_validator import ExpressionValidator
 
         return ExpressionValidator.normalize_unicode_math(value)
 
@@ -919,7 +919,7 @@ class MathUtils:
         """
         if not isinstance(value, str):
             return value
-        from expression_validator import ExpressionValidator
+        from expressions.expression_validator import ExpressionValidator
 
         return ExpressionValidator.normalize_unicode_name(value)
 
@@ -939,7 +939,7 @@ class MathUtils:
             float or str: Numerical result or error message if evaluation fails
         """
         try:
-            from expression_validator import ExpressionValidator
+            from expressions.expression_validator import ExpressionValidator
 
             js_expression = ExpressionValidator.fix_math_expression(expression, python_compatible=False)
             python_expression = ExpressionValidator.fix_math_expression(expression, python_compatible=True)
@@ -1057,7 +1057,7 @@ class MathUtils:
     def _cas_input(expression: Any) -> Any:
         """An expression for SymPy and math.js: Unicode notation normalized, sin^2(x) read as
         sin(x)^2 (as the evaluator and plots do). Both engines read ln, sgn, log2 and log(a, b)."""
-        from expression_validator import ExpressionValidator
+        from expressions.expression_validator import ExpressionValidator
 
         if not isinstance(expression, str):
             return expression
@@ -1073,8 +1073,8 @@ class MathUtils:
         Raises:
             ValueError: when it is not text.
         """
-        from expression_validator import ExpressionValidator
-        from utils.inequality_solver import InequalitySolver
+        from expressions.expression_validator import ExpressionValidator
+        from utils.cas.inequality_solver import InequalitySolver
 
         return str(InequalitySolver.prepared(ExpressionValidator._replace_factorials(str(expression))))
 
@@ -1082,7 +1082,7 @@ class MathUtils:
     def _sympy_answer(operation: str, **args: Optional[str]) -> Optional[Dict[str, Any]]:
         """The server's SymPy answer (SympyClient.answer): None when SymPy is unavailable,
         {"error": ...} for an input it refuses, {"result": None, "timeout": True}, or {"result": ...}."""
-        from utils.sympy_client import SympyClient
+        from utils.cas.sympy_client import SympyClient
 
         return cast(Optional[Dict[str, Any]], SympyClient.answer(operation, **args))
 
@@ -1093,7 +1093,7 @@ class MathUtils:
     def _no_answer_message(answer: Optional[Dict[str, Any]], what: str) -> Optional[str]:
         """The error for an answer without a result: SymPy unavailable, a refused input or a
         timeout; None when SymPy answered (its result may still be None)."""
-        from utils.sympy_client import SympyClient
+        from utils.cas.sympy_client import SympyClient
 
         if answer is None:
             return f"Error: {what} needs SymPy, and {SympyClient.unavailable_reason()}."
@@ -1109,7 +1109,7 @@ class MathUtils:
     @staticmethod
     def _missing_answer_reason(answer: Optional[Dict[str, Any]], no_result: str) -> str:
         """Why SymPy gave no result, as a clause for a numeric answer's note."""
-        from utils.sympy_client import SympyClient
+        from utils.cas.sympy_client import SympyClient
 
         if answer is None:
             return str(SympyClient.unavailable_reason())
@@ -1133,7 +1133,7 @@ class MathUtils:
         Returns:
             str: Derivative expression as string or error message
         """
-        from utils.symbolic_checks import SymbolicChecks
+        from utils.cas.symbolic_checks import SymbolicChecks
 
         try:
             expression, variable = MathUtils._symbolic_input(expression), MathUtils._normalize_variable(variable)
@@ -1178,7 +1178,7 @@ class MathUtils:
             str: The limit ("Infinity"/"-Infinity" when it diverges), "The limit does not
             exist: ..." with the reason, or an error message.
         """
-        from utils.symbolic_checks import SymbolicChecks
+        from utils.cas.symbolic_checks import SymbolicChecks
 
         try:
             expression, variable = MathUtils._symbolic_input(expression), MathUtils._normalize_variable(variable)
@@ -1211,7 +1211,7 @@ class MathUtils:
         """
         import re
 
-        from utils.symbolic_checks import SymbolicChecks
+        from utils.cas.symbolic_checks import SymbolicChecks
 
         if symbolic is None or "NaN" in symbolic:
             return {"kind": "none"}
@@ -1239,7 +1239,7 @@ class MathUtils:
         samples say, since rounding noise can fool them; any other must agree with them. reason
         says why there is no symbolic result, for the numeric answer's note.
         """
-        from utils.symbolic_checks import LIMIT_AGREEMENT
+        from utils.cas.symbolic_checks import LIMIT_AGREEMENT
 
         claim = MathUtils._symbolic_limit_claim(symbolic)
         kind = verdict["kind"]
@@ -1295,7 +1295,7 @@ class MathUtils:
         Returns:
             str: Integral result as string or error message
         """
-        from utils.symbolic_checks import SymbolicChecks
+        from utils.cas.symbolic_checks import SymbolicChecks
 
         if (lower_bound is None) != (upper_bound is None):
             return (
@@ -1344,7 +1344,7 @@ class MathUtils:
     ) -> str:
         """The exact value (exact_text) when it matches adaptive quadrature, else the quadrature
         value (its note giving reason when there is no exact value) or an error."""
-        from utils.symbolic_checks import AGREEMENT, SymbolicChecks
+        from utils.cas.symbolic_checks import AGREEMENT, SymbolicChecks
 
         bounds = f"[{lower_bound}, {upper_bound}]"
         a, b = SymbolicChecks.numeric_value(lower_bound), SymbolicChecks.numeric_value(upper_bound)
@@ -1410,7 +1410,7 @@ class MathUtils:
         at an endpoint are ignored; they are handled by the antiderivative evaluation.
         """
         try:
-            from expression_validator import ExpressionValidator
+            from expressions.expression_validator import ExpressionValidator
 
             compiled = window.math.compile(rename_for_mathjs(ExpressionValidator.fix_math_expression(str(expression))))
             a = float(window.math.evaluate(rename_for_mathjs(str(lower_bound))))
@@ -1523,13 +1523,13 @@ class MathUtils:
         the defaults; equal bounds give 0 and reversed bounds the negated value;
         an integrand singular inside the interval raises ValueError.
         """
-        from utils.numeric_integration import integrate as integrate_numeric
+        from utils.calculus.numeric_integration import integrate as integrate_numeric
 
         if not isinstance(expression, str) or not expression.strip():
             raise ValueError("expression must be a non-empty string")
         if not isinstance(variable, str) or not variable.strip():
             raise ValueError("variable must be a non-empty string")
-        from expression_validator import ExpressionValidator
+        from expressions.expression_validator import ExpressionValidator
 
         expression, variable = MathUtils._normalize_symbols(expression), MathUtils._normalize_variable(variable)
 
@@ -1548,7 +1548,7 @@ class MathUtils:
 
         # read as the symbolic tools read it: ln, n!, x(x+1) and |x| as math.js has them
         text = ExpressionValidator.fix_math_expression(MathUtils._symbolic_input(expression))
-        from utils.symbolic_checks import SymbolicChecks
+        from utils.cas.symbolic_checks import SymbolicChecks
 
         others = [name for name in SymbolicChecks.free_variables(text) if name != variable]
         if others:
@@ -1588,7 +1588,7 @@ class MathUtils:
         Returns:
             str: Simplified expression as string or error message
         """
-        from utils.closed_form_sums import ClosedFormSums
+        from utils.cas.closed_form_sums import ClosedFormSums
 
         summed = ClosedFormSums.simplify(expression)
         if summed is not None:
@@ -1611,7 +1611,7 @@ class MathUtils:
             str: Expanded expression as string or error message
         """
         if isinstance(variable, str) and variable.strip():
-            from utils.partial_fractions import PartialFractions
+            from utils.cas.partial_fractions import PartialFractions
 
             return str(PartialFractions.expand(expression, variable))
         return MathUtils._checked_rewrite("expand", expression)
@@ -1634,7 +1634,7 @@ class MathUtils:
     @staticmethod
     def _checked_rewrite(operation: str, expression: str) -> str:
         """simplify/expand/factor of an expression by SymPy, refused when its values differ from the input's."""
-        from utils.symbolic_checks import SymbolicChecks
+        from utils.cas.symbolic_checks import SymbolicChecks
 
         try:
             expression = MathUtils._symbolic_input(expression)
@@ -1676,11 +1676,11 @@ class MathUtils:
             the real roots in it, with a note naming it. An inequality's solution set as
             inequalities and in interval notation (InequalitySolver.solve).
         """
-        from utils.cas_text import has_inequality
+        from utils.cas.cas_text import has_inequality
 
         if not isinstance(equation, str):
             return "Error: The equation must be given as text."
-        from utils.inequality_solver import InequalitySolver
+        from utils.cas.inequality_solver import InequalitySolver
 
         if has_inequality(MathUtils._normalize_symbols(equation)):
             return str(InequalitySolver.solve(equation, variable, interval))
@@ -1712,7 +1712,7 @@ class MathUtils:
         answer = MathUtils._sympy_answer("solve", equation=equation, variable=variable, **interval_args)
         if answer is not None and answer.get("result") is not None:
             return MathUtils._sympy_roots(answer["result"], sides, variable, roots_window)
-        from utils.numeric_equations import NumericEquations
+        from utils.cas.numeric_equations import NumericEquations
 
         reason = MathUtils._missing_answer_reason(answer, "SymPy found no closed form")
         return str(NumericEquations.solve(sides, variable, roots_window, reason))
@@ -1753,7 +1753,7 @@ class MathUtils:
 
         With roots_window (a real_sets.Window), only the real roots in it are kept, in order.
         """
-        from utils.cas_numeric import format_complex
+        from utils.cas.cas_numeric import format_complex
 
         if not (raw_solutions.startswith("[") and raw_solutions.endswith("]")):
             return raw_solutions
@@ -1850,7 +1850,7 @@ class MathUtils:
     @staticmethod
     def _polynomial_root_values(sides: Sequence[str], variable: str) -> Optional[List[complex]]:
         """The distinct roots of a polynomial equation with numeric coefficients, found numerically; else None."""
-        from utils.cas_numeric import polynomial_roots
+        from utils.cas.cas_numeric import polynomial_roots
 
         coefficients = MathUtils._polynomial_coefficients(MathUtils._equation_difference(sides), variable)
         if coefficients is None or not 1 <= len(coefficients) - 1 <= MathUtils._MAX_NUMERIC_POLYNOMIAL_DEGREE:
@@ -1865,11 +1865,11 @@ class MathUtils:
     def _polynomial_coefficients(expression: str, variable: str) -> Optional[List[float]]:
         """[c0, c1, ...] when the expression is a polynomial in variable with numeric coefficients, else None.
 
-        Read from math.js's parse tree by utils.polynomials (exact arithmetic, no server), and
+        Read from math.js's parse tree by utils.algebra.polynomials (exact arithmetic, no server), and
         confirmed by comparing the polynomial's values with the expression's at sample points.
         """
-        from utils.polynomials import coefficients as tree_coefficients
-        from utils.symbolic_checks import SAMPLE_POINTS, SymbolicChecks
+        from utils.algebra.polynomials import coefficients as tree_coefficients
+        from utils.cas.symbolic_checks import SAMPLE_POINTS, SymbolicChecks
 
         try:
             tree = MathUtils._math_tree(expression, variable)
@@ -1896,7 +1896,7 @@ class MathUtils:
 
     @staticmethod
     def _math_tree(expression: str, variable: str) -> Any:
-        """math.js's parse tree of expression as the tuples utils.polynomials reads: a part
+        """math.js's parse tree of expression as the tuples utils.algebra.polynomials reads: a part
         without the variable is ("const", value) when math.js evaluates it to a finite real.
 
         Raises:
@@ -1904,7 +1904,7 @@ class MathUtils:
         """
         import re
 
-        from expression_validator import ExpressionValidator
+        from expressions.expression_validator import ExpressionValidator
 
         pattern = re.compile(rf"(?<![A-Za-z_0-9.]){re.escape(variable)}(?![A-Za-z_0-9])")
         root = window.math.parse(rename_for_mathjs(ExpressionValidator.fix_math_expression(str(expression))))
@@ -2018,8 +2018,8 @@ class MathUtils:
                 eq1, eq2 = equations[0].split("=")
                 equations = [eq1 + "= y", eq2 + "= y"]
 
-            from expression_validator import ExpressionValidator
-            from utils.inequality_solver import InequalitySolver
+            from expressions.expression_validator import ExpressionValidator
+            from utils.cas.inequality_solver import InequalitySolver
 
             # read as solve reads an equation: |x| bars, x(x+1) as a product
             equations = [
@@ -2057,7 +2057,7 @@ class MathUtils:
         such as mx in y = mx + b beside y = -x + 3: solve refuses them, and a system would read
         them as parameters. Names in a system without that letter alone (xA and xB, vx and vy)
         are names."""
-        from utils.symbolic_checks import SymbolicChecks
+        from utils.cas.symbolic_checks import SymbolicChecks
 
         names = {
             name
@@ -2079,10 +2079,10 @@ class MathUtils:
 
     @staticmethod
     def _numeric_linear_system(equations: Sequence[str]) -> Optional[Dict[str, Any]]:
-        """The answer of a linear system without SymPy (utils.linear_systems.solve_linear), every
+        """The answer of a linear system without SymPy (utils.algebra.linear_systems.solve_linear), every
         name an unknown; None unless each equation is linear, checked at sample points."""
-        from utils.linear_systems import solve_linear
-        from utils.symbolic_checks import SymbolicChecks
+        from utils.algebra.linear_systems import solve_linear
+        from utils.cas.symbolic_checks import SymbolicChecks
 
         differences = [MathUtils._equation_difference(equation.split("=")) for equation in equations]
         names = sorted({name for difference in differences for name in SymbolicChecks.free_variables(difference)})
@@ -2188,7 +2188,7 @@ class MathUtils:
     def _system_solution_holds(solution: Dict[str, str], equations: Sequence[str]) -> Optional[bool]:
         """Whether every equation holds at the solution; values naming parameters are checked at a
         few sample values of the parameters. None when it cannot be evaluated."""
-        from utils.symbolic_checks import SymbolicChecks
+        from utils.cas.symbolic_checks import SymbolicChecks
 
         names = set(solution)
         parameters = sorted(
@@ -2263,7 +2263,7 @@ class MathUtils:
             y_value = MathUtils._complex_value(MathUtils._substituted_y(y_expression, x_value.real))
             if y_value is None or abs(y_value.imag) > 1e-12 * max(1.0, abs(y_value.real)):
                 continue
-            from utils.cas_numeric import format_number
+            from utils.cas.cas_numeric import format_number
 
             scope = {"x": x_value.real, "y": y_value.real}
             if all(MathUtils._equation_holds(eq.split("="), scope) is not False for eq in equations):
@@ -2279,7 +2279,7 @@ class MathUtils:
     @staticmethod
     def _substituted_y(y_expression: str, x_value: float) -> str:
         """f(x) with x replaced by the number, for math.js."""
-        from compiled_expression import substitute_variable
+        from expressions.compiled_expression import substitute_variable
 
         return str(substitute_variable(y_expression, "x", f"({x_value!r})"))
 
@@ -2336,14 +2336,14 @@ class MathUtils:
     @staticmethod
     def gcd(*values: Number) -> int:
         """Greatest common divisor; raises TypeError for a non-integer argument such as 4.5."""
-        from utils.number_theory import gcd
+        from utils.algebra.number_theory import gcd
 
         return cast(int, gcd(values))
 
     @staticmethod
     def lcm(*values: Number) -> int:
         """Least common multiple; raises TypeError for a non-integer argument such as 4.5."""
-        from utils.number_theory import lcm
+        from utils.algebra.number_theory import lcm
 
         return cast(int, lcm(values))
 
@@ -2371,7 +2371,7 @@ class MathUtils:
         n = int(n)
         if n < 0:
             raise ValueError("is_prime requires a non-negative integer")
-        from utils.number_theory import is_prime
+        from utils.algebra.number_theory import is_prime
 
         return cast(bool, is_prime(n))
 
@@ -2401,7 +2401,7 @@ class MathUtils:
         n = int(n)
         if n < 1:
             raise ValueError("prime_factors requires a positive integer")
-        from utils.number_theory import prime_factors
+        from utils.algebra.number_theory import prime_factors
 
         return cast(List[int], prime_factors(n))
 
@@ -2622,7 +2622,7 @@ class MathUtils:
         term_count = end - start + 1
         if term_count > MathUtils.MAX_SERIES_TERMS:
             raise ValueError(f"{name} supports at most {MathUtils.MAX_SERIES_TERMS} terms")
-        from utils.inequality_solver import InequalitySolver
+        from utils.cas.inequality_solver import InequalitySolver
 
         # evaluate_expression hands the quoted term over in Python syntax (k**2); k(k+1) is a
         # product, not a call, as simplify's sums read it
@@ -2693,7 +2693,7 @@ class MathUtils:
             ValueError: If n < 1
             TypeError: If n is not a whole number
         """
-        from utils.number_theory import arithmetic_sum
+        from utils.algebra.number_theory import arithmetic_sum
 
         return cast(Number, arithmetic_sum(first, diff, n))
 
@@ -2720,7 +2720,7 @@ class MathUtils:
             ValueError: If n < 1 or the sum is too large to represent
             TypeError: If n is not a whole number
         """
-        from utils.number_theory import geometric_sum
+        from utils.algebra.number_theory import geometric_sum
 
         return cast(Number, geometric_sum(first, ratio, n))
 
@@ -2767,7 +2767,7 @@ class MathUtils:
         Returns:
             str: "Converges", "Diverges", or "Inconclusive" with the limit value
         """
-        from compiled_expression import substitute_variable
+        from expressions.compiled_expression import substitute_variable
 
         try:
             # Create a_{n+1} by substituting n -> n+1
@@ -2843,7 +2843,7 @@ class MathUtils:
         annotated = re.match(r"^(\S+) \((?:numeric estimate|one-sided)", limit_result)
         if annotated:
             limit_result = annotated.group(1)
-        from utils.symbolic_checks import SymbolicChecks
+        from utils.cas.symbolic_checks import SymbolicChecks
 
         text = limit_result.strip()
         if text in ("Infinity", "+Infinity"):
@@ -3015,7 +3015,7 @@ class MathUtils:
         sin(1/x) at 0). Candidates closer than _PROBE_SAME_POINT (relative) are one point, and
         with bounds only points within them are listed.
         """
-        from expression_validator import ExpressionValidator
+        from expressions.expression_validator import ExpressionValidator
 
         # Standardize the function string; bars become abs() here only (the stored text keeps
         # them), so ln|x| and 1/|x| show their log argument and denominator
@@ -3188,7 +3188,7 @@ class MathUtils:
     @staticmethod
     def _singularity_probe_evaluator(function_string: str) -> Optional[Callable[[float], Optional[float]]]:
         """Return f as a probe: a float, inf on overflow, or None where f is undefined or not real."""
-        from expression_validator import ExpressionValidator
+        from expressions.expression_validator import ExpressionValidator
 
         try:
             base_function = ExpressionValidator.parse_function_string(function_string)
@@ -3249,7 +3249,7 @@ class MathUtils:
         the expression (1/(1 + exp(-x)) is 0 where exp(-x) overflows), and inf/inf is NaN.
         Python floats raise OverflowError instead, which loses the value of the whole expression.
         """
-        from expression_validator import ExpressionValidator
+        from expressions.expression_validator import ExpressionValidator
 
         try:
             compiled = window.math.compile(rename_for_mathjs(ExpressionValidator.fix_math_expression(str(expression))))
@@ -3812,7 +3812,7 @@ class MathUtils:
         right_bound: Optional[Number] = None,
     ) -> Tuple[List[float], List[float], List[float]]:
         """Calculate vertical and horizontal asymptotes and point discontinuities of a function"""
-        from expression_validator import ExpressionValidator
+        from expressions.expression_validator import ExpressionValidator
 
         # Standardize the function string
         function_string = ExpressionValidator.fix_math_expression(function_string)
@@ -3845,7 +3845,7 @@ class MathUtils:
     ) -> List[float]:
         """Calculate point discontinuities of a function within given bounds"""
         import re
-        from expression_validator import ExpressionValidator
+        from expressions.expression_validator import ExpressionValidator
 
         # Standardize the function string
         function_string = ExpressionValidator.fix_math_expression(function_string)
@@ -3899,7 +3899,7 @@ class MathUtils:
         abs() here. With bounds only corners within them are listed; without, [-1000, 1000]
         is scanned.
         """
-        from expression_validator import ExpressionValidator
+        from expressions.expression_validator import ExpressionValidator
 
         function_string = replace_absolute_bars(ExpressionValidator.fix_math_expression(function_string))
         if "abs" not in function_string:

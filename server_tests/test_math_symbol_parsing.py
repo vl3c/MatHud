@@ -19,8 +19,8 @@ import unittest
 from typing import Any, Dict, NamedTuple, Optional
 
 from server_tests import client_renderer  # noqa: F401  (browser stub, so MathUtils imports)
-from expression_validator import ExpressionValidator
-from math_symbols import SYMBOLS
+from expressions.expression_validator import ExpressionValidator
+from chat.math_symbols import SYMBOLS
 
 
 class Expectation(NamedTuple):

@@ -15,11 +15,11 @@ import math
 import unittest
 from typing import Any, List, Tuple
 
-from canvas import Canvas
-from function_registry import FunctionRegistry
-from process_function_calls import ProcessFunctionCalls
+from view.canvas import Canvas
+from tools.function_registry import FunctionRegistry
+from tools.process_function_calls import ProcessFunctionCalls
 from utils.math_utils import MathUtils
-from workspace_manager import WorkspaceManager
+from workspace.workspace_manager import WorkspaceManager
 
 Coord = Tuple[float, float]
 

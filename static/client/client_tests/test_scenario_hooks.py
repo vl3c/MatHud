@@ -8,10 +8,10 @@ import unittest
 from typing import Any, Dict, List
 
 from browser import document, html
-from canvas import Canvas
-from function_registry import FunctionRegistry
+from view.canvas import Canvas
+from tools.function_registry import FunctionRegistry
 from managers.action_trace_collector import ActionTraceCollector
-from scenario_hooks import (
+from testing.scenario_hooks import (
     WORKSPACE_TOOLS,
     ScenarioHooks,
     WorkspaceToolsBlock,
@@ -23,13 +23,13 @@ from scenario_hooks import (
     reset_canvas_session,
     turn_status,
 )
-from turn_metrics import TurnMetricsCollector
-from workspace_manager import WorkspaceManager
+from chat.turn_metrics import TurnMetricsCollector
+from workspace.workspace_manager import WorkspaceManager
 
 
 def _make_ai(canvas: Canvas) -> Any:
     """An AIInterface without __init__ (no DOM), wired to a real canvas and registry."""
-    from ai_interface import AIInterface
+    from chat.ai_interface import AIInterface
 
     ai = AIInterface.__new__(AIInterface)
     ai.canvas = canvas

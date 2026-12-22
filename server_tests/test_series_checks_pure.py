@@ -1,5 +1,5 @@
-"""Tests for utils.series_checks (is a polynomial a function's Taylor polynomial?) and the
-taylor_polynomial tool's remainder notes (utils.taylor.remainder_note).
+"""Tests for utils.cas.series_checks (is a polynomial a function's Taylor polynomial?) and the
+taylor_polynomial tool's remainder notes (utils.cas.taylor.remainder_note).
 
 The browser evaluates the expressions with math.js; here compile_expression's Python
 evaluators stand in for it (a complex or failed value is undefined).
@@ -12,8 +12,8 @@ import unittest
 from typing import Optional, cast
 
 from server_tests import client_renderer  # noqa: F401  (browser stub, so compiled_expression imports)
-from compiled_expression import compile_expression
-from utils.series_checks import (
+from expressions.compiled_expression import compile_expression
+from utils.cas.series_checks import (
     RealFunction,
     divergence_verdict,
     numeric_sum_verdict,
@@ -22,7 +22,7 @@ from utils.series_checks import (
     symbolic_sum_verdict,
     taylor_matches,
 )
-from utils.taylor import remainder_note
+from utils.cas.taylor import remainder_note
 
 EXP_10 = "+".join(f"x^{k}/{math.factorial(k)}" for k in range(11))
 

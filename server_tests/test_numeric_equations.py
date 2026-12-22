@@ -1,4 +1,4 @@
-"""Tests for utils.numeric_equations: solve's real roots when SymPy has none, from the sign chart.
+"""Tests for utils.cas.numeric_equations: solve's real roots when SymPy has none, from the sign chart.
 
 The equations go through the browser's numeric path in CPython (real_sets_harness), so these
 are the answers solve gives without SymPy, or when SymPy finds no closed form.

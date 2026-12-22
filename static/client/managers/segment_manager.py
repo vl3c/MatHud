@@ -47,7 +47,7 @@ from managers.edit_policy import EditRule
 if TYPE_CHECKING:
     from drawables.drawable import Drawable
     from drawables.point import Point
-    from canvas import Canvas
+    from view.canvas import Canvas
     from managers.drawables_container import DrawablesContainer
     from managers.drawable_dependency_manager import DrawableDependencyManager
     from managers.drawable_manager_proxy import DrawableManagerProxy

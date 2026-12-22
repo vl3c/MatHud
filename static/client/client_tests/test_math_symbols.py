@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import unittest
 
-from math_symbols import (
+from chat.math_symbols import (
     ALT_SHORTCUTS,
     GROUP_EXTRAS,
     GROUPS,

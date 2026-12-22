@@ -6,7 +6,7 @@ import math
 import random
 import unittest
 
-from utils.number_theory import (
+from utils.algebra.number_theory import (
     MAX_FACTORIZATION_INPUT,
     arithmetic_sum,
     gcd,

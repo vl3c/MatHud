@@ -65,7 +65,7 @@ class TestTurnModelPinning(unittest.TestCase):
         self.ai = self._create_ai_interface()
 
     def _create_ai_interface(self) -> Any:
-        from ai_interface import AIInterface
+        from chat.ai_interface import AIInterface
 
         ai = AIInterface.__new__(AIInterface)
         ai.is_processing = False
@@ -149,7 +149,7 @@ class TestTurnModelPinning(unittest.TestCase):
         self.assertIsNone(self.sent[-1]["tool_call_results"])
 
     def test_mid_turn_change_explains_when_the_new_model_answers(self) -> None:
-        from ai_interface import AIInterface
+        from chat.ai_interface import AIInterface
 
         self.ai.send_user_message("draw a point")
         self._select(self.second_model)
@@ -163,7 +163,7 @@ class TestTurnModelPinning(unittest.TestCase):
         self.assertEqual(self.notes, [])
 
     def test_switching_back_says_the_turns_model_keeps_answering(self) -> None:
-        from ai_interface import AIInterface
+        from chat.ai_interface import AIInterface
 
         self.ai.send_user_message("draw a point")
         self._select(self.second_model)
@@ -185,7 +185,7 @@ class TestTurnModelPinning(unittest.TestCase):
         self.assertEqual(len(self.notes), 1)
 
     def test_latest_note_names_the_model_that_answers_next(self) -> None:
-        from ai_interface import AIInterface
+        from chat.ai_interface import AIInterface
 
         self.ai.send_user_message("draw a point")
         self._select(self.second_model)
@@ -219,7 +219,7 @@ class TestTurnModelPinning(unittest.TestCase):
         self.assertEqual(self.ai.turn_model_id(), self.second_model)
 
     def test_model_label_uses_the_option_text_without_the_text_only_suffix(self) -> None:
-        from ai_interface import AIInterface
+        from chat.ai_interface import AIInterface
 
         self.assertEqual(AIInterface._model_label("pin-test-b"), "Pin Test B")
         self.assertEqual(AIInterface._model_label("pin-test-c"), "Pin Test C")
@@ -228,17 +228,17 @@ class TestTurnModelPinning(unittest.TestCase):
 
 class TestSearchToolsModel(unittest.TestCase):
     def test_search_uses_the_turns_model(self) -> None:
-        from function_registry import FunctionRegistry
+        from tools.function_registry import FunctionRegistry
 
         self.assertEqual(FunctionRegistry._search_model_id(lambda: "turn-model"), "turn-model")
 
     def test_empty_turn_model_sends_no_model(self) -> None:
-        from function_registry import FunctionRegistry
+        from tools.function_registry import FunctionRegistry
 
         self.assertIsNone(FunctionRegistry._search_model_id(lambda: ""))
 
     def test_without_a_getter_the_selector_is_used(self) -> None:
-        from function_registry import FunctionRegistry
+        from tools.function_registry import FunctionRegistry
 
         if "ai-model-selector" not in document:
             self.skipTest("model selector not in DOM")
@@ -246,9 +246,9 @@ class TestSearchToolsModel(unittest.TestCase):
         self.assertEqual(FunctionRegistry._search_model_id(None), expected)
 
     def test_registry_gives_search_tools_the_turns_model(self) -> None:
-        from canvas import Canvas
-        from function_registry import FunctionRegistry
-        from workspace_manager import WorkspaceManager
+        from view.canvas import Canvas
+        from tools.function_registry import FunctionRegistry
+        from workspace.workspace_manager import WorkspaceManager
 
         captured: List[Any] = []
         original = FunctionRegistry._create_search_tools_handler

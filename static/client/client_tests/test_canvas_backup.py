@@ -10,15 +10,15 @@ import json
 import unittest
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from canvas import Canvas
-from canvas_backup_manager import (
+from view.canvas import Canvas
+from workspace.canvas_backup_manager import (
     BACKUP_DELAY_MS,
     BACKUP_STORAGE_KEY,
     BACKUP_VERSION,
     UNRESTORED_STORAGE_KEY,
     CanvasBackupManager,
 )
-from workspace_manager import WorkspaceManager
+from workspace.workspace_manager import WorkspaceManager
 
 
 class FakeStorage:

@@ -1,4 +1,4 @@
-"""Pure Python tests for names of drawings in expressions: utils/canvas_names.py and
+"""Pure Python tests for names of drawings in expressions: expressions/canvas_names.py and
 canvas_name_tools.py. The Brython suite (client_tests/test_canvas_name_tools.py) runs the
 real tools on a real canvas.
 """
@@ -11,9 +11,9 @@ from types import SimpleNamespace
 from typing import Any, Dict, List, Mapping, Optional, Sequence
 
 from server_tests import client_renderer  # noqa: F401  (browser stub, so MathUtils resolves)
-import compiled_expression as ce
-from canvas_name_tools import evaluate_with_canvas_names, reading_canvas_names
-from utils.canvas_names import CanvasNames, PlottedFunction, plotted_function
+import expressions.compiled_expression as ce
+from tools.canvas_name_tools import evaluate_with_canvas_names, reading_canvas_names
+from expressions.canvas_names import CanvasNames, PlottedFunction, plotted_function
 
 
 def _piece(x: float) -> float:

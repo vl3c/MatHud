@@ -18,7 +18,7 @@ from constants import default_color
 from utils.math_utils import MathUtils
 
 if TYPE_CHECKING:
-    from canvas import Canvas
+    from view.canvas import Canvas
     from managers.drawables_container import DrawablesContainer
     from managers.point_manager import PointManager
     from managers.segment_manager import SegmentManager

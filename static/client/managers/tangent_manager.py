@@ -22,7 +22,7 @@ from managers.implicit_refusals import implicit_refusal
 from utils.math_utils import MathUtils
 
 if TYPE_CHECKING:
-    from canvas import Canvas
+    from view.canvas import Canvas
     from managers.drawables_container import DrawablesContainer
     from managers.segment_manager import SegmentManager
     from managers.drawable_dependency_manager import DrawableDependencyManager

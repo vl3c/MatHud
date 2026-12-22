@@ -1130,7 +1130,7 @@ def create_provider(provider: str, model_id: str) -> Provider:
 
 
 def user_prompt_json(user_message: Optional[str], state: Mapping[str, Any], model_id: str, **extra: Any) -> str:
-    """The prompt JSON the browser client sends (static/client/ai_interface.py ``_send_prompt_to_ai``)."""
+    """The prompt JSON the browser client sends (static/client/chat/ai_interface.py ``_send_prompt_to_ai``)."""
     prompt: JsonDict = {
         "canvas_state": state,
         "user_message": user_message,

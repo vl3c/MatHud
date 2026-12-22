@@ -14,8 +14,8 @@ import ast
 import re
 from typing import Any, Callable, Dict, FrozenSet, List, Mapping, Optional, Sequence, Set, Tuple
 
-import compiled_expression
-import expression_functions as ef
+from expressions import compiled_expression
+import expressions.expression_functions as ef
 
 MAX_CONSTANTS = 10
 EXAMPLE = "a*exp(-b*x)*cos(c*x) + d"
@@ -203,7 +203,7 @@ def read_model(text: Any) -> CustomModel:
             value (gamma), or reads a name that looks like a glued product or call (ax,
             xc, sinx) or cannot name a constant.
     """
-    from utils.parameter_expressions import called_name_hint
+    from expressions.parameter_expressions import called_name_hint
 
     source = _MODEL_PREFIX.sub("", str(text if text is not None else "")).strip()
     if not source:

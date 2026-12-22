@@ -10,9 +10,9 @@ from __future__ import annotations
 from typing import Any, Dict, TYPE_CHECKING, Union
 
 if TYPE_CHECKING:
-    from canvas import Canvas
-    from cartesian_system_2axis import Cartesian2Axis
-    from polar_grid import PolarGrid
+    from view.canvas import Canvas
+    from view.cartesian_system_2axis import Cartesian2Axis
+    from view.polar_grid import PolarGrid
 
 
 class CoordinateSystemManager:
@@ -37,7 +37,7 @@ class CoordinateSystemManager:
         Args:
             canvas: The parent Canvas instance
         """
-        from polar_grid import PolarGrid
+        from view.polar_grid import PolarGrid
 
         self.canvas: "Canvas" = canvas
         self._mode: str = "cartesian"

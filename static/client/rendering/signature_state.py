@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-import compiled_expression
+from expressions import compiled_expression
 
 
 def signature_state(drawable: Any) -> Optional[Any]:

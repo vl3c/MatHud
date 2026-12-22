@@ -50,8 +50,8 @@ from managers.dependency_removal import remove_drawable_with_dependencies
 from managers.edit_policy import DrawableEditPolicy, EditRule, get_drawable_edit_policy
 from managers.plotted_curves import resolve_plotted_curve
 from managers.point_placement import place_points_at
-from utils.arc_length_tool import arc_length_tool
-from utils.function_features import (
+from utils.calculus.arc_length_tool import arc_length_tool
+from utils.calculus.function_features import (
     DEFAULT_FEATURES,
     FeatureReport,
     FunctionFeature,
@@ -62,7 +62,7 @@ from utils.function_features import (
 )
 
 if TYPE_CHECKING:
-    from canvas import Canvas
+    from view.canvas import Canvas
     from managers.drawables_container import DrawablesContainer
     from managers.drawable_dependency_manager import DrawableDependencyManager
     from managers.drawable_manager_proxy import DrawableManagerProxy
@@ -409,7 +409,7 @@ class FunctionManager:
     ) -> Dict[str, Any]:
         """The length of a curve, given by expression or as a plotted curve's name (read-only).
 
-        See utils.arc_length_tool.arc_length_tool; a name is looked up among the plotted
+        See utils.calculus.arc_length_tool.arc_length_tool; a name is looked up among the plotted
         functions, piecewise functions, parametric and polar curves, circles, circle arcs and ellipses.
         """
         result: Dict[str, Any] = arc_length_tool(

@@ -5,9 +5,9 @@ from typing import Any, Optional
 
 from browser import html
 
-from tool_call_log_manager import ToolCallLogManager
-from message_menu_manager import MessageMenuManager
-from chat_ui_manager import ChatUIManager
+from chat.tool_call_log_manager import ToolCallLogManager
+from chat.message_menu_manager import MessageMenuManager
+from chat.chat_ui_manager import ChatUIManager
 from .simple_mock import get_class_attr as _get_class_attr
 
 
@@ -335,7 +335,7 @@ class TestToolCallLog(unittest.TestCase):
 
     def test_container_preserved_with_tool_log(self) -> None:
         """_remove_empty_response_container preserves container when tool log exists."""
-        from ai_interface import AIInterface
+        from chat.ai_interface import AIInterface
 
         ai = AIInterface.__new__(AIInterface)
         tool_call_log = ToolCallLogManager()

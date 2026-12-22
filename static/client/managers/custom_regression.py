@@ -26,7 +26,7 @@ import math
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence
 
 from drawables.parameter import range_around
-from expression_validator import ExpressionValidator
+from expressions.expression_validator import ExpressionValidator
 from utils.statistics.regression import residual_report
 
 if TYPE_CHECKING:

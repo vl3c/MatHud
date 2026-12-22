@@ -1,7 +1,7 @@
 import unittest
 from typing import Dict, Tuple
 from utils.math_utils import MathUtils
-from drawables_aggregator import Position
+from drawables.drawables_aggregator import Position
 from .simple_mock import SimpleMock
 from .cas_engines import WithoutSympy, real_roots, value_of
 import math  # Add import at the top of the method
@@ -1183,8 +1183,8 @@ class TestMathFunctions(unittest.TestCase):
         # and SymPy; server_tests/test_math_symbol_parsing.py pins the exact rewrites
         import ast
 
-        from expression_validator import ExpressionValidator
-        from math_symbols import SYMBOLS
+        from expressions.expression_validator import ExpressionValidator
+        from chat.math_symbols import SYMBOLS
 
         evaluable: Dict[str, Tuple[str, Dict[str, float], float]] = {
             "×": ("3×4", {}, 12),
@@ -1530,7 +1530,7 @@ class TestMathFunctions(unittest.TestCase):
         try:
             from drawables.function import Function
             from .simple_mock import SimpleMock
-            from coordinate_mapper import CoordinateMapper
+            from view.coordinate_mapper import CoordinateMapper
 
             # Create a real CoordinateMapper instance
             coordinate_mapper = CoordinateMapper(600, 400)  # Canvas dimensions
@@ -1618,7 +1618,7 @@ class TestMathFunctions(unittest.TestCase):
         try:
             from drawables.function import Function
             from .simple_mock import SimpleMock
-            from coordinate_mapper import CoordinateMapper
+            from view.coordinate_mapper import CoordinateMapper
 
             # Create a real CoordinateMapper instance
             coordinate_mapper = CoordinateMapper(600, 400)  # Canvas dimensions

@@ -3,16 +3,16 @@ from __future__ import annotations
 import unittest
 from typing import Any, Dict, List
 
-from drawables_aggregator import Position
-from canvas import Canvas
+from drawables.drawables_aggregator import Position
+from view.canvas import Canvas
 from constants import successful_call_message
-from function_registry import FunctionRegistry
-from process_function_calls import ProcessFunctionCalls
+from tools.function_registry import FunctionRegistry
+from tools.process_function_calls import ProcessFunctionCalls
 from .simple_mock import SimpleMock
-from utils.linear_algebra_utils import LinearAlgebraUtils
-from utils.linear_algebra_utils import LinearAlgebraResult
+from utils.algebra.linear_algebra_utils import LinearAlgebraUtils
+from utils.algebra.linear_algebra_utils import LinearAlgebraResult
 from utils.math_utils import MathUtils
-from workspace_manager import WorkspaceManager
+from workspace.workspace_manager import WorkspaceManager
 
 
 class TestProcessFunctionCalls(unittest.TestCase):

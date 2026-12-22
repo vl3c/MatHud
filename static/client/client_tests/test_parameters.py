@@ -11,11 +11,11 @@ import copy
 import json
 from typing import Any, Callable, Dict, List, Optional
 
-import compiled_expression
+from expressions import compiled_expression
 from browser import html
 from managers.parameter_manager import ParameterManager
-from parameter_animation import ParameterAnimator, _Run
-from parameter_panel import ParameterPanel
+from view.parameter_animation import ParameterAnimator, _Run
+from view.parameter_panel import ParameterPanel
 from rendering.signature_state import is_undefined, signature_state
 
 from .test_tool_batch_results import _ToolBatchTestCase
@@ -416,7 +416,7 @@ class TestCopiesAndRestore(_ParameterTestCase):
 class TestNamespaceOwner(_ParameterTestCase):
     def test_other_canvases_never_write_the_namespace(self) -> None:
         self.set("a", value=2)
-        from canvas import Canvas
+        from view.canvas import Canvas
 
         other = Canvas(300, 300, draw_enabled=False)
         other.drawable_manager.parameter_manager.set_parameter("q", value=5)

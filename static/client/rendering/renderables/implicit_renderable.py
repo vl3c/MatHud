@@ -2,7 +2,7 @@
 Implicit Renderable for MatHud
 
 Plots an implicit curve (an equation in x and y) or an inequality region over the view
-plus a margin of the screen on each side (utils.implicit_plotter), caches the result in
+plus a margin of the screen on each side (utils.implicit.implicit_plotter), caches the result in
 math coordinates, and maps it to the screen on each call.
 
 The cache key is the zoom, the canvas size, the drawable's relation and the pan bucket:
@@ -19,8 +19,8 @@ import math
 import time
 from typing import Any, Callable, List, Optional, Sequence, Tuple
 
-import compiled_expression
-from utils.implicit_plotter import PlotResult, plot
+from expressions import compiled_expression
+from utils.implicit.implicit_plotter import PlotResult, plot
 
 Point = Tuple[float, float]
 

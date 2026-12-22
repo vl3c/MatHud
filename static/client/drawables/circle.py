@@ -31,7 +31,7 @@ from drawables.drawable import Drawable
 from drawables.point import Point
 from name_generator.base import with_unique_suffix
 from utils.math_utils import MathUtils
-from utils.parameter_expressions import definition_parameters, evaluate_definition
+from expressions.parameter_expressions import definition_parameters, evaluate_definition
 
 
 class Circle(Drawable):

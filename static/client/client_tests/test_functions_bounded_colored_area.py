@@ -5,8 +5,8 @@ import math
 import unittest
 from typing import Any
 
-from drawables_aggregator import Position
-from coordinate_mapper import CoordinateMapper
+from drawables.drawables_aggregator import Position
+from view.coordinate_mapper import CoordinateMapper
 from drawables.functions_bounded_colored_area import FunctionsBoundedColoredArea
 from rendering.renderables import FunctionsBoundedAreaRenderable
 from .simple_mock import SimpleMock

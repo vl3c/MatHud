@@ -17,10 +17,10 @@ from __future__ import annotations
 import math
 from typing import Any, Callable, Dict, Optional, Tuple, cast
 
-import compiled_expression
+from expressions import compiled_expression
 from constants import default_color
 from drawables.drawable import Drawable
-from expression_validator import ExpressionValidator
+from expressions.expression_validator import ExpressionValidator
 
 
 class ParametricFunction(Drawable):

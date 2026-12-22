@@ -4,12 +4,12 @@ import unittest
 
 from .simple_mock import SimpleMock
 
-from coordinate_mapper import CoordinateMapper
+from view.coordinate_mapper import CoordinateMapper
 from rendering import shared_drawable_renderers as shared
 from rendering.cached_render_plan import build_plan_for_cartesian, build_plan_for_drawable
 from rendering.style_manager import get_renderer_style
 from rendering.primitives import RendererPrimitives
-from cartesian_system_2axis import Cartesian2Axis
+from view.cartesian_system_2axis import Cartesian2Axis
 from drawables.point import Point
 from drawables.segment import Segment
 from drawables.circle import Circle

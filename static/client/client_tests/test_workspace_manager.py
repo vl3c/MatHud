@@ -7,7 +7,7 @@ from .simple_mock import SimpleMock
 from drawables.point import Point
 from drawables.segment import Segment
 from utils.math_utils import MathUtils
-from workspace_manager import WorkspaceManager
+from workspace.workspace_manager import WorkspaceManager
 
 
 class TestWorkspaceSegmentPersistence(unittest.TestCase):

@@ -1,6 +1,6 @@
 """Performance benchmark command: ``python -m cli.main test perf``.
 
-Runs ``window.startMatHudPerfBenchmark`` (static/client/perf_benchmark.py) in headless
+Runs ``window.startMatHudPerfBenchmark`` (static/client/testing/perf_benchmark.py) in headless
 Chrome a few times, keeps the median of each timing, and optionally saves the result
 or compares it with an earlier run. Timings depend on the machine, so compare runs
 made on the same machine: record a baseline on main, then compare a branch with it.

@@ -1,0 +1,799 @@
+"""
+Area Expression Evaluator
+
+Parses and evaluates boolean expressions over drawable regions to compute area.
+Supports intersection (&), union (|), difference (-), and symmetric difference (^).
+
+Supported drawables:
+    - Circles, Ellipses: Full closed shapes (e.g., C(25), E(50, 30))
+    - Polygons (Triangle, Quadrilateral, etc.): Closed polygonal regions
+    - Segments: Treated as half-planes (area to the LEFT of segment direction)
+
+Circles, ellipses and arcs keep their exact curves on their own; boolean operations clip
+polygons sampled from them (num_samples points per curve). The reported area of an
+expression that combines curved shapes is extrapolated from two sample counts (Richardson
+extrapolation), which removes the sampling error to leading order.
+
+Name conventions (supports prime symbols for point names):
+    - Points: A, A', A'', B'
+    - Segments: AB, A'B, A''E'
+    - Arcs: ArcMajor, ArcMinor
+
+Example expressions:
+    - "circle_A"                    (area of single drawable)
+    - "circle_A & triangle_ABC"     (intersection)
+    - "circle_A | triangle_ABC"     (union)
+    - "circle_A - triangle_ABC"     (difference)
+    - "(circle_A & triangle_ABC) - square_DEFG"  (nested)
+    - "C(5) & AB"                   (circle cut by segment AB: the part LEFT of A->B)
+    - "ArcMajor & A''E'"            (arc intersected with segment using prime names)
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Union
+
+from geometry import CircularArc, CompositePath, LineSegment, Region
+
+if TYPE_CHECKING:
+    from view.canvas import Canvas
+    from drawables.drawable import Drawable
+
+
+# Arc sweeps (radians) at or below this are too small for a CircularArc element: the
+# area formula treats a span under GeometryUtils.INTERSECTION_EPSILON as a full turn.
+_MIN_ARC_SWEEP = 1e-8
+
+
+class _RegionWithSource:
+    """Wrapper to track the source drawable for special handling."""
+
+    def __init__(
+        self,
+        region: Optional[Region],
+        source_type: str,
+        source_drawable: Optional["Drawable"] = None,
+    ) -> None:
+        self.region = region
+        self.source_type = source_type  # "arc", "segment", "polygon", "circle", "ellipse"
+        self.source_drawable = source_drawable
+
+
+class AreaExpressionResult:
+    """Result of an area expression evaluation."""
+
+    def __init__(
+        self,
+        area: float,
+        regions: Optional[List[Region]] = None,
+        region: Optional[Region] = None,
+        error: Optional[str] = None,
+    ) -> None:
+        self.area = area
+        self.regions = regions or []
+        self.region = region
+        self.error = error
+
+    def to_dict(self) -> Dict[str, Any]:
+        if self.error:
+            return {"type": "error", "value": self.error}
+        return {"type": "area", "value": self.area}
+
+
+class _ASTNode:
+    """Base class for AST nodes."""
+
+    pass
+
+
+class _NameNode(_ASTNode):
+    """Leaf node representing a drawable name."""
+
+    def __init__(self, name: str) -> None:
+        self.name = name
+
+    def __repr__(self) -> str:
+        return f"Name({self.name})"
+
+
+class _BinaryOpNode(_ASTNode):
+    """Binary operation node."""
+
+    def __init__(self, left: _ASTNode, op: str, right: _ASTNode) -> None:
+        self.left = left
+        self.op = op
+        self.right = right
+
+    def __repr__(self) -> str:
+        return f"BinOp({self.left} {self.op} {self.right})"
+
+
+class AreaExpressionEvaluator:
+    """Evaluates boolean expressions over drawable regions to compute area."""
+
+    OPERATORS: Tuple[str, ...] = ("&", "|", "-", "^")
+
+    OPERATOR_PRECEDENCE: Dict[str, int] = {
+        "|": 1,
+        "^": 1,
+        "&": 2,
+        "-": 2,
+    }
+
+    @staticmethod
+    def evaluate(
+        expression: str, canvas: "Canvas", num_samples: int = 100, refine_area: bool = True
+    ) -> AreaExpressionResult:
+        """Evaluate an area expression and return the computed area.
+
+        Args:
+            expression: Boolean expression with drawable names
+            canvas: Canvas instance to resolve drawable names
+            num_samples: Boundary samples per curve for the region operations; draw the
+                result's boundary_points with the same count
+            refine_area: When the expression combines curved shapes, also evaluate it with
+                twice as many sample steps and extrapolate the area (see
+                ``_extrapolated_area``). Callers that only draw the region can skip it.
+
+        Returns:
+            AreaExpressionResult with computed area or error
+        """
+        try:
+            AreaExpressionEvaluator._validate_expression(expression)
+            tokens = AreaExpressionEvaluator._tokenize(expression)
+            ast = AreaExpressionEvaluator._parse(tokens)
+            result = AreaExpressionEvaluator._evaluate_to_regions(ast, canvas, num_samples)
+            area = AreaExpressionEvaluator._total_area(result)
+            if refine_area and AreaExpressionEvaluator._combines_curves(ast, canvas):
+                finer = AreaExpressionEvaluator._evaluate_to_regions(ast, canvas, 2 * num_samples - 1)
+                area = AreaExpressionEvaluator._extrapolated_area(area, AreaExpressionEvaluator._total_area(finer))
+            if isinstance(result, list):
+                combined = result[0] if len(result) == 1 else None
+                return AreaExpressionResult(area=max(0.0, area), regions=result, region=combined)
+            elif result is None:
+                return AreaExpressionResult(area=0.0, regions=[], region=None)
+            else:
+                return AreaExpressionResult(area=max(0.0, area), regions=[result], region=result)
+
+        except ValueError as e:
+            return AreaExpressionResult(area=0.0, error=str(e))
+        except Exception as e:
+            return AreaExpressionResult(area=0.0, error=f"Evaluation error: {e}")
+
+    @staticmethod
+    def _evaluate_to_regions(ast: _ASTNode, canvas: "Canvas", num_samples: int) -> Union[Region, List[Region], None]:
+        """Evaluate the AST to a region, a list of regions or None (empty)."""
+        result = AreaExpressionEvaluator._evaluate_ast(ast, canvas, num_samples)
+        if isinstance(result, _RegionWithSource):
+            return AreaExpressionEvaluator._normalize_to_single(result)
+        return result
+
+    @staticmethod
+    def _total_area(result: Union[Region, List[Region], None]) -> float:
+        if result is None:
+            return 0.0
+        if isinstance(result, list):
+            return sum(region.area() for region in result)
+        return result.area()
+
+    @staticmethod
+    def _extrapolated_area(coarse: float, fine: float) -> float:
+        """Richardson extrapolation of an area sampled with n and 2n steps per curve.
+
+        A polygon sampled from a smooth curve with n steps misses an area proportional to
+        1/n^2, so (4 A(2n) - A(n)) / 3 cancels that term. num_samples points per curve make
+        num_samples - 1 steps and 2 * num_samples - 1 points make exactly twice as many.
+        Exact (polygon-only or analytic) results come out unchanged.
+        """
+        return (4.0 * fine - coarse) / 3.0
+
+    @staticmethod
+    def _combines_curves(ast: _ASTNode, canvas: "Canvas") -> bool:
+        """True when the expression is an operation (sampled) and names a circle, ellipse or arc."""
+        if not isinstance(ast, _BinaryOpNode):
+            return False
+        curved = ("Circle", "Ellipse", "CircleArc")
+        return any(
+            AreaExpressionEvaluator._resolve_drawable(name, canvas).get_class_name() in curved
+            for name in AreaExpressionEvaluator._names(ast)
+        )
+
+    @staticmethod
+    def _names(node: _ASTNode) -> List[str]:
+        if isinstance(node, _NameNode):
+            return [node.name]
+        if isinstance(node, _BinaryOpNode):
+            return AreaExpressionEvaluator._names(node.left) + AreaExpressionEvaluator._names(node.right)
+        return []
+
+    @staticmethod
+    def _validate_expression(expression: str) -> None:
+        """Validate the expression is non-empty and has balanced parentheses."""
+        if not isinstance(expression, str) or not expression.strip():
+            raise ValueError("Expression must be a non-empty string")
+
+        depth = 0
+        for char in expression:
+            if char == "(":
+                depth += 1
+            elif char == ")":
+                depth -= 1
+                if depth < 0:
+                    raise ValueError("Unbalanced parentheses in expression")
+
+        if depth != 0:
+            raise ValueError("Unbalanced parentheses in expression")
+
+    @staticmethod
+    def _tokenize(expression: str) -> List[str]:
+        """Split expression into tokens (names, operators, parentheses).
+
+        Drawable names can contain letters, digits, underscores, and parentheses
+        with numbers inside (e.g., "A(25)" for circles).
+        """
+        tokens: List[str] = []
+        i = 0
+        expr = expression.strip()
+
+        while i < len(expr):
+            char = expr[i]
+
+            if char.isspace():
+                i += 1
+                continue
+
+            if char in AreaExpressionEvaluator.OPERATORS:
+                tokens.append(char)
+                i += 1
+                continue
+
+            if char == "(":
+                if tokens and tokens[-1] not in AreaExpressionEvaluator.OPERATORS and tokens[-1] != "(":
+                    name_part = AreaExpressionEvaluator._read_drawable_name_suffix(expr, i)
+                    if name_part:
+                        tokens[-1] += name_part
+                        i += len(name_part)
+                        continue
+                tokens.append("(")
+                i += 1
+                continue
+
+            if char == ")":
+                tokens.append(")")
+                i += 1
+                continue
+
+            name = AreaExpressionEvaluator._read_name(expr, i)
+            if name:
+                tokens.append(name)
+                i += len(name)
+            else:
+                raise ValueError(f"Unexpected character '{char}' at position {i}")
+
+        return tokens
+
+    @staticmethod
+    def _read_name(expr: str, start: int) -> str:
+        """Read a drawable name starting at position start.
+
+        Names can be alphanumeric with underscores and prime symbols ('),
+        and may include parenthesized suffixes like (25) or (25, 15) for circles/ellipses,
+        followed by the '_<n>' suffix that keeps an ellipse name unique.
+
+        Supported name patterns:
+            - Points: A, A', A'', B'
+            - Segments: AB, A'B, A''E'
+            - Polygons: triangle_ABC, ABC, ABCD
+            - Circles: C(25), C(50)
+            - Ellipses: E(50, 30), E(3, 2), E(3, 2)_1
+            - Arcs: ArcMajor, ArcMinor
+            - Functions: f, g, h
+        """
+        if start >= len(expr):
+            return ""
+
+        if not (expr[start].isalpha() or expr[start] == "_"):
+            return ""
+
+        i = start
+        while i < len(expr) and (expr[i].isalnum() or expr[i] == "_" or expr[i] == "'"):
+            i += 1
+
+        if i < len(expr) and expr[i] == "(":
+            suffix = AreaExpressionEvaluator._read_drawable_name_suffix(expr, i)
+            if suffix:
+                i += len(suffix)
+                i += len(AreaExpressionEvaluator._read_unique_name_suffix(expr, i))
+
+        return expr[start:i]
+
+    @staticmethod
+    def _read_unique_name_suffix(expr: str, start: int) -> str:
+        """Read a '_<n>' suffix like the _1 in E(3, 2)_1."""
+        match = re.match(r"_[0-9]+", expr[start:])
+        return match.group(0) if match else ""
+
+    @staticmethod
+    def _read_drawable_name_suffix(expr: str, start: int) -> str:
+        """Read a parenthesized suffix like (25) or (25, 15)."""
+        if start >= len(expr) or expr[start] != "(":
+            return ""
+
+        depth = 1
+        i = start + 1
+        while i < len(expr) and depth > 0:
+            if expr[i] == "(":
+                depth += 1
+            elif expr[i] == ")":
+                depth -= 1
+            i += 1
+
+        if depth == 0:
+            suffix = expr[start:i]
+            if re.match(r"^\([0-9., ]+\)$", suffix):
+                return suffix
+
+        return ""
+
+    @staticmethod
+    def _parse(tokens: List[str]) -> _ASTNode:
+        """Parse tokens into an AST using precedence climbing."""
+        if not tokens:
+            raise ValueError("Empty expression")
+
+        pos = [0]
+        result = AreaExpressionEvaluator._parse_expression(tokens, pos, 0)
+
+        if pos[0] < len(tokens):
+            raise ValueError(f"Unexpected token '{tokens[pos[0]]}' at position {pos[0]}")
+
+        return result
+
+    @staticmethod
+    def _parse_expression(tokens: List[str], pos: List[int], min_prec: int) -> _ASTNode:
+        """Parse an expression with minimum precedence."""
+        left = AreaExpressionEvaluator._parse_primary(tokens, pos)
+
+        while pos[0] < len(tokens):
+            op = tokens[pos[0]]
+            if op not in AreaExpressionEvaluator.OPERATOR_PRECEDENCE:
+                break
+
+            prec = AreaExpressionEvaluator.OPERATOR_PRECEDENCE[op]
+            if prec < min_prec:
+                break
+
+            pos[0] += 1
+            right = AreaExpressionEvaluator._parse_expression(tokens, pos, prec + 1)
+            left = _BinaryOpNode(left, op, right)
+
+        return left
+
+    @staticmethod
+    def _parse_primary(tokens: List[str], pos: List[int]) -> _ASTNode:
+        """Parse a primary expression (name or parenthesized expression)."""
+        if pos[0] >= len(tokens):
+            raise ValueError("Unexpected end of expression")
+
+        token = tokens[pos[0]]
+
+        if token == "(":
+            pos[0] += 1
+            node = AreaExpressionEvaluator._parse_expression(tokens, pos, 0)
+            if pos[0] >= len(tokens) or tokens[pos[0]] != ")":
+                raise ValueError("Missing closing parenthesis")
+            pos[0] += 1
+            return node
+
+        if token in AreaExpressionEvaluator.OPERATORS:
+            raise ValueError(f"Unexpected operator '{token}'")
+
+        if token == ")":
+            raise ValueError("Unexpected closing parenthesis")
+
+        pos[0] += 1
+        return _NameNode(token)
+
+    @staticmethod
+    def _evaluate_ast(
+        node: _ASTNode,
+        canvas: "Canvas",
+        num_samples: int = 100,
+    ) -> Union[_RegionWithSource, Region, List[Region], None]:
+        """Recursively evaluate an AST node."""
+        if isinstance(node, _NameNode):
+            drawable = AreaExpressionEvaluator._resolve_drawable(node.name, canvas)
+            return AreaExpressionEvaluator._drawable_to_region_with_source(drawable)
+
+        if isinstance(node, _BinaryOpNode):
+            left_result = AreaExpressionEvaluator._evaluate_ast(node.left, canvas, num_samples)
+            right_result = AreaExpressionEvaluator._evaluate_ast(node.right, canvas, num_samples)
+            return AreaExpressionEvaluator._apply_operation(left_result, right_result, node.op, num_samples)
+
+        raise ValueError(f"Unknown AST node type: {type(node)}")
+
+    @staticmethod
+    def _resolve_drawable(name: str, canvas: "Canvas") -> "Drawable":
+        """Look up a drawable by name from the canvas."""
+        drawable = canvas.drawable_manager.get_region_capable_drawable_by_name(name)
+        if drawable is None:
+            raise ValueError(f"Drawable '{name}' not found or cannot be converted to a region")
+        return drawable
+
+    @staticmethod
+    def _drawable_to_region_with_source(drawable: "Drawable") -> _RegionWithSource:
+        """Convert a drawable to a Region wrapped with source info."""
+        class_name = drawable.get_class_name()
+
+        if class_name == "Circle":
+            center = (drawable.center.x, drawable.center.y)
+            region = Region.from_circle(center, drawable.radius)
+            return _RegionWithSource(region, "circle", drawable)
+
+        if class_name == "Ellipse":
+            center = (drawable.center.x, drawable.center.y)
+            rotation_rad = math.radians(drawable.rotation_angle)
+            region = Region.from_ellipse(
+                center,
+                drawable.radius_x,
+                drawable.radius_y,
+                rotation_rad,
+            )
+            return _RegionWithSource(region, "ellipse", drawable)
+
+        if class_name == "CircleArc":
+            region = AreaExpressionEvaluator._arc_to_region(drawable)
+            return _RegionWithSource(region, "arc", drawable)
+
+        if class_name == "Segment":
+            return _RegionWithSource(None, "segment", drawable)
+
+        if hasattr(drawable, "get_segments"):
+            region = Region.from_polygon(drawable)
+            return _RegionWithSource(region, "polygon", drawable)
+
+        if hasattr(drawable, "_segments"):
+            region = AreaExpressionEvaluator._region_from_segments(drawable._segments)
+            return _RegionWithSource(region, "polygon", drawable)
+
+        raise ValueError(f"Cannot convert drawable of type '{class_name}' to a region")
+
+    @staticmethod
+    def _arc_to_region(arc: "Drawable") -> Region:
+        """Convert a CircleArc to a Region (circular segment between chord and arc curve)."""
+        center = (arc.center_x, arc.center_y)
+        radius = arc.radius
+        p1 = (arc.point1.x, arc.point1.y)
+        p2 = (arc.point2.x, arc.point2.y)
+
+        # Calculate angles from center to endpoints
+        angle1 = math.atan2(p1[1] - center[1], p1[0] - center[0])
+        angle2 = math.atan2(p2[1] - center[1], p2[0] - center[0])
+
+        # Calculate CCW sweep from angle1 to angle2
+        ccw_sweep = angle2 - angle1
+        if ccw_sweep < 0:
+            ccw_sweep += 2 * math.pi
+
+        # Determine which direction to sweep based on major/minor
+        if arc.use_major_arc:
+            # Major arc: take the longer path
+            # (<= so a half-circle picks the side opposite the minor arc, like the renderer)
+            if ccw_sweep <= math.pi:
+                # CCW is shorter (or equal), go CW (negative direction)
+                sweep = -(2 * math.pi - ccw_sweep)
+            else:
+                # CCW is longer, use it
+                sweep = ccw_sweep
+        else:
+            # Minor arc: take the shorter path
+            if ccw_sweep > math.pi:
+                # CCW is longer, go CW (negative direction)
+                sweep = -(2 * math.pi - ccw_sweep)
+            else:
+                # CCW is shorter, use it
+                sweep = ccw_sweep
+
+        return AreaExpressionEvaluator._circular_cap_region(center, radius, angle1, sweep)
+
+    @staticmethod
+    def _circular_cap_region(center: Tuple[float, float], radius: float, start_angle: float, sweep: float) -> Region:
+        """The region between a circle's arc (from start_angle, sweeping by sweep radians) and its chord.
+
+        The arc stays exact, so the region's own area is exact; operations sample it like a circle.
+        A sweep too small for an arc (an arc element that short would count as a full circle)
+        gives the thin triangle through its ends and middle.
+        """
+        if abs(sweep) <= _MIN_ARC_SWEEP:
+            return Region.from_points(
+                [
+                    (center[0] + radius * math.cos(angle), center[1] + radius * math.sin(angle))
+                    for angle in (start_angle, start_angle + sweep / 2.0, start_angle + sweep)
+                ]
+            )
+        arc = CircularArc(center, radius, start_angle, start_angle + sweep, clockwise=sweep < 0)
+        chord = LineSegment(arc.end_point(), arc.start_point())
+        return Region(CompositePath([arc, chord]))
+
+    @staticmethod
+    def _region_from_segments(segments: list) -> Region:
+        """Create a Region from a list of segments."""
+        points: List[Tuple[float, float]] = []
+        for seg in segments:
+            p1 = (seg.point1.x, seg.point1.y)
+            if not points or points[-1] != p1:
+                points.append(p1)
+            p2 = (seg.point2.x, seg.point2.y)
+            if points[-1] != p2:
+                points.append(p2)
+        if len(points) >= 3:
+            return Region.from_points(points)
+        raise ValueError("Not enough points to form a region")
+
+    @staticmethod
+    def _normalize_to_single(result: Union[_RegionWithSource, Region, List[Region], None]) -> Optional[Region]:
+        """Convert a result to a single Region or None."""
+        if result is None:
+            return None
+        if isinstance(result, _RegionWithSource):
+            # For segments without a pre-computed region, create a half-plane
+            if result.region is None and result.source_type == "segment":
+                seg = result.source_drawable
+                if seg is None:
+                    return None
+                p1 = (seg.point1.x, seg.point1.y)
+                p2 = (seg.point2.x, seg.point2.y)
+                return Region.from_half_plane(p1, p2)
+            return result.region
+        if isinstance(result, list):
+            if len(result) == 0:
+                return None
+            if len(result) == 1:
+                return result[0]
+            combined_points: List[Tuple[float, float]] = []
+            for r in result:
+                combined_points.extend(r._sample_to_points(50))
+            if len(combined_points) < 3:
+                return None
+            hull = Region._convex_hull(combined_points)
+            if len(hull) < 3:
+                return None
+            return Region.from_points(hull)
+        return result
+
+    @staticmethod
+    def _apply_operation(
+        left: Union[_RegionWithSource, Region, List[Region], None],
+        right: Union[_RegionWithSource, Region, List[Region], None],
+        op: str,
+        num_samples: int = 100,
+    ) -> Union[Region, List[Region], None]:
+        """Apply a boolean operation to two region results."""
+        # Extract source info if available
+        left_source = left if isinstance(left, _RegionWithSource) else None
+        right_source = right if isinstance(right, _RegionWithSource) else None
+
+        # Handle segment intersection with shape specially
+        if op == "&":
+            result = AreaExpressionEvaluator._handle_segment_intersection(left_source, right_source, num_samples)
+            if result is not None:
+                return result
+
+        # Normalize to regions for standard operations
+        left_region = AreaExpressionEvaluator._normalize_to_single(left)
+        right_region = AreaExpressionEvaluator._normalize_to_single(right)
+
+        if left_region is None and right_region is None:
+            return None
+
+        if op == "&":
+            if left_region is None or right_region is None:
+                return None
+            return left_region.intersection(right_region, num_samples)
+
+        if op == "|":
+            if left_region is None:
+                return right_region
+            if right_region is None:
+                return left_region
+            return left_region.union(right_region, num_samples)
+
+        if op == "-":
+            if left_region is None:
+                return None
+            if right_region is None:
+                return left_region
+            return left_region.difference(right_region, num_samples)
+
+        if op == "^":
+            if left_region is None:
+                return right_region
+            if right_region is None:
+                return left_region
+            return left_region.symmetric_difference(right_region, num_samples)
+
+        raise ValueError(f"Unknown operator: {op}")
+
+    @staticmethod
+    def _handle_segment_intersection(
+        left: Optional[_RegionWithSource],
+        right: Optional[_RegionWithSource],
+        num_samples: int = 100,
+    ) -> Optional[Union[Region, List[Region]]]:
+        """Handle special cases of segment intersection with shapes.
+
+        For arc & segment, creates the enclosed region bounded by both the arc's curve
+        and the segment line. A circle, ellipse or polygon is intersected with the
+        half-plane to the LEFT of the segment's direction (reverse the segment for the
+        other side), like any other operation with a segment.
+
+        Returns None when the combination is not handled here, and an empty
+        list when it is handled but the enclosed region is empty.
+        """
+        if left is None or right is None:
+            return None
+
+        # Determine which is the segment and which is the shape
+        if left.source_type == "segment" and right.source_type != "segment":
+            segment_source = left
+            shape_source = right
+        elif right.source_type == "segment" and left.source_type != "segment":
+            segment_source = right
+            shape_source = left
+        else:
+            return None  # Not a segment-shape combination
+
+        segment = segment_source.source_drawable
+        shape = shape_source.source_drawable
+        if segment is None or shape is None:
+            return None
+
+        if shape_source.source_type == "arc":
+            return AreaExpressionEvaluator._arc_segment_enclosed_region(shape, segment)
+        elif shape_source.source_type in ("polygon", "ellipse", "circle"):
+            # Half-plane intersection: the part on the segment's left
+            p1 = (segment.point1.x, segment.point1.y)
+            p2 = (segment.point2.x, segment.point2.y)
+            half_plane = Region.from_half_plane(p1, p2)
+            if shape_source.region is None:
+                return None
+            clipped = shape_source.region.intersection(half_plane, num_samples)
+            return clipped if clipped is not None else []
+
+        return None
+
+    @staticmethod
+    def _line_circle_intersections(
+        x1: float, y1: float, x2: float, y2: float, cx: float, cy: float, radius: float
+    ) -> List[Dict[str, float]]:
+        """Find intersections between a line (infinite) and a circle.
+
+        Returns list of dicts with x, y, angle keys.
+        """
+        dx = x2 - x1
+        dy = y2 - y1
+        fx = x1 - cx
+        fy = y1 - cy
+
+        a = dx * dx + dy * dy
+        if abs(a) < 1e-12:
+            return []
+
+        b = 2 * (fx * dx + fy * dy)
+        c = fx * fx + fy * fy - radius * radius
+        discriminant = b * b - 4 * a * c
+
+        if discriminant < -1e-9:
+            return []
+
+        discriminant = max(discriminant, 0.0)
+        sqrt_disc = math.sqrt(discriminant)
+
+        intersections: List[Dict[str, float]] = []
+        signs = [-1.0, 1.0] if sqrt_disc > 1e-9 else [0.0]
+
+        for sign in signs:
+            t = (-b + sign * sqrt_disc) / (2 * a)
+            ix = x1 + t * dx
+            iy = y1 + t * dy
+            angle = math.atan2(iy - cy, ix - cx)
+            intersections.append({"x": ix, "y": iy, "angle": angle})
+
+        return intersections
+
+    @staticmethod
+    def _arc_segment_enclosed_region(arc: "Drawable", segment: "Drawable") -> Optional[Region]:
+        """Create the enclosed region bounded by an arc curve and a segment.
+
+        Finds intersection points between the segment line and the arc,
+        then creates a region bounded by the arc between those points
+        and the segment connecting them.
+        """
+        center = (arc.center_x, arc.center_y)
+        radius = arc.radius
+        p1 = (arc.point1.x, arc.point1.y)
+        p2 = (arc.point2.x, arc.point2.y)
+
+        # Calculate arc angles and sweep
+        angle1 = math.atan2(p1[1] - center[1], p1[0] - center[0])
+        angle2 = math.atan2(p2[1] - center[1], p2[0] - center[0])
+
+        ccw_sweep = angle2 - angle1
+        if ccw_sweep < 0:
+            ccw_sweep += 2 * math.pi
+
+        if arc.use_major_arc:
+            if ccw_sweep <= math.pi:
+                sweep = -(2 * math.pi - ccw_sweep)
+            else:
+                sweep = ccw_sweep
+        else:
+            if ccw_sweep > math.pi:
+                sweep = -(2 * math.pi - ccw_sweep)
+            else:
+                sweep = ccw_sweep
+
+        # Find intersections between the segment LINE (extended) and the circle
+        intersections = AreaExpressionEvaluator._line_circle_intersections(
+            segment.point1.x, segment.point1.y, segment.point2.x, segment.point2.y, center[0], center[1], radius
+        )
+
+        if len(intersections) < 2:
+            # No intersection or tangent - return full arc region
+            return AreaExpressionEvaluator._arc_to_region(arc)
+
+        # Check which intersection points are on the arc
+        def angle_on_arc(angle: float) -> bool:
+            """Check if an angle is within the arc's sweep."""
+            # Normalize angle relative to arc start
+            rel = angle - angle1
+            if sweep >= 0:
+                while rel < 0:
+                    rel += 2 * math.pi
+                while rel > 2 * math.pi:
+                    rel -= 2 * math.pi
+                return rel <= sweep + 1e-6
+            else:
+                while rel > 0:
+                    rel -= 2 * math.pi
+                while rel < -2 * math.pi:
+                    rel += 2 * math.pi
+                return rel >= sweep - 1e-6
+
+        arc_intersections = []
+        for inter in intersections:
+            if angle_on_arc(inter["angle"]):
+                arc_intersections.append(inter)
+
+        if len(arc_intersections) < 2:
+            # Segment line doesn't cut through the arc - return full arc region
+            return AreaExpressionEvaluator._arc_to_region(arc)
+
+        # Create region bounded by arc (between intersections) and segment
+        i1_angle = arc_intersections[0]["angle"]
+        i2_angle = arc_intersections[1]["angle"]
+
+        # The enclosed region is the arc portion that does NOT contain the arc endpoints
+        # Go from i1 to i2 in the direction OPPOSITE to where the arc endpoints are
+
+        # Calculate CCW sweep from i1 to i2
+        ccw_sweep_i = i2_angle - i1_angle
+        if ccw_sweep_i < 0:
+            ccw_sweep_i += 2 * math.pi
+
+        # Check if arc endpoint P1 is in the CCW direction from i1 to i2
+        p1_rel = angle1 - i1_angle
+        if p1_rel < 0:
+            p1_rel += 2 * math.pi
+
+        # If P1 is between i1 and i2 (CCW direction), go CW instead (and vice versa)
+        if p1_rel < ccw_sweep_i:
+            # P1 is in CCW direction, so go CW (negative sweep)
+            arc_sweep = -(2 * math.pi - ccw_sweep_i)
+        else:
+            # P1 is in CW direction, so go CCW
+            arc_sweep = ccw_sweep_i
+
+        return AreaExpressionEvaluator._circular_cap_region(center, radius, i1_angle, arc_sweep)

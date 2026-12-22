@@ -14,9 +14,9 @@ from types import SimpleNamespace
 
 from server_tests import client_renderer  # noqa: F401  (browser stub, so the client modules import)
 from drawables.circle_arc import arc_start_and_sweep
-from utils.geometry_utils import GeometryUtils
+from utils.geometry.geometry_utils import GeometryUtils
 from utils.math_utils import MathUtils
-from utils.relation_inspector import RelationInspector
+from utils.geometry.relation_inspector import RelationInspector
 
 
 def _regular_polygon(sides: int, radius: float = 1.0, step: int = 1) -> list[tuple[float, float]]:

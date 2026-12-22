@@ -18,11 +18,11 @@ from __future__ import annotations
 from bisect import bisect_left
 from typing import Any, Callable, Dict, List, Optional, Tuple, cast
 
-import compiled_expression
-from compiled_expression import substitute_variable
+from expressions import compiled_expression
+from expressions.compiled_expression import substitute_variable
 from constants import default_color, default_point_size
 from drawables.drawable import Drawable
-from expression_validator import ExpressionValidator
+from expressions.expression_validator import ExpressionValidator
 from utils.math_utils import MathUtils
 
 

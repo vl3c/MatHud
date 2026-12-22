@@ -545,10 +545,10 @@ class TestColoredAreaManager(unittest.TestCase):
         mock_evaluator = SimpleMock()
         mock_evaluator.evaluate = SimpleMock(return_value=mock_result)
 
-        mock_module = ModuleType("utils.area_expression_evaluator")
+        mock_module = ModuleType("utils.geometry.area_expression_evaluator")
         mock_module.AreaExpressionEvaluator = mock_evaluator
-        original_modules["utils.area_expression_evaluator"] = sys.modules.get("utils.area_expression_evaluator")
-        sys.modules["utils.area_expression_evaluator"] = mock_module
+        original_modules["utils.geometry.area_expression_evaluator"] = sys.modules.get("utils.geometry.area_expression_evaluator")
+        sys.modules["utils.geometry.area_expression_evaluator"] = mock_module
 
         try:
             area = self.manager.create_region_colored_area(
@@ -564,8 +564,8 @@ class TestColoredAreaManager(unittest.TestCase):
             self.assertEqual(area.opacity, 0.5)
             self.assertIn(area, self.drawables.ClosedShapeColoredAreas)
         finally:
-            if original_modules.get("utils.area_expression_evaluator") is not None:
-                sys.modules["utils.area_expression_evaluator"] = original_modules["utils.area_expression_evaluator"]
+            if original_modules.get("utils.geometry.area_expression_evaluator") is not None:
+                sys.modules["utils.geometry.area_expression_evaluator"] = original_modules["utils.geometry.area_expression_evaluator"]
 
     def test_create_region_from_expression_error_raises(self) -> None:
         import sys
@@ -578,10 +578,10 @@ class TestColoredAreaManager(unittest.TestCase):
         mock_evaluator = SimpleMock()
         mock_evaluator.evaluate = SimpleMock(return_value=mock_result)
 
-        mock_module = ModuleType("utils.area_expression_evaluator")
+        mock_module = ModuleType("utils.geometry.area_expression_evaluator")
         mock_module.AreaExpressionEvaluator = mock_evaluator
-        original = sys.modules.get("utils.area_expression_evaluator")
-        sys.modules["utils.area_expression_evaluator"] = mock_module
+        original = sys.modules.get("utils.geometry.area_expression_evaluator")
+        sys.modules["utils.geometry.area_expression_evaluator"] = mock_module
 
         try:
             with self.assertRaises(ValueError) as ctx:
@@ -593,7 +593,7 @@ class TestColoredAreaManager(unittest.TestCase):
             self.assertIn("Invalid expression", str(ctx.exception))
         finally:
             if original is not None:
-                sys.modules["utils.area_expression_evaluator"] = original
+                sys.modules["utils.geometry.area_expression_evaluator"] = original
 
     def test_create_region_no_params_raises(self) -> None:
         with self.assertRaises(ValueError) as ctx:

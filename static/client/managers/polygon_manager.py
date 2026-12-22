@@ -35,18 +35,18 @@ from managers.polygon_type import PolygonType
 from managers.edit_policy import EditRule, get_drawable_edit_policy
 from itertools import combinations
 
-from utils.geometry_utils import GeometryUtils
+from utils.geometry.geometry_utils import GeometryUtils
 from utils.math_utils import MathUtils
-from utils.polygon_subtype_checks import (
+from utils.geometry.polygon_subtype_checks import (
     SubtypeResolution,
     format_coordinate,
     resolve_polygon_subtype,
     shape_name,
 )
-from utils.polygon_subtypes import QuadrilateralSubtype, TriangleSubtype
+from utils.geometry.polygon_subtypes import QuadrilateralSubtype, TriangleSubtype
 
 if TYPE_CHECKING:
-    from canvas import Canvas
+    from view.canvas import Canvas
     from drawables.drawable import Drawable
     from drawables.point import Point
     from drawables.segment import Segment

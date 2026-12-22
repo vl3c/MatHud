@@ -55,7 +55,7 @@ class TestVisionSendCancellation(unittest.TestCase):
         document["vision-toggle"].checked = self._vision_was_checked
 
     def _create_ai_interface(self) -> Any:
-        from ai_interface import AIInterface
+        from chat.ai_interface import AIInterface
 
         ai = AIInterface.__new__(AIInterface)
         ai.is_processing = False

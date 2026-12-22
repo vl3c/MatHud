@@ -63,12 +63,12 @@ from drawables.segments_bounded_colored_area import SegmentsBoundedColoredArea
 from managers.dependency_removal import remove_drawable_with_dependencies
 from managers.edit_policy import DrawableEditPolicy, EditRule, get_drawable_edit_policy
 from managers.polygon_type import PolygonType
-from utils.geometry_utils import GeometryUtils
+from utils.geometry.geometry_utils import GeometryUtils
 from utils.style_utils import StyleUtils
 
 if TYPE_CHECKING:
     from drawables.drawable import Drawable
-    from canvas import Canvas
+    from view.canvas import Canvas
     from managers.drawables_container import DrawablesContainer
     from managers.drawable_dependency_manager import DrawableDependencyManager
     from managers.drawable_manager_proxy import DrawableManagerProxy
@@ -354,7 +354,7 @@ class ColoredAreaManager:
         opacity: float,
     ) -> ClosedShapeColoredArea:
         """Create a colored area from a boolean region expression."""
-        from utils.area_expression_evaluator import AreaExpressionEvaluator
+        from utils.geometry.area_expression_evaluator import AreaExpressionEvaluator
 
         # Only the region is drawn here, so its area need not be extrapolated
         result = AreaExpressionEvaluator.evaluate(expression, self.canvas, num_samples=resolution, refine_area=False)
@@ -468,7 +468,7 @@ class ColoredAreaManager:
         if not expression or not drawable_name:
             return False
         try:
-            from utils.area_expression_evaluator import AreaExpressionEvaluator
+            from utils.geometry.area_expression_evaluator import AreaExpressionEvaluator
 
             tokens = AreaExpressionEvaluator._tokenize(expression)
             return drawable_name in tokens

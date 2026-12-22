@@ -126,20 +126,20 @@ class BrythonDiagramGenerator:
         ]
 
         self.core_system_files: List[str] = [
-            "canvas.py",
-            "ai_interface.py",
-            "canvas_event_handler.py",
-            "workspace_manager.py",
-            "result_processor.py",
-            "process_function_calls.py",
+            "view/canvas.py",
+            "chat/ai_interface.py",
+            "view/canvas_event_handler.py",
+            "workspace/workspace_manager.py",
+            "tools/result_processor.py",
+            "tools/process_function_calls.py",
         ]
 
         self.utility_files: List[str] = [
-            "expression_evaluator.py",
-            "expression_validator.py",
-            "markdown_parser.py",
-            "function_registry.py",
-            "result_validator.py",
+            "expressions/expression_evaluator.py",
+            "expressions/expression_validator.py",
+            "chat/markdown_parser.py",
+            "tools/function_registry.py",
+            "tools/result_validator.py",
             "constants.py",
             "geometry.py",
         ]
@@ -263,12 +263,12 @@ class BrythonDiagramGenerator:
 
         # Individual core component diagrams
         important_core_modules: List[Tuple[str, str]] = [
-            ("canvas.py", "brython_canvas_system"),
-            ("ai_interface.py", "brython_ai_interface"),
-            ("canvas_event_handler.py", "brython_event_handling"),
-            ("workspace_manager.py", "brython_workspace_client"),
-            ("result_processor.py", "brython_result_processor"),
-            ("process_function_calls.py", "brython_function_execution"),
+            ("view/canvas.py", "brython_canvas_system"),
+            ("chat/ai_interface.py", "brython_ai_interface"),
+            ("view/canvas_event_handler.py", "brython_event_handling"),
+            ("workspace/workspace_manager.py", "brython_workspace_client"),
+            ("tools/result_processor.py", "brython_result_processor"),
+            ("tools/process_function_calls.py", "brython_function_execution"),
         ]
 
         for module_file, diagram_name in important_core_modules:
@@ -514,10 +514,10 @@ class BrythonDiagramGenerator:
 
         # AJAX and AI integration components
         integration_files: List[str] = [
-            str(self.brython_source_dir / "ai_interface.py"),
-            str(self.brython_source_dir / "result_processor.py"),
-            str(self.brython_source_dir / "process_function_calls.py"),
-            str(self.brython_source_dir / "workspace_manager.py"),
+            str(self.brython_source_dir / "chat/ai_interface.py"),
+            str(self.brython_source_dir / "tools/result_processor.py"),
+            str(self.brython_source_dir / "tools/process_function_calls.py"),
+            str(self.brython_source_dir / "workspace/workspace_manager.py"),
         ]
 
         existing_integration_files: List[str] = [
@@ -555,10 +555,10 @@ class BrythonDiagramGenerator:
 
         # Function execution pipeline
         execution_files: List[str] = [
-            str(self.brython_source_dir / "process_function_calls.py"),
-            str(self.brython_source_dir / "result_processor.py"),
-            str(self.brython_source_dir / "expression_evaluator.py"),
-            str(self.brython_source_dir / "result_validator.py"),
+            str(self.brython_source_dir / "tools/process_function_calls.py"),
+            str(self.brython_source_dir / "tools/result_processor.py"),
+            str(self.brython_source_dir / "expressions/expression_evaluator.py"),
+            str(self.brython_source_dir / "tools/result_validator.py"),
         ]
 
         existing_execution_files: List[str] = [file_path for file_path in execution_files if Path(file_path).exists()]
@@ -598,9 +598,9 @@ class BrythonDiagramGenerator:
 
         # Expression and validation utilities
         validation_files = [
-            str(self.brython_source_dir / "expression_evaluator.py"),
-            str(self.brython_source_dir / "expression_validator.py"),
-            str(self.brython_source_dir / "result_validator.py"),
+            str(self.brython_source_dir / "expressions/expression_evaluator.py"),
+            str(self.brython_source_dir / "expressions/expression_validator.py"),
+            str(self.brython_source_dir / "tools/result_validator.py"),
         ]
 
         existing_validation_files = [f for f in validation_files if Path(f).exists()]
@@ -634,8 +634,8 @@ class BrythonDiagramGenerator:
 
         # Content processing utilities
         content_files = [
-            str(self.brython_source_dir / "markdown_parser.py"),
-            str(self.brython_source_dir / "function_registry.py"),
+            str(self.brython_source_dir / "chat/markdown_parser.py"),
+            str(self.brython_source_dir / "tools/function_registry.py"),
         ]
 
         existing_content_files = [f for f in content_files if Path(f).exists()]
@@ -726,7 +726,7 @@ class BrythonDiagramGenerator:
         print("Generating Brython testing framework diagrams...")
 
         tests_dir = self.brython_source_dir / "client_tests"
-        test_runner_file = self.brython_source_dir / "test_runner.py"
+        test_runner_file = self.brython_source_dir / "testing/test_runner.py"
 
         # Test framework structure
         if tests_dir.exists():

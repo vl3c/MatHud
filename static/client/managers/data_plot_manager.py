@@ -27,7 +27,7 @@ from utils.statistics.data_plots import (
 )
 
 if TYPE_CHECKING:
-    from canvas import Canvas
+    from view.canvas import Canvas
     from managers.drawables_container import DrawablesContainer
     from name_generator.drawable import DrawableNameGenerator
 

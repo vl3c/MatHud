@@ -1,7 +1,8 @@
-"""The plot-kind table (static/client/plot_kinds.py) covers every plot class and stays consistent."""
+"""The plot-kind table (static/client/managers/plot_kinds.py) covers every plot class and stays consistent."""
 
 from __future__ import annotations
 
+import os
 import unittest
 from typing import Any, Dict, List
 
@@ -17,7 +18,7 @@ from drawables.plot import Plot
 from drawables.scatter_plot import ScatterPlot
 from drawables.sequence_plot import SequencePlot
 from managers.statistics_manager import StatisticsManager
-from plot_kinds import (
+from managers.plot_kinds import (
     PLOT_CLASS_NAMES,
     PLOT_KINDS,
     PlotKind,
@@ -29,7 +30,7 @@ from plot_kinds import (
     plot_kind,
 )
 from server_tests.test_drawable_wiring import _drawable_buckets, _literal
-from utils.sequences import parse_iteration_function, parse_sequence
+from utils.calculus.sequences import parse_iteration_function, parse_sequence
 from utils.statistics.data_plots import Bins
 
 # Data plots draw themselves: their rows name no parts and their plot_type is fixed.
@@ -104,7 +105,7 @@ class TestPlotKindRows(unittest.TestCase):
         self.assertEqual(plot_buckets, {kind.bucket for kind in PLOT_KINDS})
 
     def test_every_bucket_is_restored(self) -> None:
-        restored = set(_literal("workspace_manager.py", "RESTORED_BUCKETS"))
+        restored = set(_literal(os.path.join("workspace", "workspace_manager.py"), "RESTORED_BUCKETS"))
         self.assertEqual(sorted(kind.bucket for kind in PLOT_KINDS if kind.bucket not in restored), [])
 
     def test_named_methods_exist_on_the_statistics_manager(self) -> None:

@@ -10,14 +10,14 @@ import json
 import unittest
 from typing import Any, Dict, List, Tuple
 
-from canvas import Canvas
+from view.canvas import Canvas
 from constants import successful_call_message
-from function_registry import FunctionRegistry
-from json_safe import to_json_safe
-from process_function_calls import ProcessFunctionCalls
-from tool_call_log_manager import ToolCallLogManager
-from turn_metrics import aggregate_turn
-from workspace_manager import WorkspaceManager
+from tools.function_registry import FunctionRegistry
+from tools.json_safe import to_json_safe
+from tools.process_function_calls import ProcessFunctionCalls
+from chat.tool_call_log_manager import ToolCallLogManager
+from chat.turn_metrics import aggregate_turn
+from workspace.workspace_manager import WorkspaceManager
 
 TRIANGLE_VERTICES: List[Dict[str, float]] = [{"x": 0, "y": 0}, {"x": 4, "y": 0}, {"x": 0, "y": 3}]
 TRIANGLE_VERTICES_ISOSCELES: List[Dict[str, float]] = [{"x": 0, "y": 0}, {"x": 4, "y": 0}, {"x": 2, "y": 3}]

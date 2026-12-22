@@ -166,7 +166,7 @@ class TestResponseMetricsTracker(unittest.TestCase):
         self.assertEqual(metrics["tokens_per_s_source"], "usage_request")
 
     def test_burst_request_keeps_turn_rate_sane(self) -> None:
-        from static.client.turn_metrics import aggregate_turn
+        from static.client.chat.turn_metrics import aggregate_turn
 
         clock = FakeClock()
         burst = _tracker(clock)

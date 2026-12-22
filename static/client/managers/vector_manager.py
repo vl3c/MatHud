@@ -45,7 +45,7 @@ from managers.dependency_removal import remove_drawable_with_dependencies
 from utils.math_utils import MathUtils
 
 if TYPE_CHECKING:
-    from canvas import Canvas
+    from view.canvas import Canvas
     from drawables.point import Point
     from managers.drawables_container import DrawablesContainer
     from managers.drawable_dependency_manager import DrawableDependencyManager

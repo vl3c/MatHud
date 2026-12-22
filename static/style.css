@@ -122,7 +122,7 @@ input, select, textarea, button {
     box-shadow: var(--shadow-lg);
 }
 
-/* Parameter sliders over the canvas (static/client/parameter_panel.py) */
+/* Parameter sliders over the canvas (static/client/view/parameter_panel.py) */
 .parameter-panel {
     position: absolute;
     top: 12px;

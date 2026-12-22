@@ -11,9 +11,9 @@ from typing import Any
 
 from browser import document
 
-from tool_call_log_manager import ToolCallLogManager
-from message_menu_manager import MessageMenuManager
-from chat_ui_manager import ChatUIManager
+from chat.tool_call_log_manager import ToolCallLogManager
+from chat.message_menu_manager import MessageMenuManager
+from chat.chat_ui_manager import ChatUIManager
 
 
 class TestErrorRecovery(unittest.TestCase):
@@ -21,7 +21,7 @@ class TestErrorRecovery(unittest.TestCase):
 
     def _create_ai_interface(self) -> Any:
         """Create an AIInterface instance without running __init__."""
-        from ai_interface import AIInterface
+        from chat.ai_interface import AIInterface
 
         ai = AIInterface.__new__(AIInterface)
         # Initialize minimal state needed for error recovery

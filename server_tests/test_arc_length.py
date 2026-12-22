@@ -1,4 +1,4 @@
-"""Pure Python tests for arc length (static/client/utils/arc_length.py, utils/arc_length_tool.py
+"""Pure Python tests for arc length (static/client/utils/calculus/arc_length.py, utils/calculus/arc_length_tool.py
 and managers/plotted_curves.py).
 
 Lengths are checked against references computed with mpmath (the speed integrated to 20
@@ -20,8 +20,8 @@ import mpmath
 
 from server_tests import client_renderer  # noqa: F401  (browser stub, so MathUtils resolves)
 from managers.plotted_curves import resolve_plotted_curve
-from utils.arc_length import arc_length, arc_length_in_pieces, traced_times
-from utils.arc_length_tool import arc_length_tool
+from utils.calculus.arc_length import arc_length, arc_length_in_pieces, traced_times
+from utils.calculus.arc_length_tool import arc_length_tool
 
 mpmath.mp.dps = 25
 

@@ -24,7 +24,7 @@ from drawables.continuous_plot import ContinuousPlot
 from drawables.bar import Bar
 from drawables.discrete_plot import DiscretePlot
 from drawables.plot import Plot
-from plot_kinds import PLOT_CLASS_NAMES, derived_bar_name, plot_kind
+from managers.plot_kinds import PLOT_CLASS_NAMES, derived_bar_name, plot_kind
 from utils.statistics.distribution_plot import (
     clip_to_support,
     drawn_range,
@@ -47,7 +47,7 @@ from utils.statistics.regression import (
 )
 
 if TYPE_CHECKING:
-    from canvas import Canvas
+    from view.canvas import Canvas
     from managers.colored_area_manager import ColoredAreaManager
     from managers.drawable_dependency_manager import DrawableDependencyManager
     from managers.drawables_container import DrawablesContainer

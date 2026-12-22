@@ -10,10 +10,10 @@ from __future__ import annotations
 import unittest
 from typing import Any, Dict, List, Optional, Tuple
 
-from canvas import Canvas
-from function_registry import FunctionRegistry
-from process_function_calls import ProcessFunctionCalls
-from workspace_manager import WorkspaceManager
+from view.canvas import Canvas
+from tools.function_registry import FunctionRegistry
+from tools.process_function_calls import ProcessFunctionCalls
+from workspace.workspace_manager import WorkspaceManager
 
 
 def _vertex(name: Optional[str], x: Optional[float] = None, y: Optional[float] = None) -> Dict[str, Any]:

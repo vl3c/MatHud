@@ -1,9 +1,9 @@
 import math
 import unittest
-from drawables_aggregator import Position
-from polar_grid import PolarGrid
+from drawables.drawables_aggregator import Position
+from view.polar_grid import PolarGrid
 from .simple_mock import SimpleMock
-from coordinate_mapper import CoordinateMapper
+from view.coordinate_mapper import CoordinateMapper
 
 
 class TestPolarGrid(unittest.TestCase):

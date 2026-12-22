@@ -11,7 +11,7 @@ from geometry import (
     Region,
 )
 from geometry.region import _MAX_RINGS, _MAX_TERMS, _SignedRegion
-from utils.geometry_utils import GeometryUtils
+from utils.geometry.geometry_utils import GeometryUtils
 
 
 class TestRegion(unittest.TestCase):

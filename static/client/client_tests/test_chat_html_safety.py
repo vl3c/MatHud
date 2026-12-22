@@ -18,7 +18,7 @@ from typing import Any, Dict, List
 
 from browser import document, window
 
-from tool_call_log_manager import ToolCallLogManager
+from chat.tool_call_log_manager import ToolCallLogManager
 from .simple_mock import get_class_attr
 from .test_chat_persistence import _DetachedChatUI
 
@@ -115,7 +115,7 @@ class TestAutocompleteHtmlSafety(unittest.TestCase):
 
     def test_entry_name_and_description_stay_text(self) -> None:
         from browser import html
-        from command_autocomplete import CommandAutocomplete
+        from chat.command_autocomplete import CommandAutocomplete
 
         autocomplete = CommandAutocomplete(_AutocompleteInput(), _AutocompleteHandler())  # type: ignore[arg-type]
         autocomplete.popup_element = html.DIV()
@@ -631,8 +631,8 @@ class TestMathOutputSanitizer(unittest.TestCase):
         self.assertEqual(self.safety.sanitize(self.root), 2)
 
     def test_render_math_goes_through_the_sanitizer(self) -> None:
-        from chat_ui_manager import ChatUIManager
-        from message_menu_manager import MessageMenuManager
+        from chat.chat_ui_manager import ChatUIManager
+        from chat.message_menu_manager import MessageMenuManager
 
         calls: List[Any] = []
         history = document.createElement("div")

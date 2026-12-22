@@ -3,7 +3,7 @@ from __future__ import annotations
 import unittest
 from typing import Tuple
 
-from coordinate_mapper import CoordinateMapper
+from view.coordinate_mapper import CoordinateMapper
 from rendering.renderables import FunctionsBoundedAreaRenderable
 from drawables.functions_bounded_colored_area import FunctionsBoundedColoredArea
 from drawables.function import Function

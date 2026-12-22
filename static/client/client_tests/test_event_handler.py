@@ -4,10 +4,10 @@ import time
 import unittest
 from typing import List
 
-from canvas_event_handler import CanvasEventHandler
+from view.canvas_event_handler import CanvasEventHandler
 from .simple_mock import SimpleMock
-from drawables_aggregator import Position
-from canvas import Canvas
+from drawables.drawables_aggregator import Position
+from view.canvas import Canvas
 
 
 class TestCanvasEventHandlerTouch(unittest.TestCase):
@@ -52,7 +52,7 @@ class TestCanvasEventHandlerTouch(unittest.TestCase):
         }
 
         # Replace the actual document with our mock
-        import canvas_event_handler
+        from view import canvas_event_handler
 
         self.original_document = canvas_event_handler.document
         canvas_event_handler.document = self.mock_document
@@ -62,7 +62,7 @@ class TestCanvasEventHandlerTouch(unittest.TestCase):
 
     def tearDown(self) -> None:
         """Restore original document."""
-        import canvas_event_handler
+        from view import canvas_event_handler
 
         canvas_event_handler.document = self.original_document
 
@@ -255,7 +255,7 @@ class TestCanvasEventHandlerTouch(unittest.TestCase):
 
     def test_mouse_drag_coalesces_redraws_per_frame(self) -> None:
         """Every move applies its offset, but only one draw runs per animation frame."""
-        import canvas_event_handler
+        from view import canvas_event_handler
 
         frame_callbacks: List = []
         original_window = canvas_event_handler.window

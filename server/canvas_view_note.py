@@ -23,7 +23,7 @@ better than a false or useless one, so every rule stays silent when unsure:
 previous canvas's objects by bucket, name and geometry (style changes such as a
 recolour are no change). Screen sizes follow from the view bounds and the canvas
 size in CSS pixels (the view is a uniform linear map); function graphs and curves
-are measured by the client (``curve_extents``, static/client/prompt_canvas_state.py).
+are measured by the client (``curve_extents``, static/client/chat/prompt_canvas_state.py).
 
 Pure module (no Flask, no I/O); ``view_note`` never raises.
 """

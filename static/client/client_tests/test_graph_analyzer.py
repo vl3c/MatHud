@@ -10,7 +10,7 @@ from geometry.graph_state import (
     GraphVertexDescriptor,
     TreeState,
 )
-from utils.graph_analyzer import GraphAnalyzer
+from utils.graphs.graph_analyzer import GraphAnalyzer
 
 
 def _make_state(vertex_names: str, edge_specs: List[tuple], directed: bool) -> GraphState:

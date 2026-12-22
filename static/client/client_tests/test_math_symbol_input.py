@@ -22,11 +22,11 @@ from typing import Any, Dict, List, Optional, Tuple
 import javascript
 from browser import html, window
 
-from command_autocomplete import CommandAutocomplete
-from math_symbol_input import RECENT_STORAGE_KEY, MathSymbolInput
-from math_symbol_palette import GROUP_GRID_ID, GROUP_STORAGE_KEY
-from math_symbols import ALT_SHORTCUTS, GROUP_EXTRAS, GROUPS, SYMBOLS, search_symbols
-from symbol_completion_popup import COMPLETION_POPUP_ID
+from chat.command_autocomplete import CommandAutocomplete
+from chat.math_symbol_input import RECENT_STORAGE_KEY, MathSymbolInput
+from chat.math_symbol_palette import GROUP_GRID_ID, GROUP_STORAGE_KEY
+from chat.math_symbols import ALT_SHORTCUTS, GROUP_EXTRAS, GROUPS, SYMBOLS, search_symbols
+from chat.symbol_completion_popup import COMPLETION_POPUP_ID
 
 EMOJI = window.String.fromCodePoint(0x1F600)  # 😀, two UTF-16 units
 MATH_X = window.String.fromCodePoint(0x1D465)  # 𝑥 (mathematical italic x), two UTF-16 units

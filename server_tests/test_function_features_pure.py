@@ -1,4 +1,4 @@
-"""Pure Python tests for numeric roots, extrema and intersections (utils.function_features).
+"""Pure Python tests for numeric roots, extrema and intersections (utils.calculus.function_features).
 
 The Brython suite (static/client/client_tests/test_function_features.py) covers the same
 module in the browser and the find_function_features tool on the canvas.
@@ -10,7 +10,7 @@ import math
 import random
 import unittest
 
-from utils.function_features import find_function_features, find_intersections
+from utils.calculus.function_features import find_function_features, find_intersections
 
 
 def _summary(report: dict) -> list:

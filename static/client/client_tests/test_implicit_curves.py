@@ -16,9 +16,9 @@ from typing import Any, Dict, List, Optional, Tuple
 from constants import successful_call_message
 from drawables.implicit_curve import ImplicitCurve
 from rendering.helpers.implicit_renderer import render_implicit_curve_helper, render_inequality_area_helper
-from utils.implicit_plotter import plot
+from utils.implicit.implicit_plotter import plot
 from rendering.signature_state import signature_state
-from utils.implicit_relations import parse_equation, parse_inequality
+from utils.implicit.implicit_relations import parse_equation, parse_inequality
 
 from .test_parameters import _ParameterTestCase
 from .test_tool_batch_results import _ToolBatchTestCase

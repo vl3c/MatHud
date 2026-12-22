@@ -1,4 +1,4 @@
-"""Tests for utils.equivalence: the numeric check of whether two expressions are equivalent.
+"""Tests for utils.cas.equivalence: the numeric check of whether two expressions are equivalent.
 
 The browser evaluates the expressions with math.js; here compile_expression's Python
 evaluators stand in for it (an overflow is +inf, a complex or failed value undefined).
@@ -11,9 +11,9 @@ import unittest
 from typing import Optional, Sequence, Tuple
 
 from server_tests import client_renderer  # noqa: F401  (browser stub, so compiled_expression imports)
-from compiled_expression import compile_expression
-from utils.cas_text import split_top_level_terms
-from utils.equivalence import (
+from expressions.compiled_expression import compile_expression
+from utils.cas.cas_text import split_top_level_terms
+from utils.cas.equivalence import (
     EQUIVALENT,
     MIN_AGREEING,
     NOT_EQUIVALENT,

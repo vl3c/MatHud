@@ -9,7 +9,7 @@ from typing import Any, Dict, List
 
 from drawables.discrete_plot import DiscretePlot
 from managers.statistics_manager import UNSHADED_BAR_FILL_COLOR
-from plot_kinds import plot_kind
+from managers.plot_kinds import plot_kind
 from server_tests.test_statistics_manager_dispatch import StatisticsManagerHarness
 from utils.statistics.distribution_plot import MAX_INTEGER_BARS
 from utils.statistics.distributions import DISTRIBUTIONS
