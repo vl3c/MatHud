@@ -112,7 +112,7 @@ class DiagramGenerator:
             "server/workspace_manager.py",
             "server/ai_model.py",
             "server/log_manager.py",
-            "server/tool_call_processor.py",
+            "server/tool_argument_validator.py",
         ]
 
         for fmt in self.formats:

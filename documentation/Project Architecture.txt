@@ -216,7 +216,7 @@ server/
 ├── log_manager.py                     # Application logging system
 ├── functions_definitions.py           # 90+ AI function/tool definitions
 ├── ai_model.py                        # AI model configuration utilities
-├── tool_call_processor.py             # Tool call processing utilities
+├── tool_argument_validator.py         # Checks and converts tool call arguments against the tool schemas
 ├── config.py                          # Centralized server-side constants
 ├── env_config.py                      # Shared environment loading utility
 ├── sympy_cas.py                       # SymPy CAS operations behind /api/cas, with a safe ast parser (run as a worker process)

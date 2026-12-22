@@ -5,9 +5,11 @@ Centralized, schema-driven validation and canonicalization layer for AI tool cal
 arguments. Validates every tool call against the JSON schemas defined in
 functions_definitions.py before arguments are sent to the browser client.
 
-Operates in log-only mode: validates and canonicalizes arguments, logs structured
-warnings for any issues found, but never blocks tool execution. Canonicalized
-arguments are used when validation passes; original arguments pass through on failure.
+The routes pass the tool calls of every model reply, streaming or not, through
+``canonical_tool_calls`` before the client runs them. It works in log-only mode: it
+logs structured warnings for any issues found, but never blocks tool execution.
+Canonicalized arguments are used when validation passes; original arguments pass
+through on failure (with null strings as null).
 
 Supported JSON Schema keywords: type, properties, required, additionalProperties,
 enum, items, anyOf, minItems, maxLength.
@@ -15,22 +17,19 @@ enum, items, anyOf, minItems, maxLength.
 Canonicalization rules (applied when schema type is matched):
     - String-to-number coercion: "5" -> 5.0 for number fields
     - String-to-integer coercion: "200" -> 200 for integer fields
-    - Empty-string-to-null: "" -> None for nullable string fields
+    - Empty-string-to-null: "" -> None for nullable string fields, except where an
+      empty text has a meaning of its own (EMPTY_TEXT_ARGUMENTS)
     - Null-string-to-null: "null", "None", "undefined" -> None for any field whose
       schema type allows null (a field that cannot be null keeps the string; in
       text shown on the canvas, DISPLAY_TEXT_ARGUMENTS, "undefined" stays text);
-      applied before validation, so also when validation fails. The routes apply
-      it to every model reply's tool calls (``normalize_tool_calls``), streaming
-      or not, before the client runs them.
+      applied before validation, so also when validation fails.
     - Omitted-to-null: a required argument the call leaves out is filled with None
       when its schema allows null, at the top level and inside nested objects
       (strict schemas mark every argument required, and an optional one is
-      nullable), so the call validates and the other arguments are still coerced. The client handlers treat None as "not
-      given" for these arguments, except those in NO_NULL_FILL, which stay missing
-      without counting as missing. Unlike the null-strings rule, this applies only
-      inside ``validate()`` (the non-streaming /send_message path), not to the
-      tool calls of streaming providers; scenario replay fills every omitted
-      argument with None itself before validating.
+      nullable), so the call validates and the other arguments are still coerced. The
+      client handlers treat None as "not given" for these arguments, except those in
+      NO_NULL_FILL, which stay missing without counting as missing. Scenario replay
+      fills every omitted argument with None itself before validating.
     - NaN/Infinity rejection: float('nan'), float('inf') are invalid numbers
     - int pass-through for number fields: 5 stays as 5 (JSON doesn't distinguish)
     - bool is NOT a number: True/False rejected for number/integer fields
@@ -71,6 +70,12 @@ DISPLAY_TEXT_ARGUMENTS: Dict[str, frozenset] = {
     "generate_graph": frozenset({"vertices[].name", "vertices[].label", "root", "edges[].name"}),
     # Vertex names refer to the graph's own vertices, which may be called "undefined".
     "analyze_graph": frozenset({"params.root", "params.new_root"}),
+}
+
+# Nullable texts whose empty string clears the text, while null leaves it unchanged.
+EMPTY_TEXT_ARGUMENTS: Dict[str, frozenset] = {
+    "update_segment": frozenset({"new_label_text"}),
+    "update_label": frozenset({"new_text"}),
 }
 
 # Nullable arguments whose client handler treats None differently from an omitted argument:
@@ -333,7 +338,8 @@ def _validate_value(
                 pass
 
     # --- Canonicalization: empty-string-to-null for nullable strings ---
-    if isinstance(value, str) and value == "" and _is_nullable(schema_type):
+    keeps_empty_text = path in EMPTY_TEXT_ARGUMENTS.get(tool_name, ())
+    if isinstance(value, str) and value == "" and _is_nullable(schema_type) and not keeps_empty_text:
         logger.warning(
             "Tool '%s': argument '%s' canonicalized from empty string to null.",
             tool_name,
@@ -608,21 +614,23 @@ class ToolArgumentValidator:
         return normalized if isinstance(normalized, dict) else arguments
 
     @staticmethod
-    def normalize_tool_calls(tool_calls: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        """``normalize_null_strings`` applied to every ``{"function_name", "arguments"}`` call of a model reply.
+    def canonical_tool_calls(tool_calls: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """The ``{"function_name", "arguments"}`` calls of a model reply with their arguments as the client gets them.
 
-        The tool-call path of every provider runs this before the calls go to the
-        client, which runs them. Calls are copied, never modified.
+        Arguments that do not fit the tool's schema are logged and passed on (see
+        ``validate``). Calls are copied, never modified.
         """
-        normalized: List[Dict[str, Any]] = []
-        for call in tool_calls:
-            name = call.get("function_name") if isinstance(call, dict) else None
-            arguments = call.get("arguments") if isinstance(call, dict) else None
-            if isinstance(name, str) and isinstance(arguments, dict):
-                call = dict(call)
-                call["arguments"] = ToolArgumentValidator.normalize_null_strings(name, arguments)
-            normalized.append(call)
-        return normalized
+        return [ToolArgumentValidator._canonical_tool_call(call) for call in tool_calls]
+
+    @staticmethod
+    def _canonical_tool_call(call: Dict[str, Any]) -> Dict[str, Any]:
+        name, arguments = call.get("function_name"), call.get("arguments")
+        if not isinstance(name, str) or not isinstance(arguments, dict):
+            return call
+        result = ToolArgumentValidator.validate(name, arguments)
+        for error in result["errors"]:
+            logger.warning(error)
+        return {**call, "arguments": result["arguments"]}
 
     @staticmethod
     def get_schema(function_name: str) -> Optional[Dict[str, Any]]:

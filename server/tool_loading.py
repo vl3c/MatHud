@@ -25,13 +25,14 @@ def prepare_tool_calls(
     """A model reply's tool calls as the client gets them.
 
     Every route that hands a reply's tool calls to the client (streaming or not)
-    comes here: null spelled as a string (``"null"``, ``"None"``, ``"undefined"``)
-    becomes null wherever the tool's schema allows null
-    (``ToolArgumentValidator.normalize_tool_calls``), then ``search_tools`` is
-    intercepted. The conversation history keeps the calls as the model sent them.
+    comes here: the arguments are checked against the tools' schemas and put in the
+    form the client expects (numbers sent as text, null spelled as a string, omitted
+    optional arguments; see ``server/tool_argument_validator.py``), then
+    ``search_tools`` is intercepted. The conversation history keeps the calls as the
+    model sent them.
     """
-    normalized = ToolArgumentValidator.normalize_tool_calls(tool_calls)
-    return _intercept_search_tools(app, normalized, provider)
+    checked = ToolArgumentValidator.canonical_tool_calls(tool_calls)
+    return _intercept_search_tools(app, checked, provider)
 
 
 def _intercept_search_tools(

@@ -198,6 +198,8 @@ class FunctionManager:
         left_bound: Optional[float], right_bound: Optional[float]
     ) -> Tuple[Optional[float], Optional[float]]:
         """Return the bounds in increasing order; equal bounds leave nothing to plot and are rejected."""
+        left_bound = FunctionManager._read_bound("left_bound", left_bound)
+        right_bound = FunctionManager._read_bound("right_bound", right_bound)
         if left_bound is None or right_bound is None:
             return left_bound, right_bound
         if left_bound == right_bound:
@@ -207,6 +209,18 @@ class FunctionManager:
         if left_bound > right_bound:
             return right_bound, left_bound
         return left_bound, right_bound
+
+    @staticmethod
+    def _read_bound(argument: str, value: Any) -> Optional[float]:
+        """A bound given as text becomes its number; anything else that is not a number is refused."""
+        if isinstance(value, str):
+            try:
+                value = float(value)
+            except (TypeError, ValueError):  # Brython raises TypeError
+                raise ValueError(f"{argument} must be a number or null, got '{value}'.")
+        if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float)) or value != value):
+            raise ValueError(f"{argument} must be a number or null, got {value}.")
+        return value
 
     def delete_function(self, name: str) -> bool:
         """
