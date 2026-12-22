@@ -1780,7 +1780,7 @@ FUNCTIONS: List[Dict[str, Any]] = [
                 "properties": {
                     "expression": {
                         "type": "string",
-                        "description": "The mathematical expression to be evaluated. Example: '5*x - 1' or 'sin(x)'",
+                        "description": "The mathematical expression to be evaluated. Example: '5*x - 1' or 'sin(x)'. A plotted function, piecewise ones included, is read by name, as f(3) or 2*f(x) + g(1), and a point's coordinates as A.x and A.y: '3*A.x + 10', 'f(A.x)', 'sqrt((A.x-B.x)^2 + (A.y-B.y)^2)'.",
                     },
                     "variables": {
                         "type": ["object", "null"],
@@ -1874,7 +1874,7 @@ FUNCTIONS: List[Dict[str, Any]] = [
                 "properties": {
                     "expression": {
                         "type": "string",
-                        "description": "The mathematical expression represented as a string. Example: 'log(x)^2'.",
+                        "description": "The mathematical expression represented as a string. Example: 'log(x)^2'. A plotted function is read by name, as f(x) or f(x+h), and a point's coordinates as A.x and A.y.",
                     },
                     "variable": {
                         "type": "string",
@@ -1898,7 +1898,7 @@ FUNCTIONS: List[Dict[str, Any]] = [
                 "properties": {
                     "expression": {
                         "type": "string",
-                        "description": "The mathematical expression represented as a string. Example: '2*x + 3'.",
+                        "description": "The mathematical expression represented as a string. Example: '2*x + 3'. A plotted function is read by name, as f(x) or f(x+h), and a point's coordinates as A.x and A.y.",
                     },
                     "variable": {
                         "type": "string",
@@ -1921,7 +1921,7 @@ FUNCTIONS: List[Dict[str, Any]] = [
                 "properties": {
                     "expression": {
                         "type": "string",
-                        "description": "The mathematical expression represented as a string. Example: '2*x + 3'",
+                        "description": "The mathematical expression represented as a string. Example: '2*x + 3'. A plotted function is read by name, as f(x) or f(x+h), and a point's coordinates as A.x and A.y.",
                     },
                     "variable": {
                         "type": "string",
@@ -1946,7 +1946,7 @@ FUNCTIONS: List[Dict[str, Any]] = [
                 "properties": {
                     "expression": {
                         "type": "string",
-                        "description": "Integrand expression such as 'sin(x)' or 'x^2 + 1'.",
+                        "description": "Integrand expression such as 'sin(x)' or 'x^2 + 1'. A plotted function is read by name, as f(x) or f(x+h), and a point's coordinates as A.x and A.y.",
                     },
                     "variable": {"type": "string", "description": "Integration variable, typically 'x'."},
                     "lower_bound": {"type": "number", "description": "Lower finite bound of integration."},
@@ -2028,7 +2028,7 @@ FUNCTIONS: List[Dict[str, Any]] = [
                 "properties": {
                     "expression": {
                         "type": "string",
-                        "description": "The mathematical expression represented as a string. Example: 'x^2 + 2*x + 1'",
+                        "description": "The mathematical expression represented as a string. Example: 'x^2 + 2*x + 1'. A plotted function is read by name, as f(x) or f(x+h), and a point's coordinates as A.x and A.y.",
                     }
                 },
                 "required": ["expression"],
@@ -2047,7 +2047,7 @@ FUNCTIONS: List[Dict[str, Any]] = [
                 "properties": {
                     "expression": {
                         "type": "string",
-                        "description": "The mathematical expression represented as a string. Examples: '(x+1)^2', '2/(x^2-1)', '(3x+5)/((x+1)(x+2))'. Standard syntax: call every function with parentheses (sin(x), ln(x)) and write products with * or a number before a letter (2x, x*e^x).",
+                        "description": "The mathematical expression represented as a string. Examples: '(x+1)^2', '2/(x^2-1)', '(3x+5)/((x+1)(x+2))'. Standard syntax: call every function with parentheses (sin(x), ln(x)) and write products with * or a number before a letter (2x, x*e^x). A plotted function is read by name, as f(x) or f(x+h), and a point's coordinates as A.x and A.y.",
                     },
                     "variable": {
                         "type": ["string", "null"],
@@ -2070,7 +2070,7 @@ FUNCTIONS: List[Dict[str, Any]] = [
                 "properties": {
                     "expression": {
                         "type": "string",
-                        "description": "The mathematical expression represented as a string. Example: 'x^2 - 1'",
+                        "description": "The mathematical expression represented as a string. Example: 'x^2 - 1'. A plotted function is read by name, as f(x) or f(x+h), and a point's coordinates as A.x and A.y.",
                     }
                 },
                 "required": ["expression"],
@@ -2089,7 +2089,7 @@ FUNCTIONS: List[Dict[str, Any]] = [
                 "properties": {
                     "equation": {
                         "type": "string",
-                        "description": "The equation or inequality as a string. Examples: 'x^2 - 1 = 0', 'x^2 - 5x + 6 < 0', '|x - 1| >= 2', '(x-1)/(x+2) > 0'. Standard syntax only: call every function with parentheses (sin(x), ln(x)), write products with * or a number before a letter (2x, x*e^x), use e^x or exp(x), and |x| or abs(x); other spellings are refused with a hint.",
+                        "description": "The equation or inequality as a string. Examples: 'x^2 - 1 = 0', 'x^2 - 5x + 6 < 0', '|x - 1| >= 2', '(x-1)/(x+2) > 0'. Standard syntax only: call every function with parentheses (sin(x), ln(x)), write products with * or a number before a letter (2x, x*e^x), use e^x or exp(x), and |x| or abs(x); other spellings are refused with a hint. A plotted function is read by name, as f(x) or f(x+h), and a point's coordinates as A.x and A.y.",
                     },
                     "variable": {"type": "string", "description": "The variable to solve for. Example: 'x'"},
                     "interval": {
@@ -2113,7 +2113,7 @@ FUNCTIONS: List[Dict[str, Any]] = [
                 "properties": {
                     "equations": {
                         "type": "array",
-                        "description": "An array of mathematical equations represented as strings. Example: ['2*x/3 = y', 'x-2 = y']",
+                        "description": "An array of mathematical equations represented as strings. Example: ['2*x/3 = y', 'x-2 = y']. A plotted function is read by name, as f(x) or f(x+h), and a point's coordinates as A.x and A.y.",
                         "items": {"type": "string"},
                     }
                 },
@@ -2133,7 +2133,7 @@ FUNCTIONS: List[Dict[str, Any]] = [
                 "properties": {
                     "equations": {
                         "type": "array",
-                        "description": "Array of equation strings. Use '=' for equations (e.g., ['sin(x) + y = 1', 'x^2 + y^2 = 4']). If no '=' is present, the expression is assumed equal to 0. Variables are auto-detected.",
+                        "description": "Array of equation strings. Use '=' for equations (e.g., ['sin(x) + y = 1', 'x^2 + y^2 = 4']). If no '=' is present, the expression is assumed equal to 0. Variables are auto-detected. A plotted function is read by name, as f(x) or f(x+h), and a point's coordinates as A.x and A.y.",
                         "items": {"type": "string"},
                     }
                 },
@@ -2154,7 +2154,7 @@ FUNCTIONS: List[Dict[str, Any]] = [
                     "steps": {
                         "type": "array",
                         "minItems": 2,
-                        "description": "The steps in order, one expression per step. Write a chain a = b = c as the separate steps a, b, c. Example: ['(x+1)^2 - 1', 'x^2 + 2x', 'x(x+2)']. Standard syntax only: call every function with parentheses (sin(x), ln(x)), write products with * or a number before a letter (2x, x*e^x), use e^x or exp(x), and |x| or abs(x); other spellings are refused with a hint.",
+                        "description": "The steps in order, one expression per step. Write a chain a = b = c as the separate steps a, b, c. Example: ['(x+1)^2 - 1', 'x^2 + 2x', 'x(x+2)']. Standard syntax only: call every function with parentheses (sin(x), ln(x)), write products with * or a number before a letter (2x, x*e^x), use e^x or exp(x), and |x| or abs(x); other spellings are refused with a hint. A plotted function is read by name, as f(x) or f(x+h), and a point's coordinates as A.x and A.y.",
                         "items": {"type": "string"},
                     }
                 },
@@ -2174,7 +2174,7 @@ FUNCTIONS: List[Dict[str, Any]] = [
                 "properties": {
                     "expression": {
                         "type": "string",
-                        "description": "The function as an expression in the variable. Examples: 'e^x', 'sin(x)', 'ln(1+x)', '1/(1-x)'. Standard syntax only: call every function with parentheses (sin(x), ln(x)), write products with * or a number before a letter (2x, x*e^x), use e^x or exp(x), and |x| or abs(x), and put a product in a denominator in parentheses (1/((1-x)(1+x)), as 1/(1-x)(1+x) is ambiguous); other spellings are refused with a hint.",
+                        "description": "The function as an expression in the variable. Examples: 'e^x', 'sin(x)', 'ln(1+x)', '1/(1-x)'. Standard syntax only: call every function with parentheses (sin(x), ln(x)), write products with * or a number before a letter (2x, x*e^x), use e^x or exp(x), and |x| or abs(x), and put a product in a denominator in parentheses (1/((1-x)(1+x)), as 1/(1-x)(1+x) is ambiguous); other spellings are refused with a hint. A plotted function is read by name, as f(x) or f(x+h), and a point's coordinates as A.x and A.y.",
                     },
                     "variable": {"type": "string", "description": "The function's variable. Example: 'x'"},
                     "point": {

@@ -1,0 +1,223 @@
+"""Pure Python tests for names of drawings in expressions: utils/canvas_names.py and
+canvas_name_tools.py. The Brython suite (client_tests/test_canvas_name_tools.py) runs the
+real tools on a real canvas.
+"""
+
+from __future__ import annotations
+
+import math
+import unittest
+from types import SimpleNamespace
+from typing import Any, Dict, List, Mapping, Optional, Sequence
+
+from server_tests import client_renderer  # noqa: F401  (browser stub, so MathUtils resolves)
+import compiled_expression as ce
+from canvas_name_tools import evaluate_with_canvas_names, reading_canvas_names
+from utils.canvas_names import CanvasNames, PlottedFunction, plotted_function
+
+
+def _piece(x: float) -> float:
+    return x * x if x < 1 else (math.nan if x > 10 else 2 * x + 1)
+
+
+def _names() -> CanvasNames:
+    return CanvasNames(
+        {
+            "f": plotted_function("x^2+1", lambda x: x * x + 1),
+            "g": plotted_function("sin(x)", math.sin),
+            "g1": plotted_function("|x|+a", abs),
+            "hole": plotted_function("(x^2-1)/(x-1)", lambda x: x + 1, (1.0,)),
+            "p": PlottedFunction(None, _piece),
+            "sin": plotted_function("x", lambda x: x),
+        },
+        {"A": ("2.0", "-3.0"), "A'": ("a", "a^2"), "P1": ("0.0", "0.0")},
+    )
+
+
+class _CleanNamespace(unittest.TestCase):
+    def setUp(self) -> None:
+        self._saved = ce.parameter_values()
+        ce.set_parameter_values({"a": 2.0})
+
+    def tearDown(self) -> None:
+        ce.set_parameter_values(self._saved)
+
+    def _read(self, text: str, letters: Sequence[str] = ("x",), values: Optional[Mapping[str, Any]] = None) -> str:
+        return _names().resolve([text], letters, values, numeric=values is not None)[0]
+
+    def _refused(self, text: str, hint: str, letters: Sequence[str] = ("x",), numeric: bool = False) -> None:
+        with self.assertRaises(ValueError) as caught:
+            _names().resolve([text], letters, {}, numeric)
+        self.assertIn(hint, str(caught.exception))
+
+
+class TestReadNames(_CleanNamespace):
+    def test_function_calls_become_the_expression(self) -> None:
+        for text, expected in (
+            ("f(x)", "((x)^2+1)"),
+            ("f (x)", "((x)^2+1)"),
+            ("f(2+h)", "((2+h)^2+1)"),
+            ("2f(3)^2", "2((3)^2+1)^2"),
+            ("f(g(x))", "(((sin((x))))^2+1)"),
+            ("f((x+1)*2) - g(x)", "(((x+1)*2)^2+1) - (sin((x)))"),
+            ("g1(x)", "(abs((x))+a)"),
+            ("|f(x)| = 5", "|((x)^2+1)| = 5"),
+            ("sin(f(x))", "sin(((x)^2+1))"),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(self._read(text), expected)
+
+    def test_point_coordinates(self) -> None:
+        self.assertEqual(self._read("3*A.x + A.y"), "3*(2.0) + (-3.0)")
+        self.assertEqual(self._read("2A.x"), "2(2.0)")
+        self.assertEqual(self._read("A'.y"), "(a^2)")
+        self.assertEqual(self._read("f(P1.x)"), "(((0.0))^2+1)")
+
+    def test_products_and_other_texts_are_left_alone(self) -> None:
+        for text in (
+            "x(x+2)",
+            "a(x+1)",
+            "a(x)",
+            "b(b+1)",
+            "2k(m+n)/3",
+            "sin(x) + ln(2)",
+            "arctan(x)",
+            "m(1) + b",
+            "e(x)",
+            "1.5e3*x",
+            "summation('n^2', 'n', 0, 5)",
+            "5*x - 1",
+            "",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(self._read(text), text)
+
+    def test_letters_named_like_a_function(self) -> None:
+        # h is the step of a difference quotient, and g is solved for
+        self.assertEqual(self._read("h(2x+h)/h"), "h(2x+h)/h")
+        self.assertEqual(self._read("h(2x)/2", ("h",)), "h(2x)/2")
+        self.assertEqual(self._read("g*t^2/2 = 5", ("t",)), "g*t^2/2 = 5")
+        self.assertEqual(self._read("g = 9.8", ("g",)), "g = 9.8")
+        self.assertEqual(_names().resolve(["g = 9.8", "d = g*t^2/2"]), ["g = 9.8", "d = g*t^2/2"])
+
+    def test_unclear_names_are_refused_with_a_hint(self) -> None:
+        for text, hint in (
+            ("h(x)", "h is not a plotted function (plotted: f, g, g1, hole, p)"),
+            ("F(2)", "F is not a plotted function"),
+            ("f2(x+1)", "write f2*(x+1) for a product"),
+            ("u(x)*v(x)", "Plot it first (draw_function with name 'u')"),
+            ("f'(x) = 0", "Call derive with expression 'f(x)'"),
+            ("y''(x)", "Call derive"),
+            ("f^2(x)", "Write f(x)^2"),
+            ("f⁻¹(x)", "solve f(x) = y for x"),
+            ("(f+g)(x)", "f(x) + g(x)"),
+            ("2*(f∘g)(x)", "f(g(x))"),
+            ("f", "write it with its argument, f(x)"),
+            ("f = g", "write it with its argument"),
+            ("g(2x+g)/g", "g is a plotted function and also a letter here"),
+            ("f()", "takes one argument"),
+            ("f(1, 2)", "takes one argument"),
+            ("f(x", "is not closed"),
+            ("hole(1)", "hole is undefined at x = 1"),
+            ("p(x)", "p is a piecewise function"),
+            ("B.x", "there is no point named B (points on the canvas: A, A', P1)"),
+        ):
+            with self.subTest(text=text):
+                self._refused(text, hint)
+        self._refused("f(x+1)", "also a letter here", ("f",))
+        self._refused("v(t)", "v is not a plotted function", ("t",))
+
+    def test_the_texts_of_one_call_share_their_letters(self) -> None:
+        self.assertEqual(_names().resolve(["h(b+c) = 6", "h = 2"]), ["h(b+c) = 6", "h = 2"])
+
+    def test_values(self) -> None:
+        self.assertEqual(self._read("p(0.5) + p(1)", (), {}), "(0.25) + (3.0)")
+        self.assertEqual(self._read("p(x)", ("x",), {"x": 3}), "(7.0)")
+        self.assertEqual(self._read("p(f(a))", (), {}), "(11.0)")
+        self._refused("p(x)", "needs a number, as in p(2)", (), numeric=True)
+        self._refused("p(11)", "p is undefined at x = 11", (), numeric=True)
+        self._refused("q(3)", "q is not a plotted function", (), numeric=True)
+
+
+class _Drawing(SimpleNamespace):
+    """A drawable with the attributes canvas_names reads."""
+
+
+class _FakeCanvas:
+    def __init__(self) -> None:
+        self.drawables: Dict[str, List[Any]] = {
+            "Function": [
+                _Drawing(name="f", function_string="a*x^2", function=lambda x: 2 * x * x, undefined_at=[]),
+            ],
+            "PiecewiseFunction": [_Drawing(name="p", function=_piece)],
+            "Point": [_Drawing(name="A", x=1e-7, y=4.0, x_expression=None, y_expression="a^2")],
+        }
+
+    def get_drawables_by_class_name(self, name: str) -> List[Any]:
+        return self.drawables[name]
+
+
+class TestCanvasNameTools(_CleanNamespace):
+    def setUp(self) -> None:
+        super().setUp()
+        self.calls: List[Dict[str, Any]] = []
+        self.canvas: Any = _FakeCanvas()
+
+    def _tool(self, *results: Any) -> Any:
+        queue = list(results)
+
+        def tool(**kwargs: Any) -> Any:
+            self.calls.append(kwargs)
+            return queue.pop(0) if queue else "ok"
+
+        return tool
+
+    def test_symbolic_tools_keep_parameters_as_letters(self) -> None:
+        derive = reading_canvas_names(self.canvas, "derive", self._tool())
+        self.assertEqual(derive(expression="f(x) + A.y*x", variable="x"), "ok")
+        self.assertEqual(derive("f(t)", "t"), "ok")
+        self.assertEqual(
+            self.calls,
+            [
+                {"expression": "(a*(x)^2) + (a^2)*x", "variable": "x"},
+                {"expression": "(a*(t)^2)", "variable": "t"},
+            ],
+        )
+
+    def test_tools_that_need_numbers_get_the_values(self) -> None:
+        reading_canvas_names(self.canvas, "solve_system_of_equations", self._tool())(equations=["y = f(x)", "y = a"])
+        self.assertEqual(self.calls, [{"equations": ["y = ((2.0)*(x)^2)", "y = a"]}])
+
+    def test_a_symbolic_tool_without_an_answer_is_asked_again_with_values(self) -> None:
+        solve = reading_canvas_names(self.canvas, "solve", self._tool("Error: no", "[1]"))
+        self.assertEqual(solve(equation="f(x) = cos(x)", variable="x", interval=None), "[1]")
+        self.assertEqual([call["equation"] for call in self.calls], ["(a*(x)^2) = cos(x)", "((2.0)*(x)^2) = cos(x)"])
+
+    def test_the_first_error_stands_when_values_do_not_help(self) -> None:
+        solve = reading_canvas_names(self.canvas, "solve", self._tool("Error: first", "Error: second"))
+        self.assertEqual(solve(equation="f(x) = 1", variable="x"), "Error: first")
+        self.calls.clear()
+        plain = reading_canvas_names(self.canvas, "solve", self._tool("Error: first", "[1]"))
+        self.assertEqual(plain(equation="a*x = cos(x)", variable="x"), "Error: first")  # no drawing named
+        self.assertEqual(len(self.calls), 1)
+
+    def test_arguments_that_are_not_text_reach_the_tool(self) -> None:
+        reading_canvas_names(self.canvas, "check_steps", self._tool())(steps=["f(1)", 3])
+        reading_canvas_names(self.canvas, "simplify", self._tool())(expression=None)
+        self.assertEqual(self.calls, [{"steps": ["(a*(1)^2)", 3]}, {"expression": None}])
+
+    def test_evaluate(self) -> None:
+        seen: List[Any] = []
+        evaluate = evaluate_with_canvas_names(self.canvas, lambda text, variables: seen.append((text, variables)))
+        evaluate("f(3) + A.x", None)
+        evaluate("p(x)", {"x": 3})
+        evaluate("f(3)", {"a": 10})  # the given a wins over the slider
+        evaluate(5)
+        self.assertEqual(
+            seen,
+            [("((2.0)*(3)^2) + (0.0000001)", None), ("(7.0)", {"x": 3}), ("(a*(3)^2)", {"a": 10}), (5, None)],
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

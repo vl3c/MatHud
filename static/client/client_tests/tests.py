@@ -132,6 +132,7 @@ from .test_implicit_curves import (
     TestImplicitRendering,
 )
 from .test_arc_length import TestArcLengthTool
+from .test_canvas_name_tools import TestCanvasNameTools
 from .test_parameters import (
     TestAnimation,
     TestCopiesAndRestore,
@@ -687,6 +688,7 @@ class Tests:
             TestImplicitPlotterInBrython,
             TestImplicitParameters,
             TestArcLengthTool,
+            TestCanvasNameTools,
             TestSetParameter,
             TestObjectsFollowParameters,
             TestCopiesAndRestore,

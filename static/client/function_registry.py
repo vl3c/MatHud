@@ -22,6 +22,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple, cast
 
+import canvas_name_tools
 import no_op_tools
 import parameter_tools
 from creation_report import CreationReport
@@ -245,6 +246,10 @@ class FunctionRegistry:
         Returns:
             dict: Complete mapping of function names to their bound implementations
         """
+
+        def reads_names(tool_name: str, tool: Callable[..., Any]) -> Callable[..., Any]:
+            return cast(Callable[..., Any], canvas_name_tools.reading_canvas_names(canvas, tool_name, tool))
+
         functions: Dict[str, Any] = {
             # ===== CANVAS OPERATIONS =====
             "reset_canvas": canvas.reset,
@@ -354,22 +359,24 @@ class FunctionRegistry:
             "scale_object": canvas.scale_object,
             "shear_object": canvas.shear_object,
             # ===== MATHEMATICAL OPERATIONS =====
-            "evaluate_expression": parameter_tools.evaluate_expression_tool(ProcessFunctionCalls.evaluate_expression),
+            "evaluate_expression": canvas_name_tools.evaluate_with_canvas_names(
+                canvas, parameter_tools.evaluate_expression_tool(ProcessFunctionCalls.evaluate_expression)
+            ),
             "evaluate_linear_algebra_expression": ProcessFunctionCalls.evaluate_linear_algebra_expression,
             "convert": MathUtils.convert,
-            "limit": MathUtils.limit,
-            "derive": MathUtils.derivative,
-            "integrate": MathUtils.integral,
-            "numeric_integrate": MathUtils.numeric_integrate,
+            "limit": reads_names("limit", MathUtils.limit),
+            "derive": reads_names("derive", MathUtils.derivative),
+            "integrate": reads_names("integrate", MathUtils.integral),
+            "numeric_integrate": reads_names("numeric_integrate", MathUtils.numeric_integrate),
             "arc_length": canvas.drawable_manager.function_manager.arc_length,
-            "simplify": MathUtils.simplify,
-            "expand": MathUtils.expand,
-            "factor": MathUtils.factor,
-            "solve": MathUtils.solve,
-            "solve_system_of_equations": MathUtils.solve_system_of_equations,
-            "solve_numeric": MathUtils.solve_numeric,
-            "check_steps": StepChecker.check_steps,
-            "taylor_polynomial": Taylor.taylor_polynomial,
+            "simplify": reads_names("simplify", MathUtils.simplify),
+            "expand": reads_names("expand", MathUtils.expand),
+            "factor": reads_names("factor", MathUtils.factor),
+            "solve": reads_names("solve", MathUtils.solve),
+            "solve_system_of_equations": reads_names("solve_system_of_equations", MathUtils.solve_system_of_equations),
+            "solve_numeric": reads_names("solve_numeric", MathUtils.solve_numeric),
+            "check_steps": reads_names("check_steps", StepChecker.check_steps),
+            "taylor_polynomial": reads_names("taylor_polynomial", Taylor.taylor_polynomial),
             # ===== CANVAS HISTORY =====
             "undo": canvas.undo,
             "redo": canvas.redo,

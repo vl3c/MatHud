@@ -361,6 +361,41 @@
           ]
         }
       ]
+    },
+    {
+      "id": "MC-13",
+      "title": "Values, derivative and equation of a plotted function by name",
+      "tags": ["math"],
+      "smoke": false,
+      "targets": "f(3), A.x and f(x) of drawings in evaluate_expression, derive and solve, which used to read f(x) as f times x",
+      "steps": [
+        {
+          "user": "Plot f(x) = x^2 + 1 and put a point A at (2, 5). What are f(3) and 3 times the x of A plus 10?",
+          "reference": [
+            {"tool": "draw_function", "args": {"function_string": "x^2 + 1", "name": "f"}},
+            {"tool": "create_point", "args": {"x": 2, "y": 5, "name": "A"}},
+            {"tool": "evaluate_expression", "args": {"expression": "f(3)"}},
+            {"tool": "evaluate_expression", "args": {"expression": "3*A.x + 10"}}
+          ],
+          "checks": [
+            {"check": "no_tool_errors"},
+            {"check": "answer_mentions", "matches": "\\b10\\b"},
+            {"check": "answer_mentions", "matches": "\\b16\\b"}
+          ]
+        },
+        {
+          "user": "What is the derivative of f, and where is f(x) = 5?",
+          "reference": [
+            {"tool": "derive", "args": {"expression": "f(x)", "variable": "x"}},
+            {"tool": "solve", "args": {"equation": "f(x) = 5", "variable": "x"}}
+          ],
+          "checks": [
+            {"check": "no_tool_errors"},
+            {"check": "tool_result", "tool": "derive", "matches": "^2\\*x$"},
+            {"check": "tool_result", "tool": "solve", "matches": "^\\[-2,\\s*2\\]$"}
+          ]
+        }
+      ]
     }
   ]
 }

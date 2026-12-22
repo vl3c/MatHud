@@ -214,6 +214,9 @@ List all divisors of 60.
 
 # Calculus and Algebra
 Evaluate the expression 3*A.x + 10.
+Plot f(x) = x^2 + 1 and g(x) = sin(x), then find f(3) + g(1).
+What is the derivative of f(g(x)) for the plotted f and g?
+Where does the plotted f equal 5?
 Calculate 2^5 + sqrt(16).
 What is -7 mod 3? (% is the remainder too: -7 % 3 = 2.)
 What is the argument of 1 + i?
