@@ -70,7 +70,9 @@ def register(app: MatHudFlask) -> None:
             # so a stop that arrives after the next message cannot drop that message.
             turn = request_payload.get("turn")
             if isinstance(turn, str) and turn:
-                abandoned = [api for api in conversation_apis(app) if api.abandon_turn(turn, partial_message)]
+                abandoned = [
+                    api for api in conversation_apis(app) if api.conversation.abandon_turn(turn, partial_message)
+                ]
                 if abandoned:
                     return AppManager.make_response(message="Partial response saved.")
                 return AppManager.make_response(message="The turn already ended; nothing to stop.")
@@ -79,7 +81,7 @@ def register(app: MatHudFlask) -> None:
             # APIs so each abandons its request in flight and keeps the partial text.
             # The base class skips appending empty text.
             for api in conversation_apis(app):
-                api.add_partial_assistant_message(partial_message)
+                api.conversation.add_partial_reply(partial_message)
 
             return AppManager.make_response(message="Partial response saved.")
         except Exception as e:

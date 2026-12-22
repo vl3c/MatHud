@@ -15,11 +15,14 @@ from types import SimpleNamespace
 from typing import Any, Dict, List, Optional
 
 from server.ai_model import AIModel
+from server.conversation.history_cleanup import MessageDict
+from server.conversation.tool_set import ToolMode
 from server.env_config import get_api_key
 from server.functions_definitions import FunctionDefinition
-from server.openai_api_base import MessageDict, OpenAIAPIBase, StreamEvent, StreamHeartbeat, ToolMode
+from server.openai_api_base import OpenAIAPIBase
 from server.providers import PROVIDER_ANTHROPIC, ProviderRegistry
 from server.response_metrics import ResponseMetricsTracker, tool_call_argument_text, usage_from_anthropic
+from server.stream_events import StreamEvent, StreamHeartbeat
 
 _logger = logging.getLogger("mathud")
 
@@ -183,6 +186,10 @@ class AnthropicAPI(OpenAIAPIBase):
                 least _STREAM_MAX_TOKENS.
             tool_mode: Tool mode - "full" or "search".
         """
+        super().__init__(model, temperature, tools, max_tokens, tool_mode)
+
+    def _create_client(self) -> None:
+        """Create the Anthropic client, kept in ``_anthropic_client``; there is no OpenAI client."""
         # Import anthropic here to avoid import errors if not installed
         try:
             import anthropic
@@ -193,30 +200,12 @@ class AnthropicAPI(OpenAIAPIBase):
 
         self._anthropic_client = anthropic.Anthropic(api_key=_get_anthropic_api_key())
 
-        # Initialize base class (uses OpenAI client for compatibility, but we won't use it)
-        # We override the key methods to use Anthropic instead
-        self.model: AIModel = model if model is not None else AIModel.from_identifier("claude-sonnet-5")
-        self.temperature = temperature
-        self.max_tokens = max_tokens
-        self._tool_mode: ToolMode = tool_mode
-        self._custom_tools: Optional[Sequence[FunctionDefinition]] = tools
-        self._injected_tools: bool = False
-        self._loaded_tools: List[FunctionDefinition] = []
-        self.tools: Sequence[FunctionDefinition] = self._resolve_tools()
+    def _default_model(self) -> AIModel:
+        return AIModel.from_identifier("claude-sonnet-5")
 
-        # Anthropic takes the system prompt as a request parameter (see _build_system_prompt)
-        self.messages: List[MessageDict] = []
-
-        # Dummy OpenAI client - not used but needed for base class compatibility
-        self.client = None
-
-    def reset_conversation(self) -> None:
-        """Reset the conversation history."""
-        with self._history_lock:
-            self.abandon_requests_in_flight()
-            self._unload_searched_tools()
-            self.messages = []
-        self._last_canvas_state = None
+    def _system_message(self) -> None:
+        """No message: Anthropic takes the system prompt as a request parameter (see _build_system_prompt)."""
+        return None
 
     def _convert_tools_to_anthropic(self) -> List[Dict[str, Any]]:
         """Convert OpenAI-style tools to Anthropic format.
@@ -376,19 +365,6 @@ class AnthropicAPI(OpenAIAPIBase):
 
         return anthropic_blocks
 
-    def _parse_and_prepare_message(self, full_prompt: str) -> Optional[Dict[str, Any]]:
-        """Parse the prompt and prepare the user message.
-
-        Returns the prepared message dict or None if this is a tool result.
-        """
-        prompt_json = self._parse_prompt_json(full_prompt)
-        if prompt_json and prompt_json.get("tool_call_results"):
-            self._apply_tool_call_results(prompt_json)
-            return None
-
-        message_content = self._prepare_message_content(full_prompt)
-        return {"role": "user", "content": message_content}
-
     def _apply_temperature(self, request_kwargs: Dict[str, Any]) -> None:
         """Add the temperature parameter only for models that accept it.
 
@@ -428,18 +404,12 @@ class AnthropicAPI(OpenAIAPIBase):
         max_tokens = max(self.max_tokens, _STREAM_MAX_TOKENS) if streaming else self.max_tokens
         return min(max_tokens, _MODEL_MAX_OUTPUT_TOKENS.get(self.model.id, max_tokens))
 
-    def _add_prompt_to_history(self, full_prompt: str) -> None:
-        """Add the prompt to the history: the user message, or the tool results it answers."""
-        user_message = self._parse_and_prepare_message(full_prompt)
-        if user_message is not None:
-            self.messages.append(user_message)
-
     def create_chat_completion(self, full_prompt: str, generation: Optional[int] = None) -> Any:
         """Create chat completion with Anthropic API.
 
         ``generation`` is the one the route claimed for the request (see ``_start_request``).
         """
-        claimed = self._start_request(generation, lambda: self._add_prompt_to_history(full_prompt))
+        claimed = self._start_request(full_prompt, generation)
         if claimed is None:
             return self._create_error_response()
         generation = claimed
@@ -468,7 +438,7 @@ class AnthropicAPI(OpenAIAPIBase):
             _logger.error(error_msg)
             self._finish_response_metrics(metrics, "error", 0, error=str(e))
             return self._create_error_response()
-        with self._reply_guard(generation) as current:
+        with self.conversation.reply_guard(generation) as current:
             if current:
                 # Convert Anthropic response to OpenAI-like format
                 processed = self._process_anthropic_response(response)
@@ -548,7 +518,7 @@ class AnthropicAPI(OpenAIAPIBase):
         once the returned stream is iterated. The final event carries the request's
         ``metrics`` (see server/response_metrics.py).
         """
-        claimed = self._start_request(generation, lambda: self._add_prompt_to_history(full_prompt))
+        claimed = self._start_request(full_prompt, generation)
         if claimed is None:
             return iter([self._abandoned_final_event()])
         return self._stream_chat_completion(claimed)
@@ -583,7 +553,7 @@ class AnthropicAPI(OpenAIAPIBase):
 
             with self._anthropic_client.messages.stream(**stream_kwargs) as stream:
                 for event in stream:
-                    if self._drop_abandoned_reply(generation):
+                    if self.conversation.drops_reply(generation):
                         yield self._abandoned_final_event(metrics)
                         return  # leaving the context manager closes the stream
                     event_type = getattr(event, "type", "")
@@ -645,7 +615,7 @@ class AnthropicAPI(OpenAIAPIBase):
         metrics.add_output_text(tool_call_argument_text(tool_calls))
         outcome = _resolve_stop(stop_reason, stop_details, tool_calls, cut_off_tool_id, max_tokens)
 
-        with self._reply_guard(generation) as current:
+        with self.conversation.reply_guard(generation) as current:
             if current:
                 # Update conversation history
                 self._finalize_anthropic_stream(accumulated_text if outcome.keep_text else "", outcome.tool_calls)
@@ -726,7 +696,7 @@ class AnthropicAPI(OpenAIAPIBase):
         finished tool call) adds no assistant message: the API rejects empty ones.
         """
         if not accumulated_text and not tool_calls:
-            self._clean_conversation_history()
+            self.conversation.clean_up()
             return
 
         # Create assistant message
@@ -740,19 +710,7 @@ class AnthropicAPI(OpenAIAPIBase):
                 }
                 for tc in tool_calls
             ]
-        self.messages.append(assistant_message)
-
-        # Append placeholder tool messages
-        for tc in tool_calls:
-            self.messages.append(
-                {
-                    "role": "tool",
-                    "tool_call_id": tc["id"],
-                    "content": "Awaiting result...",
-                }
-            )
-
-        self._clean_conversation_history()
+        self.conversation.add_reply(assistant_message)
 
     def _prepare_tool_calls_for_response(self, tool_calls: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """Prepare tool calls for the final response."""

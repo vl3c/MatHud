@@ -26,7 +26,7 @@ from flask_session import Session as FlaskSession
 from server.config import MAX_CONTENT_LENGTH_BYTES
 from server.env_config import load_env_files
 from server.log_manager import LogManager
-from server.openai_api_base import get_configured_tool_mode
+from server.conversation.tool_set import get_configured_tool_mode
 from server.openai_completions_api import OpenAIChatCompletionsAPI
 from server.openai_responses_api import OpenAIResponsesAPI
 from server.providers import discover_providers

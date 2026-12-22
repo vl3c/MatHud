@@ -157,13 +157,13 @@ class TestOpenAIChatCompletionsAPI(unittest.TestCase):
     def test_prepare_messages_for_request_with_tool_results(self, mock_openai: Mock) -> None:
         """When tool_call_results are present, they should be applied instead of adding a user message."""
         api = OpenAIChatCompletionsAPI()
-        api._update_tool_messages_with_results = MagicMock()
+        api.tool_results.write = MagicMock()
         initial_count = len(api.messages)
 
         prompt = json.dumps({"user_message": "ignored", "tool_call_results": '{"create_point":{"x":1}}'})
-        api._prepare_messages_for_request(prompt)
+        api.add_prompt_to_history(prompt)
 
-        api._update_tool_messages_with_results.assert_called_once()
+        api.tool_results.write.assert_called_once()
         self.assertEqual(len(api.messages), initial_count)
 
     @patch("server.openai_api_base.OpenAI")
@@ -173,7 +173,7 @@ class TestOpenAIChatCompletionsAPI(unittest.TestCase):
         initial_count = len(api.messages)
         prompt = json.dumps({"user_message": "Hello", "use_vision": False})
 
-        api._prepare_messages_for_request(prompt)
+        api.add_prompt_to_history(prompt)
 
         self.assertEqual(len(api.messages), initial_count + 1)
         self.assertEqual(api.messages[-1]["role"], "user")

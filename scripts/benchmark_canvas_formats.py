@@ -71,7 +71,10 @@ from server import env_config  # noqa: E402
 from server.ai_model import AIModel  # noqa: E402
 from server.canvas_state_formatter import CANVAS_FORMATS, CanvasFormat  # noqa: E402
 from static.client.constants import successful_call_message  # noqa: E402
-from server.openai_api_base import CANVAS_BUDGET_ENV, CANVAS_FORMAT_ENV, TOOL_EXPOSURE_ENV, OpenAIAPIBase  # noqa: E402
+from server.conversation.canvas_prompt_telemetry import CANVAS_SUMMARY_TELEMETRY_ENV  # noqa: E402
+from server.conversation.canvas_settings import CANVAS_BUDGET_ENV, CANVAS_FORMAT_ENV  # noqa: E402
+from server.conversation.json_canvas_prompt import CANVAS_HYBRID_MAX_BYTES_ENV, CANVAS_SUMMARY_MODE_ENV  # noqa: E402
+from server.conversation.tool_set import TOOL_EXPOSURE_ENV  # noqa: E402
 from server.model_prices import ESTIMATED_COMPLETION_TOKENS, PRICES_AS_OF, PRICES_PER_MTOK  # noqa: E402
 from server.providers.local import REASONING_EFFORT_CHOICES, REASONING_EFFORT_ENV  # noqa: E402
 from server.providers.local.local_agent_api import LocalAgentAPI  # noqa: E402
@@ -102,9 +105,9 @@ _PINNED_ENV_VARS = (
     TOOL_EXPOSURE_ENV,
     CANVAS_BUDGET_ENV,
     REASONING_EFFORT_ENV,
-    OpenAIAPIBase.CANVAS_SUMMARY_MODE_ENV,
-    OpenAIAPIBase.CANVAS_HYBRID_MAX_BYTES_ENV,
-    OpenAIAPIBase.CANVAS_SUMMARY_TELEMETRY_ENV,
+    CANVAS_SUMMARY_MODE_ENV,
+    CANVAS_HYBRID_MAX_BYTES_ENV,
+    CANVAS_SUMMARY_TELEMETRY_ENV,
 )
 _OPENROUTER_KEY_ENV = "OPENROUTER_API_KEY"
 
@@ -1142,16 +1145,6 @@ def user_prompt_json(user_message: Optional[str], state: Mapping[str, Any], mode
     return json.dumps(prompt)
 
 
-def _send_prompt(api: Provider, full_prompt: str) -> None:
-    """Add a prompt to the history the way the provider's create_chat_completion_stream does."""
-    if isinstance(api, OpenRouterAPI):
-        api._prepare_messages_for_request(full_prompt)
-        return
-    message = api._parse_and_prepare_message(full_prompt)
-    if message is not None:
-        api.messages.append(message)
-
-
 def change_tool_calls(before: Mapping[str, Any], after: Mapping[str, Any]) -> List[JsonDict]:
     """The tool calls a model would make to turn ``before`` into ``after`` (streamed-call shape)."""
     diff = canvas_diff(before, after)
@@ -1219,12 +1212,12 @@ def build_conversation(api: Provider, scene: Scene, question: Question, model_id
     """
     api.reset_conversation()
     if scene.after is None:
-        _send_prompt(api, user_prompt_json(question_user_text(question, False), scene.state, model_id))
+        api.add_prompt_to_history(user_prompt_json(question_user_text(question, False), scene.state, model_id))
         return copy.deepcopy(api.messages)
-    _send_prompt(api, user_prompt_json(question_user_text(question, True), scene.state, model_id))
+    api.add_prompt_to_history(user_prompt_json(question_user_text(question, True), scene.state, model_id))
     calls = change_tool_calls(scene.state, scene.after)
     api._finalize_stream("", calls)
-    _send_prompt(api, tool_results_prompt(calls, scene.after, model_id))
+    api.add_prompt_to_history(tool_results_prompt(calls, scene.after, model_id))
     return copy.deepcopy(api.messages)
 
 

@@ -259,8 +259,8 @@ class TestAPIRouting(unittest.TestCase):
 
     def test_app_apis_default_to_search_tool_mode(self) -> None:
         """App should start in search-first tool mode for reduced initial payload."""
-        self.assertEqual(self.app.ai_api.get_tool_mode(), "search")
-        self.assertEqual(self.app.responses_api.get_tool_mode(), "search")
+        self.assertEqual(self.app.ai_api.tool_set.mode, "search")
+        self.assertEqual(self.app.responses_api.tool_set.mode, "search")
 
     def test_standard_model_uses_completions_api(self) -> None:
         """Test that standard models route to Chat Completions API."""
@@ -558,7 +558,7 @@ class TestInterceptSearchTools(unittest.TestCase):
         result = _intercept_search_tools(self.app, tool_calls)
 
         self.assertEqual(mock_service.search_tools.call_count, 2)
-        self.assertEqual(self.app.ai_api.loaded_tool_names(), ["generate_graph", "analyze_graph"])
+        self.assertEqual(self.app.ai_api.tool_set.loaded_names(), ["generate_graph", "analyze_graph"])
         self.assertIn("analyze_graph", [c.get("function_name") for c in result])
 
     @patch("server.tool_search_service.ToolSearchService")
@@ -566,7 +566,7 @@ class TestInterceptSearchTools(unittest.TestCase):
         """A call to a tool an earlier search loaded is kept next to a new search."""
         from server.tool_loading import _intercept_search_tools
 
-        self.app.ai_api.inject_tools([{"function": {"name": "create_point"}}])
+        self.app.ai_api.tool_set.load([{"function": {"name": "create_point"}}])
         mock_service = Mock()
         mock_service.search_tools.return_value = [{"function": {"name": "create_circle"}}]
         mock_service_class.return_value = mock_service
@@ -583,7 +583,7 @@ class TestInterceptSearchTools(unittest.TestCase):
     @patch("server.tool_search_service.ToolSearchService")
     def test_found_tools_that_do_not_fit_are_not_allowed(self, mock_service_class: Mock) -> None:
         """A reply's searches finding more tools than can be loaded keep only the loaded ones callable."""
-        from server.openai_api_base import MAX_LOADED_TOOLS
+        from server.conversation.tool_set import MAX_LOADED_TOOLS
         from server.tool_loading import _intercept_search_tools
 
         found = [{"function": {"name": f"tool_{i}"}} for i in range(MAX_LOADED_TOOLS + 2)]
@@ -697,10 +697,10 @@ class TestInterceptSearchTools(unittest.TestCase):
         mock_service.search_tools.return_value = returned_tools
         mock_service_class.return_value = mock_service
 
-        # Spy on inject_tools
+        # Spy on ToolSet.load
         with (
-            patch.object(self.app.ai_api, "inject_tools") as mock_ai_inject,
-            patch.object(self.app.responses_api, "inject_tools") as mock_resp_inject,
+            patch.object(self.app.ai_api.tool_set, "load") as mock_ai_inject,
+            patch.object(self.app.responses_api.tool_set, "load") as mock_resp_inject,
         ):
             tool_calls = [
                 {"function_name": "search_tools", "arguments": {"query": "circle"}},
@@ -724,11 +724,11 @@ class TestInterceptSearchTools(unittest.TestCase):
         provider = Mock()
         provider.client = Mock()
         provider.get_model.return_value = self.app.ai_api.get_model()
-        provider.loaded_tool_names.return_value = []
+        provider.tool_set.loaded_names.return_value = []
 
         with (
-            patch.object(self.app.ai_api, "inject_tools") as mock_ai_inject,
-            patch.object(self.app.responses_api, "inject_tools") as mock_resp_inject,
+            patch.object(self.app.ai_api.tool_set, "load") as mock_ai_inject,
+            patch.object(self.app.responses_api.tool_set, "load") as mock_resp_inject,
         ):
             tool_calls = [
                 {"function_name": "search_tools", "arguments": {"query": "circle"}},
@@ -738,7 +738,7 @@ class TestInterceptSearchTools(unittest.TestCase):
 
             mock_ai_inject.assert_called_once_with(returned_tools, include_essentials=True)
             mock_resp_inject.assert_called_once_with(returned_tools, include_essentials=True)
-            provider.inject_tools.assert_called_once_with(returned_tools, include_essentials=True)
+            provider.tool_set.load.assert_called_once_with(returned_tools, include_essentials=True)
 
 
 class TestSearchToolHelpers(unittest.TestCase):

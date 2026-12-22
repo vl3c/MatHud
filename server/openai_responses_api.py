@@ -13,14 +13,10 @@ from collections.abc import Iterator
 from types import SimpleNamespace
 from typing import Any, Dict, List, Optional
 
-from server.openai_api_base import (
-    MessageDict,
-    OpenAIAPIBase,
-    ProviderReportedError,
-    StreamEvent,
-    StreamHeartbeat,
-)
+from server.conversation.history_cleanup import MessageDict
+from server.openai_api_base import OpenAIAPIBase
 from server.response_metrics import ResponseMetricsTracker, tool_call_argument_text, usage_from_responses
+from server.stream_events import ProviderReportedError, StreamEvent, StreamHeartbeat
 
 # Use the shared MatHud logger for file logging
 _logger = logging.getLogger("mathud")
@@ -220,7 +216,7 @@ class OpenAIResponsesAPI(OpenAIAPIBase):
         once the returned stream is iterated. The final event carries the request's
         ``metrics`` (see server/response_metrics.py).
         """
-        claimed = self._start_request(generation, lambda: self._prepare_messages_for_stream(full_prompt))
+        claimed = self._start_request(full_prompt, generation)
         if claimed is None:
             return iter([self._abandoned_final_event()])
         return self._stream_response(claimed)
@@ -247,17 +243,6 @@ class OpenAIResponsesAPI(OpenAIAPIBase):
                     self._log(f"[Responses API] Closing the stream failed: {exc}")
 
         yield from self._build_final_events(state)
-
-    def _prepare_messages_for_stream(self, full_prompt: str) -> None:
-        """Prepare messages for the streaming request."""
-        prompt_json = self._parse_prompt_json(full_prompt)
-
-        if prompt_json and prompt_json.get("tool_call_results"):
-            self._apply_tool_call_results(prompt_json)
-        else:
-            message_content = self._prepare_message_content(full_prompt)
-            user_message: MessageDict = {"role": "user", "content": message_content}
-            self.messages.append(user_message)
 
     def _create_stream_state(self) -> Dict[str, Any]:
         """Create initial state for stream processing."""
@@ -333,7 +318,7 @@ class OpenAIResponsesAPI(OpenAIAPIBase):
     def _process_stream_events(self, stream: Any, state: Dict[str, Any]) -> Iterator[StreamEvent]:
         """Process all events from the stream."""
         for event in stream:
-            if self._drop_abandoned_reply(state.get("generation", self.conversation_generation)):
+            if self.conversation.drops_reply(state.get("generation", self.conversation.generation)):
                 return  # the stream is closed by _stream_response
             event_type = getattr(event, "type", None)
             self._log(f"[Responses API] Event type: {event_type}")
@@ -491,7 +476,7 @@ class OpenAIResponsesAPI(OpenAIAPIBase):
         the turn ends with the cut-off finish reason. The note is shown to the user
         but kept out of the conversation history.
         """
-        if self.is_abandoned(state.get("generation", self.conversation_generation)):
+        if self.conversation.is_abandoned(state.get("generation", self.conversation.generation)):
             yield self._abandoned_final_event(state["metrics"])
             return
         normalized = self._normalize_tool_calls(state["tool_calls_accumulator"])
@@ -502,7 +487,7 @@ class OpenAIResponsesAPI(OpenAIAPIBase):
             note = self._cut_off_note(state["finish_reason"], len(normalized))
             normalized = []
 
-        with self._reply_guard(state.get("generation", self.conversation_generation)) as current:
+        with self.conversation.reply_guard(state.get("generation", self.conversation.generation)) as current:
             if current:
                 self._finalize_stream(state["accumulated_text"], normalized)
         if not current:
@@ -659,20 +644,7 @@ class OpenAIResponsesAPI(OpenAIAPIBase):
                 for tc in tool_calls
             ],
         )
-        self.messages.append(self._create_assistant_message(assistant_msg))
-        self._append_tool_messages(
-            [
-                SimpleNamespace(
-                    id=tc.get("id"),
-                    function=SimpleNamespace(
-                        name=tc.get("function", {}).get("name"),
-                        arguments=tc.get("function", {}).get("arguments"),
-                    ),
-                )
-                for tc in tool_calls
-            ]
-        )
-        self._clean_conversation_history()
+        self.conversation.add_reply(self._create_assistant_message(assistant_msg))
 
     def _create_assistant_message(self, response_message: Any) -> MessageDict:
         """Create an assistant message from the API response message."""

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
 from server.config import MAX_ATTACHED_IMAGES, MAX_IMAGE_BASE64_BYTES
-from server.openai_api_base import OpenAIAPIBase
+from server.conversation.user_message import CANVAS_SNAPSHOT_DATA_URL_PREFIX
 
 
 class InvalidMessageRequest(ValueError):
@@ -78,7 +78,7 @@ def check_canvas_snapshot(snapshot: object) -> None:
     """The browser-captured vision snapshot must be a base64 PNG data URL within the per-image size cap."""
     if snapshot is None:
         return
-    if not isinstance(snapshot, str) or not snapshot.startswith(OpenAIAPIBase.CANVAS_SNAPSHOT_DATA_URL_PREFIX):
+    if not isinstance(snapshot, str) or not snapshot.startswith(CANVAS_SNAPSHOT_DATA_URL_PREFIX):
         raise InvalidMessageRequest("Canvas snapshot must be a base64 PNG data URL")
     if len(snapshot) > MAX_IMAGE_BASE64_BYTES:
         raise InvalidMessageRequest(f"Canvas snapshot exceeds the maximum size of {MAX_IMAGE_BASE64_BYTES} bytes")

@@ -348,7 +348,7 @@ class TestEmptyAssistantTurns(_AnthropicTransportTest):
 
     def test_empty_assistant_message_in_history_is_skipped(self) -> None:
         api = self._make_api()
-        api.messages = [
+        api.conversation.messages = [
             {"role": "user", "content": "First"},
             {"role": "assistant", "content": ""},
             {"role": "user", "content": "Second"},

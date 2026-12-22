@@ -25,7 +25,7 @@ import httpx2
 from server.ai_model import AIModel
 from server.app_manager import AppManager
 from server.functions_definitions import FUNCTIONS
-from server.openai_api_base import TOOL_RESULT_NOT_RETURNED, TOOL_RESULT_PLACEHOLDER
+from server.conversation.conversation import TOOL_RESULT_NOT_RETURNED, TOOL_RESULT_PLACEHOLDER
 from server.openai_completions_api import OpenAIChatCompletionsAPI
 from server.openai_responses_api import OpenAIResponsesAPI
 from server.providers.anthropic_api import AnthropicAPI
@@ -124,7 +124,7 @@ class TestLocalProvider(unittest.TestCase):
 
     def test_stop_abandons_the_running_request(self) -> None:
         api = local_api()
-        stream = FakeStream([tool_chunk(), finish_chunk()], {2: lambda: api.add_partial_assistant_message("Partial")})
+        stream = FakeStream([tool_chunk(), finish_chunk()], {2: lambda: api.conversation.add_partial_reply("Partial")})
         api.client = FakeClient(stream)  # type: ignore[assignment]
         self.assertTrue(abandoned_only(list(api.create_chat_completion_stream(prompt()))))
         self.assertEqual(roles(api), ["system", "user", "assistant"])
@@ -181,60 +181,62 @@ class TestGenerationScoping(unittest.TestCase):
 
     def test_generation_counter(self) -> None:
         api = self.make()
-        generation = api.conversation_generation
-        self.assertFalse(api.is_abandoned(generation))
-        api.add_partial_assistant_message("")
-        self.assertTrue(api.is_abandoned(generation))
-        later = api.conversation_generation
+        generation = api.conversation.generation
+        self.assertFalse(api.conversation.is_abandoned(generation))
+        api.conversation.add_partial_reply("")
+        self.assertTrue(api.conversation.is_abandoned(generation))
+        later = api.conversation.generation
         api.restore_conversation([{"role": "user", "content": "hi"}])
-        self.assertTrue(api.is_abandoned(later))
-        latest = api.conversation_generation
-        api.begin_turn()
-        self.assertTrue(api.is_abandoned(latest))
+        self.assertTrue(api.conversation.is_abandoned(later))
+        latest = api.conversation.generation
+        api.conversation.begin_turn()
+        self.assertTrue(api.conversation.is_abandoned(latest))
 
     def test_stop_applies_only_to_its_own_turn(self) -> None:
         api = self.make()
-        old_turn = api.turn_token
-        api.begin_turn()  # the next message was sent before the stop arrived
+        old_turn = api.conversation.turn_token
+        api.conversation.begin_turn()  # the next message was sent before the stop arrived
         api.messages.append({"role": "user", "content": "second"})
-        self.assertFalse(api.abandon_turn(old_turn, "partial of the first turn"))
+        self.assertFalse(api.conversation.abandon_turn(old_turn, "partial of the first turn"))
         self.assertEqual([m["content"] for m in api.messages[1:]], ["second"])
-        current = api.turn_token
-        self.assertTrue(api.abandon_turn(current, "partial"))
-        self.assertNotEqual(api.turn_token, current)
+        current = api.conversation.turn_token
+        self.assertTrue(api.conversation.abandon_turn(current, "partial"))
+        self.assertNotEqual(api.conversation.turn_token, current)
         self.assertEqual(api.messages[-1]["content"], "partial")
 
     def test_turn_tokens_differ_between_providers(self) -> None:
-        self.assertNotEqual(self.make().turn_token.split(":")[0], self.make().turn_token.split(":")[0])
+        self.assertNotEqual(
+            self.make().conversation.turn_token.split(":")[0], self.make().conversation.turn_token.split(":")[0]
+        )
 
     def test_abandoning_keeps_searched_tools_until_the_conversation_resets(self) -> None:
         api = self.make()
         api.set_tool_mode("search")
-        api.inject_tools([FUNCTIONS[0]])
-        self.assertTrue(api.has_injected_tools())
-        api.abandon_requests_in_flight()
-        self.assertTrue(api.has_injected_tools())
+        api.tool_set.load([FUNCTIONS[0]])
+        self.assertTrue(api.tool_set.has_loaded)
+        api.conversation.abandon_requests_in_flight()
+        self.assertTrue(api.tool_set.has_loaded)
         api.reset_conversation()
-        self.assertFalse(api.has_injected_tools())
+        self.assertFalse(api.tool_set.has_loaded)
 
     def test_a_stop_waits_for_a_reply_being_stored(self) -> None:
         api = self.make()
-        generation = api.conversation_generation
+        generation = api.conversation.generation
         stopped = threading.Event()
 
         def stop() -> None:
-            api.add_partial_assistant_message("")
+            api.conversation.add_partial_reply("")
             stopped.set()
 
-        with api._reply_guard(generation) as current:
+        with api.conversation.reply_guard(generation) as current:
             self.assertTrue(current)
             worker = threading.Thread(target=stop)
             worker.start()
             time.sleep(0.1)
             self.assertFalse(stopped.is_set())  # the stop waits until the reply is stored
-            self.assertFalse(api.is_abandoned(generation))
+            self.assertFalse(api.conversation.is_abandoned(generation))
         worker.join(5)
-        self.assertTrue(stopped.is_set() and api.is_abandoned(generation))
+        self.assertTrue(stopped.is_set() and api.conversation.is_abandoned(generation))
 
 
 class TestRoutes(unittest.TestCase):
@@ -273,7 +275,7 @@ class TestRoutes(unittest.TestCase):
             yield {"type": "final", "ai_message": "hi", "ai_tool_calls": [], "finish_reason": "stop"}
 
         lines = self.stream(events())
-        self.assertEqual(lines[0], {"type": "turn", "turn": self.app.ai_api.turn_token})
+        self.assertEqual(lines[0], {"type": "turn", "turn": self.app.ai_api.conversation.turn_token})
 
     def test_stream_ends_with_an_abandoned_final_once_the_conversation_is_reset(self) -> None:
         api = self.app.ai_api
@@ -294,7 +296,7 @@ class TestRoutes(unittest.TestCase):
 
         def events() -> Iterator[Dict[str, Any]]:
             yield {"type": "token", "text": "a"}
-            api.add_partial_assistant_message("")  # stopped from another tab; the provider just returns
+            api.conversation.add_partial_reply("")  # stopped from another tab; the provider just returns
 
         lines = self.stream(events())
         self.assertEqual(lines[-1]["finish_reason"], "abandoned")
@@ -330,7 +332,7 @@ class TestRoutes(unittest.TestCase):
         second_turn: List[str] = []
 
         def second() -> Iterator[Dict[str, Any]]:
-            second_turn.append(api.turn_token)
+            second_turn.append(api.conversation.turn_token)
             # The first turn's stop arrives while the second turn's request runs.
             reply = self.client.post("/save_partial_response", json={"partial_message": "slow", "turn": old_turn})
             second_turn.append(reply.get_json()["message"])
@@ -343,42 +345,42 @@ class TestRoutes(unittest.TestCase):
 
     def test_stop_with_its_turn_abandons_it(self) -> None:
         api = self.app.ai_api
-        turn = api.turn_token
-        generation = api.conversation_generation
+        turn = api.conversation.turn_token
+        generation = api.conversation.generation
         reply = self.client.post("/save_partial_response", json={"partial_message": "part", "turn": turn})
         self.assertEqual(reply.get_json()["message"], "Partial response saved.")
-        self.assertTrue(api.is_abandoned(generation))
+        self.assertTrue(api.conversation.is_abandoned(generation))
         self.assertEqual(api.messages[-1]["content"], "part")
 
     def test_searched_tools_stay_loaded_until_a_new_conversation(self) -> None:
         api = self.app.ai_api
         api.set_tool_mode("search")
-        api.inject_tools([FUNCTIONS[0]])
-        self.client.post("/save_partial_response", json={"partial_message": "", "turn": api.turn_token})
-        self.assertTrue(api.has_injected_tools())
+        api.tool_set.load([FUNCTIONS[0]])
+        self.client.post("/save_partial_response", json={"partial_message": "", "turn": api.conversation.turn_token})
+        self.assertTrue(api.tool_set.has_loaded)
 
         def events() -> Iterator[Dict[str, Any]]:
             yield {"type": "final", "ai_message": "", "ai_tool_calls": [], "finish_reason": "stop"}
 
         self.stream(events())  # a new user message, ending with a final answer
-        self.assertEqual(api.loaded_tool_names(), [FUNCTIONS[0]["function"]["name"]])
+        self.assertEqual(api.tool_set.loaded_names(), [FUNCTIONS[0]["function"]["name"]])
         self.client.post("/new_conversation")
-        self.assertFalse(api.has_injected_tools())
+        self.assertFalse(api.tool_set.has_loaded)
 
     def test_a_failed_request_unloads_searched_tools(self) -> None:
         api = self.app.ai_api
         api.set_tool_mode("search")
-        api.inject_tools([FUNCTIONS[0]])
+        api.tool_set.load([FUNCTIONS[0]])
 
         def events() -> Iterator[Dict[str, Any]]:
             yield {"type": "final", "ai_message": "", "ai_tool_calls": [], "finish_reason": "error"}
 
         self.stream(events())
-        self.assertFalse(api.has_injected_tools())
+        self.assertFalse(api.tool_set.has_loaded)
 
     def test_tool_results_continue_the_same_turn(self) -> None:
         api = self.app.ai_api
-        turn = api.turn_token
+        turn = api.conversation.turn_token
 
         def events() -> Iterator[Dict[str, Any]]:
             yield {"type": "final", "ai_message": "", "ai_tool_calls": [], "finish_reason": "stop"}
@@ -387,18 +389,18 @@ class TestRoutes(unittest.TestCase):
         self.assertEqual(lines[0]["turn"], turn)
 
     def test_save_partial_without_a_turn_keeps_the_old_behaviour(self) -> None:
-        generation = self.app.ai_api.conversation_generation
+        generation = self.app.ai_api.conversation.generation
         self.client.post("/save_partial_response", json={"partial_message": ""})
-        self.assertTrue(self.app.ai_api.is_abandoned(generation))
-        before = self.app.responses_api.conversation_generation
+        self.assertTrue(self.app.ai_api.conversation.is_abandoned(generation))
+        before = self.app.responses_api.conversation.generation
         self.client.post("/new_conversation")
-        self.assertTrue(self.app.responses_api.is_abandoned(before))
+        self.assertTrue(self.app.responses_api.conversation.is_abandoned(before))
 
     def test_non_streaming_reply_of_a_stopped_turn_is_not_used(self) -> None:
         api = self.app.ai_api
 
         def reply(_message: str, generation: Optional[int] = None) -> Any:
-            api.add_partial_assistant_message("")  # the user stopped the turn meanwhile
+            api.conversation.add_partial_reply("")  # the user stopped the turn meanwhile
             message = SimpleNamespace(content="", tool_calls=[])
             return SimpleNamespace(message=message, finish_reason="tool_calls")
 
@@ -412,7 +414,7 @@ class TestRoutes(unittest.TestCase):
         choice = SimpleNamespace(message=message, finish_reason="stop")
         with patch.object(OpenAIChatCompletionsAPI, "create_chat_completion", return_value=choice):
             data = self.client.post("/send_message", json=self.payload()).get_json()["data"]
-        self.assertEqual(data["turn"], self.app.ai_api.turn_token)
+        self.assertEqual(data["turn"], self.app.ai_api.conversation.turn_token)
 
     def test_requests_in_flight_counts_running_streams(self) -> None:
         seen: List[int] = []
@@ -520,7 +522,7 @@ class TestLateFollowUps(unittest.TestCase):
         found = {"search_tools": {"query": "segment", "tools": [FUNCTIONS[0]]}}
         body = {"user_message": None, "tool_call_results": json.dumps([{"tool_call_id": "call_0", "result": found}])}
         self.events(body, turn)
-        self.assertFalse(self.api.has_injected_tools())
+        self.assertFalse(self.api.tool_set.has_loaded)
 
     def test_non_streaming_results_of_a_stopped_turn_are_dropped(self) -> None:
         turn = self.start_tool_turn()
@@ -552,24 +554,24 @@ class TestContinueTurn(unittest.TestCase):
 
     def test_current_turn_continues(self) -> None:
         api = self.make()
-        generation = api.begin_turn()
-        self.assertEqual(api.continue_turn(api.turn_token), generation)
-        self.assertEqual(api.continue_turn(None), generation)
-        self.assertEqual(api.turn_token, api.turn_token_of(generation))
+        generation = api.conversation.begin_turn()
+        self.assertEqual(api.conversation.continue_turn(api.conversation.turn_token), generation)
+        self.assertEqual(api.conversation.continue_turn(None), generation)
+        self.assertEqual(api.conversation.turn_token, api.conversation.turn_token_of(generation))
 
     def test_ended_turn_does_not(self) -> None:
         api = self.make()
-        api.begin_turn()
-        turn = api.turn_token
-        self.assertTrue(api.abandon_turn(turn, ""))
-        self.assertIsNone(api.continue_turn(turn))
-        self.assertIsNone(api.continue_turn(None))
-        api.begin_turn()
-        self.assertIsNone(api.continue_turn(turn))
-        self.assertIsNotNone(api.continue_turn(None))
+        api.conversation.begin_turn()
+        turn = api.conversation.turn_token
+        self.assertTrue(api.conversation.abandon_turn(turn, ""))
+        self.assertIsNone(api.conversation.continue_turn(turn))
+        self.assertIsNone(api.conversation.continue_turn(None))
+        api.conversation.begin_turn()
+        self.assertIsNone(api.conversation.continue_turn(turn))
+        self.assertIsNotNone(api.conversation.continue_turn(None))
 
     def test_fresh_conversation_accepts_results_without_a_turn(self) -> None:
-        self.assertIsNotNone(self.make().continue_turn(None))
+        self.assertIsNotNone(self.make().conversation.continue_turn(None))
 
 
 class ProviderCase:
@@ -667,9 +669,11 @@ class TestEagerGeneration(unittest.TestCase):
     def test_stop_after_the_call_drops_the_reply_and_keeps_the_prompt(self) -> None:
         for case in provider_cases():
             with self.subTest(provider=case.name):
-                generation = case.api.begin_turn()
+                generation = case.api.conversation.begin_turn()
                 stream = case.stream(prompt(), generation)
-                self.assertTrue(case.api.abandon_turn(case.api.turn_token, ""))  # lands before the stream is read
+                self.assertTrue(
+                    case.api.conversation.abandon_turn(case.api.conversation.turn_token, "")
+                )  # lands before the stream is read
                 finals = [e for e in stream if e.get("type") == "final"]
                 self.assertEqual([e["finish_reason"] for e in finals], ["abandoned"])
                 self.assertEqual(conversation_roles(case.api), ["user"])  # no reply, no tool calls
@@ -677,8 +681,8 @@ class TestEagerGeneration(unittest.TestCase):
     def test_abandoned_generation_adds_nothing_and_calls_no_model(self) -> None:
         for case in provider_cases():
             with self.subTest(provider=case.name):
-                generation = case.api.begin_turn()
-                case.api.abandon_requests_in_flight()  # e.g. a new conversation between the route and the provider
+                generation = case.api.conversation.begin_turn()
+                case.api.conversation.abandon_requests_in_flight()  # e.g. a new conversation between the route and the provider
                 events = list(case.stream(prompt(), generation))
                 self.assertEqual([e["finish_reason"] for e in events], ["abandoned"])
                 self.assertEqual(conversation_roles(case.api), [])
@@ -721,7 +725,7 @@ class TestAlternation(unittest.TestCase):
                 recording = RecordingClient(FakeStream([text_chunk("Hi"), finish_chunk("stop")]))
                 api.client = recording  # type: ignore[assignment]
                 api.messages.append({"role": "user", "content": "first"})
-                api.add_partial_assistant_message("")  # stopped before any text
+                api.conversation.add_partial_reply("")  # stopped before any text
                 if streamed:
                     list(api.create_chat_completion_stream(prompt("second")))
                 else:
@@ -735,7 +739,7 @@ class TestAlternation(unittest.TestCase):
         api = local_api()
         api.client = RecordingClient(FakeStream([text_chunk("Hi"), finish_chunk("stop")]))  # type: ignore[assignment]
         api.messages.append({"role": "user", "content": "first"})
-        api.add_partial_assistant_message("")  # stopped before any text
+        api.conversation.add_partial_reply("")  # stopped before any text
         list(api.create_chat_completion_stream(prompt("second")))
         sent = api.client.sent[0]  # type: ignore[attr-defined]
         self.assertEqual([m["role"] for m in sent], ["system", "user"])
@@ -746,14 +750,14 @@ class TestAlternation(unittest.TestCase):
     def test_content_parts_are_joined(self) -> None:
         api = local_api()
         image = {"type": "image_url", "image_url": {"url": "data:image/png;base64,AAAA"}}
-        api.messages = [
+        api.conversation.messages = [
             {"role": "system", "content": "s"},
             {"role": "user", "content": "first"},
             {"role": "user", "content": [{"type": "text", "text": "second"}, image]},
             {"role": "assistant", "content": "ok"},
             {"role": "user", "content": "third"},
         ]
-        merged = api._messages_for_request()
+        merged = api.conversation.messages_for_request()
         self.assertEqual([m["role"] for m in merged], ["system", "user", "assistant", "user"])
         self.assertEqual(
             merged[1]["content"], [{"type": "text", "text": "first"}, {"type": "text", "text": "second"}, image]
@@ -762,14 +766,14 @@ class TestAlternation(unittest.TestCase):
 
     def test_tool_results_are_not_merged(self) -> None:
         api = local_api()
-        api.messages = [
+        api.conversation.messages = [
             {"role": "system", "content": "s"},
             {"role": "user", "content": "draw"},
             {"role": "assistant", "content": "", "tool_calls": [{"id": "c"}]},
             {"role": "tool", "tool_call_id": "c", "content": "done"},
             {"role": "user", "content": "next"},
         ]
-        self.assertEqual(api._messages_for_request(), api.messages)
+        self.assertEqual(api.conversation.messages_for_request(), api.messages)
 
 
 class TestStreamErrorStatus(unittest.TestCase):

@@ -182,7 +182,19 @@ server/
 ├── provider_lookup.py                 # The provider instance for a model
 ├── tool_loading.py                    # search_tools calls: loading tools, dropping calls to unloaded ones
 ├── request_counter.py                 # How many model requests are running
-├── openai_api_base.py                 # Shared provider base: history, system prompt, canvas blocks, tool results
+├── openai_api_base.py                 # Shared provider base: client, model, metrics, and the parts below
+├── conversation/                      # What each provider instance keeps
+│   ├── conversation.py                # Message history and turns (stop, late replies)
+│   ├── history_cleanup.py             # Removing old canvas states, images and view notes
+│   ├── tool_set.py                    # Tools the model can call; loading the ones search_tools finds
+│   ├── tool_results.py                # Writing tool results and [canvas changes]
+│   ├── user_message.py                # User message: canvas block, text, images
+│   ├── system_prompt.py               # System prompt texts
+│   ├── canvas_settings.py             # Canvas format and token budget
+│   ├── prompt_json.py                 # Reading the browser's prompt JSON
+│   ├── json_canvas_prompt.py          # Legacy json canvas format: summaries
+│   └── canvas_prompt_telemetry.py     # Optional prompt size log lines
+├── stream_events.py                   # Reply stream: activity beats, error messages
 ├── openai_completions_api.py          # OpenAI Chat Completions API
 ├── openai_responses_api.py            # OpenAI Responses API (reasoning models)
 ├── providers/                         # Anthropic, OpenRouter and LocalAgent (local/) providers + ProviderRegistry
@@ -582,7 +594,7 @@ server_tests/
   - `server/app_manager.py`: Contains `AppManager` class responsible for creating and configuring the Flask `app` object. Initializes server-side managers (like `LogManager`, `OpenAIChatCompletionsAPI`, `OpenAIResponsesAPI`, and server-side `WorkspaceManager`); other providers are created on demand through `ProviderRegistry`.
   - `server/routes/`: Defines all Flask routes (e.g., `/`, `/send_message`, `/save_workspace`, `/load_workspace`, `/list_workspaces`, `/delete_workspace` (POST, JSON body), `/api/available_models`). Imported and registered by `AppManager`.
 - **AI Communication (`server/openai_api_base.py` and `server/providers/`)**:
-  - `OpenAIAPIBase` holds what every provider shares: conversation history, the system prompt, tool exposure (`MATHUD_TOOL_EXPOSURE`: `search` starts the model with `search_tools` plus essentials, `full` sends every tool), canvas rendering, and tool-result bookkeeping.
+  - `OpenAIAPIBase` holds what every provider shares: the client and model, request metrics, and its parts from `server/conversation/`: the message history and turns (`Conversation`), the system prompt, tool exposure (`ToolSet`; `MATHUD_TOOL_EXPOSURE`: `search` starts the model with `search_tools` plus essentials, `full` sends every tool), the user message with its canvas block (`UserMessageBuilder`) and tool results (`ToolResultWriter`).
   - `OpenAIChatCompletionsAPI` and `OpenAIResponsesAPI` (reasoning models) talk to OpenAI; `server/providers/` adds Anthropic, OpenRouter and LocalAgent (`providers/local/`, a local `llama-server` whose model is read from `/v1/models`). `ProviderRegistry` reports which providers are available (API key present, or local server reachable).
   - Tool definitions come from `server.functions_definitions`. Each result the client returns is written into the tool message of its own call (matched by tool-call id); calls dropped by `search_tools` filtering get an explicit error, and small return values of canvas-mutating tools (strings, or dicts up to 2000 characters of JSON) are passed through instead of a bare success message.
   - If vision is enabled and the prompt carries the browser's `canvas_snapshot`, the image is included in the request for vision-capable models; the canvas block stays in the text part. LocalAgent sends text only.

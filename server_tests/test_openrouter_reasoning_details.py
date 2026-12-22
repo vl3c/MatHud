@@ -132,7 +132,7 @@ class TestReasoningDetailsNonStreamed(unittest.TestCase):
         )
 
         api.create_chat_completion(prompt)
-        api._clean_conversation_history()
+        api.conversation.clean_up()
 
         self.assertEqual(_assistant_messages(api.messages)[0]["reasoning_details"], REASONING_DETAILS)
 

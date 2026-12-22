@@ -14,6 +14,7 @@ import os
 import unittest
 from unittest.mock import Mock, patch
 
+from server.conversation.user_message import images_of_prompt, with_images
 from server.openai_api_base import OpenAIAPIBase
 from server.openai_responses_api import OpenAIResponsesAPI
 
@@ -44,7 +45,7 @@ class TestPrepareMessageContent(unittest.TestCase):
     def test_plain_text_prompt_returns_original(self, mock_openai: Mock) -> None:
         """Test plain text prompt returns unchanged."""
         api = OpenAIAPIBase()
-        result = api._prepare_message_content("plain text message")
+        result = api.user_message_builder.build("plain text message")
         self.assertEqual(result, "plain text message")
 
     @patch.dict(os.environ, {"MATHUD_CANVAS_FORMAT": "text"})
@@ -53,7 +54,7 @@ class TestPrepareMessageContent(unittest.TestCase):
         """Test JSON prompt with no vision and no images becomes the plain user text."""
         api = OpenAIAPIBase()
         prompt = json.dumps({"user_message": "test", "use_vision": False})
-        result = api._prepare_message_content(prompt)
+        result = api.user_message_builder.build(prompt)
         self.assertEqual(result, "test")
 
     @patch.dict(os.environ, {"MATHUD_CANVAS_FORMAT": "json"})
@@ -62,7 +63,7 @@ class TestPrepareMessageContent(unittest.TestCase):
         """Test the json canvas format sends the prompt JSON unchanged."""
         api = OpenAIAPIBase()
         prompt = json.dumps({"user_message": "test", "use_vision": False})
-        result = api._prepare_message_content(prompt)
+        result = api.user_message_builder.build(prompt)
         self.assertEqual(result, prompt)
 
     @patch("server.openai_api_base.OpenAI")
@@ -72,7 +73,7 @@ class TestPrepareMessageContent(unittest.TestCase):
         prompt = json.dumps(
             {"user_message": "What is this image?", "use_vision": False, "attached_images": [TEST_IMAGE_DATA_URL]}
         )
-        result = api._prepare_message_content(prompt)
+        result = api.user_message_builder.build(prompt)
 
         # Should return a list (enhanced prompt) even without vision
         self.assertIsInstance(result, list)
@@ -88,7 +89,7 @@ class TestPrepareMessageContent(unittest.TestCase):
         api = OpenAIAPIBase()
         images = ["data:image/png;base64,img1", "data:image/jpeg;base64,img2", "data:image/png;base64,img3"]
         prompt = json.dumps({"user_message": "Compare these images", "use_vision": False, "attached_images": images})
-        result = api._prepare_message_content(prompt)
+        result = api.user_message_builder.build(prompt)
 
         self.assertIsInstance(result, list)
         self.assertEqual(len(result), 4)  # text + 3 images
@@ -115,7 +116,7 @@ class TestPrepareMessageContent(unittest.TestCase):
                 ],
             }
         )
-        result = api._prepare_message_content(prompt)
+        result = api.user_message_builder.build(prompt)
 
         self.assertIsInstance(result, list)
         # Only valid image should be included
@@ -129,70 +130,30 @@ class TestPrepareMessageContent(unittest.TestCase):
         """Test empty attached_images array without vision returns plain text, not a list."""
         api = OpenAIAPIBase()
         prompt = json.dumps({"user_message": "test", "use_vision": False, "attached_images": []})
-        result = api._prepare_message_content(prompt)
+        result = api.user_message_builder.build(prompt)
         self.assertEqual(result, "test")
 
 
-class TestCreateEnhancedPromptWithImage(unittest.TestCase):
-    """Tests for _create_enhanced_prompt_with_image in OpenAIAPIBase."""
+class TestWithImages(unittest.TestCase):
+    """Content parts of a message with images (user_message.with_images and images_of_prompt)."""
 
-    def setUp(self) -> None:
-        """Set up test fixtures."""
-        self.original_api_key = os.environ.get("OPENAI_API_KEY")
-        os.environ["OPENAI_API_KEY"] = "test-api-key"
+    def test_attached_images_only(self) -> None:
+        result = with_images("Describe this", images_of_prompt({"attached_images": [TEST_IMAGE_DATA_URL]}))
 
-    def tearDown(self) -> None:
-        """Clean up after tests."""
-        if self.original_api_key:
-            os.environ["OPENAI_API_KEY"] = self.original_api_key
-        else:
-            os.environ.pop("OPENAI_API_KEY", None)
-
-    @patch("server.openai_api_base.OpenAI")
-    def test_attached_images_only(self, mock_openai: Mock) -> None:
-        """Test creating enhanced prompt with only attached images."""
-        api = OpenAIAPIBase()
-        images = [TEST_IMAGE_DATA_URL]
-        result = api._create_enhanced_prompt_with_image(
-            user_message="Describe this", attached_images=images, canvas_snapshot=None
-        )
-
-        self.assertIsNotNone(result)
-        self.assertEqual(len(result), 2)  # text + 1 image
-        self.assertEqual(result[0]["type"], "text")
-        self.assertEqual(result[0]["text"], "Describe this")
-        self.assertEqual(result[1]["type"], "image_url")
-
-    @patch("server.openai_api_base.OpenAI")
-    def test_canvas_snapshot_comes_first(self, mock_openai: Mock) -> None:
-        """The browser-captured canvas snapshot precedes user-attached images."""
-        api = OpenAIAPIBase()
-        attached = "data:image/jpeg;base64,/9j/AAAA"
-        result = api._create_enhanced_prompt_with_image(
-            user_message="What is drawn?", attached_images=[attached], canvas_snapshot=TEST_IMAGE_DATA_URL
-        )
-
-        self.assertIsNotNone(result)
         assert result is not None
-        self.assertEqual([part["type"] for part in result], ["text", "image_url", "image_url"])
-        self.assertEqual(result[1]["image_url"]["url"], TEST_IMAGE_DATA_URL)
-        self.assertEqual(result[2]["image_url"]["url"], attached)
+        self.assertEqual(result[0], {"type": "text", "text": "Describe this"})
+        self.assertEqual([part["type"] for part in result], ["text", "image_url"])
 
-    @patch("server.openai_api_base.OpenAI")
-    def test_no_images_returns_none(self, mock_openai: Mock) -> None:
-        """Test returns None when no images available."""
-        api = OpenAIAPIBase()
-        result = api._create_enhanced_prompt_with_image(
-            user_message="Hello", attached_images=None, canvas_snapshot=None
-        )
-        self.assertIsNone(result)
+    def test_canvas_snapshot_comes_first(self) -> None:
+        """The browser-captured canvas snapshot precedes user-attached images."""
+        attached = "data:image/jpeg;base64,/9j/AAAA"
+        prompt = {"use_vision": True, "canvas_snapshot": TEST_IMAGE_DATA_URL, "attached_images": [attached]}
 
-    @patch("server.openai_api_base.OpenAI")
-    def test_empty_images_returns_none(self, mock_openai: Mock) -> None:
-        """Test returns None with empty images list."""
-        api = OpenAIAPIBase()
-        result = api._create_enhanced_prompt_with_image(user_message="Hello", attached_images=[], canvas_snapshot=None)
-        self.assertIsNone(result)
+        self.assertEqual(images_of_prompt(prompt), [TEST_IMAGE_DATA_URL, attached])
+
+    def test_no_images_returns_none(self) -> None:
+        for prompt in ({}, {"attached_images": None}, {"attached_images": []}):
+            self.assertIsNone(with_images("Hello", images_of_prompt(prompt)))
 
 
 class TestConvertContentForResponsesAPI(unittest.TestCase):
@@ -275,7 +236,7 @@ class TestConvertContentForResponsesAPI(unittest.TestCase):
 
 
 class TestRemoveImagesFromUserMessages(unittest.TestCase):
-    """Tests for _remove_images_from_user_messages in OpenAIAPIBase."""
+    """Tests for removing images from the history."""
 
     def setUp(self) -> None:
         """Set up test fixtures."""
@@ -303,7 +264,7 @@ class TestRemoveImagesFromUserMessages(unittest.TestCase):
             }
         )
 
-        api._remove_images_from_user_messages()
+        api.conversation.clean_up()
 
         # Content should now be just the text string
         self.assertEqual(api.messages[-1]["content"], "test message")
@@ -314,7 +275,7 @@ class TestRemoveImagesFromUserMessages(unittest.TestCase):
         api = OpenAIAPIBase()
         api.messages.append({"role": "user", "content": "simple text"})
 
-        api._remove_images_from_user_messages()
+        api.conversation.clean_up()
 
         self.assertEqual(api.messages[-1]["content"], "simple text")
 

@@ -85,7 +85,8 @@ class LiveSettings:
 
 def server_env(settings: LiveSettings, workspaces_dir: str) -> dict[str, str]:
     """The environment a live run's server starts with (see the module docstring)."""
-    from server.openai_api_base import CANVAS_BUDGET_ENV, CANVAS_FORMAT_ENV, TOOL_EXPOSURE_ENV
+    from server.conversation.canvas_settings import CANVAS_BUDGET_ENV, CANVAS_FORMAT_ENV
+    from server.conversation.tool_set import TOOL_EXPOSURE_ENV
 
     env = {
         TOOL_EXPOSURE_ENV: settings.tool_exposure,
@@ -160,12 +161,13 @@ def estimated_prompt_tokens(settings: LiveSettings) -> int:
     """A rough prompt size per request: system prompt, tool schemas, canvas budget and history."""
     from server.canvas_state_formatter import parse_canvas_format
     from server.functions_definitions import FUNCTIONS
-    from server.openai_api_base import SEARCH_MODE_TOOLS, OpenAIAPIBase, build_developer_message
+    from server.conversation.system_prompt import SEARCH_MODE_MSG, build_developer_message
+    from server.conversation.tool_set import SEARCH_MODE_TOOLS
     from server.token_estimation import estimate_tokens_from_text
 
     system = build_developer_message(parse_canvas_format(settings.canvas_format) or "text")
     if settings.tool_exposure == "search":
-        system += " " + OpenAIAPIBase.SEARCH_MODE_MSG
+        system += " " + SEARCH_MODE_MSG
         tools = list(SEARCH_MODE_TOOLS)
         # Upper end: the largest tools are the ones a search may load.
         sizes = sorted((estimate_tokens_from_text(json.dumps(tool)) for tool in FUNCTIONS), reverse=True)

@@ -20,7 +20,7 @@ import httpx2
 from openai import APITimeoutError
 
 from server.ai_model import AIModel
-from server.openai_api_base import PROVIDER_TIMEOUT_MESSAGE, stream_error_user_message
+from server.stream_events import PROVIDER_TIMEOUT_MESSAGE, stream_error_user_message
 from server.providers.openrouter_api import MAX_RETRIES_ENV, OpenRouterAPI, configured_max_retries
 
 

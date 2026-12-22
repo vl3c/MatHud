@@ -10,7 +10,7 @@ from flask.typing import ResponseReturnValue
 
 from server.ai_model import AIModel, PROVIDER_LOCAL_AGENT, PROVIDER_OPENAI, PROVIDER_OPENROUTER
 from server.app_manager import AppManager, MatHudFlask
-from server.openai_api_base import get_configured_tool_mode
+from server.conversation.tool_set import get_configured_tool_mode
 from server.providers import ProviderRegistry
 from server.routes.auth import require_auth
 

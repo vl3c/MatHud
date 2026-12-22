@@ -10,15 +10,15 @@ from __future__ import annotations
 import logging
 import os
 from collections.abc import Sequence
-from typing import List, Optional
+from typing import Optional
 
 import httpx2
 from openai import OpenAI
 
 from server.ai_model import AIModel
+from server.conversation.tool_set import ToolMode
 from server.env_config import get_api_key
 from server.functions_definitions import FunctionDefinition
-from server.openai_api_base import ToolMode
 from server.openai_completions_api import OpenAIChatCompletionsAPI
 from server.providers import PROVIDER_OPENROUTER, ProviderRegistry
 
@@ -92,8 +92,11 @@ class OpenRouterAPI(OpenAIChatCompletionsAPI):
             max_tokens: Maximum tokens in response.
             tool_mode: Tool mode - "full" or "search".
         """
-        # Initialize the OpenAI client with OpenRouter's base URL
-        self.client = OpenAI(
+        super().__init__(model, temperature, tools, max_tokens, tool_mode)
+
+    def _create_client(self) -> OpenAI:
+        """The OpenAI client with OpenRouter's base URL."""
+        return OpenAI(
             api_key=_get_openrouter_api_key(),
             base_url=self.OPENROUTER_BASE_URL,
             timeout=self.REQUEST_TIMEOUT,
@@ -104,38 +107,20 @@ class OpenRouterAPI(OpenAIChatCompletionsAPI):
             },
         )
 
-        # Set model (default to Gemini 3.8 Flash if not specified)
-        self.model: AIModel = model if model is not None else AIModel.from_identifier("google/gemini-3.8-flash")
-        self.temperature = temperature
-        self.max_tokens = max_tokens
-        self._tool_mode: ToolMode = tool_mode
-        self._custom_tools: Optional[Sequence[FunctionDefinition]] = tools
-        self._injected_tools: bool = False
-        self._loaded_tools: List[FunctionDefinition] = []
-        self.tools: Sequence[FunctionDefinition] = self._resolve_tools()
-
-        # Initialize message history with the system prompt
-        self.messages = [{"role": self._system_role(), "content": self._build_system_prompt()}]
+    def _default_model(self) -> AIModel:
+        return AIModel.from_identifier("google/gemini-3.8-flash")
 
     def _system_role(self) -> str:
         """Role of the system prompt: "developer" for OpenAI models, "system" for the rest,
         since not every upstream provider understands the developer role."""
         return "developer" if self.model.id.startswith("openai/") else "system"
 
-    def _sync_system_role(self) -> None:
-        """Give the leading system prompt the role the current model expects."""
-        if self.messages and self.messages[0].get("role") in ("developer", "system"):
-            self.messages[0]["role"] = self._system_role()
-
     def set_model(self, identifier: str) -> None:
         """Set the model and match the system prompt role to it."""
         super().set_model(identifier)
-        self._sync_system_role()
-
-    def reset_conversation(self) -> None:
-        """Reset the conversation, keeping the system prompt role of the current model."""
-        super().reset_conversation()
-        self._sync_system_role()
+        system_message = self.conversation.leading_system_message()
+        if system_message is not None:
+            system_message["role"] = self._system_role()
 
 
 # Self-register with provider registry

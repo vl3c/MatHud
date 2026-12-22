@@ -23,8 +23,8 @@ This document captures the implementation and operational model for how canvas s
 1. `server/canvas_state_formatter.py`
 2. `server/token_estimation.py`
 3. `server/canvas_state_summarizer.py`
-4. `server/openai_api_base.py`
-5. `server/providers/local/__init__.py`
+4. `server/conversation/` (`user_message.py`, `tool_results.py`, `canvas_settings.py`, `json_canvas_prompt.py`)
+5. `server/providers/local/plain_text_message.py`
 6. `server/functions_definitions.py`
 7. `static/client/view/canvas.py`
 8. `static/client/tools/function_registry.py`
@@ -101,7 +101,7 @@ The `<canvas>` block stays on the latest user message (tool results describe cha
 
 ### 3.5 View notes
 
-The app never moves or zooms the view on its own, and the user's view, and anything the user drew or loaded, is the user's business. The feature does one thing: tell the model when something it just drew can't be seen. After each of the model's tool batches, the `[canvas changes]` end with one `View note:` line when an object that batch created or geometrically changed is too small, too flat or outside the view. The system prompt (`VIEW_NOTE_GUIDANCE` in `server/openai_api_base.py`) tells the model to mention it in one short sentence at the end of its reply and offer the suggested zoom, and never to change the view because of a note unless the user asks for a view change or agrees. The motivating case: at the default view (about +-400 units) a triangle at (0,0), (6,0), (2,4) is a speck of a few pixels at the origin, and the model said nothing.
+The app never moves or zooms the view on its own, and the user's view, and anything the user drew or loaded, is the user's business. The feature does one thing: tell the model when something it just drew can't be seen. After each of the model's tool batches, the `[canvas changes]` end with one `View note:` line when an object that batch created or geometrically changed is too small, too flat or outside the view. The system prompt (`VIEW_NOTE_GUIDANCE` in `server/conversation/system_prompt.py`) tells the model to mention it in one short sentence at the end of its reply and offer the suggested zoom, and never to change the view because of a note unless the user asks for a view change or agrees. The motivating case: at the default view (about +-400 units) a triangle at (0,0), (6,0), (2,4) is a speck of a few pixels at the origin, and the model said nothing.
 
 ```
 [canvas changes]
