@@ -18,7 +18,7 @@ from unittest.mock import Mock, patch
 from server_tests.test_canvas_state_prompts import CANVAS_BLOCK, CanvasFormatEnv, user_prompt
 from server.app_manager import AppManager, MatHudFlask
 from server.config import MAX_IMAGE_BASE64_BYTES
-from server.routes import validate_canvas_snapshot
+from server.routes.message_request import check_canvas_snapshot
 
 PNG_BASE64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=="
 SNAPSHOT = f"data:image/png;base64,{PNG_BASE64}"
@@ -217,8 +217,8 @@ class TestVisionRoutes(unittest.TestCase):
     def test_png_snapshot_is_accepted_by_both_routes(self, mock_chat: Mock) -> None:
         mock_chat.return_value = Mock(message=Mock(content="ok", tool_calls=None), finish_reason="stop")
         self.assertEqual(self.client.post("/send_message", json=self._payload(SNAPSHOT)).status_code, 200)
-        self.assertIsNone(validate_canvas_snapshot(SNAPSHOT))
-        self.assertIsNone(validate_canvas_snapshot(None))
+        check_canvas_snapshot(SNAPSHOT)
+        check_canvas_snapshot(None)
 
     def test_snapshot_payload_is_a_real_png(self) -> None:
         # Guard the fixture itself: the data URL decodes to PNG bytes.

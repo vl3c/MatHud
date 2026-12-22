@@ -1,0 +1,84 @@
+"""What the two chat routes read from a request, checked."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional
+
+from server.config import MAX_ATTACHED_IMAGES, MAX_IMAGE_BASE64_BYTES
+from server.openai_api_base import OpenAIAPIBase
+
+
+class InvalidMessageRequest(ValueError):
+    """The request cannot be answered; its text is the error message for the client."""
+
+
+@dataclass
+class MessageRequest:
+    """One request to the model: a new user message, or the tool results that continue a turn."""
+
+    message: str  # the prompt JSON as sent, which the providers read
+    ai_model: Optional[str]
+    attached_images: Optional[List[str]]
+    tool_call_results: Any
+    turn: Any  # the turn token the server gave the client, sent back with tool results
+    action_trace: Any
+
+    @property
+    def has_tool_results(self) -> bool:
+        return isinstance(self.tool_call_results, str) and bool(self.tool_call_results)
+
+
+def read_message_request(payload: Any) -> MessageRequest:
+    """The request in a chat route's JSON body, or InvalidMessageRequest."""
+    if not isinstance(payload, dict):
+        raise InvalidMessageRequest("Invalid request body")
+    message = payload.get("message")
+    if not isinstance(message, str) or not message:
+        raise InvalidMessageRequest("Message is required")
+
+    prompt = _read_prompt(message)
+    ai_model = prompt.get("ai_model")
+    images = prompt.get("attached_images")
+    attached_images = [image for image in images if isinstance(image, str)] if isinstance(images, list) else None
+    check_attached_images(attached_images)
+    check_canvas_snapshot(prompt.get("canvas_snapshot"))
+    return MessageRequest(
+        message=message,
+        ai_model=ai_model if isinstance(ai_model, str) else None,
+        attached_images=attached_images,
+        tool_call_results=prompt.get("tool_call_results"),
+        turn=payload.get("turn"),
+        action_trace=payload.get("action_trace"),
+    )
+
+
+def _read_prompt(message: str) -> Dict[str, Any]:
+    try:
+        prompt = json.loads(message)
+    except (json.JSONDecodeError, TypeError):
+        prompt = None
+    if not isinstance(prompt, dict):
+        raise InvalidMessageRequest("Invalid message format")
+    return prompt
+
+
+def check_attached_images(images: Optional[List[str]]) -> None:
+    """Enforce the limits on the number and size of attached images (base64 data URLs)."""
+    if not images:
+        return
+    if len(images) > MAX_ATTACHED_IMAGES:
+        raise InvalidMessageRequest(f"Too many attached images (maximum {MAX_ATTACHED_IMAGES})")
+    if any(len(image) > MAX_IMAGE_BASE64_BYTES for image in images):
+        raise InvalidMessageRequest(f"Attached image exceeds the maximum size of {MAX_IMAGE_BASE64_BYTES} bytes")
+
+
+def check_canvas_snapshot(snapshot: object) -> None:
+    """The browser-captured vision snapshot must be a base64 PNG data URL within the per-image size cap."""
+    if snapshot is None:
+        return
+    if not isinstance(snapshot, str) or not snapshot.startswith(OpenAIAPIBase.CANVAS_SNAPSHOT_DATA_URL_PREFIX):
+        raise InvalidMessageRequest("Canvas snapshot must be a base64 PNG data URL")
+    if len(snapshot) > MAX_IMAGE_BASE64_BYTES:
+        raise InvalidMessageRequest(f"Canvas snapshot exceeds the maximum size of {MAX_IMAGE_BASE64_BYTES} bytes")

@@ -29,7 +29,7 @@ This document captures the implementation and operational model for how canvas s
 7. `static/client/view/canvas.py`
 8. `static/client/tools/function_registry.py`
 9. `static/client/chat/ai_interface.py`
-10. `server/routes.py`
+10. `server/routes/debug.py`
 11. `scripts/canvas_prompt_telemetry_report.py`
 12. `server_tests/test_canvas_state_formatter.py` (golden outputs for the captured scenes in `server_tests/fixtures/canvas_states/`)
 13. `server_tests/test_canvas_state_prompts.py` (provider integration)

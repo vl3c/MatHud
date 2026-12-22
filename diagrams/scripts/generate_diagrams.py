@@ -186,7 +186,7 @@ class DiagramGenerator:
             ("server/app_manager.py", "AppManager"),
             ("server/openai_completions_api.py", "OpenAI_API"),
             ("server/workspace_manager.py", "Workspace"),
-            # Note: routes.py is handled separately in generate_flask_routes_diagram()
+            # Note: server/routes is handled separately in generate_flask_routes_diagram()
         ]
 
         for module_path, name in important_modules:
@@ -227,7 +227,7 @@ class DiagramGenerator:
         # Try pyreverse for any class-like structures
         self._generate_pyreverse_routes_diagram()
 
-        # Generate function call diagram for routes.py
+        # Generate function call diagram for server/routes
         self._generate_function_call_diagram()
 
     def _generate_custom_routes_diagram(self) -> None:
@@ -236,16 +236,16 @@ class DiagramGenerator:
             import re
             from pathlib import Path
 
-            # Read routes.py content
-            routes_file = Path("../../server/routes.py")
-            if not routes_file.exists():
-                print("  Warning: routes.py not found for custom analysis")
+            # Read every route module
+            routes_dir = Path("../../server/routes")
+            if not routes_dir.exists():
+                print("  Warning: server/routes not found for custom analysis")
                 return
 
-            content = routes_file.read_text()
+            content = "\n".join(path.read_text(encoding="utf-8") for path in sorted(routes_dir.glob("*.py")))
 
             # Extract route information using regex
-            route_pattern = r"@app\.route\(['\"]([^'\"]+)['\"](?:,\s*methods=\[([^\]]+)\])?\)\s*\n\s*def\s+(\w+)"
+            route_pattern = r"@app\.route\(['\"]([^'\"]+)['\"](?:,\s*methods=\[([^\]]+)\])?\)\s*\n(?:\s*@\w+\s*\n)*\s*def\s+(\w+)"
             routes = re.findall(route_pattern, content)
 
             # Extract function definitions
@@ -390,7 +390,7 @@ class DiagramGenerator:
                     str(output_dir),
                     "--show-associated",
                     "1",
-                    "server/routes.py",
+                    "server/routes",
                 ]
 
                 try:
@@ -408,9 +408,9 @@ class DiagramGenerator:
             print(f"  Warning: Pyreverse routes analysis failed: {e}")
 
     def _generate_function_call_diagram(self) -> None:
-        """Generate function call relationships for routes.py."""
+        """Generate function call relationships for server/routes."""
         try:
-            # Use pydeps to analyze function calls in routes.py specifically
+            # Use pydeps to analyze function calls in server/routes specifically
             output_dir = (
                 self.get_server_output_dir("svg") if "svg" in self.formats else self.get_server_output_dir("png")
             )
@@ -423,7 +423,7 @@ class DiagramGenerator:
                 "--no-show",
                 "-o",
                 str(output_dir / "routes_functions.svg"),
-                "server/routes.py",
+                "server/routes",
             ]
 
             subprocess.run(cmd, check=True, capture_output=True, text=True, cwd="../..")

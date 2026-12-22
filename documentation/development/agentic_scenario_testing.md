@@ -121,7 +121,7 @@ Each scenario starts from a reset session rather than a page reload. The prototy
 |---|---|---|
 | Where tools run | In the real Brython client, through `ProcessFunctionCalls`, the managers, undo archiving and the dependency manager | Nowhere. The canvas lives only in the browser, so a server-only loop must either fake tool execution or re-implement the canvas in CPython. |
 | What is checked | The canvas the user sees, plus the exact state the next request sends to the model | A simulation. It would miss every app bug in section 6: all of them except the CLI bug K22 live in `static/client/`. |
-| Model conversation | The app's own: streaming, the `search_tools` interception and injection (`routes.py:187-247`), `[canvas changes]`, per-call results keyed by tool-call id, the continuation loop in `ai_interface._on_stream_final` | It would have to reproduce `ai_interface`'s loop, so it would drift from it. |
+| Model conversation | The app's own: streaming, the `search_tools` interception and injection (`server/tool_loading.py`), `[canvas changes]`, per-call results keyed by tool-call id, the continuation loop in `ai_interface._on_stream_final` | It would have to reproduce `ai_interface`'s loop, so it would drift from it. |
 | Cost | About 3 s per page load (measured). Chrome must be installed, as it already is for `test client` and CI. | Faster, with no browser. |
 | Determinism | The canvas code gave the same result for the same call sequence wherever the prototype repeated one. Layouts that may use randomness (force-directed graphs) need a check per layout. | Deterministic, but it tests the wrong thing. |
 
@@ -294,7 +294,7 @@ As built, I3 also checks that a circle arc's endpoints lie on its circle and tha
 
 - `--provider local` is the default. The model is whatever llama-server reports at `/v1/models`, using the same code as the benchmark (`LocalAgentAPI.fetch_models`), and `--models` can pick one. `MATHUD_LOCAL_REASONING_EFFORT` is pinned through `--local-reasoning-effort`, with the benchmark's choices and default.
   - Before the first message, the harness checks that the model id appears under `local_agent` in `/api/available_models`.
-  - This check is a spend guard: an unregistered id falls back to the OpenAI provider (`routes.py:528-532`), so a stale id could otherwise reach a paid API.
+  - This check is a spend guard: an unregistered id falls back to the OpenAI provider (`server/provider_lookup.py`), so a stale id could otherwise reach a paid API.
 - `--provider openrouter` must be asked for explicitly and needs `OPENROUTER_API_KEY`. It uses the benchmark's guards:
   - `--max-requests`, checked before anything is sent against scenarios × turns × `max_requests` per turn;
   - a hard stop when the running total of `requests` from the turn metrics reaches the cap;
@@ -1495,7 +1495,7 @@ Other findings from reading the code only, not yet reproduced in the app, each w
 8. **A continuous `plot_distribution` that fails after drawing its pdf leaves the function behind** (`managers/statistics_manager.py:182-183`).
 9. **`translate_object` has no type check**, so arcs, angles, graphs and areas fail only after archiving. TR-06 shows this for arcs.
 10. **Tangents at a kink are wrong:** the central difference returns 0 at x = 0 for `abs(x)` (`utils/math_utils.py:3170-3185`). `draw_tangent_line` also does not search piecewise functions (`managers/tangent_manager.py:107-121`).
-11. **Each `search_tools` call runs the search twice.** The server intercepts it (`server/routes.py:224-243`). The client then also executes it and POSTs `/search_tools` (`function_registry.py:223-293`, `server/routes.py:1146`). In `api` or `hybrid` mode each search can call the model, so one search can cost two model requests. Live runs will show this in `requests` per turn.
+11. **Each `search_tools` call runs the search twice.** The server intercepts it (`server/tool_loading.py`). The client then also executes it and POSTs `/search_tools` (`function_registry.py:223-293`, `server/routes/tool_search.py`). In `api` or `hybrid` mode each search can call the model, so one search can cost two model requests. Live runs will show this in `requests` per turn.
 
 The client has no cap on tool loops: a model that keeps calling tools never finishes a turn. This is a design gap rather than a bug. The harness enforces its own cap (4.3), and the app could use one too (open question 8.4).
 

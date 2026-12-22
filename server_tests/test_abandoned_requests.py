@@ -303,7 +303,7 @@ class TestRoutes(unittest.TestCase):
         def events() -> Iterator[Dict[str, Any]]:
             yield {"type": "final", "ai_message": "", "ai_tool_calls": [], "finish_reason": "abandoned", "metrics": {}}
 
-        with patch("server.routes._intercept_search_tools") as intercept:
+        with patch("server.tool_loading._intercept_search_tools") as intercept:
             lines = self.stream(events())
         intercept.assert_not_called()
         self.assertEqual(lines[-1]["finish_reason"], "abandoned")

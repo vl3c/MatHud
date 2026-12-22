@@ -30,6 +30,7 @@ from server.openai_api_base import get_configured_tool_mode
 from server.openai_completions_api import OpenAIChatCompletionsAPI
 from server.openai_responses_api import OpenAIResponsesAPI
 from server.providers import discover_providers
+from server.request_counter import RequestCounter
 from server.workspace_manager import WorkspaceManager
 
 
@@ -67,6 +68,7 @@ class MatHudFlask(Flask):
     ai_api: OpenAIChatCompletionsAPI
     responses_api: OpenAIResponsesAPI
     workspace_manager: WorkspaceManager
+    model_requests: RequestCounter
     current_attached_images: Optional[list[str]]  # User-attached images for current request
     providers: Dict[str, "OpenAIAPIBase"]  # Lazily-loaded provider instances by name
 

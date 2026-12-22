@@ -50,13 +50,13 @@ class TestDroppedToolCalls(unittest.TestCase):
             os.environ.pop("REQUIRE_AUTH", None)
 
     def _intercept(self, provider: Optional[OpenAIAPIBase] = None) -> List[Dict[str, Any]]:
-        from server.routes import _intercept_search_tools
+        from server.tool_loading import _intercept_search_tools
 
         with patch("server.tool_search_service.ToolSearchService") as service_class:
             service = Mock()
             service.search_tools.return_value = [{"function": {"name": "create_circle"}}]
             service_class.return_value = service
-            with self.assertLogs("server.routes", level="WARNING") as logs:
+            with self.assertLogs("server.tool_loading", level="WARNING") as logs:
                 result = _intercept_search_tools(self.app, [dict(c) for c in CALLS], provider)
         self.assertTrue(any("delete_all" in line for line in logs.output))
         return result
@@ -97,7 +97,7 @@ class TestDroppedToolCalls(unittest.TestCase):
         self.assertTrue(_tool_messages(provider)["call_d"].startswith("Error: tool 'delete_all' is not loaded"))
 
     def test_full_tool_mode_keeps_every_call_and_the_full_tool_set(self) -> None:
-        from server.routes import _intercept_search_tools
+        from server.tool_loading import _intercept_search_tools
 
         for api in (self.app.ai_api, self.app.responses_api):
             api.set_tool_mode("full")
@@ -113,7 +113,7 @@ class TestDroppedToolCalls(unittest.TestCase):
         self.assertEqual(_tool_messages(self.app.ai_api)["call_d"], "Awaiting result...")
 
     def test_full_tool_mode_ignores_search_results_from_the_client(self) -> None:
-        from server.routes import _maybe_inject_search_tools
+        from server.tool_loading import _maybe_inject_search_tools
 
         api = self.app.ai_api
         api.set_tool_mode("full")
