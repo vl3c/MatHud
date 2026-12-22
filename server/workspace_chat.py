@@ -163,7 +163,7 @@ def _with_image_note(text: str, images: int) -> str:
     if not images:
         return text
     noun = "image was" if images == 1 else "images were"
-    note = f"({images} attached {noun} not kept in the saved conversation.)"
+    note = f"({images} attached {noun} not kept in this conversation.)"
     return f"{text}\n{note}" if text else note
 
 

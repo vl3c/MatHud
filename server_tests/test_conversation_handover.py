@@ -54,11 +54,15 @@ class TestChatRecord(unittest.TestCase):
         self.assertEqual(reply["text"], "On it.\n\nDone.")
         self.assertEqual([tool["name"] for tool in reply["tools"]], ["create_circle", "create_point"])
 
-    def test_images_are_counted_only_without_text(self) -> None:
+    def test_the_object_counts_local_models_get_are_left_out(self) -> None:
+        text = "Draw it\n[Canvas: 3 Points, 1 Colored_Areas]"
+        self.assertEqual(self._texts({"role": "user", "content": text}), ["Draw it"])
+
+    def test_images_are_counted(self) -> None:
         with_text = {"role": "user", "content": [{"type": "text", "text": "What is it?"}, IMAGE_PART]}
         without = {"role": "user", "content": [{"type": "text", "text": "<canvas>\n\n</canvas>"}, IMAGE_PART]}
         first, second = chat_record_of([with_text, without])["messages"]
-        self.assertNotIn("images", first)
+        self.assertEqual((first["text"], first["images"]), ("What is it?", 1))
         self.assertEqual((second["text"], second["images"]), ("", 1))
 
     def test_unanswered_message_is_kept_on_request(self) -> None:
@@ -123,6 +127,19 @@ class TestSwitchingProviders(unittest.TestCase):
         self.assertEqual(len(sent), 1)  # both user messages, merged into one turn
         self.assertTrue(sent[0]["content"].startswith("Draw a circle"))
         self.assertTrue(sent[0]["content"].endswith("Try again"))
+
+    def test_a_stopped_reply_goes_along(self) -> None:
+        self._send("Count to ten", "gpt-6-sol", None)
+        turn = self.openai.conversation.turn_token
+        self.client.post("/save_partial_response", json={"partial_message": "1, 2", "turn": turn})
+        sent = self._send("Go on", "local-model", "3")
+        self.assertEqual([m["content"] for m in sent[:2]], ["Count to ten", "1, 2"])
+
+    def test_a_switch_during_a_tool_round_names_the_tools(self) -> None:
+        self._send("Draw a circle", "gpt-6-sol", None)
+        self.openai.store_reply("", [{"id": "c1", "function": {"name": "create_circle", "arguments": "{}"}}])
+        sent = self._send("And a point", "local-model", "Done.")
+        self.assertEqual([m["content"] for m in sent[:2]], ["Draw a circle", "(Used tools: create_circle.)"])
 
     def test_a_new_conversation_hands_over_nothing(self) -> None:
         self._send("My name is Ada", "gpt-6-sol", "Hello Ada.")

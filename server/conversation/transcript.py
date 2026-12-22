@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from typing import Any, Dict, List
 
 from server.conversation.history_cleanup import MessageDict, without_canvas_block
 from server.conversation.prompt_json import parse_prompt_json
 from server.workspace_chat import ChatMessageRecord, ChatRecord, ChatToolEntry
+
+# What local models get after the user's text in the json canvas format (see plain_text_message.py).
+_TRAILING_OBJECT_COUNTS = re.compile(r"\n\[Canvas: \d+ \w+(?:, \d+ \w+)*\]\Z")
 
 
 def chat_record_of(messages: Sequence[MessageDict]) -> ChatRecord:
@@ -30,7 +34,7 @@ def _user_record(content: Any) -> ChatMessageRecord:
     text = _typed_text(texts[0]) if texts and isinstance(texts[0], str) else ""
     record: ChatMessageRecord = {"role": "user", "text": text}
     images = sum(part.get("type") == "image_url" for part in parts)
-    if images and not text:  # with text, the images may just be the canvas snapshot
+    if images:  # only a message without a finished reply still has them
         record["images"] = images
     return record
 
@@ -40,7 +44,7 @@ def _typed_text(text: str) -> str:
     prompt = parse_prompt_json(text)
     if prompt is not None and "user_message" in prompt:
         return str(prompt["user_message"] or "")
-    return without_canvas_block(text)
+    return _TRAILING_OBJECT_COUNTS.sub("", without_canvas_block(text))
 
 
 def _add_reply(records: List[ChatMessageRecord], message: MessageDict) -> None:
