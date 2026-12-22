@@ -18,7 +18,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Mapping, NamedTuple, Optional, Sequence, Tuple
 
 import compiled_expression
-from utils.canvas_names import CanvasNames, PlottedFunction, names_read, plotted_function
+from utils.canvas_names import CanvasNames, PlottedFunction, plotted_function
 
 if TYPE_CHECKING:
     from canvas import Canvas
@@ -126,8 +126,9 @@ def _resolved(canvas: "Canvas", texts: _Texts, given: Mapping[str, Any], with_va
     """The arguments with every expression resolved; other arguments, and values that are
     not text, are kept as they are for the tool to judge.
 
-    with_values writes the parameters inside a function or point as their values, except
-    those the call itself uses as letters: a letter means one thing in a call.
+    with_values also writes every parameter as its value, in the call itself and inside the
+    functions and points it names (never the tool's variable); a call that names no drawing
+    keeps its letters.
     """
     slots: List[Tuple[str, Optional[int]]] = []
     expressions: List[str] = []
@@ -142,7 +143,11 @@ def _resolved(canvas: "Canvas", texts: _Texts, given: Mapping[str, Any], with_va
     if not expressions:
         return resolved
     letters = _letters(texts, given)
-    names = canvas_names(canvas, _sliders_not_read(expressions, letters) if with_values else ())
+    names = canvas_names(canvas)
+    if with_values and names.name_drawings(expressions):
+        sliders = tuple(name for name in compiled_expression.parameter_values() if name not in letters)
+        names = canvas_names(canvas, sliders)
+        expressions = [compiled_expression.with_parameter_values(text, sliders) for text in expressions]
     for (key, index), text in zip(slots, names.resolve(expressions, letters)):
         if index is None:
             resolved[key] = text
@@ -151,12 +156,6 @@ def _resolved(canvas: "Canvas", texts: _Texts, given: Mapping[str, Any], with_va
             entries_now[index] = text
             resolved[key] = entries_now
     return resolved
-
-
-def _sliders_not_read(expressions: Sequence[str], letters: Sequence[str]) -> Tuple[str, ...]:
-    """The parameters that the call does not name itself."""
-    read = names_read(expressions) | set(letters)
-    return tuple(name for name in compiled_expression.parameter_values() if name not in read)
 
 
 def _letters(texts: _Texts, given: Mapping[str, Any]) -> Tuple[str, ...]:

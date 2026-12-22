@@ -9,7 +9,8 @@ through ``CanvasNames.resolve`` before anything else does, so they agree on what
 - ``A.x`` and ``A.y`` become the point's coordinates.
 - What cannot be read one way is refused with a hint, never guessed: a call of a function
   that is not plotted (f(x), g(2), u(x)), a name that is both a plotted function and a letter
-  of the expression, a parameter inside f that is also a letter of f's argument (the h of
+  of the expression, a formula that calls a plotted P like a product (A = P(1+r)^t), a
+  parameter inside f that is also a letter of f's argument (the h of
   f(x+h) with (x-h)^2 plotted), f'(x), f^2(x), (f+g)(x), a function without its argument, a
   point that is not there.
 
@@ -46,6 +47,10 @@ _SHARED_NAME = re.compile(r"^[ghFGH](?:\d+|_\d+|[₀-₉]+)?$")
 _NUMBER = re.compile(r"^-?\d+(?:\.\d*)?$")
 # The variables functions are usually written in, next to the tool's own
 _USUAL_VARIABLES = ("x", "t", "θ")
+# Letters of whole numbers and of the plotted line: never taken for a function without argument
+_PLAIN_LETTERS = frozenset(("k", "m", "n", "y"))
+# The index of a sum: summation('k^2', 'k', 1, 5), summation(k^2, k, 1, n)
+_SUM = re.compile(r"\b(?:summation|product)\s*\(")
 _RELATION = re.compile(r"[<>=≤≥≠]+")
 _HOLE_TOLERANCE = 1e-9
 
@@ -104,19 +109,33 @@ class CanvasNames:
         Raises:
             ValueError: With a hint, for a name that cannot be read one way.
         """
+        indices = _sum_indices(texts)
+        if indices & set(self._functions):
+            others = {name: plotted for name, plotted in self._functions.items() if name not in indices}
+            return CanvasNames(others, self._points).resolve(texts, letters, values, numeric)
         references = [self._references(text) for text in texts]
         parameters = set(compiled_expression.parameter_values())
-        own = set(letters)
+        own = set(letters) | indices
         bare = {item.name for found in references for item in found if item.kind == "bare"}
         for text, found in zip(texts, references):
             self._refuse_combined_call(text)
             for item in found:
                 if item.kind == "call":
                     self._check_call(text, item, own, parameters, bare, numeric)
+                    if item.name in self._functions and not numeric:
+                        self._refuse_product_like_call(text, item, references, texts, parameters)
         self._refuse_functions_without_argument(texts, references, own | parameters)
-        return [self._replaced(text, values or {}, numeric) for text in texts]
+        return [self._replaced(text, values or {}, numeric, own) for text in texts]
 
     # ----- reading ------------------------------------------------------------------------
+
+    def name_drawings(self, texts: Sequence[str]) -> bool:
+        """Whether the texts call a plotted function or read a point's coordinate."""
+        return any(
+            item.kind == "coordinate" or (item.kind == "call" and item.name in self._functions)
+            for text in texts
+            for item in self._references(text)
+        )
 
     def _references(self, text: str) -> List[_Reference]:
         """The names of the text in order, except the functions and constants every tool knows."""
@@ -171,8 +190,8 @@ class CanvasNames:
                     f"Write {name}*(...) for a product, or use another letter next to the function {name}."
                 )
             return
-        if name in own or name in parameters:
-            return  # a(x+1) with a parameter a, x(x+1): a product
+        if name in own or name in parameters or len(split_top_level_commas(self._argument(text, item))) > 1:
+            return  # a(x+1) with a parameter a, x(x+1): a product; C(5, 2): the tool answers
         if name in bare and name != "f":
             read_as_function = self._argument(text, item) in (own | set(_USUAL_VARIABLES)) - {name}
         else:
@@ -204,6 +223,36 @@ class CanvasNames:
         others = [other for other in self._references(text) if other.kind == "call" and other.name == item.name]
         return any(self._argument(text, other) in read and self._argument(text, other) != argument for other in others)
 
+    def _refuse_product_like_call(
+        self,
+        text: str,
+        item: _Reference,
+        references: Sequence[Sequence[_Reference]],
+        texts: Sequence[str],
+        parameters: Set[str],
+    ) -> None:
+        """Refuse P(1+r) of a plotted P where only other letters say what is meant.
+
+        It is read as the function when one call of P in the texts can only be that: on a
+        number, a coordinate, a parameter, one letter (P(r)) or an expression in x or t.
+        f(...) always is.
+        """
+        name = item.name
+        if _FUNCTION_NAME.match(name):
+            return
+        for other_text, found in zip(texts, references):
+            for other in found:
+                if other.kind == "call" and other.name == name:
+                    argument = self._argument(other_text, other)
+                    read = names_read([argument]) - parameters
+                    if not read or argument in read or read & (set(_USUAL_VARIABLES) | set(self._functions)):
+                        return
+        argument = self._argument(text, item)
+        raise ValueError(
+            f"'{text}': {name}({argument}) can be the plotted function {name} or a product. Write {name}*({argument}) "
+            f"for the product, or the function's expression in place of {name}({argument})."
+        )
+
     def _refuse_combined_call(self, text: str) -> None:
         for match in _COMBINED_CALL.finditer(text):
             before = text[: match.start()].rstrip()
@@ -223,14 +272,14 @@ class CanvasNames:
         """Refuse f, f = g, f = 2x+1 and f*g, where f and g can only be the plotted functions.
 
         A formula in other letters is one of quantities (f = 1/T, g = 9.8 next to
-        d = g*t^2/2), and y is the letter of y = 2x+1 even when a function has that name.
+        d = g*t^2/2), and k, m, n and y are letters even when a function has that name.
         """
-        functions = set(self._functions) - letters - {"y"}
+        functions = set(self._functions) - letters - _PLAIN_LETTERS
         quantities: Set[str] = set()
         suspects: List[Tuple[str, str]] = []
         for text, found in zip(texts, references):
             named = [item.name for item in found if item.kind == "bare" and item.name in functions]
-            others = {item.name for item in found} - functions - {"x"}
+            others = {item.name for item in found} - functions - {"x", "y"}
             sides = [side.strip() for side in _RELATION.split(text)]
             alone = [name for name in named if name in sides]
             only_functions = len(sides) == 1 and "x" not in {item.name for item in found}
@@ -238,8 +287,9 @@ class CanvasNames:
                 quantities.update(named)
             else:
                 suspects.extend((name, text) for name in alone or named)
+        names = [name for name, _ in suspects]
         for name, text in suspects:
-            if name not in quantities:
+            if name not in quantities and names.count(name) == 1:  # R = 20x next to R = C: a quantity
                 raise ValueError(
                     f"'{text}': {name} is a plotted function; write it with its argument, {name}(x). For a quantity "
                     f"named {name}, use another letter."
@@ -259,7 +309,7 @@ class CanvasNames:
             raise ValueError(f"'{text}': the parenthesis after {item.name} is not closed.")
         return text[item.end + 1 : closing].strip()
 
-    def _replaced(self, text: str, values: Mapping[str, Any], numeric: bool) -> str:
+    def _replaced(self, text: str, values: Mapping[str, Any], numeric: bool, own: Set[str]) -> str:
         output: List[str] = []
         position = 0
         for item in self._references(text):
@@ -270,7 +320,7 @@ class CanvasNames:
             elif item.kind == "call" and item.name in self._functions:
                 argument = self._argument(text, item)
                 end = find_closing_parenthesis(text, item.end) + 1
-                replacement = self._call_value(text, item.name, argument, values, numeric)
+                replacement = self._call_value(text, item.name, argument, values, numeric, own)
             else:
                 continue
             output.append(text[position : item.start])
@@ -289,15 +339,17 @@ class CanvasNames:
             raise ValueError(f"'{text}': there is no point named {item.name} ({known}).")
         return f"({coordinates[0 if item.detail == 'x' else 1]})"
 
-    def _call_value(self, text: str, name: str, argument: str, values: Mapping[str, Any], numeric: bool) -> str:
+    def _call_value(
+        self, text: str, name: str, argument: str, values: Mapping[str, Any], numeric: bool, own: Set[str]
+    ) -> str:
         """The replacement of name(argument): the expression at the argument, or a value."""
         if not argument or len(split_top_level_commas(argument)) > 1:
             raise ValueError(f"'{text}': the plotted function {name} takes one argument, as in {name}(2).")
         plotted = self._functions[name]
-        self._refuse_shared_parameter(text, name, argument, plotted)
+        self._refuse_shared_parameter(text, name, argument, plotted, own)
         if numeric and argument in self._points and argument not in values:
             raise ValueError(f"'{text}': {argument} is a point; write {name}({argument}.x) for {name} at its x.")
-        inner = self._replaced(argument, values, numeric)
+        inner = self._replaced(argument, values, numeric, own)
         number = _number(inner, values)
         if number is not None and any(abs(number - hole) <= _HOLE_TOLERANCE for hole in plotted.holes):
             raise ValueError(f"'{text}': {name} is undefined at x = {number:g}.")
@@ -313,10 +365,17 @@ class CanvasNames:
         return f"({_piecewise_value(text, name, plotted, number)})"
 
     @staticmethod
-    def _refuse_shared_parameter(text: str, name: str, argument: str, plotted: PlottedFunction) -> None:
-        """Refuse f(x+h) when f's expression reads a parameter h: the two h would become one."""
-        inside = names_read([plotted.expression or ""]) & set(compiled_expression.parameter_values())
-        for letter in sorted(inside & names_read([argument])):
+    def _refuse_shared_parameter(text: str, name: str, argument: str, plotted: PlottedFunction, own: Set[str]) -> None:
+        """Refuse f(x+h) when f's expression reads a parameter h: the two h would become one.
+
+        They are the same parameter in an argument of parameters only, such as f(-b/(2a)),
+        unless the letter is the tool's variable or h, the usual step, next to something else.
+        """
+        parameters = set(compiled_expression.parameter_values())
+        read = names_read([argument])
+        for letter in sorted(names_read([plotted.expression or ""]) & parameters & read):
+            if read <= parameters and letter not in own and (letter != "h" or argument == "h"):
+                continue
             raise ValueError(
                 f"'{text}': {letter} is a parameter inside {name} and also a letter of {name}({argument}). Use another "
                 f"letter in the argument (such as {_other_letter(letter)}), or write the expression of {name} out."
@@ -334,6 +393,18 @@ def names_read(texts: Iterable[str]) -> Set[str]:
             if _COORDINATE.match(text, match.end()) is None:
                 names.add(name)
     return names
+
+
+def _sum_indices(texts: Sequence[str]) -> Set[str]:
+    """The index letters of the sums and products in the texts."""
+    indices: Set[str] = set()
+    for text in texts:
+        for match in _SUM.finditer(text):
+            closing = find_closing_parenthesis(text, match.end() - 1)
+            arguments = split_top_level_commas(text[match.end() : closing]) if closing > 0 else []
+            if len(arguments) == 4:
+                indices.add(arguments[1].strip("'\" "))
+    return indices
 
 
 def _other_letter(letter: str) -> str:

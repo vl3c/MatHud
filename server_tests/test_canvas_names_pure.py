@@ -26,6 +26,8 @@ def _names() -> CanvasNames:
             "f": plotted_function("x^2+1", lambda x: x * x + 1),
             "g": plotted_function("sin(x)", math.sin),
             "g1": plotted_function("|x|+a", abs),
+            "P": plotted_function("15*x-100", lambda x: 15 * x - 100),
+            "n": plotted_function("x", lambda x: x),
             "hole": plotted_function("(x^2-1)/(x-1)", lambda x: x + 1, (1.0,)),
             "p": PlottedFunction(None, _piece),
             "sin": plotted_function("x", lambda x: x),
@@ -63,6 +65,11 @@ class TestReadNames(_CleanNamespace):
             ("g1(x)", "(abs((x))+a)"),
             ("|f(x)| = 5", "|((x)^2+1)| = 5"),
             ("sin(f(x))", "sin(((x)^2+1))"),
+            ("f(b+c)", "((b+c)^2+1)"),
+            ("(g(b+h)-g(b))/h", "((sin((b+h)))-(sin((b))))/h"),
+            ("P(x^2)", "(15*(x^2)-100)"),
+            ("P(A.x)", "(15*((2.0))-100)"),
+            ("g1(-a/2)", "(abs((-a/2))+a)"),
         ):
             with self.subTest(text=text):
                 self.assertEqual(self._read(text), expected)
@@ -91,6 +98,11 @@ class TestReadNames(_CleanNamespace):
             "g = v^2/r",
             "f*T = 1",
             "y = 2x + 1",
+            "n^2 - 1",
+            "summation(n^2, n, 1, k)",
+            "summation(n(n+1), n, 1, 5)",
+            "summation('n(n+1)', 'n', 1, 5)",
+            "C(5, 2)",
             "e(x)",
             "1.5e3*x",
             "summation('n^2', 'n', 0, 5)",
@@ -106,11 +118,12 @@ class TestReadNames(_CleanNamespace):
         self.assertEqual(self._read("h(2x)/2", ("h",)), "h(2x)/2")
         self.assertEqual(self._read("g*t^2/2 = 5", ("t",)), "g*t^2/2 = 5")
         self.assertEqual(self._read("g = 9.8", ("g",)), "g = 9.8")
+        self.assertEqual(_names().resolve(["g = 20x", "P = 5x", "g = P"]), ["g = 20x", "P = 5x", "g = P"])
         self.assertEqual(_names().resolve(["g = 9.8", "d = g*t^2/2"]), ["g = 9.8", "d = g*t^2/2"])
 
     def test_unclear_names_are_refused_with_a_hint(self) -> None:
         for text, hint in (
-            ("h(x)", "h is not a plotted function (plotted: f, g, g1, hole, p)"),
+            ("h(x)", "h is not a plotted function (plotted: P, f, g, g1, hole, n, p)"),
             ("F(2)", "F is not a plotted function"),
             ("f2(x+1)", "write f2*(x+1) for a product"),
             ("(h(b+k)-h(b))/k", "h is not a plotted function"),
@@ -118,6 +131,9 @@ class TestReadNames(_CleanNamespace):
             ("G(3)", "G is not a plotted function"),
             ("g1(x+a)", "a is a parameter inside g1 and also a letter of g1(x+a). Use another letter"),
             ("f*g", "f is a plotted function"),
+            ("y = f", "f is a plotted function"),
+            ("A = P(1+r)^t", "Write P*(1+r) for the product"),
+            ("W = m*g(h2-h1)", "g(h2-h1) can be the plotted function g or a product"),
             ("sin(f)", "f is a plotted function"),
             ("f(g)", "g is a plotted function"),
             ("f = 2x + 1", "f is a plotted function"),
@@ -210,8 +226,11 @@ class TestCanvasNameTools(_CleanNamespace):
 
     def test_a_letter_means_one_thing_in_a_call(self) -> None:
         system = reading_canvas_names(self.canvas, "solve_system_of_equations", self._tool())
-        system(equations=["f(1) = b", "a + b = 7"])
-        self.assertEqual(self.calls, [{"equations": ["(a*(1)^2) = b", "a + b = 7"]}])
+        system(equations=["y = f(x)", "y = a*x + 4"])
+        self.assertEqual(self.calls, [{"equations": ["y = ((2.0)*(x)^2)", "y = (2.0)*x + 4"]}])
+        self.calls.clear()
+        system(equations=["y = x^2", "y = a*x"])  # no drawing named: as given
+        self.assertEqual(self.calls, [{"equations": ["y = x^2", "y = a*x"]}])
         integrate = reading_canvas_names(self.canvas, "integrate", self._tool("Error: first", "[1]"))
         self.assertEqual(integrate(expression="f(2)", variable="a"), "Error: first")  # a stays a letter
 
