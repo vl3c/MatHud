@@ -248,7 +248,7 @@ Alternatively, Claude Code can run Brython tests using the Chrome browser extens
 
 1. **Prerequisites**: Install the Claude Chrome extension and ensure Chrome is open with the extension active.
 2. **Workflow**: Claude Code can start the Flask app, navigate to `http://127.0.0.1:5000/`, and run tests programmatically.
-3. **Duration**: The full client test suite (~2,950 tests) takes approximately 1 minute to complete.
+3. **Duration**: The full client test suite (~4,200 tests) takes about 10 minutes on a 4-core machine.
 4. **Usage**: Ask Claude Code to "run the client tests" or "run the brython tests".
 
 ### Programmatic Test API
@@ -258,10 +258,10 @@ The app exposes JavaScript functions for programmatic test execution:
 // Start tests (returns immediately, tests run async)
 window.startMatHudTests()  // Returns: {"status":"started"}
 
-// Poll for results (call after ~1 minute)
+// Poll for results (the whole suite takes about 10 minutes)
 window.getMatHudTestResults()
 // Returns while running: {"status":"running"}
-// Returns when complete: {"tests_run":2951,"failures":0,"errors":0,"failing_tests":[],"error_tests":[]}
+// Returns when complete: {"tests_run":4185,"failures":0,"errors":0,"failing_tests":[],"error_tests":[]}
 ```
 
 This allows Claude Code to get test results as structured JSON without parsing screenshots.
@@ -280,11 +280,13 @@ python app.py &
 sleep 5  # wait for server to be ready
 
 # 2. Run client tests via the CLI (uses Selenium + headless Chromium)
-python -m cli.main test client --start-server --timeout 600 --json
+python -m cli.main test client --start-server --timeout 1200 --json
 
 # Or if server is already running on a specific port:
-python -m cli.main test client --port 5000 --timeout 600 --json
+python -m cli.main test client --port 5000 --timeout 1200 --json
 ```
+
+CI runs the same suite in the `client-tests` job and the scenario catalogue in `scenario-replay`; a failure in either fails the job.
 
 The `--json` flag returns structured results. The `--start-server` flag auto-starts Flask. The CLI runs Python through `./venv`'s interpreter, or the interpreter running the CLI when `./venv` is missing (e.g. in a git worktree).
 
@@ -296,7 +298,7 @@ For a lightweight test environment without the text-to-speech stack (several GB)
 python -m pytest server_tests/ -v
 
 # Client tests (Selenium-based, runs in browser)
-python -m cli.main test client --start-server --timeout 600 --json
+python -m cli.main test client --start-server --timeout 1200 --json
 ```
 
 Never pass `static/client/` paths to pytest — it will fail on every Brython import.

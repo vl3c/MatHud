@@ -236,6 +236,23 @@ def run_client_tests(
                 click.echo(click.style(f"Warning: {message}", fg="yellow"), err=True)
 
 
+def client_run_problem(results: dict) -> Optional[str]:
+    """Why a client run gave no usable results (error, timeout, page reloaded, nothing ran), or None."""
+    status = results.get("status")
+    if status == "error":
+        return f"Error: {results.get('error', 'Unknown error')}"
+    if status == "timeout":
+        return f"Timeout: {results.get('error', 'Tests timed out')}"
+    if not results.get("tests_run"):
+        return f"Error: no tests ran (status: {status or 'finished'})"
+    return None
+
+
+def client_run_passed(results: dict) -> bool:
+    """True when tests ran and none failed."""
+    return client_run_problem(results) is None and not results.get("failures") and not results.get("errors")
+
+
 @click.group()
 def test() -> None:
     """Run MatHud tests."""
@@ -422,13 +439,12 @@ def client_cmd(
 
     if as_json:
         click.echo(json.dumps(results, indent=2))
-    else:
-        status = results.get("status")
-        if status == "error":
-            click.echo(click.style(f"Error: {results.get('error', 'Unknown error')}", fg="red"), err=True)
+        if not client_run_passed(results):
             raise SystemExit(1)
-        elif status == "timeout":
-            click.echo(click.style(f"Timeout: {results.get('error', 'Tests timed out')}", fg="yellow"), err=True)
+    else:
+        problem = client_run_problem(results)
+        if problem is not None:
+            click.echo(click.style(problem, fg="red"), err=True)
             raise SystemExit(1)
         else:
             # Display test results
@@ -497,9 +513,9 @@ def all_cmd(port: int, with_auth: bool, start_server: bool, skip_lint: bool) -> 
     click.echo(click.style("=== Running Client Tests ===", bold=True))
     results = run_client_tests(port=port, start_server=start_server)
 
-    status = results.get("status")
-    if status == "error":
-        click.echo(click.style(f"Error: {results.get('error', 'Unknown error')}", fg="red"), err=True)
+    problem = client_run_problem(results)
+    if problem is not None:
+        click.echo(click.style(problem, fg="red"), err=True)
         raise SystemExit(1)
 
     failures = results.get("failures", 0)

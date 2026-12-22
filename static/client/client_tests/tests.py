@@ -1005,11 +1005,6 @@ def run_tests() -> Dict[str, Any]:
     return Tests.run_tests()
 
 
-async def prepare_async_tests() -> None:
-    """Run the async preparation of tests that wait on promises (before run_tests)."""
-    await Tests.prepare_async()
-
-
 async def run_tests_async(
     progress_callback: Callable[[int, int], None] | None = None,
     should_stop: Callable[[], bool] | None = None,

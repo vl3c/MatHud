@@ -398,9 +398,13 @@
             {"tool": "limit", "args": {"expression": "abs(x)/x", "variable": "x", "value_to_approach": "inf"}}
           ],
           "checks": [
-            {"check": "tool_error", "tool": "limit", "index": 0},
-            {"check": "tool_result", "tool": "limit", "index": 0, "contains": "two-sided limit does not exist"},
-            {"check": "tool_result", "tool": "limit", "index": 1, "contains": "approaches 1 as x -> Infinity"},
+            {
+              "check": "tool_result",
+              "tool": "limit",
+              "index": 0,
+              "contains": "does not exist: it approaches -1 from the left and approaches 1 from the right"
+            },
+            {"check": "tool_result", "tool": "limit", "index": 1, "eq": "1"},
             {"check": "answer_mentions", "numbers": [1, -1]}
           ]
         }

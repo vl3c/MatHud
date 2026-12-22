@@ -56,9 +56,9 @@ jobs:
           -m "not live_tool_discovery"
 
   client-tests:
-    # Brython tests in headless Chrome against a running server. Non-blocking until it proves stable.
+    # Brython tests in headless Chrome against a running server.
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -71,23 +71,16 @@ jobs:
           python -m venv venv
           venv/bin/pip install -r requirements-ci.txt
       - name: Run client tests
-        id: client
-        # Non-blocking until it proves stable: a failure turns the job green but leaves a warning on the PR.
-        continue-on-error: true
         # Use the Chrome and chromedriver that come with the runner image (fail fast if they are gone).
-        # Plain output (not --json), so failures and timeouts fail the step.
         run: |
           export MATHUD_CHROME_BIN="$(command -v google-chrome)"
           export MATHUD_CHROMEDRIVER_BIN="${CHROMEWEBDRIVER:?the runner image has no chromedriver}/chromedriver"
           google-chrome --version
-          venv/bin/python -m cli.main test client --start-server --timeout 300 --no-screenshot
-      - name: Report client test failure
-        if: steps.client.outcome == 'failure'
-        run: echo "::warning::Client tests failed (non-blocking for now); see the 'Run client tests' step log."
+          venv/bin/python -m cli.main test client --start-server --timeout 1500 --no-screenshot
 
   scenario-replay:
     # The scenario catalogue (scenarios/*.json) replayed in headless Chrome: reference tool calls,
-    # no model and no network beyond localhost. Non-blocking until it proves stable.
+    # no model and no network beyond localhost.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -102,23 +95,17 @@ jobs:
           python -m venv venv
           venv/bin/pip install -r requirements-ci.txt
       - name: Replay scenarios
-        id: replay
-        # Non-blocking until it proves stable: a failure turns the job green but leaves a warning on the PR.
         # The exit code is 1 only for unexpected failures; checks marked `known` count as passes.
-        continue-on-error: true
         run: |
           export MATHUD_CHROME_BIN="$(command -v google-chrome)"
           export MATHUD_CHROMEDRIVER_BIN="${CHROMEWEBDRIVER:?the runner image has no chromedriver}/chromedriver"
           google-chrome --version
           venv/bin/python -m cli.main test scenarios --mode replay --start-server --out logs/scenario_runs/ci
       - name: Upload scenario report
-        if: steps.replay.outcome == 'failure'
+        if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: scenario-replay-report
           path: logs/scenario_runs/ci
           if-no-files-found: ignore
           retention-days: 14
-      - name: Report scenario replay failure
-        if: steps.replay.outcome == 'failure'
-        run: echo "::warning::Scenario replay failed (non-blocking for now); see the 'Replay scenarios' step log and the scenario-replay-report artifact."

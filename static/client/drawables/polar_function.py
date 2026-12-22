@@ -208,12 +208,26 @@ class PolarFunction(Drawable):
             if isinstance(value, (int, float)) and math.isfinite(value):
                 return
         range_text = f"[{theta_min:g}, {theta_max:g}]"
-        if not evaluated and first_error is not None:
+        if not evaluated and first_error is not None and not cls._is_undefined_in_reals(r_expression, theta_max):
             raise ValueError(
                 f"r(θ) = {r_expression} could not be evaluated for θ in {range_text}: {first_error}. "
                 f"Write powers of functions as sin(θ)^2, not sin^2θ. {_EXAMPLE}"
             )
         raise ValueError(f"r(θ) = {r_expression} has no real value for θ in {range_text}.")
+
+    @staticmethod
+    def _is_undefined_in_reals(r_expression: str, theta: float) -> bool:
+        """True if r evaluates to NaN at θ when sqrt, log... give NaN outside their domain.
+
+        In the browser, sqrt of a negative number is complex and comes back as text, so
+        sqrt(-1)*(1 + cos(θ)) fails with a TypeError about types; this tells it from an
+        expression that cannot be evaluated at all, such as sin^2θ.
+        """
+        compiled = compiled_expression.compile_expression(r_expression, ("θ",), compiled_expression.FUNCTIONS_REAL)
+        try:
+            return math.isnan(compiled.bind()(theta))
+        except Exception:
+            return False
 
     # ------------------------------------------------------------------
     # Evaluation (the ParametricFunction interface)
