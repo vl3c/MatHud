@@ -29,11 +29,11 @@ BROWSER_WAIT_TIMEOUT = 60  # seconds to wait for page elements
 APP_READY_TIMEOUT = 30  # seconds to wait for app to be ready
 
 # Test settings
-# Client tests in Brython are ~3-5x slower on ARM64 than x86_64
+# The whole client suite takes about 10 minutes on a 4-core x86_64 machine; Brython is ~3-5x slower on ARM64
 if _platform.machine() in ("aarch64", "arm64"):
-    CLIENT_TEST_TIMEOUT = 600  # 10 minutes for ARM64
+    CLIENT_TEST_TIMEOUT = 3600  # 1 hour for ARM64
 else:
-    CLIENT_TEST_TIMEOUT = 180  # 3 minutes for x86_64
+    CLIENT_TEST_TIMEOUT = 1200  # 20 minutes for x86_64
 CLIENT_TEST_POLL_INTERVAL = 2  # seconds between polling for results
 
 # Screenshot settings

@@ -65,14 +65,16 @@ def start_tests() -> str:
     except Exception:
         pass  # UI update is optional
 
-    def execute_tests() -> None:
+    async def execute_tests() -> None:
         global _test_results, _tests_running
         ai_interface = _ai_interface
         try:
             if ai_interface is None:
                 raise RuntimeError("AIInterface not initialized")
 
-            results = ai_interface.run_tests()
+            # Yields to the browser between test classes: run in one block, the suite
+            # cannot be polled and the tab's memory grows past 10 GB.
+            results = await ai_interface.run_tests_async()
             _test_results = window.JSON.stringify(results)
 
             # Format and display results in chat (like the button does)
@@ -116,18 +118,8 @@ def start_tests() -> str:
             except Exception:
                 pass
 
-    async def prepare_and_execute_tests() -> None:
-        # Tests that wait on promises do so first: the suite itself runs synchronously.
-        try:
-            from client_tests.tests import prepare_async_tests
-
-            await prepare_async_tests()
-        except Exception as e:
-            print(f"[start_tests] Async test preparation failed: {repr(e)}")
-        execute_tests()
-
     # Schedule test execution to run asynchronously
-    window.setTimeout(lambda: aio.run(prepare_and_execute_tests()), 10)
+    window.setTimeout(lambda: aio.run(execute_tests()), 10)
     return str(window.JSON.stringify({"status": "started"}))
 
 

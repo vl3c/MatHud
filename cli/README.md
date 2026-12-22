@@ -118,7 +118,7 @@ python -m cli.main test perf [--port PORT | --start-server] [--scene NAME ...] [
 
 **Options:**
 - `--port, -p`: Server port (default: 5000)
-- `--timeout, -t`: Test timeout in seconds (default: 180)
+- `--timeout, -t`: Test timeout in seconds (default: 1200; 3600 on ARM64)
 - `--start-server`: Automatically start server if not running
 - `--with-auth`: Enable authentication during tests
 - `-k KEYWORD`: Run only tests matching keyword
@@ -288,7 +288,7 @@ cli/
   1. Navigates to app via headless Chrome
   2. Waits for `window.startMatHudTests` to be available
   3. Calls `window.startMatHudTests()` to begin
-  4. Polls `window.getMatHudTestResults()` until complete or timeout
+  4. Polls `window.getMatHudTestResults()` until complete or timeout (the suite yields to the browser between test classes; a poll that hits a long class waits for it)
 - Linting: Runs `ruff check .` and `mypy` with the venv interpreter (or the running interpreter when `./venv` is missing); `--install-hook` copies `hooks/pre-commit` into the git hooks directory (resolved via `git rev-parse --git-path hooks`)
 
 ## Configuration
@@ -301,7 +301,7 @@ HEALTH_CHECK_TIMEOUT = 5               # HTTP request timeout (seconds)
 HEALTH_CHECK_RETRIES = 60              # Max retries when starting server
 BROWSER_WAIT_TIMEOUT = 60              # Browser element wait timeout
 APP_READY_TIMEOUT = 30                 # Wait for app initialization
-CLIENT_TEST_TIMEOUT = 180              # Client test max duration
+CLIENT_TEST_TIMEOUT = 1200             # Client test max duration
 DEFAULT_VIEWPORT_WIDTH = 1920          # Screenshot viewport width
 DEFAULT_VIEWPORT_HEIGHT = 1080         # Screenshot viewport height
 ```
