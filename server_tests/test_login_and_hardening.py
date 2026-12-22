@@ -78,6 +78,10 @@ class TestLoginRateLimiting(unittest.TestCase):
         with self.client.session_transaction() as sess:
             self.assertFalse(sess.get("authenticated"))
 
+    def test_pin_with_other_letters_counts_as_a_wrong_pin(self) -> None:
+        self.assertEqual(self._post_login("12345é").status_code, 200)
+        self.assertEqual(self._post_login("12345é").status_code, 429)
+
     def test_per_ip_cooldown_triggers_after_failure(self) -> None:
         # First failure records a timestamp and re-renders the login page.
         first = self._post_login("000000")

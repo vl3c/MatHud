@@ -89,7 +89,8 @@ def _log_in(pin: str) -> ResponseReturnValue:
         flash("Authentication not configured")
         return render_template("login.html")
 
-    if hmac.compare_digest(pin, auth_pin):
+    # As bytes: compare_digest refuses text with other than ASCII letters
+    if hmac.compare_digest(pin.encode(), auth_pin.encode()):
         # A correct code logs in at once, also during the address's pause.
         session["authenticated"] = True
         login_limiter.forget(client_ip)
