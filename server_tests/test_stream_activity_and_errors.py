@@ -61,6 +61,12 @@ class TestStreamHeartbeat:
             sent.append(len(list(heartbeat.beat())))
         assert sent == [1, 0, 0, 1, 0, 1]
 
+    def test_text_lets_the_next_beat_through(self) -> None:
+        heartbeat = StreamHeartbeat(clock=lambda: 0.0)
+        assert len(list(heartbeat.beat())) == 1
+        heartbeat.text_sent()
+        assert len(list(heartbeat.beat())) == 1
+
     def test_forced_beat_is_always_sent(self) -> None:
         heartbeat = StreamHeartbeat(clock=lambda: 0.0)
         assert list(heartbeat.beat()) == [{"type": "activity"}]
@@ -130,7 +136,7 @@ class TestChatCompletionsStream:
         body = _chat_chunk({"content": "The answer"}) + 'data: {"error": {"message": "overloaded"}}\n\n'
         events = list(_replying(make_api(), body).create_chat_completion_stream(_user_prompt()))
         assert events[-1]["finish_reason"] == "error"
-        assert _streamed_text(events) == f"The answer\n\n{events[-1]['ai_message']}"
+        assert _streamed_text(events) == "The answer\n\nThe AI provider reported an error: overloaded"
 
     def test_error_before_any_text_is_left_to_the_final_event(self, make_api: Any) -> None:
         events = list(
@@ -239,6 +245,12 @@ class TestResponsesStream:
         )
         assert _types(events) == ["activity", "final"]
 
+    def test_silent_reasoning_after_text_is_reported_as_activity(self) -> None:
+        reasoning = _event("response.output_item.added", item=SimpleNamespace(type="reasoning", summary=[]))
+        text = _event("response.output_text.delta", delta="ok")
+        events = list(_responses_api([reasoning, text, reasoning, _completed()]).create_response_stream(_user_prompt()))
+        assert _types(events) == ["activity", "reasoning", "token", "activity", "final"]
+
 
 def _has_image(messages: List[Dict[str, Any]]) -> bool:
     return IMAGE in json.dumps(messages)
@@ -265,6 +277,25 @@ class TestImagesLastTheWholeTurn:
         list(api.create_response_stream(_results_prompt("c1")))
         list(api.create_response_stream(_user_prompt("Thanks")))
         assert [_has_image(messages) for messages in api.sent] == [True, True, False]  # type: ignore[attr-defined]
+
+    def test_images_of_a_turn_stopped_after_a_tool_round_are_dropped(self) -> None:
+        tool_reply = _chat_chunk(_tool_delta("{}")) + _chat_chunk({}, "tool_calls")
+        answer = _chat_chunk({"content": "done"}) + _chat_chunk({}, "stop")
+        api = _replying(_openrouter_api(), tool_reply, answer)
+        generation = api.begin_turn()
+        list(api.create_chat_completion_stream(_user_prompt("Trace", attached_images=[IMAGE]), generation))
+        assert api.abandon_turn(api.turn_token, "")
+        generation = api.begin_turn()
+        list(api.create_chat_completion_stream(_user_prompt("Something else"), generation))
+        assert [_has_image(messages) for messages in api.sent] == [True, False]
+
+    def test_images_of_a_turn_stopped_before_any_reply_are_kept(self) -> None:
+        answer = _chat_chunk({"content": "done"}) + _chat_chunk({}, "stop")
+        api = _replying(_openrouter_api(), answer, answer)
+        api.create_chat_completion_stream(_user_prompt("Trace", attached_images=[IMAGE]), api.begin_turn())
+        assert api.abandon_turn(api.turn_token, "")
+        list(api.create_chat_completion_stream(_user_prompt("the red curve"), api.begin_turn()))
+        assert _has_image(api.sent[0])
 
     def test_images_of_earlier_turns_are_dropped_while_a_turn_runs(self) -> None:
         with patch("static.openai_api_base.OpenAI"), patch.dict("os.environ", {"OPENAI_API_KEY": "test-key"}):

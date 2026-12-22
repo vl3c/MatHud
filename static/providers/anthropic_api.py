@@ -615,6 +615,7 @@ class AnthropicAPI(OpenAIAPIBase):
                                     accumulated_text += text
                                     metrics.add_output_text(text)
                                     yield {"type": "token", "text": text}
+                                    heartbeat.text_sent()
                             elif delta_type == "input_json_delta" and current_tool:
                                 partial_json = getattr(delta, "partial_json", "")
                                 if partial_json:

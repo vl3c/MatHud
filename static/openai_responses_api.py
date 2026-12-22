@@ -385,6 +385,9 @@ class OpenAIResponsesAPI(OpenAIAPIBase):
         output_index = getattr(event, "output_index", 0)
         self._log(f"[Responses API]   Item type: {item_type}, index: {output_index}")
 
+        if item_type in ("reasoning", "function_call"):
+            # Either may stay silent until it ends, so its start always counts
+            yield from state["heartbeat"].beat(force=True)
         if item_type == "reasoning":
             state["metrics"].mark_output("reasoning")
             yield from self._handle_reasoning_item(item, state)
@@ -432,6 +435,7 @@ class OpenAIResponsesAPI(OpenAIAPIBase):
             state["accumulated_text"] += delta
             state["metrics"].add_output_text(delta)
             yield {"type": "token", "text": delta}
+            state["heartbeat"].text_sent()
 
     def _handle_response_completed(self, event: Any, state: Dict[str, Any]) -> None:
         """Handle response.completed event and extract final data."""

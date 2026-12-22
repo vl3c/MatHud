@@ -20,7 +20,7 @@ from types import SimpleNamespace
 from typing import Any, Callable, Dict, List, Literal, Optional, Tuple, Union
 
 import httpx2
-from openai import APITimeoutError, OpenAI
+from openai import APIError, APITimeoutError, OpenAI
 
 from static.ai_model import AIModel
 from static.env_config import get_api_key
@@ -94,7 +94,8 @@ def stream_error_user_message(exc: BaseException, default: str) -> str:
     """
     if isinstance(exc, (APITimeoutError, httpx2.TimeoutException)):
         return PROVIDER_TIMEOUT_MESSAGE
-    if isinstance(exc, ProviderReportedError):
+    # The SDK raises APIError itself (not a subclass) for an error sent inside a stream
+    if isinstance(exc, ProviderReportedError) or type(exc) is APIError:
         return f"The AI provider reported an error: {exc}"
     return default
 
@@ -112,6 +113,10 @@ class StreamHeartbeat:
     def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
         self._clock = clock
         self._last_beat: Optional[float] = None
+
+    def text_sent(self) -> None:
+        """Text puts the client back on its short timeout, so the next beat must not be held back."""
+        self._last_beat = None
 
     def beat(self, force: bool = False) -> Iterator[StreamEvent]:
         """Yield an activity event, or nothing if the last one was sent a moment ago (unless ``force``)."""
@@ -564,6 +569,7 @@ class OpenAIAPIBase:
         """
         with self._history_lock:
             self.abandon_requests_in_flight()
+            self._remove_images_of_earlier_turns()
             self._turn_ended = False
             return self._conversation_generation
 
@@ -779,6 +785,22 @@ class OpenAIAPIBase:
         user_messages = [message for message in self.messages if message.get("role") == "user"]
         if self.messages and self.messages[-1].get("role") == "tool":
             user_messages = user_messages[:-1]
+        self._strip_images(user_messages)
+
+    def _remove_images_of_earlier_turns(self) -> None:
+        """Remove the images of a turn that was stopped or failed after a tool round.
+
+        Only a finished reply cleans the history. A message the model never answered at all
+        keeps its images: it is sent again together with the next one.
+        """
+        messages = getattr(self, "messages", None) or []
+        answered = [index for index, message in enumerate(messages) if message.get("role") == "assistant"]
+        if answered:
+            self._strip_images([m for m in messages[: answered[-1]] if m.get("role") == "user"])
+
+    @staticmethod
+    def _strip_images(user_messages: Sequence[MessageDict]) -> None:
+        """Replace the content parts of these user messages by their text."""
         for message in user_messages:
             if "content" in message:
                 content = message["content"]

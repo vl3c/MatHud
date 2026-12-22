@@ -258,6 +258,7 @@ class OpenAIChatCompletionsAPI(OpenAIAPIBase):
                     metrics.add_output_text(content_piece)
                     accumulated_text += content_piece
                     yield {"type": "token", "text": content_piece}
+                    heartbeat.text_sent()
 
                 tool_calls_delta = self._extract_tool_calls_delta(delta)
                 if tool_calls_delta:

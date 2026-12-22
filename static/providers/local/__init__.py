@@ -472,6 +472,7 @@ class LocalLLMBase(OpenAIAPIBase, ABC):
                     metrics.add_output_text(delta.content)
                     accumulated_text += delta.content
                     yield {"type": "token", "text": delta.content}
+                    heartbeat.text_sent()
 
                 # Handle tool call deltas
                 if delta.tool_calls:

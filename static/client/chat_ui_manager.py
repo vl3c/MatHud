@@ -22,6 +22,9 @@ from message_menu_manager import MessageMenuManager
 from tool_call_log_manager import ToolCallLogManager
 from turn_metrics import format_metrics_details, format_metrics_footer
 
+# What the server sends when a model starts to reason before (or without) any summary text
+REASONING_PLACEHOLDER = "(Reasoning in progress...)"
+
 
 class ChatUIManager:
     """Manages chat message rendering, streaming display, and markdown formatting.
@@ -547,8 +550,10 @@ class ChatUIManager:
             self._is_reasoning = True
 
             # Don't repeat the placeholder if we already have it
-            if "(Reasoning in progress...)" in text and "(Reasoning in progress...)" in self._reasoning_buffer:
+            if REASONING_PLACEHOLDER in text and REASONING_PLACEHOLDER in self._reasoning_buffer:
                 return
+            if self._reasoning_buffer.strip() == REASONING_PLACEHOLDER:
+                self._reasoning_buffer = ""  # the real reasoning replaces it
 
             self._reasoning_buffer += text
             self.ensure_reasoning_element()

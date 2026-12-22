@@ -56,7 +56,7 @@ Goals:
 
 Non-goals:
 
-1. Replacing the Brython unit tests (about 2,950) or the server pytest suite.
+1. Replacing the Brython unit tests (about 4,200) or the server pytest suite.
 2. Pixel-level rendering checks. A screenshot is saved for every failure, but nothing is graded from pixels.
 3. Grading free-form prose. Answer checks look only for numbers or names in the final message, and they count toward model quality, never toward app bugs.
 
