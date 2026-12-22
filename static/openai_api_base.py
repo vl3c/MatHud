@@ -20,7 +20,7 @@ from types import SimpleNamespace
 from typing import Any, Callable, Dict, List, Literal, Optional, Tuple, Union
 
 import httpx2
-from openai import APITimeoutError, OpenAI
+from openai import APIError, APITimeoutError, OpenAI
 
 from static.ai_model import AIModel
 from static.env_config import get_api_key
@@ -81,6 +81,10 @@ def _join_user_contents(first: MessageContent, second: MessageContent) -> Messag
     return parts(first) + parts(second)
 
 
+class ProviderReportedError(RuntimeError):
+    """A failure the provider reported inside a stream that opened normally; its text is shown to the user."""
+
+
 def stream_error_user_message(exc: BaseException, default: str) -> str:
     """Return the user-facing message for a streaming failure.
 
@@ -90,7 +94,37 @@ def stream_error_user_message(exc: BaseException, default: str) -> str:
     """
     if isinstance(exc, (APITimeoutError, httpx2.TimeoutException)):
         return PROVIDER_TIMEOUT_MESSAGE
+    # The SDK raises APIError itself (not a subclass) for an error sent inside a stream
+    if isinstance(exc, ProviderReportedError) or type(exc) is APIError:
+        return f"The AI provider reported an error: {exc}"
     return default
+
+
+class StreamHeartbeat:
+    """Tells the client that the model is generating output it is not shown.
+
+    The client ends a turn when a stream stays silent for a minute. Reasoning and tool
+    call arguments can take longer and are not streamed as text, so providers send
+    ``{"type": "activity"}`` events for them, at most one per ``INTERVAL_SECONDS``.
+    """
+
+    INTERVAL_SECONDS = 5.0
+
+    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
+        self._clock = clock
+        self._last_beat: Optional[float] = None
+
+    def text_sent(self) -> None:
+        """Text puts the client back on its short timeout, so the next beat must not be held back."""
+        self._last_beat = None
+
+    def beat(self, force: bool = False) -> Iterator[StreamEvent]:
+        """Yield an activity event, or nothing if the last one was sent a moment ago (unless ``force``)."""
+        now = self._clock()
+        if not force and self._last_beat is not None and now - self._last_beat < self.INTERVAL_SECONDS:
+            return
+        self._last_beat = now
+        yield {"type": "activity"}
 
 
 # Environment variable selecting how many tools the model sees up front:
@@ -535,6 +569,7 @@ class OpenAIAPIBase:
         """
         with self._history_lock:
             self.abandon_requests_in_flight()
+            self._remove_images_of_earlier_turns()
             self._turn_ended = False
             return self._conversation_generation
 
@@ -609,6 +644,24 @@ class OpenAIAPIBase:
         """
         with self._history_lock:
             yield not self._drop_abandoned_reply(generation)
+
+    def _stream_error_events(
+        self, exc: Exception, default: str, streamed_text: str, metrics: ResponseMetricsTracker
+    ) -> Iterator[StreamEvent]:
+        """The closing events of a request that failed while streaming.
+
+        The client shows ``ai_message`` only when no text was streamed, so after a partial
+        reply the message is streamed too; otherwise the reply would look complete.
+        """
+        message = stream_error_user_message(exc, default)
+        yield {"type": "token", "text": f"\n\n{message}" if streamed_text.strip() else "\n"}
+        yield {
+            "type": "final",
+            "ai_message": message,
+            "ai_tool_calls": [],
+            "finish_reason": "error",
+            "metrics": dict(self._finish_response_metrics(metrics, "error", 0, error=str(exc))),
+        }
 
     def _abandoned_final_event(self, metrics: Optional[ResponseMetricsTracker] = None) -> StreamEvent:
         """The final event of a dropped reply: nothing to show or run (the request's metrics are kept)."""
@@ -722,12 +775,34 @@ class OpenAIAPIBase:
                         part["text"] = _LEADING_CANVAS_BLOCK.sub("", part["text"], count=1)
 
     def _remove_images_from_user_messages(self) -> None:
-        """Remove image content from all user messages in the conversation history.
+        """Remove image content from the user messages in the conversation history.
 
         This reduces token usage: every provider resends this history with each request.
+        While the current turn still waits for tool results, its own message keeps its
+        images: the model has not finished the request they belong to, and the client
+        sends them only once.
         """
-        for message in reversed(self.messages):
-            if message.get("role") == "user" and "content" in message:
+        user_messages = [message for message in self.messages if message.get("role") == "user"]
+        if self.messages and self.messages[-1].get("role") == "tool":
+            user_messages = user_messages[:-1]
+        self._strip_images(user_messages)
+
+    def _remove_images_of_earlier_turns(self) -> None:
+        """Remove the images of a turn that was stopped or failed after a tool round.
+
+        Only a finished reply cleans the history. A message the model never answered at all
+        keeps its images: it is sent again together with the next one.
+        """
+        messages = getattr(self, "messages", None) or []
+        answered = [index for index, message in enumerate(messages) if message.get("role") == "assistant"]
+        if answered:
+            self._strip_images([m for m in messages[: answered[-1]] if m.get("role") == "user"])
+
+    @staticmethod
+    def _strip_images(user_messages: Sequence[MessageDict]) -> None:
+        """Replace the content parts of these user messages by their text."""
+        for message in user_messages:
+            if "content" in message:
                 content = message["content"]
                 if not isinstance(content, list):
                     continue

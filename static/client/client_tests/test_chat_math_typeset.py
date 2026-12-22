@@ -147,6 +147,13 @@ class TestChatMathTypeset(unittest.TestCase):
         self._assert_typeset_once(5)
         self._assert_roots_disjoint()
 
+    def test_reasoning_text_replaces_the_placeholder(self) -> None:
+        self.ui.on_stream_reasoning("(Reasoning in progress...)\n")
+        self.assertIn("(Reasoning in progress...)", self.ui._reasoning_buffer)
+        self.ui.on_stream_reasoning("Thinking")
+        self.ui.on_stream_reasoning(" about it")
+        self.assertEqual(self.ui._reasoning_buffer, "Thinking about it")
+
     def test_streamed_reply_with_reasoning_is_typeset_once(self) -> None:
         self.ui.print_user_message(INLINE)
         self.ui.on_stream_reasoning("Thinking about it")

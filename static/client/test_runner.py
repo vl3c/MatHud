@@ -605,6 +605,9 @@ class TestRunner:
         # Start with the client results
         merged_results: Dict[str, Any] = client_results.copy()
 
+        if not merged_results["summary"]["tests"] and not merged_results.get("stopped"):
+            self._add_internal_error("Client Tests Runner", "No client tests ran")
+
         # Add internal failures and errors to client test results
         merged_results["failures"].extend(self.internal_failures)
         merged_results["errors"].extend(self.internal_errors)

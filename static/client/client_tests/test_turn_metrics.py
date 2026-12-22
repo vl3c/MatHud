@@ -450,6 +450,17 @@ class TestTurnLifecycle(unittest.TestCase):
         ai._on_stream_turn({"type": "turn", "turn": "old:1"}, old)
         self.assertIsNone(ai._server_turn)
 
+    def test_activity_event_extends_the_wait_of_its_own_turn_only(self) -> None:
+        ai = self._ai()
+        waits: List[bool] = []
+        ai._start_response_timeout = lambda use_reasoning_timeout=False: waits.append(use_reasoning_timeout)
+        old = ai._turn_metrics.turn_token
+        ai._on_stream_activity(old)
+        self.assertEqual(waits, [True])
+        ai._turn_metrics.start_turn("next")
+        ai._on_stream_activity(old)
+        self.assertEqual(waits, [True])
+
     def test_client_timeout_abandons_the_server_request(self) -> None:
         ai = self._ai()
         ai._server_turn = "abc:4"
