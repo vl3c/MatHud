@@ -288,7 +288,7 @@ class TestParameterDrawable(unittest.TestCase):
 
 class TestCanvasText(unittest.TestCase):
     def test_parameters_and_definitions_in_the_canvas_text(self) -> None:
-        from static.canvas_state_formatter import render_text
+        from server.canvas_state_formatter import render_text
 
         state = {
             "Parameters": [

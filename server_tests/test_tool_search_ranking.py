@@ -12,7 +12,7 @@ from typing import Dict, List, Optional
 
 import pytest
 
-from static.tool_search_service import CONFIDENCE_THRESHOLD, ToolSearchService, clear_search_cache
+from server.tool_search_service import CONFIDENCE_THRESHOLD, ToolSearchService, clear_search_cache
 
 DESTRUCTIVE_PREFIXES = ("delete_", "clear_", "reset_")
 

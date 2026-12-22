@@ -3,7 +3,7 @@ from __future__ import annotations
 import unittest
 from typing import Any, Dict, List
 
-from static.functions_definitions import FUNCTIONS
+from server.functions_definitions import FUNCTIONS
 
 
 def _find_tool(name: str) -> Dict[str, Any]:

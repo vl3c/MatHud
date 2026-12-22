@@ -18,7 +18,7 @@ workspace record::
 Only user and assistant messages are kept, as raw (markdown) text. Attached
 images are not saved: ``images`` counts them so the chat can show a placeholder.
 ``tools`` holds compact tool-call entries for display. ``truncated`` counts the
-older messages dropped to respect the size caps in ``static/config.py``.
+older messages dropped to respect the size caps in ``server/config.py``.
 
 The provider-side history is not saved. On load it is rebuilt from the saved
 messages as plain user/assistant text turns (see ``build_restored_history``).
@@ -28,7 +28,7 @@ from __future__ import annotations
 
 from typing import List, NotRequired, Optional, Sequence, TypedDict
 
-from static.config import (
+from server.config import (
     MAX_RESTORED_HISTORY_CHARS,
     MAX_RESTORED_HISTORY_MESSAGE_CHARS,
     MAX_RESTORED_HISTORY_MESSAGES,

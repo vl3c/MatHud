@@ -21,9 +21,9 @@ from unittest.mock import Mock, patch
 
 from werkzeug.test import TestResponse
 
-from static.app_manager import AppManager, MatHudFlask
-from static.config import MAX_ATTACHED_IMAGES, MAX_CONTENT_LENGTH_BYTES, MAX_IMAGE_BASE64_BYTES
-from static.routes import GLOBAL_FAILED_ATTEMPTS_LIMIT, reset_login_rate_limit_state
+from server.app_manager import AppManager, MatHudFlask
+from server.config import MAX_ATTACHED_IMAGES, MAX_CONTENT_LENGTH_BYTES, MAX_IMAGE_BASE64_BYTES
+from server.routes import GLOBAL_FAILED_ATTEMPTS_LIMIT, reset_login_rate_limit_state
 
 
 TEST_PIN = "123456"
@@ -156,7 +156,7 @@ class TestImageAndSizeHardening(unittest.TestCase):
         self.assertEqual(data["status"], "error")
         self.assertIn("maximum size", data["message"])
 
-    @patch("static.openai_completions_api.OpenAIChatCompletionsAPI.create_chat_completion")
+    @patch("server.openai_completions_api.OpenAIChatCompletionsAPI.create_chat_completion")
     def test_valid_image_payload_passes_validation(self, mock_chat: Mock) -> None:
         class MockMessage:
             content = "ok"

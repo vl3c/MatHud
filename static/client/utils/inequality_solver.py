@@ -3,7 +3,7 @@
 1. The text goes through the same input pipeline for both engines (Unicode notation,
    sin^2(x), ln, |x| bars, x(x+2) as a product), is split into its expressions and signs
    (a chain such as 1 < 2x+1 <= 5 has two) and must hold one variable only.
-2. The server's SymPy engine solves it (operation solve_inequality, static/sympy_cas.py).
+2. The server's SymPy engine solves it (operation solve_inequality, server/sympy_cas.py).
 3. Its set is checked on a dense grid, at its ends and beside them (utils.real_sets).
    A confirmed (or uncheckable) set is the answer; a refuted one, or none (SymPy
    unavailable, no answer, out of time), gives way to the numeric sign chart, whose answer

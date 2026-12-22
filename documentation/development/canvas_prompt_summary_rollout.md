@@ -4,11 +4,11 @@ This document captures the implementation and operational model for how canvas s
 
 ## 1. Scope Delivered
 
-1. Canvas state formatter (`static/canvas_state_formatter.py`): renders `get_canvas_state()` output as text (one object per line with computed facts), compact JSON, or a per-object delta; applies a token budget.
+1. Canvas state formatter (`server/canvas_state_formatter.py`): renders `get_canvas_state()` output as text (one object per line with computed facts), compact JSON, or a per-object delta; applies a token budget.
 2. Canvas formats selected by `MATHUD_CANVAS_FORMAT` (`text` default, `min_json`, `json`), used by every provider including LocalAgent.
 3. `[canvas changes]` appended to the last tool result of each tool batch, so the model is not left with a stale canvas during multi-step turns.
 4. `get_current_canvas_state` results rendered on the server in the configured format.
-5. Server-side canvas-state summarizer (`static/canvas_state_summarizer.py`) with deterministic pruning and comparison metrics, used by the `json` format:
+5. Server-side canvas-state summarizer (`server/canvas_state_summarizer.py`) with deterministic pruning and comparison metrics, used by the `json` format:
    - `off`
    - `hybrid` (default)
    - `summary_only`
@@ -20,23 +20,23 @@ This document captures the implementation and operational model for how canvas s
 
 ## 2. Key Files
 
-1. `static/canvas_state_formatter.py`
-2. `static/token_estimation.py`
-3. `static/canvas_state_summarizer.py`
-4. `static/openai_api_base.py`
-5. `static/providers/local/__init__.py`
-6. `static/functions_definitions.py`
+1. `server/canvas_state_formatter.py`
+2. `server/token_estimation.py`
+3. `server/canvas_state_summarizer.py`
+4. `server/openai_api_base.py`
+5. `server/providers/local/__init__.py`
+6. `server/functions_definitions.py`
 7. `static/client/canvas.py`
 8. `static/client/function_registry.py`
 9. `static/client/ai_interface.py`
-10. `static/routes.py`
+10. `server/routes.py`
 11. `scripts/canvas_prompt_telemetry_report.py`
 12. `server_tests/test_canvas_state_formatter.py` (golden outputs for the captured scenes in `server_tests/fixtures/canvas_states/`)
 13. `server_tests/test_canvas_state_prompts.py` (provider integration)
 14. `server_tests/test_canvas_state_summarizer.py`
 15. `server_tests/test_openai_api_base.py`
 16. `server_tests/test_canvas_state_tool_schema.py`
-17. `static/canvas_view_note.py` (view notes) and `static/client/prompt_canvas_state.py` (the canvas size and curve extents in the prompt's state)
+17. `server/canvas_view_note.py` (view notes) and `static/client/prompt_canvas_state.py` (the canvas size and curve extents in the prompt's state)
 18. `server_tests/test_canvas_view_note.py` and `static/client/client_tests/test_prompt_canvas_state.py`
 
 ## 3. Canvas Formats
@@ -101,7 +101,7 @@ The `<canvas>` block stays on the latest user message (tool results describe cha
 
 ### 3.5 View notes
 
-The app never moves or zooms the view on its own, and the user's view, and anything the user drew or loaded, is the user's business. The feature does one thing: tell the model when something it just drew can't be seen. After each of the model's tool batches, the `[canvas changes]` end with one `View note:` line when an object that batch created or geometrically changed is too small, too flat or outside the view. The system prompt (`VIEW_NOTE_GUIDANCE` in `static/openai_api_base.py`) tells the model to mention it in one short sentence at the end of its reply and offer the suggested zoom, and never to change the view because of a note unless the user asks for a view change or agrees. The motivating case: at the default view (about +-400 units) a triangle at (0,0), (6,0), (2,4) is a speck of a few pixels at the origin, and the model said nothing.
+The app never moves or zooms the view on its own, and the user's view, and anything the user drew or loaded, is the user's business. The feature does one thing: tell the model when something it just drew can't be seen. After each of the model's tool batches, the `[canvas changes]` end with one `View note:` line when an object that batch created or geometrically changed is too small, too flat or outside the view. The system prompt (`VIEW_NOTE_GUIDANCE` in `server/openai_api_base.py`) tells the model to mention it in one short sentence at the end of its reply and offer the suggested zoom, and never to change the view because of a note unless the user asks for a view change or agrees. The motivating case: at the default view (about +-400 units) a triangle at (0,0), (6,0), (2,4) is a speck of a few pixels at the origin, and the model said nothing.
 
 ```
 [canvas changes]
@@ -114,7 +114,7 @@ View note: the new ABC spans only ~6x4 px on screen (x 0..6, y 0..4; view x -628
 A missed note is far better than a false or useless one: every rule stays silent when it is unsure.
 
 1. What is new: the objects of the batch's canvas that the canvas before it (the one the model last saw) lacks or has with a different geometry, by bucket, name and args. Style args (colour, label text or visibility, font) are no change, and an object's geometry includes the positions of the points it is drawn through, so moving a point changes its segments and polygons. A batch of only `undo` or `redo` calls gets no note: it brings back what was there.
-2. Rules (`static/canvas_view_note.py`), one note per batch:
+2. Rules (`server/canvas_view_note.py`), one note per batch:
    1. Outside: a new object lies entirely outside the view (`the new B(100) is outside the view`); a point that a segment on screen is drawn through is on screen. The suggestion shows the new objects: the outside ones and any the batch drew on screen with them (fitted data points partly above the view zoom out to all of them).
    2. Tiny: the batch's new shapes with a real extent (not points or labels) span fewer than 16 px on screen (2% of the view's smaller side without a canvas size). The rule stays silent when a small new shape touches or shares a point with an earlier shape that is itself tiny or point-like at this view, or is a ring centred on an earlier point: the batch builds on a scene the user already sees at this scale, or declined to zoom on (a circumcircle after a declined tiny triangle, a diagonal after the user zoomed out, a ring around an existing point). A large earlier shape around the new one (a big circle, a long diagonal's box, a huge polygon around the view), an earlier label, or a shared vertex (the user's point O, then a speck triangle through O) does not make a speck visible, so those still get the note. Small shapes attached to a readable shape drawn in the same batch are left out too: centred within their own size of one of its corners, or lying on its outline (angle arcs, right-angle squares, highlight circles, tick marks, a tangent on a graph). The edges of a new polygon are named by the polygon. When the canvas has a graph the client did not measure (only new curves are), the rule stays silent.
    3. Flat: a new function graph that waves (its samples change direction at least three times) varies by fewer than 16 px vertically, has no spike or listed vertical asymptote, and is squeezed on screen: the samples miss its shape (it is not resolved) and its period is under 16 px, like `sin(x)` at the default view. A wave already drawn as a wave (`0.1*sin(x)` at +-10, `sin(x)` at +-100) gets no note, because a zoom keeps the aspect ratio and would only show a straight piece of it; nor does a wave whose suggested zoom would show less than one period (`0.001*sin(x)`), or still squeeze each period under 16 px (`sin(100x)` at the default view). Lines, constants, a single bump, `1/x` and `tan` are never flat. The suggested view makes the variation fill a quarter of the view's height.

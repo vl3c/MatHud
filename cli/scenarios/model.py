@@ -32,7 +32,7 @@ from typing import Any, Iterable, Optional
 from cli.config import PROJECT_ROOT
 from cli.scenarios.checks import INVARIANT_IDS, KNOWN_BUG_PATTERN, referenced_snapshots, validate_check
 from cli.scenarios.geometry import Tolerance
-from static.tool_argument_validator import ToolArgumentValidator
+from server.tool_argument_validator import ToolArgumentValidator
 
 SCHEMA_VERSION = 1
 SCENARIOS_DIR = PROJECT_ROOT / "scenarios"

@@ -12,9 +12,9 @@ import unittest
 from typing import Any, Dict, List
 from unittest.mock import MagicMock
 
-from static.functions_definitions import FUNCTIONS
-from static.tool_argument_validator import NO_NULL_FILL, ToolArgumentValidator, _SCHEMA_INDEX
-from static.tool_call_processor import ToolCallProcessor
+from server.functions_definitions import FUNCTIONS
+from server.tool_argument_validator import NO_NULL_FILL, ToolArgumentValidator, _SCHEMA_INDEX
+from server.tool_call_processor import ToolCallProcessor
 
 
 # ---------------------------------------------------------------------------
@@ -837,7 +837,7 @@ class TestCanonicalization(unittest.TestCase):
 
     def test_coercion_logs_warning(self) -> None:
         """String-to-number coercion should log a warning."""
-        with self.assertLogs("static.tool_argument_validator", level="WARNING") as cm:
+        with self.assertLogs("server.tool_argument_validator", level="WARNING") as cm:
             ToolArgumentValidator.validate(
                 "create_label",
                 {"x": "5", "y": 10, "text": "t", "color": None, "name": None, "font_size": None, "rotation_degrees": None},
@@ -846,7 +846,7 @@ class TestCanonicalization(unittest.TestCase):
 
     def test_empty_string_canonicalization_logs_warning(self) -> None:
         """Empty-string-to-null canonicalization should log a warning."""
-        with self.assertLogs("static.tool_argument_validator", level="WARNING") as cm:
+        with self.assertLogs("server.tool_argument_validator", level="WARNING") as cm:
             ToolArgumentValidator.validate(
                 "create_point",
                 {"x": 5, "y": 10, "color": "", "name": None},
@@ -1224,7 +1224,7 @@ class TestEdgeCases(unittest.TestCase):
 
     def test_unknown_function_passes_through(self) -> None:
         """Unknown function name should pass with valid=True and log warning."""
-        with self.assertLogs("static.tool_argument_validator", level="WARNING") as cm:
+        with self.assertLogs("server.tool_argument_validator", level="WARNING") as cm:
             result = ToolArgumentValidator.validate("totally_unknown_function", {"foo": "bar"})
         self.assertTrue(result["valid"])
         self.assertEqual(result["errors"], [])

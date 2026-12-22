@@ -4,7 +4,7 @@ MatHud Server-Side Workspace Management
 Handles workspace file operations for saving and loading canvas states.
 Provides secure file operations with path validation and JSON-based storage.
 A workspace can also carry the chat transcript it was saved with (schema
-version 2, see static/workspace_chat.py); older files load without one.
+version 2, see server/workspace_chat.py); older files load without one.
 
 Dependencies:
     - os: File system operations and path validation
@@ -24,8 +24,8 @@ import time
 from datetime import datetime
 from typing import Dict, List, NotRequired, Optional, TypedDict, Union, cast
 
-from static.config import CURRENT_WORKSPACE_SCHEMA_VERSION, get_workspaces_dir
-from static.workspace_chat import ChatRecord, sanitize_chat_record
+from server.config import CURRENT_WORKSPACE_SCHEMA_VERSION, get_workspaces_dir
+from server.workspace_chat import ChatRecord, sanitize_chat_record
 
 # Previous version of an overwritten workspace is kept as "<name>.json.bak".
 BACKUP_SUFFIX = ".bak"

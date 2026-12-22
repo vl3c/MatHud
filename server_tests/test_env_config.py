@@ -14,9 +14,9 @@ from unittest.mock import patch
 
 import dotenv
 
-from static.env_config import _parent_env_candidates, get_api_key, load_env_files
+from server.env_config import _parent_env_candidates, get_api_key, load_env_files
 
-# static/env_config.py -> project root -> its parent directory
+# server/env_config.py -> project root -> its parent directory
 EXPECTED_PARENT_ENV = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), ".env")
 
 # A project root that is not a git worktree, so only its parent .env is a candidate.
@@ -27,9 +27,9 @@ FLAT_PARENT_ENV = os.path.join(os.path.dirname(FLAT_PROJECT_ROOT), ".env")
 class TestLoadEnvFiles(unittest.TestCase):
     """Test cases for load_env_files()."""
 
-    @patch("static.env_config._PROJECT_ROOT", FLAT_PROJECT_ROOT)
-    @patch("static.env_config.load_dotenv")
-    @patch("static.env_config.os.path.exists", return_value=True)
+    @patch("server.env_config._PROJECT_ROOT", FLAT_PROJECT_ROOT)
+    @patch("server.env_config.load_dotenv")
+    @patch("server.env_config.os.path.exists", return_value=True)
     def test_loads_project_root_and_parent_env(
         self, mock_exists: unittest.mock.MagicMock, mock_load: unittest.mock.MagicMock
     ) -> None:
@@ -42,8 +42,8 @@ class TestLoadEnvFiles(unittest.TestCase):
         # The first call uses no arguments (project root default)
         mock_load.assert_any_call()
 
-    @patch("static.env_config.load_dotenv")
-    @patch("static.env_config.os.path.exists", return_value=False)
+    @patch("server.env_config.load_dotenv")
+    @patch("server.env_config.os.path.exists", return_value=False)
     def test_skips_parent_env_when_missing(
         self, mock_exists: unittest.mock.MagicMock, mock_load: unittest.mock.MagicMock
     ) -> None:
@@ -53,8 +53,8 @@ class TestLoadEnvFiles(unittest.TestCase):
         # Only the project-root call (no path arg) should occur
         mock_load.assert_called_once_with()
 
-    @patch("static.env_config.load_dotenv")
-    @patch("static.env_config.os.path.exists", return_value=False)
+    @patch("server.env_config.load_dotenv")
+    @patch("server.env_config.os.path.exists", return_value=False)
     def test_does_not_crash_when_no_env_files(
         self, mock_exists: unittest.mock.MagicMock, mock_load: unittest.mock.MagicMock
     ) -> None:
@@ -62,9 +62,9 @@ class TestLoadEnvFiles(unittest.TestCase):
         # Should complete without error
         load_env_files()
 
-    @patch("static.env_config._PROJECT_ROOT", FLAT_PROJECT_ROOT)
-    @patch("static.env_config.load_dotenv")
-    @patch("static.env_config.os.path.exists", return_value=True)
+    @patch("server.env_config._PROJECT_ROOT", FLAT_PROJECT_ROOT)
+    @patch("server.env_config.load_dotenv")
+    @patch("server.env_config.os.path.exists", return_value=True)
     def test_idempotent_multiple_calls(
         self, mock_exists: unittest.mock.MagicMock, mock_load: unittest.mock.MagicMock
     ) -> None:
@@ -80,9 +80,9 @@ class TestLoadEnvFiles(unittest.TestCase):
         # Two invocations x 2 load_dotenv calls each = 4 total
         self.assertEqual(mock_load.call_count, 4)
 
-    @patch("static.env_config._PROJECT_ROOT", FLAT_PROJECT_ROOT)
-    @patch("static.env_config.load_dotenv")
-    @patch("static.env_config.os.path.exists", return_value=True)
+    @patch("server.env_config._PROJECT_ROOT", FLAT_PROJECT_ROOT)
+    @patch("server.env_config.load_dotenv")
+    @patch("server.env_config.os.path.exists", return_value=True)
     def test_parent_env_path_constructed_correctly(
         self, mock_exists: unittest.mock.MagicMock, mock_load: unittest.mock.MagicMock
     ) -> None:
@@ -92,8 +92,8 @@ class TestLoadEnvFiles(unittest.TestCase):
         mock_exists.assert_called_once_with(FLAT_PARENT_ENV)
         mock_load.assert_any_call(FLAT_PARENT_ENV)
 
-    @patch("static.env_config.load_dotenv")
-    @patch("static.env_config.os.path.exists", return_value=True)
+    @patch("server.env_config.load_dotenv")
+    @patch("server.env_config.os.path.exists", return_value=True)
     def test_parent_env_path_does_not_depend_on_cwd(
         self, mock_exists: unittest.mock.MagicMock, mock_load: unittest.mock.MagicMock
     ) -> None:
@@ -144,8 +144,8 @@ class TestWorktreeEnvLookup(unittest.TestCase):
             return dotenv.load_dotenv(path) if path else False
 
         with (
-            patch("static.env_config._PROJECT_ROOT", project_root),
-            patch("static.env_config.load_dotenv", side_effect=fake_load_dotenv),
+            patch("server.env_config._PROJECT_ROOT", project_root),
+            patch("server.env_config.load_dotenv", side_effect=fake_load_dotenv),
         ):
             load_env_files()
         return loaded
@@ -185,7 +185,7 @@ class TestWorktreeEnvLookup(unittest.TestCase):
 class TestGetApiKeyFastPath(unittest.TestCase):
     """Test cases for the get_api_key() fast-path (key already in environ)."""
 
-    @patch("static.env_config.load_env_files")
+    @patch("server.env_config.load_env_files")
     @patch.dict(os.environ, {"MY_KEY": "fast-value"}, clear=False)
     def test_returns_key_without_loading_env(
         self, mock_load: unittest.mock.MagicMock
@@ -200,7 +200,7 @@ class TestGetApiKeyFastPath(unittest.TestCase):
 class TestGetApiKeyRequired(unittest.TestCase):
     """Test cases for get_api_key() with required=True (the default)."""
 
-    @patch("static.env_config.load_env_files")
+    @patch("server.env_config.load_env_files")
     @patch.dict(os.environ, {"FOUND_KEY": "secret-123"}, clear=False)
     def test_returns_key_when_present_in_environ(
         self, mock_load: unittest.mock.MagicMock
@@ -209,7 +209,7 @@ class TestGetApiKeyRequired(unittest.TestCase):
         result = get_api_key("FOUND_KEY", required=True)
         self.assertEqual(result, "secret-123")
 
-    @patch("static.env_config.load_env_files")
+    @patch("server.env_config.load_env_files")
     def test_returns_key_loaded_from_env_file(
         self, mock_load: unittest.mock.MagicMock
     ) -> None:
@@ -232,7 +232,7 @@ class TestGetApiKeyRequired(unittest.TestCase):
         # Clean up injected key
         os.environ.pop(key_name, None)
 
-    @patch("static.env_config.load_env_files")
+    @patch("server.env_config.load_env_files")
     @patch.dict(os.environ, {}, clear=True)
     def test_raises_value_error_when_missing(
         self, mock_load: unittest.mock.MagicMock
@@ -243,7 +243,7 @@ class TestGetApiKeyRequired(unittest.TestCase):
 
         self.assertIn("MISSING_KEY", str(ctx.exception))
 
-    @patch("static.env_config.load_env_files")
+    @patch("server.env_config.load_env_files")
     @patch.dict(os.environ, {}, clear=True)
     def test_raises_value_error_by_default(
         self, mock_load: unittest.mock.MagicMock
@@ -256,7 +256,7 @@ class TestGetApiKeyRequired(unittest.TestCase):
 class TestGetApiKeyOptional(unittest.TestCase):
     """Test cases for get_api_key() with required=False."""
 
-    @patch("static.env_config.load_env_files")
+    @patch("server.env_config.load_env_files")
     @patch.dict(os.environ, {}, clear=True)
     def test_returns_fallback_when_missing(
         self, mock_load: unittest.mock.MagicMock
@@ -265,7 +265,7 @@ class TestGetApiKeyOptional(unittest.TestCase):
         result = get_api_key("NOPE", required=False, fallback="default-val")
         self.assertEqual(result, "default-val")
 
-    @patch("static.env_config.load_env_files")
+    @patch("server.env_config.load_env_files")
     @patch.dict(os.environ, {}, clear=True)
     def test_returns_empty_string_when_no_fallback(
         self, mock_load: unittest.mock.MagicMock
@@ -274,7 +274,7 @@ class TestGetApiKeyOptional(unittest.TestCase):
         result = get_api_key("NOPE", required=False)
         self.assertEqual(result, "")
 
-    @patch("static.env_config.load_env_files")
+    @patch("server.env_config.load_env_files")
     @patch.dict(os.environ, {"OPT_KEY": "found-it"}, clear=False)
     def test_returns_key_when_present_even_if_not_required(
         self, mock_load: unittest.mock.MagicMock

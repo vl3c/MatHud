@@ -107,13 +107,12 @@ class DiagramGenerator:
 
         # List of all Python files with classes
         class_files: List[str] = [
-            "static/app_manager.py",
-            "static/openai_api.py",
-            "static/webdriver_manager.py",
-            "static/workspace_manager.py",
-            "static/ai_model.py",
-            "static/log_manager.py",
-            "static/tool_call_processor.py",
+            "server/app_manager.py",
+            "server/openai_completions_api.py",
+            "server/workspace_manager.py",
+            "server/ai_model.py",
+            "server/log_manager.py",
+            "server/tool_call_processor.py",
         ]
 
         for fmt in self.formats:
@@ -163,7 +162,7 @@ class DiagramGenerator:
                 "1",
                 "-m",
                 "yes",  # Show module names
-                "static/",  # Main application code
+                "server/",  # Main application code
                 "app.py",  # Entry point
                 "run_server_tests.py",  # Test code
             ]
@@ -184,10 +183,9 @@ class DiagramGenerator:
         print("Generating module-specific diagrams...")
 
         important_modules: List[Tuple[str, str]] = [
-            ("static/app_manager.py", "AppManager"),
-            ("static/openai_api.py", "OpenAI_API"),
-            ("static/webdriver_manager.py", "WebDriver"),
-            ("static/workspace_manager.py", "Workspace"),
+            ("server/app_manager.py", "AppManager"),
+            ("server/openai_completions_api.py", "OpenAI_API"),
+            ("server/workspace_manager.py", "Workspace"),
             # Note: routes.py is handled separately in generate_flask_routes_diagram()
         ]
 
@@ -239,7 +237,7 @@ class DiagramGenerator:
             from pathlib import Path
 
             # Read routes.py content
-            routes_file = Path("../../static/routes.py")
+            routes_file = Path("../../server/routes.py")
             if not routes_file.exists():
                 print("  Warning: routes.py not found for custom analysis")
                 return
@@ -392,7 +390,7 @@ class DiagramGenerator:
                     str(output_dir),
                     "--show-associated",
                     "1",
-                    "static/routes.py",
+                    "server/routes.py",
                 ]
 
                 try:
@@ -425,7 +423,7 @@ class DiagramGenerator:
                 "--no-show",
                 "-o",
                 str(output_dir / "routes_functions.svg"),
-                "static/routes.py",
+                "server/routes.py",
             ]
 
             subprocess.run(cmd, check=True, capture_output=True, text=True, cwd="../..")
@@ -445,7 +443,7 @@ class DiagramGenerator:
 
         # Files that may benefit from function analysis
         files_to_analyze: List[Tuple[str, str]] = [
-            ("static/functions_definitions.py", "FunctionDefinitions"),
+            ("server/functions_definitions.py", "FunctionDefinitions"),
             ("app.py", "AppMain"),
             ("run_server_tests.py", "server_tests"),
         ]
@@ -543,7 +541,7 @@ class DiagramGenerator:
             # Post-process SVG file to use configured font
             self._update_fonts_and_count(output_dir / "dependencies_main.svg")
 
-            # Generate static module dependencies
+            # Generate server module dependencies
             cmd = [
                 "pydeps",
                 "--show-deps",
@@ -554,15 +552,15 @@ class DiagramGenerator:
                 "LR",  # Left-to-right for better readability
                 "--no-show",
                 "-o",
-                str(output_dir / "dependencies_static.svg"),
-                "static/",
+                str(output_dir / "dependencies_server.svg"),
+                "server/",
             ]
 
             subprocess.run(cmd, check=True, capture_output=True, text=True, cwd="../..")
-            print(f"  + Static module dependencies generated: {output_dir}/dependencies_static.svg")
+            print(f"  + Server module dependencies generated: {output_dir}/dependencies_server.svg")
 
             # Post-process SVG file to use configured font
-            self._update_fonts_and_count(output_dir / "dependencies_static.svg")
+            self._update_fonts_and_count(output_dir / "dependencies_server.svg")
 
         except subprocess.CalledProcessError as e:
             print("  Error: Error generating dependency graph")

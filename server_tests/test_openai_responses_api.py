@@ -14,7 +14,7 @@ from types import SimpleNamespace
 from typing import Any, Dict
 from unittest.mock import Mock, patch, MagicMock
 
-from static.openai_responses_api import OpenAIResponsesAPI
+from server.openai_responses_api import OpenAIResponsesAPI
 
 
 class TestOpenAIResponsesAPI(unittest.TestCase):
@@ -32,14 +32,14 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         else:
             os.environ.pop("OPENAI_API_KEY", None)
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_initialization(self, mock_openai: Mock) -> None:
         """Test API initializes correctly."""
         api = OpenAIResponsesAPI()
         self.assertIsNotNone(api.client)
         self.assertIsNotNone(api.model)
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_convert_messages_to_input_developer_to_system(self, mock_openai: Mock) -> None:
         """Test _convert_messages_to_input converts developer role to system."""
         api = OpenAIResponsesAPI()
@@ -50,7 +50,7 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0]["role"], "system")  # developer -> system
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_convert_messages_to_input_converts_tool_calls_to_text(self, mock_openai: Mock) -> None:
         """Test _convert_messages_to_input converts tool call/result pairs to text messages."""
         api = OpenAIResponsesAPI()
@@ -78,7 +78,7 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         self.assertEqual(len(user_msgs), 1)
         self.assertIn("Point created", user_msgs[0]["content"])
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_convert_messages_skips_pending_tool_calls(self, mock_openai: Mock) -> None:
         """Test _convert_messages_to_input skips assistant messages with pending tool calls."""
         api = OpenAIResponsesAPI()
@@ -97,7 +97,7 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0]["role"], "system")
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_convert_tools_for_responses_api(self, mock_openai: Mock) -> None:
         """Test _convert_tools_for_responses_api flattens tool format."""
         api = OpenAIResponsesAPI()
@@ -124,7 +124,7 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         # Should NOT have nested "function" key
         self.assertNotIn("function", result[0])
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_handle_function_call_delta(self, mock_openai: Mock) -> None:
         """Test _handle_function_call_delta accumulates function call data."""
         api = OpenAIResponsesAPI()
@@ -142,7 +142,7 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         self.assertEqual(accumulator[0]["function"]["name"], "create_point")
         self.assertEqual(accumulator[0]["function"]["arguments"], '{"x": 5}')
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_upsert_tool_call_entry_merges_chunks(self, mock_openai: Mock) -> None:
         """_upsert_tool_call_entry should merge ids/names/argument chunks."""
         api = OpenAIResponsesAPI()
@@ -168,7 +168,7 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         self.assertEqual(accumulator[2]["function"]["name"], "create_point")
         self.assertEqual(accumulator[2]["function"]["arguments"], '{"x": 1}')
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_extract_tool_calls_preserves_existing_accumulator_entries(self, mock_openai: Mock) -> None:
         """_extract_tool_calls should not overwrite/append to existing accumulator entries."""
         api = OpenAIResponsesAPI()
@@ -191,7 +191,7 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         self.assertEqual(accumulator[0]["id"], "call_existing")
         self.assertEqual(accumulator[0]["function"]["arguments"], '{"x":')
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_create_tool_call_entry_if_missing_is_idempotent(self, mock_openai: Mock) -> None:
         """_create_tool_call_entry_if_missing should not replace existing entry."""
         api = OpenAIResponsesAPI()
@@ -216,7 +216,7 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         self.assertEqual(accumulator[3]["function"]["name"], "draw")
         self.assertEqual(accumulator[3]["function"]["arguments"], "{}")
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_extract_tool_calls(self, mock_openai: Mock) -> None:
         """Test _extract_tool_calls extracts function calls from response."""
         api = OpenAIResponsesAPI()
@@ -237,7 +237,7 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         self.assertEqual(accumulator[0]["function"]["name"], "create_circle")
         self.assertEqual(accumulator[0]["function"]["arguments"], '{"radius": 10}')
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_normalize_tool_calls(self, mock_openai: Mock) -> None:
         """Test _normalize_tool_calls converts accumulator to sorted list."""
         api = OpenAIResponsesAPI()
@@ -252,7 +252,7 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         self.assertEqual(result[0]["id"], "call_1")  # Index 0 first
         self.assertEqual(result[1]["id"], "call_2")  # Index 1 second
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_create_assistant_message(self, mock_openai: Mock) -> None:
         """Test _create_assistant_message creates correct format."""
         api = OpenAIResponsesAPI()
@@ -270,7 +270,7 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         self.assertEqual(result["tool_calls"][0]["id"], "call_123")
         self.assertEqual(result["tool_calls"][0]["type"], "function")
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_prepare_tool_calls_for_response(self, mock_openai: Mock) -> None:
         """Test _prepare_tool_calls_for_response formats for JSON response."""
         api = OpenAIResponsesAPI()
@@ -282,7 +282,7 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         self.assertEqual(result[0]["function_name"], "create_point")
         self.assertEqual(result[0]["arguments"], {"x": 1, "y": 2})
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_prepare_tool_calls_invalid_json(self, mock_openai: Mock) -> None:
         """Test _prepare_tool_calls_for_response handles invalid JSON."""
         api = OpenAIResponsesAPI()
@@ -293,7 +293,7 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         self.assertEqual(result[0]["function_name"], "test")
         self.assertEqual(result[0]["arguments"], {})
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_create_response_stream_reasoning_events(self, mock_openai: Mock) -> None:
         """Test create_response_stream yields reasoning events."""
         mock_client = MagicMock()
@@ -328,7 +328,7 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         self.assertEqual(len(final_events), 1)
         self.assertEqual(final_events[0]["ai_message"], "Here's the answer")
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_create_response_stream_error(self, mock_openai: Mock) -> None:
         """Test create_response_stream handles errors gracefully."""
         mock_client = MagicMock()
@@ -344,7 +344,7 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         self.assertEqual(len(final_events), 1)
         self.assertEqual(final_events[0]["finish_reason"], "error")
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_create_response_stream_normalizes_completed_status(self, mock_openai: Mock) -> None:
         """Test that 'completed' status is normalized to 'stop' finish_reason."""
         mock_client = MagicMock()
@@ -364,7 +364,7 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         final_event = [e for e in result_events if e.get("type") == "final"][0]
         self.assertEqual(final_event["finish_reason"], "stop")
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_create_response_stream_sets_tool_calls_finish_reason(self, mock_openai: Mock) -> None:
         """Test that finish_reason is 'tool_calls' when there are tool calls."""
         mock_client = MagicMock()
@@ -401,7 +401,7 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         self.assertEqual(final_event["finish_reason"], "tool_calls")
         self.assertEqual(len(final_event["ai_tool_calls"]), 1)
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_create_response_stream_incomplete_drops_partial_tool_calls(self, mock_openai: Mock) -> None:
         """A reply cut off at the token limit ends the turn as 'length' and runs no tool calls."""
         mock_client = MagicMock()
@@ -445,7 +445,7 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         self.assertEqual(api.messages[-1]["content"], "Drawing it")
         self.assertFalse(api.messages[-1].get("tool_calls"))
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_create_response_stream_incomplete_content_filter(self, mock_openai: Mock) -> None:
         """A reply stopped by the content filter ends the turn as 'content_filter'."""
         mock_client = MagicMock()
@@ -470,7 +470,7 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         self.assertEqual(final_event["finish_reason"], "content_filter")
         self.assertEqual(final_event["ai_message"], "The reply was stopped by the content filter.")
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_create_response_stream_reasoning_placeholder_sent_once(self, mock_openai: Mock) -> None:
         """Test that reasoning placeholder is only sent once per stream."""
         mock_client = MagicMock()
@@ -505,7 +505,7 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         # Should only have ONE placeholder despite multiple reasoning items
         self.assertEqual(len(placeholder_events), 1)
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_create_response_stream_fallback_without_reasoning_summary(self, mock_openai: Mock) -> None:
         """Test that API falls back gracefully when reasoning summary not supported."""
         mock_client = MagicMock()
@@ -535,7 +535,7 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         self.assertEqual(final_events[0]["ai_message"], "Hello")
         self.assertNotEqual(final_events[0]["finish_reason"], "error")
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_create_response_stream_yields_reasoning_summaries(self, mock_openai: Mock) -> None:
         """Test that reasoning summaries are properly yielded when available."""
         mock_client = MagicMock()
@@ -564,7 +564,7 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         self.assertEqual(len(reasoning_events), 1)
         self.assertIn("analyze this problem", reasoning_events[0]["text"])
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_create_response_stream_multiple_tool_calls(self, mock_openai: Mock) -> None:
         """Test handling multiple tool calls in a single response."""
         mock_client = MagicMock()
@@ -612,7 +612,7 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         self.assertEqual(final_event["ai_tool_calls"][0]["function_name"], "create_point")
         self.assertEqual(final_event["ai_tool_calls"][1]["function_name"], "create_circle")
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_create_response_stream_with_tool_calls(self, mock_openai: Mock) -> None:
         """Test create_response_stream handles function calls."""
         mock_client = MagicMock()
@@ -653,7 +653,7 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         self.assertEqual(final_event["ai_tool_calls"][0]["function_name"], "create_point")
         self.assertEqual(final_event["ai_tool_calls"][0]["arguments"], {"x": 5, "y": 10})
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_later_turns_send_stripped_history_without_chaining(self, mock_openai: Mock) -> None:
         """Responses are not chained, so OpenAI never holds the canvas blocks MatHud strips."""
         mock_client = MagicMock()
@@ -688,7 +688,7 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         self.assertIn("B", user_texts[1])
         self.assertIn({"role": "assistant", "content": "One point."}, second_call["input"])
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_turn_after_a_stopped_tool_call_sends_no_pending_call(self, mock_openai: Mock) -> None:
         """Stopping a turn that ended in a tool call leaves nothing unanswered in the next request."""
         mock_client = MagicMock()
@@ -836,7 +836,7 @@ class TestOpenAIResponsesAPIModelRouting(unittest.TestCase):
         else:
             os.environ.pop("OPENAI_API_KEY", None)
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_set_model_to_reasoning(self, mock_openai: Mock) -> None:
         """Test setting model to a reasoning model."""
         api = OpenAIResponsesAPI()
@@ -845,7 +845,7 @@ class TestOpenAIResponsesAPIModelRouting(unittest.TestCase):
         self.assertEqual(api.model.id, "gpt-5.6-sol")
         self.assertTrue(api.model.is_reasoning_model)
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_set_model_to_gpt6_luna(self, mock_openai: Mock) -> None:
         """Test setting model to gpt-6-luna with low reasoning effort."""
         api = OpenAIResponsesAPI()
@@ -856,7 +856,7 @@ class TestOpenAIResponsesAPIModelRouting(unittest.TestCase):
         self.assertTrue(api.model.has_vision)
         self.assertEqual(api.model.reasoning_effort, "low")
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_set_model_to_gpt6_astra(self, mock_openai: Mock) -> None:
         """Test setting model to gpt-6-astra."""
         api = OpenAIResponsesAPI()
@@ -866,7 +866,7 @@ class TestOpenAIResponsesAPIModelRouting(unittest.TestCase):
         self.assertTrue(api.model.is_reasoning_model)
         self.assertTrue(api.model.has_vision)
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_set_model_to_gpt6_sol(self, mock_openai: Mock) -> None:
         """Test setting model to GPT-6 Sol (the default)."""
         api = OpenAIResponsesAPI()
@@ -876,7 +876,7 @@ class TestOpenAIResponsesAPIModelRouting(unittest.TestCase):
         self.assertTrue(api.model.is_reasoning_model)
         self.assertTrue(api.model.has_vision)
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_set_model_to_gpt56_sol_medium_reasoning(self, mock_openai: Mock) -> None:
         """Test setting model to GPT-5.6 Sol with medium reasoning effort."""
         api = OpenAIResponsesAPI()

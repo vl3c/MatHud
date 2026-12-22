@@ -1,6 +1,6 @@
 """Which kind each AI tool is, kept in pure Python so server tests can import it.
 
-Every tool in ``static/functions_definitions.py`` sits on exactly one list
+Every tool in ``server/functions_definitions.py`` sits on exactly one list
 (``server_tests/test_tool_wiring.py`` checks it):
 - ``UNDOABLE_TOOLS`` change the canvas; a tool batch containing one is one undo step,
   and their results are reported with a standard success message.

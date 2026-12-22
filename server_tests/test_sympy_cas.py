@@ -11,7 +11,7 @@ import pytest
 
 sympy = pytest.importorskip("sympy")
 
-from static.sympy_cas import (  # noqa: E402
+from server.sympy_cas import (  # noqa: E402
     MAX_APART_DEGREE,
     MAX_EXACT_TERMS,
     MAX_REWRITE_LENGTH,
@@ -37,7 +37,7 @@ from static.sympy_cas import (  # noqa: E402
     parse_relation,
     to_text,
 )
-from static.sympy_engine import SympyEngine  # noqa: E402
+from server.sympy_engine import SympyEngine  # noqa: E402
 
 
 class TestParser(unittest.TestCase):
@@ -1121,14 +1121,14 @@ class TestEngine(unittest.TestCase):
 
 class TestRoute(unittest.TestCase):
     def setUp(self) -> None:
-        from static.app_manager import AppManager
+        from server.app_manager import AppManager
 
         self.app = AppManager.create_app()
         self.app.config["TESTING"] = True
         self.client = self.app.test_client()
 
     def tearDown(self) -> None:
-        from static.sympy_engine import get_engine
+        from server.sympy_engine import get_engine
 
         get_engine().close()
 
@@ -1185,10 +1185,10 @@ class TestRoute(unittest.TestCase):
 
         body = {"operation": "simplify", "args": {"expression": "x"}}
         with mock.patch(
-            "static.sympy_engine.SympyEngine.compute", return_value={"unavailable": True, "installed": False}
+            "server.sympy_engine.SympyEngine.compute", return_value={"unavailable": True, "installed": False}
         ):
             self.assertEqual(self.client.post("/api/cas", json=body).status_code, 503)
-        with mock.patch("static.sympy_engine.SympyEngine.compute", return_value={"unavailable": True}):
+        with mock.patch("server.sympy_engine.SympyEngine.compute", return_value={"unavailable": True}):
             self.assertEqual(self.client.post("/api/cas", json=body).status_code, 502)
 
 

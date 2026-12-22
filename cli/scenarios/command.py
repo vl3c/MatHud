@@ -53,7 +53,7 @@ from cli.scenarios.model import Catalogue, Scenario, ScenarioError, load_catalog
 from cli.scenarios.report import ResultSink, regrade
 from cli.scenarios.runner import DEFAULT_STEP_TIMEOUT_S, BrowserSession, ReplayOptions, ReplayRunner
 from cli.server import ServerManager
-from static.config import WORKSPACES_DIR_ENV
+from server.config import WORKSPACES_DIR_ENV
 
 DEFAULT_OUT_ROOT = PROJECT_ROOT / "logs" / "scenario_runs"
 # Ports a live or retrace run tries after --port when a server already answers there.

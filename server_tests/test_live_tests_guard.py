@@ -28,14 +28,14 @@ class TestLiveTestsGuard(unittest.TestCase):
         self._assert_no_real_keys()
 
     def test_env_files_do_not_restore_keys(self) -> None:
-        from static.env_config import load_env_files
+        from server.env_config import load_env_files
 
         load_env_files()
         self._assert_no_real_keys()
 
     def test_env_files_do_not_restore_a_deleted_key(self) -> None:
         # Tests that save and restore a key may delete it; a later .env load must not refill it.
-        from static.env_config import load_env_files
+        from server.env_config import load_env_files
 
         saved = {key: os.environ.get(key) for key in PROVIDER_KEY_VARS}
         try:

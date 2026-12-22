@@ -3,7 +3,7 @@
 A user turn can span several model requests: the first answers the user's
 message and each following one answers the results of the tool calls the model
 made. The server attaches a per-request ``metrics`` record to every final
-stream event (see ``static/response_metrics.py``). ``TurnMetricsCollector``
+stream event (see ``server/response_metrics.py``). ``TurnMetricsCollector``
 gathers those records together with the tool results the client executed and
 produces one JSON-serializable summary per turn, kept in a small history for
 the benchmark harness (``window.getMatHudLastTurnMetrics()``).

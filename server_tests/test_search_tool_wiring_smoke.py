@@ -6,9 +6,9 @@ import unittest
 from typing import Optional
 from unittest.mock import Mock, patch
 
-from static.app_manager import AppManager, MatHudFlask
-from static.openai_completions_api import OpenAIChatCompletionsAPI
-from static.openai_responses_api import OpenAIResponsesAPI
+from server.app_manager import AppManager, MatHudFlask
+from server.openai_completions_api import OpenAIChatCompletionsAPI
+from server.openai_responses_api import OpenAIResponsesAPI
 
 
 class TestSearchToolWiringSmoke(unittest.TestCase):
@@ -28,7 +28,7 @@ class TestSearchToolWiringSmoke(unittest.TestCase):
         else:
             os.environ.pop("REQUIRE_AUTH", None)
 
-    @patch("static.routes._intercept_search_tools")
+    @patch("server.routes._intercept_search_tools")
     @patch.object(OpenAIChatCompletionsAPI, "create_chat_completion_stream")
     def test_streaming_path_calls_intercept(
         self,
@@ -68,7 +68,7 @@ class TestSearchToolWiringSmoke(unittest.TestCase):
         self.assertEqual(finals[-1].get("ai_tool_calls"), filtered_calls)
         mock_intercept.assert_called_once()
 
-    @patch("static.routes._intercept_search_tools")
+    @patch("server.routes._intercept_search_tools")
     @patch.object(OpenAIResponsesAPI, "create_response_stream")
     def test_non_stream_reasoning_path_calls_intercept(
         self,
@@ -110,7 +110,7 @@ class TestSearchToolWiringSmoke(unittest.TestCase):
         self.assertEqual(data["data"]["ai_tool_calls"], filtered_calls)
         mock_intercept.assert_called_once()
 
-    @patch("static.routes._intercept_search_tools")
+    @patch("server.routes._intercept_search_tools")
     @patch.object(OpenAIChatCompletionsAPI, "create_chat_completion")
     def test_non_stream_chat_path_calls_intercept(
         self,

@@ -21,7 +21,7 @@ import re
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Sequence, Union
 
-from static.tool_call_processor import ProcessedToolCall
+from server.tool_call_processor import ProcessedToolCall
 
 
 JsonValue = Union[str, int, float, bool, None, Dict[str, "JsonValue"], List["JsonValue"]]
@@ -226,7 +226,7 @@ class LogManager:
     def log_response_metrics(self, metrics: Dict[str, Any]) -> None:
         """Log one model request's metrics as a ``response_metrics {...}`` JSON line.
 
-        The record comes from static/response_metrics.py; benchmark tooling can
+        The record comes from server/response_metrics.py; benchmark tooling can
         parse these lines out of the session log.
 
         Args:

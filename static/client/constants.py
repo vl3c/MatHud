@@ -74,7 +74,7 @@ IMAGE_SIZE_WARNING_BYTES: int = 10 * 1024 * 1024  # Warning threshold for image 
 
 # ===== WORKSPACE CHAT PERSISTENCE CONSTANTS =====
 # Client-side caps for the chat saved with a workspace. They match the server's
-# authoritative caps in static/config.py, so the client never sends more than is kept.
+# authoritative caps in server/config.py, so the client never sends more than is kept.
 MAX_SAVED_CHAT_MESSAGES: int = 200  # Oldest messages are dropped first
 MAX_SAVED_CHAT_MESSAGE_CHARS: int = 20000  # Longer messages are cut off
 MAX_SAVED_CHAT_TOTAL_CHARS: int = 400000  # Oldest messages are dropped until the chat fits

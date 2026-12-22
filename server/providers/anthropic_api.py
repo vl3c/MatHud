@@ -14,12 +14,12 @@ from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Any, Dict, List, Optional
 
-from static.ai_model import AIModel
-from static.env_config import get_api_key
-from static.functions_definitions import FunctionDefinition
-from static.openai_api_base import MessageDict, OpenAIAPIBase, StreamEvent, StreamHeartbeat, ToolMode
-from static.providers import PROVIDER_ANTHROPIC, ProviderRegistry
-from static.response_metrics import ResponseMetricsTracker, tool_call_argument_text, usage_from_anthropic
+from server.ai_model import AIModel
+from server.env_config import get_api_key
+from server.functions_definitions import FunctionDefinition
+from server.openai_api_base import MessageDict, OpenAIAPIBase, StreamEvent, StreamHeartbeat, ToolMode
+from server.providers import PROVIDER_ANTHROPIC, ProviderRegistry
+from server.response_metrics import ResponseMetricsTracker, tool_call_argument_text, usage_from_anthropic
 
 _logger = logging.getLogger("mathud")
 
@@ -546,7 +546,7 @@ class AnthropicAPI(OpenAIAPIBase):
         The prompt joins the history right away, under ``generation`` (the one the
         route claimed for the request; see ``_start_request``); the model is called
         once the returned stream is iterated. The final event carries the request's
-        ``metrics`` (see static/response_metrics.py).
+        ``metrics`` (see server/response_metrics.py).
         """
         claimed = self._start_request(generation, lambda: self._add_prompt_to_history(full_prompt))
         if claimed is None:

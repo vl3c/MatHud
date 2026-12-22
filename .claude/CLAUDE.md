@@ -14,10 +14,10 @@ The long-term goal is a mathematical heads-up display: an AI that looks at a rea
 
 ## Architecture at a Glance
 1. Frontend: HTML plus Brython (`static/client/`) render the canvas, manage UI flows, and execute client tests inside the browser.
-2. Backend: Flask (`app.py`, `static/`) exposes HTTP routes, workspace persistence, and AI provider calls (OpenAI, Anthropic, OpenRouter, local).
-3. AI and vision: `static/functions_definitions.py` specifies callable tools; with vision on, the browser captures the canvas (`static/client/canvas_snapshot.py`) and sends it with the prompt as `canvas_snapshot`.
-   Providers live in `static/providers/`; `static/providers/local/` holds LocalAgent, which serves whatever model a local llama-server reports from `/v1/models`.
-4. Math tooling: SymPy on the server provides symbolic algebra (`static/sympy_cas.py`), math.js handles numeric evaluation and checks, and MathJax renders LaTeX.
+2. Backend: Flask (`app.py`, `server/`) exposes HTTP routes, workspace persistence, and AI provider calls (OpenAI, Anthropic, OpenRouter, local).
+3. AI and vision: `server/functions_definitions.py` specifies callable tools; with vision on, the browser captures the canvas (`static/client/canvas_snapshot.py`) and sends it with the prompt as `canvas_snapshot`.
+   Providers live in `server/providers/`; `server/providers/local/` holds LocalAgent, which serves whatever model a local llama-server reports from `/v1/models`.
+4. Math tooling: SymPy on the server provides symbolic algebra (`server/sympy_cas.py`), math.js handles numeric evaluation and checks, and MathJax renders LaTeX.
 
 ## Core Capabilities
 1. Canvas control: reset, clear, undo, redo, zoom, grid toggles, and math-bounds fitting.
@@ -28,7 +28,7 @@ The long-term goal is a mathematical heads-up display: an AI that looks at a rea
 6. Workspace operations: save, load, list, delete, import, and export named workspaces.
 
 ## Key References
-1. `static/functions_definitions.py` lists every callable tool and its parameters (90+ AI function definitions).
+1. `server/functions_definitions.py` lists every callable tool and its parameters (90+ AI function definitions).
 2. `documentation/Project Architecture.txt` - deep dive into system design.
 3. `documentation/Example Prompts.txt` - curated prompts for common workflows.
 
@@ -104,14 +104,15 @@ Then navigate to `http://127.0.0.1:5004/` in the browser.
 
 ## Repository Layout
 1. `app.py`: Flask entry point and WSGI hookup.
-2. `static/`: Server modules plus the Brython client bundle.
-3. `templates/`: HTML shells that load Brython and bootstrap the UI.
-4. `workspaces/`: Saved user state as JSON.
-5. `server_tests/`: Backend pytest suites.
-6. `documentation/`: `Project Architecture.txt`, `Example Prompts.txt`, `Roadmap.md` and design notes.
-7. `logs/`: Application log output (rotated by `log_manager.py`, which keeps the newest 50 session logs).
+2. `server/`: Backend Python modules.
+3. `static/`: What the browser loads: the Brython client (`client/`), styles and vendored libraries.
+4. `templates/`: HTML shells that load Brython and bootstrap the UI.
+5. `workspaces/`: Saved user state as JSON.
+6. `server_tests/`: Backend pytest suites.
+7. `documentation/`: `Project Architecture.txt`, `Example Prompts.txt`, `Roadmap.md` and design notes.
+8. `logs/`: Application log output (rotated by `log_manager.py`, which keeps the newest 50 session logs).
 
-## Backend Highlights (`static/`)
+## Backend Highlights (`server/`)
 1. `app_manager.py`, `routes.py`, and `route_helpers.py` wire Flask endpoints to the provider layer: `openai_api_base.py` (shared history and system prompt), `openai_completions_api.py` / `openai_responses_api.py`, and `providers/` (Anthropic, OpenRouter, local).
 2. `tool_call_processor.py`, `ai_model.py`, and `functions_definitions.py` define the function-call surface exposed to every provider.
 3. Vision snapshots are captured in the browser (`static/client/canvas_snapshot.py`) and travel in the prompt JSON; `routes.py` only enforces their size limit.
@@ -120,9 +121,8 @@ Then navigate to `http://127.0.0.1:5004/` in the browser.
 6. `env_config.py` provides shared environment variable loading, replacing duplicated `load_dotenv` patterns.
 7. `route_helpers.py` contains extracted route helper functions for provider management and tool lifecycle.
 8. `canvas_state_formatter.py` renders the canvas for the model: a compact text block in each user message, `[canvas changes]` after tool batches, and `get_current_canvas_state` results (see `documentation/development/canvas_prompt_summary_rollout.md`).
-9. `style.css` and other assets shared with the frontend live here for Flask to serve.
-10. `sympy_cas.py` and `sympy_engine.py` are the server's CAS engine (`POST /api/cas`): a safe `ast` parser and SymPy's limit, integrate, solve (roots, or the roots in an interval), solve_inequality, simplify, derive, equivalent (whether two expressions are equal, for `check_steps`), taylor, apart (partial fractions) and summation (closed forms of sums), run in a worker process killed after 6 s. Every number in a response is text (Brython's `json.loads` cannot read a float's exponent). It is the only symbolic engine: the client (`static/client/utils/sympy_client.py`) asks it, and without SymPy the symbolic tools give an error while definite integrals, limits, `solve` (`utils/numeric_equations.py`, built on the sign chart) and systems answer numerically. Every result is checked numerically in the browser (`utils/symbolic_checks.py`; inequality solution sets by `utils/real_sets.py`, whose numeric sign chart answers when SymPy cannot, see `utils/inequality_solver.py`). `check_steps` (`utils/step_checker.py`) checks each step of a derivation numerically in every variable (`utils/equivalence.py`) and asks SymPy's equivalent only for the pairs that check cannot call equivalent. `taylor_polynomial` (`utils/taylor.py`), `expand` with a variable (`utils/partial_fractions.py`) and sums in `simplify` (`utils/closed_form_sums.py`) need SymPy (without it, numeric bounds are summed term by term); their results are checked by `utils/series_checks.py` and `utils/equivalence.py`.
-11. `response_metrics.py` measures every model request (time to first token, latency, tokens/s, prompt/completion/cached tokens, llama-server `timings`); providers attach the record to the final stream event as `metrics` and `log_manager.py` logs it as a `response_metrics {...}` JSON line.
+9. `sympy_cas.py` and `sympy_engine.py` are the server's CAS engine (`POST /api/cas`): a safe `ast` parser and SymPy's limit, integrate, solve (roots, or the roots in an interval), solve_inequality, simplify, derive, equivalent (whether two expressions are equal, for `check_steps`), taylor, apart (partial fractions) and summation (closed forms of sums), run in a worker process killed after 6 s. Every number in a response is text (Brython's `json.loads` cannot read a float's exponent). It is the only symbolic engine: the client (`static/client/utils/sympy_client.py`) asks it, and without SymPy the symbolic tools give an error while definite integrals, limits, `solve` (`utils/numeric_equations.py`, built on the sign chart) and systems answer numerically. Every result is checked numerically in the browser (`utils/symbolic_checks.py`; inequality solution sets by `utils/real_sets.py`, whose numeric sign chart answers when SymPy cannot, see `utils/inequality_solver.py`). `check_steps` (`utils/step_checker.py`) checks each step of a derivation numerically in every variable (`utils/equivalence.py`) and asks SymPy's equivalent only for the pairs that check cannot call equivalent. `taylor_polynomial` (`utils/taylor.py`), `expand` with a variable (`utils/partial_fractions.py`) and sums in `simplify` (`utils/closed_form_sums.py`) need SymPy (without it, numeric bounds are summed term by term); their results are checked by `utils/series_checks.py` and `utils/equivalence.py`.
+10. `response_metrics.py` measures every model request (time to first token, latency, tokens/s, prompt/completion/cached tokens, llama-server `timings`); providers attach the record to the final stream event as `metrics` and `log_manager.py` logs it as a `response_metrics {...}` JSON line.
 
 ## Client Highlights (`static/client/`)
 1. `main.py` bootstraps Brython and registers managers.
@@ -148,7 +148,7 @@ Then navigate to `http://127.0.0.1:5004/` in the browser.
 
 # Cross-Cutting Guidelines
 
-1. Keep backend-only Python in `static/` and browser-only Brython modules in `static/client/`.
+1. Keep backend-only Python in `server/` and browser-only Brython modules in `static/client/`.
 2. Favor small, single-purpose classes (managers encapsulate behavior, drawables encapsulate geometry).
 3. Favor small, easily readable public methods which use clearly named private methods to keep code structured in logical units.
 4. Register new Brython tests and use the browser-based runner for anything importing `from browser import ...`.
@@ -352,15 +352,15 @@ Follow this checklist when introducing a new drawable type:
 - Register the manager within `DrawableManager` and expose delegating methods.
 - Add undo/redo archiving in manager methods before mutating state.
 - Update `workspace_manager.py` to handle serialization/deserialization, and add the saved bucket to `WorkspaceManager.RESTORED_BUCKETS`.
-- A new plot kind is one `PLOT_KINDS` row in `static/client/plot_kinds.py` (builder, materialize and delete method names on `StatisticsManager`), plus its bucket in `RESTORED_BUCKETS`, a formatter spec in `static/canvas_state_formatter.py` and `cli/scenarios/geometry.PLOT_TYPES` (`server_tests/test_drawable_wiring.py`, `test_plot_kinds.py` and `test_plot_table_guards.py` check them). A new distribution is one `DISTRIBUTIONS` entry plus its name in `DISTRIBUTION_TYPES` (`static/functions_definitions.py`, the enum of both distribution tools); a new parameter joins `SHARED_PARAM_NAMES` and the shared `distribution_params` schema (`test_plot_table_guards.py` checks both against the table). A kind deriving drawables other than Bars also needs the save-time Bar drop and Canvas pruning changed.
+- A new plot kind is one `PLOT_KINDS` row in `static/client/plot_kinds.py` (builder, materialize and delete method names on `StatisticsManager`), plus its bucket in `RESTORED_BUCKETS`, a formatter spec in `server/canvas_state_formatter.py` and `cli/scenarios/geometry.PLOT_TYPES` (`server_tests/test_drawable_wiring.py`, `test_plot_kinds.py` and `test_plot_table_guards.py` check them). A new distribution is one `DISTRIBUTIONS` entry plus its name in `DISTRIBUTION_TYPES` (`server/functions_definitions.py`, the enum of both distribution tools); a new parameter joins `SHARED_PARAM_NAMES` and the shared `distribution_params` schema (`test_plot_table_guards.py` checks both against the table). A kind deriving drawables other than Bars also needs the save-time Bar drop and Canvas pruning changed.
 
 ### 4. Wire the Canvas API
 - Add convenience methods on `Canvas` (create/get/delete) that delegate to the manager.
 - Expose new methods in `FunctionRegistry`.
 
 ### 5. Update AI Function Definitions
-- Extend `static/functions_definitions.py` with JSON schema entries for create/delete commands.
-- If server-side tools need client constants, mirror values through `static/mirror_client_modules.py`.
+- Extend `server/functions_definitions.py` with JSON schema entries for create/delete commands.
+- If server-side tools need client constants, mirror values through `server/mirror_client_modules.py`.
 
 ### 6. Implement Rendering Support
 - Create a helper in `rendering/shared_drawable_renderers.py`.
@@ -390,7 +390,7 @@ For features that extend existing managers (e.g., `fit_regression` in `Statistic
 
 ## Adding a Function Expressions May Call
 
-Add one row to `FUNCTIONS` in `static/client/expression_functions.py` (callable or `MathUtils` attribute name, arity, math.js name, aliases, flags); the validator's whitelist, aliases and namespaces and MathUtils' routing derive from it. A row with `described=True` must also be named in the hand-written `evaluate_expression` description in `static/functions_definitions.py`, and a curve-safe one-argument row needs sample points in `client_tests/test_expression_functions.py`; the tests fail until both are done.
+Add one row to `FUNCTIONS` in `static/client/expression_functions.py` (callable or `MathUtils` attribute name, arity, math.js name, aliases, flags); the validator's whitelist, aliases and namespaces and MathUtils' routing derive from it. A row with `described=True` must also be named in the hand-written `evaluate_expression` description in `server/functions_definitions.py`, and a curve-safe one-argument row needs sample points in `client_tests/test_expression_functions.py`; the tests fail until both are done.
 
 ---
 

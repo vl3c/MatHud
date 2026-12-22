@@ -1,4 +1,4 @@
-"""Tests for static.route_helpers module.
+"""Tests for server.route_helpers module.
 
 Covers update_all_provider_models and get_active_provider using MagicMock-based app/provider stubs.
 """
@@ -8,7 +8,7 @@ from __future__ import annotations
 import unittest
 from unittest.mock import MagicMock, patch
 
-from static.route_helpers import (
+from server.route_helpers import (
     get_active_provider,
     update_all_provider_models,
 )
@@ -54,8 +54,8 @@ class TestGetActiveProvider(unittest.TestCase):
         app.ai_api.set_model.assert_not_called()
         app.responses_api.set_model.assert_not_called()
 
-    @patch("static.route_helpers.update_all_provider_models")
-    @patch("static.routes.get_provider_for_model")
+    @patch("server.route_helpers.update_all_provider_models")
+    @patch("server.routes.get_provider_for_model")
     def test_calls_update_and_get_provider_when_model_id_given(
         self,
         mock_get_provider: MagicMock,
@@ -72,8 +72,8 @@ class TestGetActiveProvider(unittest.TestCase):
         mock_get_provider.assert_called_once_with(app, "gpt-6-sol")
         self.assertIs(result, sentinel_provider)
 
-    @patch("static.route_helpers.update_all_provider_models")
-    @patch("static.routes.get_provider_for_model")
+    @patch("server.route_helpers.update_all_provider_models")
+    @patch("server.routes.get_provider_for_model")
     def test_returns_resolved_provider(
         self,
         mock_get_provider: MagicMock,

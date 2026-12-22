@@ -35,7 +35,7 @@ from browser import document, html, window
 VISION_SNAPSHOT_MAX_SIDE: int = 1280
 # Filled behind all layers so the PNG has no transparent areas.
 VISION_SNAPSHOT_BACKGROUND: str = "#ffffff"
-# Mirrors the server's per-image cap (static/config.py MAX_IMAGE_BASE64_BYTES).
+# Mirrors the server's per-image cap (server/config.py MAX_IMAGE_BASE64_BYTES).
 VISION_SNAPSHOT_MAX_DATA_URL_CHARS: int = 20 * 1024 * 1024
 # How long to wait for the SVG layer to decode before sending the Canvas2D layer alone.
 SVG_DECODE_TIMEOUT_MS: int = 2000

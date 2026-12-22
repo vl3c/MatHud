@@ -22,7 +22,7 @@ from utils.equivalence import Evaluator, Point
 from utils.step_checker import StepChecker
 
 try:
-    from static.sympy_cas import ExpressionError, compute_equivalent
+    from server.sympy_cas import ExpressionError, compute_equivalent
 
     HAVE_SYMPY = True
 except ImportError:  # pragma: no cover

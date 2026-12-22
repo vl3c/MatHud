@@ -5,7 +5,7 @@ from __future__ import annotations
 import unittest
 from typing import Any, Dict
 
-from static.tool_argument_validator import ToolArgumentValidator
+from server.tool_argument_validator import ToolArgumentValidator
 from utils.statistics.distribution_tool import compute_distribution_tool, round_significant
 
 

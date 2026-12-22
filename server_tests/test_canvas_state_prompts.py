@@ -17,14 +17,14 @@ from typing import Any, Dict, List, Sequence
 from unittest.mock import patch
 
 from server_tests.test_canvas_state_formatter import load_scene
-from static.ai_model import AIModel
-from static.canvas_state_formatter import render_text
-from static.token_estimation import estimate_tokens_from_text
-from static.openai_api_base import VIEW_NOTE_GUIDANCE, OpenAIAPIBase, build_developer_message
-from static.openai_completions_api import OpenAIChatCompletionsAPI
-from static.openai_responses_api import OpenAIResponsesAPI
-from static.providers.anthropic_api import AnthropicAPI
-from static.providers.local.local_agent_api import LocalAgentAPI
+from server.ai_model import AIModel
+from server.canvas_state_formatter import render_text
+from server.token_estimation import estimate_tokens_from_text
+from server.openai_api_base import VIEW_NOTE_GUIDANCE, OpenAIAPIBase, build_developer_message
+from server.openai_completions_api import OpenAIChatCompletionsAPI
+from server.openai_responses_api import OpenAIResponsesAPI
+from server.providers.anthropic_api import AnthropicAPI
+from server.providers.local.local_agent_api import LocalAgentAPI
 
 STATE: Dict[str, Any] = {
     "Points": [
@@ -84,11 +84,11 @@ class CanvasFormatEnv(unittest.TestCase):
         self.addCleanup(self._env.stop)
 
     def chat_api(self) -> OpenAIChatCompletionsAPI:
-        with patch("static.openai_api_base.OpenAI"):
+        with patch("server.openai_api_base.OpenAI"):
             return OpenAIChatCompletionsAPI()
 
     def responses_api(self) -> OpenAIResponsesAPI:
-        with patch("static.openai_api_base.OpenAI"):
+        with patch("server.openai_api_base.OpenAI"):
             return OpenAIResponsesAPI()
 
     def anthropic_api(self) -> AnthropicAPI:
@@ -191,7 +191,7 @@ class TestTextCanvasBlock(CanvasFormatEnv):
         )
 
     def test_unknown_format_falls_back_to_provider_default(self) -> None:
-        with patch.dict(os.environ, {"MATHUD_CANVAS_FORMAT": "yaml"}), patch("static.openai_api_base._logger"):
+        with patch.dict(os.environ, {"MATHUD_CANVAS_FORMAT": "yaml"}), patch("server.openai_api_base._logger"):
             self.assertEqual(self.chat_api()._get_canvas_format(), "text")
             self.assertEqual(self.local_api()._get_canvas_format(), "text")
 

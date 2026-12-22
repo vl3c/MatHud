@@ -16,10 +16,10 @@ import unittest
 from typing import Any, Dict, Iterator, List, Optional
 from unittest.mock import Mock, patch
 
-from static.app_manager import AppManager, MatHudFlask
-from static.openai_completions_api import OpenAIChatCompletionsAPI
-from static.openai_responses_api import OpenAIResponsesAPI
-from static.tool_search_service import clear_search_cache
+from server.app_manager import AppManager, MatHudFlask
+from server.openai_completions_api import OpenAIChatCompletionsAPI
+from server.openai_responses_api import OpenAIResponsesAPI
+from server.tool_search_service import clear_search_cache
 
 
 # ---------------------------------------------------------------------------

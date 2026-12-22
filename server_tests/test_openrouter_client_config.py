@@ -19,9 +19,9 @@ from unittest.mock import MagicMock, patch
 import httpx2
 from openai import APITimeoutError
 
-from static.ai_model import AIModel
-from static.openai_api_base import PROVIDER_TIMEOUT_MESSAGE, stream_error_user_message
-from static.providers.openrouter_api import MAX_RETRIES_ENV, OpenRouterAPI, configured_max_retries
+from server.ai_model import AIModel
+from server.openai_api_base import PROVIDER_TIMEOUT_MESSAGE, stream_error_user_message
+from server.providers.openrouter_api import MAX_RETRIES_ENV, OpenRouterAPI, configured_max_retries
 
 
 def _timeout_error() -> APITimeoutError:
@@ -76,7 +76,7 @@ class TestStreamTimeoutMessage(unittest.TestCase):
 
     def _make_api_with_mock_client(self) -> tuple[OpenRouterAPI, MagicMock]:
         model = AIModel.from_identifier("google/gemini-2.5-pro")
-        with patch("static.providers.openrouter_api.OpenAI") as mock_openai:
+        with patch("server.providers.openrouter_api.OpenAI") as mock_openai:
             mock_client = MagicMock()
             mock_openai.return_value = mock_client
             with patch.dict("os.environ", {"OPENROUTER_API_KEY": "test-key"}):
@@ -142,9 +142,9 @@ class TestStreamErrorUserMessage(unittest.TestCase):
         self.assertEqual(stream_error_user_message(RuntimeError("boom"), "default"), "default")
 
     def test_responses_api_stream_error_uses_timeout_message(self) -> None:
-        from static.openai_responses_api import OpenAIResponsesAPI
+        from server.openai_responses_api import OpenAIResponsesAPI
 
-        with patch("static.openai_api_base.OpenAI"):
+        with patch("server.openai_api_base.OpenAI"):
             api = OpenAIResponsesAPI()
         events = list(api._handle_stream_error(_timeout_error()))
         final_events = [e for e in events if e.get("type") == "final"]

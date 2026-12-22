@@ -10,11 +10,11 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import pytest
 
-from static.ai_model import AIModel
-from static.functions_definitions import FUNCTIONS
-from static.openai_api_base import ESSENTIAL_TOOLS
-from static.providers import create_provider_instance, discover_providers
-from static.tool_search_service import ToolSearchService
+from server.ai_model import AIModel
+from server.functions_definitions import FUNCTIONS
+from server.openai_api_base import ESSENTIAL_TOOLS
+from server.providers import create_provider_instance, discover_providers
+from server.tool_search_service import ToolSearchService
 
 pytestmark = pytest.mark.live_tool_discovery
 

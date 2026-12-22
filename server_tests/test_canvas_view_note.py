@@ -1,4 +1,4 @@
-"""Tests for static/canvas_view_note.py: telling the model when something it just drew can't be seen.
+"""Tests for server/canvas_view_note.py: telling the model when something it just drew can't be seen.
 
 A note is only about the objects a tool batch created or moved, and a missed note is
 far better than a false one, so most tests check that ordinary drawing stays silent.
@@ -14,7 +14,7 @@ import unittest
 from typing import Any, Dict, List, Optional, Tuple
 
 from server_tests.test_canvas_state_formatter import point
-from static.canvas_state_formatter import (
+from server.canvas_state_formatter import (
     CANVAS_SIZE_KEY,
     CHANGES_HEADER,
     CURRENT_HEADER,
@@ -24,8 +24,8 @@ from static.canvas_state_formatter import (
     render_text,
     render_update,
 )
-from static.canvas_view_note import VIEW_NOTE_PREFIX, Box, summarize_view, view_note
-from static.token_estimation import estimate_tokens_from_text
+from server.canvas_view_note import VIEW_NOTE_PREFIX, Box, summarize_view, view_note
+from server.token_estimation import estimate_tokens_from_text
 
 # The app's default view on an 800 x 600 px canvas: one math unit per pixel.
 DEFAULT_VIEW: Dict[str, Any] = {

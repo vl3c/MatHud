@@ -12,7 +12,7 @@ import unittest
 from cli.scenarios.geometry import PLOT_TYPES, TYPE_FAMILIES
 from plot_kinds import PLOT_CLASS_NAMES
 from server_tests.test_plot_tool_schemas import _find_tool
-from static.canvas_state_formatter import DISCRETE_DISTRIBUTION_TYPES
+from server.canvas_state_formatter import DISCRETE_DISTRIBUTION_TYPES
 from utils.statistics.distributions import DISTRIBUTIONS, SHARED_PARAM_NAMES
 
 

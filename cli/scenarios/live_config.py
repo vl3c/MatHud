@@ -19,10 +19,10 @@ import json
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from static.config import WORKSPACES_DIR_ENV
-from static.model_prices import ESTIMATED_COMPLETION_TOKENS, PRICES_AS_OF, cost_usd
-from static.providers.local import DEFAULT_REASONING_EFFORT, REASONING_EFFORT_CHOICES, REASONING_EFFORT_ENV
-from static.providers.openrouter_api import MAX_RETRIES_ENV
+from server.config import WORKSPACES_DIR_ENV
+from server.model_prices import ESTIMATED_COMPLETION_TOKENS, PRICES_AS_OF, cost_usd
+from server.providers.local import DEFAULT_REASONING_EFFORT, REASONING_EFFORT_CHOICES, REASONING_EFFORT_ENV
+from server.providers.openrouter_api import MAX_RETRIES_ENV
 
 PROVIDERS = ("local", "openrouter")
 TOOL_EXPOSURES = ("search", "full")
@@ -85,7 +85,7 @@ class LiveSettings:
 
 def server_env(settings: LiveSettings, workspaces_dir: str) -> dict[str, str]:
     """The environment a live run's server starts with (see the module docstring)."""
-    from static.openai_api_base import CANVAS_BUDGET_ENV, CANVAS_FORMAT_ENV, TOOL_EXPOSURE_ENV
+    from server.openai_api_base import CANVAS_BUDGET_ENV, CANVAS_FORMAT_ENV, TOOL_EXPOSURE_ENV
 
     env = {
         TOOL_EXPOSURE_ENV: settings.tool_exposure,
@@ -158,10 +158,10 @@ def check_request_cap(planned: int, max_requests: int) -> None:
 
 def estimated_prompt_tokens(settings: LiveSettings) -> int:
     """A rough prompt size per request: system prompt, tool schemas, canvas budget and history."""
-    from static.canvas_state_formatter import parse_canvas_format
-    from static.functions_definitions import FUNCTIONS
-    from static.openai_api_base import SEARCH_MODE_TOOLS, OpenAIAPIBase, build_developer_message
-    from static.token_estimation import estimate_tokens_from_text
+    from server.canvas_state_formatter import parse_canvas_format
+    from server.functions_definitions import FUNCTIONS
+    from server.openai_api_base import SEARCH_MODE_TOOLS, OpenAIAPIBase, build_developer_message
+    from server.token_estimation import estimate_tokens_from_text
 
     system = build_developer_message(parse_canvas_format(settings.canvas_format) or "text")
     if settings.tool_exposure == "search":

@@ -16,8 +16,8 @@ from unittest.mock import patch
 import anthropic
 import httpx2
 
-from static.ai_model import PROVIDER_ANTHROPIC, AIModel
-from static.providers.anthropic_api import AnthropicAPI
+from server.ai_model import PROVIDER_ANTHROPIC, AIModel
+from server.providers.anthropic_api import AnthropicAPI
 
 SseEvent = Tuple[str, Dict[str, Any]]
 

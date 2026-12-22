@@ -18,7 +18,7 @@ This module turns the state into prompt text. It is pure (no Flask, no I/O):
 ``render_update``    what to tell the model after a tool batch changed the canvas
                      (the changes are text lines in every format; see render_delta)
 
-After a tool batch, a ``view_note`` line (static/canvas_view_note.py) can be passed
+After a tool batch, a ``view_note`` line (server/canvas_view_note.py) can be passed
 to ``render_update``: the last line of ``[canvas changes]``, or, when the full canvas
 is sent instead, a header line in text (which the budget never trims) or a
 ``"view_note"`` key in min_json.
@@ -38,7 +38,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, FrozenSet, List, Literal, Mapping, Optional, Sequence, Set, Tuple
 
-from static.token_estimation import estimate_tokens_from_text
+from server.token_estimation import estimate_tokens_from_text
 
 _logger = logging.getLogger("mathud")
 
@@ -66,7 +66,7 @@ _PACK_POINTS_THRESHOLD = 8
 _POINTS_PER_PACKED_ROW = 6
 
 # Keys the client adds to the prompt's canvas_state only (never to saved workspaces) so the
-# view note (static/canvas_view_note.py) can measure the drawing on screen: the canvas size in
+# view note (server/canvas_view_note.py) can measure the drawing on screen: the canvas size in
 # CSS pixels, {"width": w, "height": h}, and the sampled box of every function graph and curve,
 # {bucket: {name: {"box": [left, right, bottom, top], "clipped": bool}}}.
 CANVAS_SIZE_KEY = "canvas_size_px"
@@ -1623,7 +1623,7 @@ def render_state(
 ) -> str:
     """Render a state in the requested format (``json`` is the raw state, unchanged).
 
-    ``view_note`` (static/canvas_view_note.py) becomes a line under the view in text and a
+    ``view_note`` (server/canvas_view_note.py) becomes a line under the view in text and a
     ``"view_note"`` key in min_json (json is the raw state). Never raises: a state the renderers
     cannot handle is sent as compact JSON instead, so one malformed object cannot
     fail the whole request.

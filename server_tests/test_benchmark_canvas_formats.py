@@ -24,11 +24,11 @@ from types import ModuleType, SimpleNamespace
 from typing import Any, Dict, Iterator, List, Optional
 from unittest.mock import patch
 
-from static.ai_model import AIModel
-from static.canvas_state_formatter import render_state, render_update
-from static.canvas_view_note import view_note
-from static.providers.local.local_agent_api import LocalAgentAPI
-from static.providers.openrouter_api import OpenRouterAPI
+from server.ai_model import AIModel
+from server.canvas_state_formatter import render_state, render_update
+from server.canvas_view_note import view_note
+from server.providers.local.local_agent_api import LocalAgentAPI
+from server.providers.openrouter_api import OpenRouterAPI
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPT_PATH = REPO_ROOT / "scripts" / "benchmark_canvas_formats.py"
@@ -462,7 +462,7 @@ class TestLiveOpenRouterMocked(unittest.TestCase):
         self.completions = FakeCompletions("The path A-C-E-F.\nAnswer: 12")
         self.client = FakeClient(self.completions)
         for target in (
-            patch("static.providers.openrouter_api.OpenAI", return_value=self.client),
+            patch("server.providers.openrouter_api.OpenAI", return_value=self.client),
             patch.dict(os.environ, {"OPENROUTER_API_KEY": "test-key"}),
             patch.object(bench.env_config, "load_env_files"),
         ):

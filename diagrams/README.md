@@ -146,7 +146,7 @@ pip install -r diagrams/diagram_requirements.txt
   - `functions_server_tests.svg` - Server test functions
 - **Dependency Graphs** - Import relationship analysis:
   - `dependencies_main.svg` (19KB) - Complete project dependencies
-  - `dependencies_static.svg` (624B) - Static module dependencies
+  - `dependencies_server.svg` (624B) - Server module dependencies
 - **Call Graph** - Runtime execution flow (manual generation)
 
 ## Tools Used

@@ -16,8 +16,8 @@ import unittest
 from typing import Any, Dict, Iterator, List
 from unittest.mock import MagicMock, patch
 
-from static.tool_argument_validator import NULL_STRINGS, ToolArgumentValidator
-from static.tool_call_processor import ToolCallProcessor
+from server.tool_argument_validator import NULL_STRINGS, ToolArgumentValidator
+from server.tool_call_processor import ToolCallProcessor
 
 
 def normalize(tool: str, arguments: Dict[str, Any]) -> Dict[str, Any]:
@@ -188,7 +188,7 @@ class TestStreamingRouteNormalizesNullStrings(unittest.TestCase):
     """The streaming route hands the client the calls with null strings as null."""
 
     def setUp(self) -> None:
-        from static.app_manager import AppManager
+        from server.app_manager import AppManager
 
         self.original = os.environ.get("REQUIRE_AUTH")
         os.environ["REQUIRE_AUTH"] = "false"
@@ -203,7 +203,7 @@ class TestStreamingRouteNormalizesNullStrings(unittest.TestCase):
             os.environ["REQUIRE_AUTH"] = self.original
 
     def test_stream_final_event(self) -> None:
-        from static.openai_completions_api import OpenAIChatCompletionsAPI
+        from server.openai_completions_api import OpenAIChatCompletionsAPI
 
         call = {"id": "c1", "function_name": "create_polygon",
                 "arguments": {"vertices": [{"x": 0, "y": 0}, {"x": 6, "y": 0}, {"x": 2, "y": 4}],
@@ -224,7 +224,7 @@ class TestStreamingRouteNormalizesNullStrings(unittest.TestCase):
 
     def test_send_message_final_event(self) -> None:
         """The non-streaming route's final-event path (a reasoning model on the Responses API)."""
-        from static.openai_responses_api import OpenAIResponsesAPI
+        from server.openai_responses_api import OpenAIResponsesAPI
 
         call = {"id": "c1", "function_name": "create_region_colored_area",
                 "arguments": {"expression": "null", "circle_name": "A(2)", "color": "undefined"}}  # fmt: skip
@@ -242,7 +242,7 @@ class TestStreamingRouteNormalizesNullStrings(unittest.TestCase):
     def test_raw_null_strings_from_a_reference_reach_the_client_as_null(self) -> None:
         """GEO-19's references sent raw through the route, as a model sends them (replay never does)."""
         from cli.scenarios.model import load_catalogue
-        from static.openai_completions_api import OpenAIChatCompletionsAPI
+        from server.openai_completions_api import OpenAIChatCompletionsAPI
 
         raw = json.loads((Path(__file__).resolve().parents[1] / "scenarios" / "geometry.json").read_text("utf-8"))
         [scenario] = [s for s in raw["scenarios"] if s["id"] == "GEO-19"]

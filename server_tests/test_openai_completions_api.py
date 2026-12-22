@@ -14,7 +14,7 @@ from types import SimpleNamespace
 from typing import Any, Dict
 from unittest.mock import Mock, patch, MagicMock
 
-from static.openai_completions_api import OpenAIChatCompletionsAPI
+from server.openai_completions_api import OpenAIChatCompletionsAPI
 
 
 class TestOpenAIChatCompletionsAPI(unittest.TestCase):
@@ -32,14 +32,14 @@ class TestOpenAIChatCompletionsAPI(unittest.TestCase):
         else:
             os.environ.pop("OPENAI_API_KEY", None)
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_initialization(self, mock_openai: Mock) -> None:
         """Test API initializes correctly."""
         api = OpenAIChatCompletionsAPI()
         self.assertIsNotNone(api.client)
         self.assertIsNotNone(api.model)
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_create_assistant_message_simple(self, mock_openai: Mock) -> None:
         """Test _create_assistant_message with simple response."""
         api = OpenAIChatCompletionsAPI()
@@ -52,7 +52,7 @@ class TestOpenAIChatCompletionsAPI(unittest.TestCase):
         self.assertEqual(result["content"], "Hello, world!")
         self.assertNotIn("tool_calls", result)
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_create_assistant_message_with_tool_calls(self, mock_openai: Mock) -> None:
         """Test _create_assistant_message with tool calls."""
         api = OpenAIChatCompletionsAPI()
@@ -70,7 +70,7 @@ class TestOpenAIChatCompletionsAPI(unittest.TestCase):
         self.assertEqual(result["tool_calls"][0]["type"], "function")
         self.assertEqual(result["tool_calls"][0]["function"]["name"], "create_point")
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_accumulate_tool_calls(self, mock_openai: Mock) -> None:
         """Test _accumulate_tool_calls accumulates streaming deltas."""
         api = OpenAIChatCompletionsAPI()
@@ -90,7 +90,7 @@ class TestOpenAIChatCompletionsAPI(unittest.TestCase):
         self.assertEqual(accumulator[0]["function"]["name"], "create_point")
         self.assertEqual(accumulator[0]["function"]["arguments"], '{"x": 1}')
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_accumulate_tool_calls_supports_dict_shape_and_invalid_entries(self, mock_openai: Mock) -> None:
         """Tool call accumulation supports dict deltas and ignores malformed entries."""
         api = OpenAIChatCompletionsAPI()
@@ -115,7 +115,7 @@ class TestOpenAIChatCompletionsAPI(unittest.TestCase):
         self.assertEqual(accumulator[1]["function"]["name"], "draw_line")
         self.assertEqual(accumulator[1]["function"]["arguments"], '{"x1": 0}')
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_normalize_tool_calls(self, mock_openai: Mock) -> None:
         """Test _normalize_tool_calls converts accumulator to list."""
         api = OpenAIChatCompletionsAPI()
@@ -130,7 +130,7 @@ class TestOpenAIChatCompletionsAPI(unittest.TestCase):
         self.assertEqual(result[0]["id"], "call_1")
         self.assertEqual(result[1]["id"], "call_2")
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_prepare_tool_calls_for_response(self, mock_openai: Mock) -> None:
         """Test _prepare_tool_calls_for_response formats for JSON response."""
         api = OpenAIChatCompletionsAPI()
@@ -142,7 +142,7 @@ class TestOpenAIChatCompletionsAPI(unittest.TestCase):
         self.assertEqual(result[0]["function_name"], "create_point")
         self.assertEqual(result[0]["arguments"], {"x": 1, "y": 2})
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_prepare_tool_calls_invalid_json(self, mock_openai: Mock) -> None:
         """Test _prepare_tool_calls_for_response handles invalid JSON arguments."""
         api = OpenAIChatCompletionsAPI()
@@ -153,7 +153,7 @@ class TestOpenAIChatCompletionsAPI(unittest.TestCase):
         self.assertEqual(result[0]["function_name"], "test")
         self.assertEqual(result[0]["arguments"], {})
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_prepare_messages_for_request_with_tool_results(self, mock_openai: Mock) -> None:
         """When tool_call_results are present, they should be applied instead of adding a user message."""
         api = OpenAIChatCompletionsAPI()
@@ -166,7 +166,7 @@ class TestOpenAIChatCompletionsAPI(unittest.TestCase):
         api._update_tool_messages_with_results.assert_called_once()
         self.assertEqual(len(api.messages), initial_count)
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_prepare_messages_for_request_adds_user_message_without_tool_results(self, mock_openai: Mock) -> None:
         """Without tool_call_results, request prep should append user message content."""
         api = OpenAIChatCompletionsAPI()
@@ -179,7 +179,7 @@ class TestOpenAIChatCompletionsAPI(unittest.TestCase):
         self.assertEqual(api.messages[-1]["role"], "user")
         self.assertIn("Hello", str(api.messages[-1]["content"]))
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_create_chat_completion_success(self, mock_openai: Mock) -> None:
         """Test create_chat_completion with successful response."""
         mock_client = MagicMock()
@@ -198,7 +198,7 @@ class TestOpenAIChatCompletionsAPI(unittest.TestCase):
         self.assertEqual(result.message.content, "Test response")
         self.assertEqual(result.finish_reason, "stop")
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_create_chat_completion_error(self, mock_openai: Mock) -> None:
         """Test create_chat_completion handles API errors."""
         mock_client = MagicMock()
@@ -212,7 +212,7 @@ class TestOpenAIChatCompletionsAPI(unittest.TestCase):
         self.assertIn("error", result.message.content.lower())
         self.assertEqual(result.finish_reason, "error")
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_create_chat_completion_stream_tokens(self, mock_openai: Mock) -> None:
         """Test create_chat_completion_stream yields token events."""
         mock_client = MagicMock()
@@ -250,7 +250,7 @@ class TestOpenAIChatCompletionsAPI(unittest.TestCase):
         self.assertEqual(final_events[0]["ai_message"], "Hello world!")
         self.assertEqual(final_events[0]["finish_reason"], "stop")
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_create_chat_completion_stream_error(self, mock_openai: Mock) -> None:
         """Test create_chat_completion_stream handles errors."""
         mock_client = MagicMock()
@@ -266,14 +266,14 @@ class TestOpenAIChatCompletionsAPI(unittest.TestCase):
         self.assertEqual(len(final_events), 1)
         self.assertEqual(final_events[0]["finish_reason"], "error")
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_extract_choice_from_chunk_handles_missing_choices(self, mock_openai: Mock) -> None:
         """_extract_choice_from_chunk should return None for malformed chunks."""
         api = OpenAIChatCompletionsAPI()
         self.assertIsNone(api._extract_choice_from_chunk(SimpleNamespace()))
         self.assertIsNone(api._extract_choice_from_chunk(SimpleNamespace(choices=[])))
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_extract_content_piece_returns_empty_for_non_string(self, mock_openai: Mock) -> None:
         """_extract_content_piece should only return string content."""
         api = OpenAIChatCompletionsAPI()
@@ -282,7 +282,7 @@ class TestOpenAIChatCompletionsAPI(unittest.TestCase):
         self.assertEqual(api._extract_content_piece(SimpleNamespace(content=123)), "")
         self.assertEqual(api._extract_content_piece(SimpleNamespace(content="ok")), "ok")
 
-    @patch("static.openai_api_base.OpenAI")
+    @patch("server.openai_api_base.OpenAI")
     def test_extract_tool_call_delta_index_defaults_to_zero(self, mock_openai: Mock) -> None:
         """_extract_tool_call_delta_index should normalize missing/invalid indexes."""
         api = OpenAIChatCompletionsAPI()

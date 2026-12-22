@@ -9,8 +9,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, List, Optional, cast
 
 if TYPE_CHECKING:
-    from static.app_manager import MatHudFlask
-    from static.openai_api_base import OpenAIAPIBase
+    from server.app_manager import MatHudFlask
+    from server.openai_api_base import OpenAIAPIBase
 
 
 def update_all_provider_models(app: MatHudFlask, model_id: str) -> None:
@@ -43,7 +43,7 @@ def get_active_provider(app: MatHudFlask, model_id: Optional[str]) -> OpenAIAPIB
     Returns:
         The provider instance that should handle the current request.
     """
-    from static.routes import get_provider_for_model
+    from server.routes import get_provider_for_model
 
     if model_id:
         update_all_provider_models(app, model_id)

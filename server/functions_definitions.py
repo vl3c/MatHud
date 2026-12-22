@@ -26,7 +26,7 @@ from typing import Any, Dict, List
 
 from importlib import import_module
 
-from static.mirror_client_modules import (
+from server.mirror_client_modules import (
     POLYGON_SUBTYPES_MODULE,
     SERVER_CONSTANTS_MODULE,
     ensure_client_constants_available,

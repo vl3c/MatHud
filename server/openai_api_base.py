@@ -22,9 +22,9 @@ from typing import Any, Callable, Dict, List, Literal, Optional, Tuple, Union
 import httpx2
 from openai import APIError, APITimeoutError, OpenAI
 
-from static.ai_model import AIModel
-from static.env_config import get_api_key
-from static.canvas_state_formatter import (
+from server.ai_model import AIModel
+from server.env_config import get_api_key
+from server.canvas_state_formatter import (
     CANVAS_SIZE_KEY,
     CHANGES_HEADER,
     CURVE_EXTENTS_KEY,
@@ -33,12 +33,12 @@ from static.canvas_state_formatter import (
     render_state,
     render_update,
 )
-from static.canvas_view_note import VIEW_NOTE_PREFIX, view_note
-from static.canvas_state_summarizer import compare_canvas_states
-from static.functions_definitions import FUNCTIONS, FunctionDefinition
-from static.response_metrics import ResponseMetrics, ResponseMetricsTracker
-from static.token_estimation import estimate_tokens_from_bytes
-from static.workspace_chat import HistoryTurn
+from server.canvas_view_note import VIEW_NOTE_PREFIX, view_note
+from server.canvas_state_summarizer import compare_canvas_states
+from server.functions_definitions import FUNCTIONS, FunctionDefinition
+from server.response_metrics import ResponseMetrics, ResponseMetricsTracker
+from server.token_estimation import estimate_tokens_from_bytes
+from server.workspace_chat import HistoryTurn
 
 # Use the shared MatHud logger for file logging
 _logger = logging.getLogger("mathud")
@@ -143,7 +143,7 @@ def get_configured_tool_mode() -> ToolMode:
 
 
 # Environment variables selecting how canvas state reaches the model (see
-# static/canvas_state_formatter.py): "text" (one object per line with computed
+# server/canvas_state_formatter.py): "text" (one object per line with computed
 # facts), "min_json" (noise-stripped JSON) or "json" (the raw prompt JSON, the
 # original behaviour), plus an optional token budget for the canvas block.
 CANVAS_FORMAT_ENV = "MATHUD_CANVAS_FORMAT"
@@ -162,7 +162,7 @@ _CANVAS_PROMPT_SENTENCES: Dict[CanvasFormat, str] = {
     "text": "Each user message starts with the current canvas in a <canvas> block (one object per line as name = definition, followed after tool calls by [canvas changes] at the end of the last tool result); the lengths, areas and angles it lists come from the math engine and can be quoted directly.",
 }
 
-# After a tool batch, the [canvas changes] may end with a view note (static/canvas_view_note.py)
+# After a tool batch, the [canvas changes] may end with a view note (server/canvas_view_note.py)
 # when something the model just drew can't be seen. The app never changes the view on its own,
 # and neither should the model: it mentions the problem and offers the suggested view. Notes
 # older than the previous turn are removed from the history when the user sends a new message.
@@ -277,7 +277,7 @@ class OpenAIAPIBase:
     # Last canvas state shown to the model, so tool results can report what changed.
     _last_canvas_state: Optional[Dict[str, Any]] = None
 
-    # Metrics of the most recent model request (see static/response_metrics.py).
+    # Metrics of the most recent model request (see server/response_metrics.py).
     last_response_metrics: Optional[ResponseMetrics] = None
     # Bumped when the conversation is replaced (new, restored), when a new user turn
     # starts and when the user stops or times out a turn. A request remembers the
@@ -482,7 +482,7 @@ class OpenAIAPIBase:
         return self.model
 
     def _start_response_metrics(self, api: str, streamed: bool = True) -> ResponseMetricsTracker:
-        """Start measuring one request to the model (see static/response_metrics.py)."""
+        """Start measuring one request to the model (see server/response_metrics.py)."""
         return ResponseMetricsTracker(
             provider=str(getattr(self.model, "provider", "") or ""),
             model=str(getattr(self.model, "id", "") or ""),

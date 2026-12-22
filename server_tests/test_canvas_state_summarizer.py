@@ -3,7 +3,7 @@ from __future__ import annotations
 import unittest
 from typing import Any, Dict
 
-from static.canvas_state_summarizer import compare_canvas_states, summarize_canvas_state
+from server.canvas_state_summarizer import compare_canvas_states, summarize_canvas_state
 
 
 class TestCanvasStateSummarizer(unittest.TestCase):

@@ -32,9 +32,9 @@ Before implementation, define how the drawable is created/updated/deleted throug
 2. Expose the new methods in `FunctionRegistry`.
 
 ## 5. Update AI Function Definitions
-1. Extend `static/functions_definitions.py` with JSON schema entries for create/delete commands.
+1. Extend `server/functions_definitions.py` with JSON schema entries for create/delete commands.
 2. Document required parameters, optional styling, and validation limits (length, ranges, etc.).
-3. If server-side tools need access to client constants, mirror any new values through `static/mirror_client_modules.py` and import them from there so the schema stays in sync with the Brython defaults.
+3. If server-side tools need access to client constants, mirror any new values through `server/mirror_client_modules.py` and import them from there so the schema stays in sync with the Brython defaults.
 
 ## 6. Implement Rendering Support
 

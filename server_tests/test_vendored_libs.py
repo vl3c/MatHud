@@ -180,9 +180,9 @@ class TestVendorCaching(unittest.TestCase):
     """Vendored files live under versioned paths, so browsers may cache them for long."""
 
     def setUp(self) -> None:
-        from static.app_manager import MatHudFlask
+        from server.app_manager import MatHudFlask
 
-        self.client = MatHudFlask("static.app_manager", static_folder=str(STATIC_DIR)).test_client()
+        self.client = MatHudFlask("server.app_manager", static_folder=str(STATIC_DIR)).test_client()
 
     def _cache_control(self, path: str) -> str:
         response = self.client.get(path)

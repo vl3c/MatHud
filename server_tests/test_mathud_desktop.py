@@ -410,12 +410,12 @@ class TestCreateFlaskApp:
         # (auth required, secure-only cookies) and would lock the window out.
         import dotenv
 
-        from static.app_manager import AppManager
+        from server.app_manager import AppManager
 
         env_file = tmp_path / ".env"
         env_file.write_text("PORT=5000\n", encoding="utf-8")
         real_load_dotenv = dotenv.load_dotenv
-        monkeypatch.setattr("static.env_config.load_dotenv", lambda *args, **kwargs: real_load_dotenv(env_file))
+        monkeypatch.setattr("server.env_config.load_dotenv", lambda *args, **kwargs: real_load_dotenv(env_file))
         monkeypatch.chdir(Path.cwd())
         previous_sigint = signal.getsignal(signal.SIGINT)
         try:

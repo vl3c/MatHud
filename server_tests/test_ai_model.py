@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import unittest
 
-from static.ai_model import (
+from server.ai_model import (
     PROVIDER_ANTHROPIC,
     PROVIDER_OPENAI,
     PROVIDER_OPENROUTER,

@@ -27,7 +27,7 @@ I've set up a diagram generation system for your MatHud Python client-server pro
 - **Function Analysis** - Enhanced function-level diagrams:
   - `functions_appmain.svg`, `functions_functiondefinitions.svg`, etc.
 - **Dependency Graphs** - Import relationship analysis:
-  - `dependencies_main.svg` (19KB), `dependencies_static.svg`
+  - `dependencies_main.svg` (19KB), `dependencies_server.svg`
 - **Call Graph** - Runtime execution flow (manual generation)
 
 ## Quick Start Commands
@@ -147,7 +147,7 @@ AppManager → LogManager
 ### 6. Dependency Graphs
 **Multiple dependency analysis approaches:**
 - `dependencies_main.svg` (19KB) - Complete project dependencies
-- `dependencies_static.svg` - Static module dependencies
+- `dependencies_server.svg` - Server module dependencies
 
 **Best for MatHud:**
 - Analyzing code complexity

@@ -13,7 +13,7 @@ from unittest import mock
 
 import pytest
 
-from static.mirror_client_modules import (
+from server.mirror_client_modules import (
     POLYGON_SUBTYPES_MODULE,
     _mirror_if_stale,
     ensure_polygon_subtypes_available,
@@ -126,7 +126,7 @@ class TestMirrorIfStale:
         def failing_copy(_source: Path, _destination: Path) -> None:
             raise OSError("disk full")
 
-        monkeypatch.setattr("static.mirror_client_modules.shutil.copyfile", failing_copy)
+        monkeypatch.setattr("server.mirror_client_modules.shutil.copyfile", failing_copy)
 
         with pytest.raises(RuntimeError) as exc_info:
             _mirror_if_stale(source, destination)

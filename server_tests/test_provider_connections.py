@@ -70,8 +70,8 @@ class TestOpenAIConnection(unittest.TestCase):
         Every OpenAI model is a reasoning model served through the Responses API,
         which MatHud only streams; this checks the final message.
         """
-        from static.openai_responses_api import OpenAIResponsesAPI
-        from static.ai_model import AIModel
+        from server.openai_responses_api import OpenAIResponsesAPI
+        from server.ai_model import AIModel
 
         # Use the cheapest OpenAI model, with NO tools to avoid schema issues.
         # Leave room for the (low effort) reasoning tokens before the answer.
@@ -103,9 +103,9 @@ class TestAnthropicConnection(unittest.TestCase):
     @unittest.skipUnless(has_anthropic_key(), "ANTHROPIC_API_KEY not set")
     def test_anthropic_simple_completion(self) -> None:
         """Test Anthropic connection with a simple question using Claude Haiku (cheapest)."""
-        from static.providers import discover_providers
-        from static.providers.anthropic_api import AnthropicAPI
-        from static.ai_model import AIModel
+        from server.providers import discover_providers
+        from server.providers.anthropic_api import AnthropicAPI
+        from server.ai_model import AIModel
 
         # Ensure providers are discovered
         discover_providers()
@@ -139,9 +139,9 @@ class TestOpenRouterConnection(unittest.TestCase):
     @unittest.skipUnless(has_openrouter_key(), "OPENROUTER_API_KEY not set")
     def test_openrouter_simple_completion(self) -> None:
         """Test OpenRouter connection with a simple question using a free model."""
-        from static.providers import discover_providers
-        from static.providers.openrouter_api import OpenRouterAPI
-        from static.ai_model import AIModel
+        from server.providers import discover_providers
+        from server.providers.openrouter_api import OpenRouterAPI
+        from server.ai_model import AIModel
 
         # Ensure providers are discovered
         discover_providers()
@@ -178,8 +178,8 @@ class TestProviderStreaming(unittest.TestCase):
     @unittest.skipUnless(has_openai_key(), "OPENAI_API_KEY not set")
     def test_openai_streaming(self) -> None:
         """Test OpenAI streaming (Responses API) with gpt-6-luna."""
-        from static.openai_responses_api import OpenAIResponsesAPI
-        from static.ai_model import AIModel
+        from server.openai_responses_api import OpenAIResponsesAPI
+        from server.ai_model import AIModel
 
         model = AIModel.from_identifier("gpt-6-luna")
         api = OpenAIResponsesAPI(model=model, max_tokens=500, tools=[])
@@ -210,9 +210,9 @@ class TestProviderStreaming(unittest.TestCase):
     @unittest.skipUnless(has_anthropic_key(), "ANTHROPIC_API_KEY not set")
     def test_anthropic_streaming(self) -> None:
         """Test Anthropic streaming with Claude Haiku."""
-        from static.providers import discover_providers
-        from static.providers.anthropic_api import AnthropicAPI
-        from static.ai_model import AIModel
+        from server.providers import discover_providers
+        from server.providers.anthropic_api import AnthropicAPI
+        from server.ai_model import AIModel
 
         discover_providers()
 
@@ -245,9 +245,9 @@ class TestProviderStreaming(unittest.TestCase):
     @unittest.skipUnless(has_openrouter_key(), "OPENROUTER_API_KEY not set")
     def test_openrouter_streaming(self) -> None:
         """Test OpenRouter streaming with a free model."""
-        from static.providers import discover_providers
-        from static.providers.openrouter_api import OpenRouterAPI
-        from static.ai_model import AIModel
+        from server.providers import discover_providers
+        from server.providers.openrouter_api import OpenRouterAPI
+        from server.ai_model import AIModel
 
         discover_providers()
 

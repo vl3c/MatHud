@@ -12,8 +12,8 @@ import unittest
 from collections import Counter
 from typing import Set
 
-from static.functions_definitions import FUNCTIONS
-from static.tool_search_service import TOOL_CATEGORIES
+from server.functions_definitions import FUNCTIONS
+from server.tool_search_service import TOOL_CATEGORIES
 from tool_kinds import DRAWING_VALUE_TOOLS, META_TOOLS, UNDOABLE_TOOLS, VALUE_TOOLS
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

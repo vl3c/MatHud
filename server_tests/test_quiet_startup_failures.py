@@ -11,12 +11,12 @@ import subprocess
 import sys
 import unittest
 
-from static.sympy_engine import PROJECT_ROOT, SympyEngine
+from server.sympy_engine import PROJECT_ROOT, SympyEngine
 
 # In a fresh interpreter: other tests import the provider modules themselves.
 _LIST_PROVIDERS = """
-from static.providers import ProviderRegistry, discover_providers
-from static.providers.local import LocalProviderRegistry
+from server.providers import ProviderRegistry, discover_providers
+from server.providers.local import LocalProviderRegistry
 discover_providers()
 print(sorted(ProviderRegistry.get_registered_providers()), LocalProviderRegistry.get_registered_providers())
 """

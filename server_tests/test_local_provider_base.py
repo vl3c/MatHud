@@ -5,7 +5,7 @@ Tests shared functionality for local LLM providers including
 tool capability detection and model name normalization.
 """
 
-from static.providers.local import (
+from server.providers.local import (
     TOOL_CAPABLE_MODEL_FAMILIES,
     LocalProviderRegistry,
     normalize_model_name,
@@ -157,7 +157,7 @@ class TestLocalProviderRegistry:
     def test_get_registered_providers_empty_initially(self) -> None:
         """Registry starts with providers registered on import."""
         # The local_agent_api module registers itself on import
-        from static.providers.local.local_agent_api import LocalAgentAPI  # noqa: F401
+        from server.providers.local.local_agent_api import LocalAgentAPI  # noqa: F401
 
         providers = LocalProviderRegistry.get_registered_providers()
         # Should have at least local_agent registered
@@ -165,7 +165,7 @@ class TestLocalProviderRegistry:
 
     def test_get_provider_class_local_agent(self) -> None:
         """Can retrieve the LocalAgent provider class."""
-        from static.providers.local.local_agent_api import LocalAgentAPI
+        from server.providers.local.local_agent_api import LocalAgentAPI
 
         provider_class = LocalProviderRegistry.get_provider_class("local_agent")
         assert provider_class is LocalAgentAPI

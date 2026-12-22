@@ -10,7 +10,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-from static.log_manager import MAX_LOG_FILES, LogManager, prune_old_log_files
+from server.log_manager import MAX_LOG_FILES, LogManager, prune_old_log_files
 
 
 class TestLogActionTrace(unittest.TestCase):
@@ -123,7 +123,7 @@ class TestLogRetention(unittest.TestCase):
         manager._logger.handlers = [logging.NullHandler()]
         root_handlers = logging.getLogger().handlers
         with (
-            patch("static.log_manager.prune_old_log_files") as mock_prune,
+            patch("server.log_manager.prune_old_log_files") as mock_prune,
             patch.object(logging.getLogger(), "handlers", root_handlers or [logging.NullHandler()]),
         ):
             manager._setup_logging()
