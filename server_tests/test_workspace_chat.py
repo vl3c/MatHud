@@ -20,6 +20,7 @@ from server.config import (
     MAX_SAVED_CHAT_TOOL_ENTRIES,
     MAX_SAVED_CHAT_TOTAL_CHARS,
 )
+from server.provider_lookup import hand_over_conversation
 from server.workspace_chat import (
     OMITTED_HISTORY_NOTE,
     TRUNCATION_MARKER,
@@ -341,6 +342,12 @@ class TestWorkspaceChatRoutes(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(self.app.ai_api.messages), 3)
+
+    def test_a_provider_created_after_the_restore_gets_the_chat(self) -> None:
+        self.client.post("/restore_conversation", json={"chat": _chat(_user("q"), _assistant("a"))})
+        later = self.app.ai_api.__class__()
+        hand_over_conversation(self.app, later)
+        self.assertEqual([m["content"] for m in later.messages[1:]], ["q", "a"])
 
     def test_restore_conversation_requires_json(self) -> None:
         self.app.ai_api.messages.append({"role": "user", "content": "keep"})

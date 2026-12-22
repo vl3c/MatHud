@@ -10,7 +10,7 @@ from typing import Any, Dict, List, Optional, cast
 from server.ai_model import PROVIDER_OPENAI
 from server.app_manager import MatHudFlask
 from server.openai_api_base import OpenAIAPIBase
-from server.provider_lookup import get_active_provider
+from server.provider_lookup import get_active_provider, hand_over_conversation
 from server.routes.message_request import MessageRequest
 from server.tool_loading import inject_searched_tools, prepare_tool_calls, unload_tools_after_error
 
@@ -80,6 +80,8 @@ def start_turn(app: MatHudFlask, message_request: MessageRequest) -> Optional[Me
     provider = get_active_provider(app, message_request.ai_model)
     model = provider.get_model()
     api = app.responses_api if model.provider == PROVIDER_OPENAI and model.is_reasoning_model else provider
+    if not message_request.has_tool_results:
+        hand_over_conversation(app, api)
     generation = _claim_generation(api, message_request)
     if generation is None:
         _logger.info("Dropped the tool results of a turn that was stopped or whose conversation was reset")

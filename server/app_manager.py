@@ -71,6 +71,7 @@ class MatHudFlask(Flask):
     model_requests: RequestCounter
     current_attached_images: Optional[list[str]]  # User-attached images for current request
     providers: Dict[str, "OpenAIAPIBase"]  # Lazily-loaded provider instances by name
+    conversation_api: Optional["OpenAIAPIBase"]  # The instance that answered the latest user message
 
     # static/vendor/ paths include the library version, so their contents never
     # change under a given URL and browsers may cache them for a year.
@@ -244,6 +245,7 @@ class AppManager:
         app.responses_api.set_tool_mode(tool_mode)
         app.current_attached_images = None  # User-attached images for current request
         app.providers = {}  # Lazily-loaded provider instances
+        app.conversation_api = None  # The instance that answered the latest user message
 
         # Initialize workspace manager
         app.workspace_manager = WorkspaceManager()

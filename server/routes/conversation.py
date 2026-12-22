@@ -44,6 +44,7 @@ def register(app: MatHudFlask) -> None:
             history = build_restored_history(sanitize_chat_record(data.get("chat")))
             for api in conversation_apis(app, model_id if isinstance(model_id, str) else None):
                 api.restore_conversation(history)
+            app.conversation_api = app.ai_api  # a provider created later gets the restored chat from it
             app.log_manager.log_new_session()
             return AppManager.make_response(
                 message="Conversation restored.",

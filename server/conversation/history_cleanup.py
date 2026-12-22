@@ -59,11 +59,16 @@ def strip_canvas_blocks(messages: Sequence[MessageDict], keep_latest: bool) -> N
     for message in user_messages:
         content = message.get("content")
         if isinstance(content, str):
-            message["content"] = _LEADING_CANVAS_BLOCK.sub("", content, count=1)
+            message["content"] = without_canvas_block(content)
         elif isinstance(content, list):
             for part in content:
                 if isinstance(part, dict) and part.get("type") == "text" and isinstance(part.get("text"), str):
-                    part["text"] = _LEADING_CANVAS_BLOCK.sub("", part["text"], count=1)
+                    part["text"] = without_canvas_block(part["text"])
+
+
+def without_canvas_block(text: str) -> str:
+    """A user message's text without the <canvas> block in front of it."""
+    return _LEADING_CANVAS_BLOCK.sub("", text, count=1)
 
 
 def remove_answered_images(messages: Sequence[MessageDict]) -> None:
