@@ -461,45 +461,6 @@ class AreaExpressionEvaluator:
         raise ValueError(f"Cannot convert drawable of type '{class_name}' to a region")
 
     @staticmethod
-    def _drawable_to_region(drawable: "Drawable") -> Region:
-        """Convert a drawable to a Region.
-
-        Segments are treated as half-planes (the area to the LEFT of the segment direction).
-        To get the other half, use the segment with reversed point order in the expression.
-        """
-        class_name = drawable.get_class_name()
-
-        if class_name == "Circle":
-            center = (drawable.center.x, drawable.center.y)
-            return Region.from_circle(center, drawable.radius)
-
-        if class_name == "Ellipse":
-            center = (drawable.center.x, drawable.center.y)
-            rotation_rad = math.radians(drawable.rotation_angle)
-            return Region.from_ellipse(
-                center,
-                drawable.radius_x,
-                drawable.radius_y,
-                rotation_rad,
-            )
-
-        if class_name == "CircleArc":
-            return AreaExpressionEvaluator._arc_to_region(drawable)
-
-        if class_name == "Segment":
-            point1 = (drawable.point1.x, drawable.point1.y)
-            point2 = (drawable.point2.x, drawable.point2.y)
-            return Region.from_half_plane(point1, point2)
-
-        if hasattr(drawable, "get_segments"):
-            return Region.from_polygon(drawable)
-
-        if hasattr(drawable, "_segments"):
-            return AreaExpressionEvaluator._region_from_segments(drawable._segments)
-
-        raise ValueError(f"Cannot convert drawable of type '{class_name}' to a region")
-
-    @staticmethod
     def _arc_to_region(arc: "Drawable") -> Region:
         """Convert a CircleArc to a Region (circular segment between chord and arc curve)."""
         center = (arc.center_x, arc.center_y)

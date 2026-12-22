@@ -294,54 +294,6 @@ class TestMathUtilsTangentFunctions(unittest.TestCase):
         self.assertIsNotNone(deriv)
         self.assertAlmostEqual(deriv, 1.0, places=4)
 
-    def test_tangent_line_endpoints_horizontal(self) -> None:
-        """Test endpoints for horizontal tangent (slope=0)."""
-        point = (5.0, 3.0)
-        length = 4.0
-        p1, p2 = MathUtils.tangent_line_endpoints(0.0, point, length)
-
-        # Horizontal line: same y, different x
-        self.assertAlmostEqual(p1[1], 3.0, places=5)
-        self.assertAlmostEqual(p2[1], 3.0, places=5)
-        self.assertAlmostEqual(abs(p2[0] - p1[0]), 4.0, places=5)
-
-    def test_tangent_line_endpoints_vertical(self) -> None:
-        """Test endpoints for vertical tangent (slope=None)."""
-        point = (5.0, 3.0)
-        length = 4.0
-        p1, p2 = MathUtils.tangent_line_endpoints(None, point, length)
-
-        # Vertical line: same x, different y
-        self.assertAlmostEqual(p1[0], 5.0, places=5)
-        self.assertAlmostEqual(p2[0], 5.0, places=5)
-        self.assertAlmostEqual(abs(p2[1] - p1[1]), 4.0, places=5)
-
-    def test_tangent_line_endpoints_length(self) -> None:
-        """Test that segment has correct length."""
-        point = (0.0, 0.0)
-        length = 6.0
-        slope = 2.0
-        p1, p2 = MathUtils.tangent_line_endpoints(slope, point, length)
-
-        actual_length = math.sqrt((p2[0] - p1[0]) ** 2 + (p2[1] - p1[1]) ** 2)
-        self.assertAlmostEqual(actual_length, 6.0, places=5)
-
-    def test_normal_slope_from_horizontal(self) -> None:
-        """Normal to horizontal tangent should be vertical."""
-        normal = MathUtils.normal_slope(0.0)
-        self.assertIsNone(normal)
-
-    def test_normal_slope_from_vertical(self) -> None:
-        """Normal to vertical tangent should be horizontal."""
-        normal = MathUtils.normal_slope(None)
-        self.assertAlmostEqual(normal, 0.0, places=5)
-
-    def test_normal_slope_perpendicular(self) -> None:
-        """Normal slope should be -1/tangent_slope."""
-        tangent_slope = 2.0
-        normal = MathUtils.normal_slope(tangent_slope)
-        self.assertAlmostEqual(normal, -0.5, places=5)
-
     def test_circle_tangent_at_angle_0(self) -> None:
         """Circle tangent at angle 0 should be vertical."""
         point, slope = MathUtils.circle_tangent_slope_at_angle(0, 0, 1, 0)

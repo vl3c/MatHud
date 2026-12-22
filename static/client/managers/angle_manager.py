@@ -46,7 +46,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, cast
 
 from drawables.angle import Angle
-from drawables.point import Point
 from drawables.segment import Segment
 from managers.base_drawable_manager import BaseDrawableManager
 from managers.dependency_removal import is_on_canvas, release_segment
@@ -265,54 +264,6 @@ class AngleManager(BaseDrawableManager):
             )
 
             if match_segments:
-                if is_reflex_filter is None:  # No reflex filter, first match is fine
-                    return angle
-                elif angle.is_reflex == is_reflex_filter:  # Reflex state also matches
-                    return angle
-        return None
-
-    def get_angle_by_points(
-        self, vertex_point: Point, arm1_point: Point, arm2_point: Point, is_reflex_filter: Optional[bool] = None
-    ) -> Optional[Angle]:
-        """
-        Retrieves an Angle defined by three Point objects: a common vertex,
-        and one point on each arm. The order of arm1_point and arm2_point does not matter.
-        If is_reflex_filter is specified, it will also filter by the angle's is_reflex state.
-
-        Args:
-            vertex_point: The common vertex Point object.
-            arm1_point: A Point object on the first arm.
-            arm2_point: A Point object on the second arm.
-            is_reflex_filter (bool, optional): If provided, filters for angles with this is_reflex state.
-
-        Returns:
-            The Angle object if found, otherwise None.
-        """
-        if not hasattr(self.drawables, "Angles") or not isinstance(self.drawables.Angles, list):
-            return None
-        if not all([vertex_point, arm1_point, arm2_point]):
-            return None
-
-        for angle in self.drawables.Angles:
-            if not all(
-                [
-                    hasattr(angle, "vertex_point"),
-                    hasattr(angle, "arm1_point"),
-                    hasattr(angle, "arm2_point"),
-                    hasattr(angle, "is_reflex"),
-                ]
-            ):
-                continue  # Skip angles missing point or is_reflex attributes
-            if not all([angle.vertex_point, angle.arm1_point, angle.arm2_point]):
-                continue
-
-            if angle.vertex_point is not vertex_point:
-                continue
-
-            angle_arm_points = {angle.arm1_point, angle.arm2_point}
-            input_arm_points = {arm1_point, arm2_point}
-
-            if angle_arm_points == input_arm_points:
                 if is_reflex_filter is None:  # No reflex filter, first match is fine
                     return angle
                 elif angle.is_reflex == is_reflex_filter:  # Reflex state also matches
@@ -589,46 +540,4 @@ class AngleManager(BaseDrawableManager):
                 print(f"AngleManager: Failed to load angle from state: '{angle_name_in_state}'.")
 
         if self.canvas.draw_enabled:
-            self.canvas.draw()
-
-    def get_angles_state(self) -> List[Dict[str, Any]]:
-        """
-        Returns a list of state dictionaries for all managed angles, for saving to workspace.
-
-        Returns:
-            A list of dictionaries, where each dict represents the state of an Angle.
-        """
-        if not hasattr(self.drawables, "Angles") or not isinstance(self.drawables.Angles, list):
-            return []
-        return [
-            angle.get_state()
-            for angle in self.drawables.Angles
-            if hasattr(angle, "get_state") and callable(angle.get_state)
-        ]
-
-    def clear_angles(self) -> None:
-        """
-        Removes all angles managed by this manager.
-        """
-        self.canvas.undo_redo_manager.archive()
-
-        if not hasattr(self.drawables, "Angles") or not isinstance(self.drawables.Angles, list):
-            return
-
-        angle_names_to_remove: List[str] = [
-            angle.name for angle in cast(List["Drawable"], list(self.drawables.Angles)) if hasattr(angle, "name")
-        ]
-
-        for angle_name in angle_names_to_remove:
-            self.delete_angle(angle_name)  # This will handle individual draws and further dependencies.
-
-        # A final draw call might be redundant if delete_angle always draws and handles all cleanup.
-        # However, if delete_angle was optimized not to draw, this would be needed.
-        if (
-            self.canvas.draw_enabled and not angle_names_to_remove
-        ):  # Only draw if nothing was removed (and drawn individually)
-            self.canvas.draw()
-        elif (
-            self.canvas.draw_enabled and angle_names_to_remove
-        ):  # If angles were removed, they handled their draw, one final comprehensive draw
             self.canvas.draw()

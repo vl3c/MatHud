@@ -254,7 +254,6 @@ class RelationInspector:
         if len(objects) < 3 or not all(t == "point" for t in object_types):
             return {"error": "Error: 'collinear' requires 3 or more points"}
 
-        from utils.math_utils import MathUtils
 
         p0 = objects[0]
         tol = RelationInspector.RELATION_TOLERANCE
@@ -380,14 +379,6 @@ class RelationInspector:
             tol,
             {"length1": len1, "length2": len2, "difference": diff},
         )
-
-    @staticmethod
-    def _triangle_side_lengths(tri: Any) -> List[float]:
-        """Return sorted side lengths for a triangle."""
-        verts = list(tri.get_vertices())
-        if len(verts) != 3:
-            return []
-        return RelationInspector._pairwise_distances(verts)
 
     @staticmethod
     def _pairwise_distances(verts: List[Any]) -> List[float]:

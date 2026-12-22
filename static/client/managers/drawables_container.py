@@ -315,42 +315,15 @@ class DrawablesContainer:
         """Get all Quadrilateral objects."""
         return self.get_by_class_name("Quadrilateral")
 
-    def get_quadrilateral_by_name(self, name: str) -> Optional["Drawable"]:
-        """Retrieve a quadrilateral by name."""
-        if not name:
-            return None
-        for quadrilateral in self.Quadrilaterals:
-            if getattr(quadrilateral, "name", "") == name:
-                return quadrilateral
-        return None
-
     @property
     def Pentagons(self) -> List["Drawable"]:
         """Get all Pentagon objects."""
         return self.get_by_class_name("Pentagon")
 
-    def get_pentagon_by_name(self, name: str) -> Optional["Drawable"]:
-        """Retrieve a pentagon by name."""
-        if not name:
-            return None
-        for pentagon in self.Pentagons:
-            if getattr(pentagon, "name", "") == name:
-                return pentagon
-        return None
-
     @property
     def Hexagons(self) -> List["Drawable"]:
         """Get all Hexagon objects."""
         return self.get_by_class_name("Hexagon")
-
-    def get_hexagon_by_name(self, name: str) -> Optional["Drawable"]:
-        """Retrieve a hexagon by name."""
-        if not name:
-            return None
-        for hexagon in self.Hexagons:
-            if getattr(hexagon, "name", "") == name:
-                return hexagon
-        return None
 
     def iter_polygons(self, allowed_classes: Optional[Iterable[str]] = None) -> Iterable["Drawable"]:
         """Iterate over stored polygon drawables, optionally filtered by class name."""

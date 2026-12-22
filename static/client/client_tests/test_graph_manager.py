@@ -1,14 +1,14 @@
 from __future__ import annotations
 
 import unittest
-from typing import Dict, List, Any
+from typing import List, Any
 
 from drawables.point import Point
 from drawables.segment import Segment
 from drawables.tree import Tree
 from managers.drawables_container import DrawablesContainer
 from managers.graph_manager import GraphManager
-from geometry.graph_state import TreeState, GraphVertexDescriptor, GraphEdgeDescriptor
+from geometry.graph_state import TreeState
 from .simple_mock import SimpleMock
 
 

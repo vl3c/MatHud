@@ -15,9 +15,7 @@ Key Features:
 
 from __future__ import annotations
 
-import math
 from bisect import bisect_left
-from copy import deepcopy
 from typing import Any, Callable, Dict, List, Optional, Tuple, cast
 
 import compiled_expression
@@ -325,14 +323,6 @@ class Function(Drawable):
                 return []
         corners: List[float] = MathUtils.calculate_corner_points(self.analysis_text(), left, right)
         return corners
-
-    def has_point_discontinuity_between_x(self, x1: float, x2: float) -> bool:
-        """Check if there is a point discontinuity between x1 and x2"""
-        return hasattr(self, "point_discontinuities") and any(x1 < x < x2 for x in self.point_discontinuities)
-
-    def has_vertical_asymptote_between_x(self, x1: float, x2: float) -> bool:
-        """Check if there is a vertical asymptote between x1 and x2"""
-        return self.get_vertical_asymptote_between_x(x1, x2) is not None
 
     def get_vertical_asymptote_between_x(self, x1: float, x2: float) -> Optional[float]:
         """Get the smallest vertical asymptote x with x1 <= x < x2, if any exists.

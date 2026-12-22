@@ -165,63 +165,6 @@ class TestAngleManager(unittest.TestCase):
         found_angle = self.angle_manager.get_angle_by_segments(self.seg_AB, other_segment)
         self.assertIsNone(found_angle)
 
-    def test_get_angle_by_points_found(self) -> None:
-        # Setup points that an Angle would have derived
-        A_obj = SimpleMock(name="A_obj", x=0, y=0)
-        B_obj = SimpleMock(name="B_obj", x=10, y=0)
-        C_obj = SimpleMock(name="C_obj", x=0, y=10)
-
-        mock_angle = SimpleMock(
-            name="AngleByPoints",
-            vertex_point=A_obj,
-            arm1_point=B_obj,
-            arm2_point=C_obj,
-            # segment1 and segment2 would be composed of these points
-            segment1=SimpleMock(point1=A_obj, point2=B_obj),
-            segment2=SimpleMock(point1=A_obj, point2=C_obj),
-            is_reflex=False,
-        )
-        self.drawables_container_mock.Angles.append(mock_angle)
-
-        # Search using the same point objects
-        found_angle = self.angle_manager.get_angle_by_points(A_obj, B_obj, C_obj)
-        self.assertIs(found_angle, mock_angle)
-
-        # Search with arm points reversed
-        found_angle_reverse = self.angle_manager.get_angle_by_points(A_obj, C_obj, B_obj)
-        self.assertIs(found_angle_reverse, mock_angle)
-
-    def test_get_angle_by_points_not_found_wrong_vertex(self) -> None:
-        A_obj = SimpleMock(name="A_obj", x=0, y=0)
-        B_obj = SimpleMock(name="B_obj", x=10, y=0)
-        C_obj = SimpleMock(name="C_obj", x=0, y=10)
-        wrong_V_obj = SimpleMock(name="WrongV_obj", x=1, y=1)  # Changed from wrong_v_obj
-
-        mock_angle = SimpleMock(name="AngleByPoints", vertex_point=A_obj, arm1_point=B_obj, arm2_point=C_obj)
-        self.drawables_container_mock.Angles.append(mock_angle)
-
-        found_angle = self.angle_manager.get_angle_by_points(wrong_V_obj, B_obj, C_obj)
-        self.assertIsNone(found_angle)
-
-    def test_get_angle_by_points_not_found_wrong_arm(self) -> None:
-        A_obj = SimpleMock(name="A_obj", x=0, y=0)
-        B_obj = SimpleMock(name="B_obj", x=10, y=0)
-        C_obj = SimpleMock(name="C_obj", x=0, y=10)
-        wrong_D_obj = SimpleMock(name="WrongD_obj", x=-1, y=-1)  # Changed from wrong_a3_obj
-
-        mock_angle = SimpleMock(name="AngleByPoints", vertex_point=A_obj, arm1_point=B_obj, arm2_point=C_obj)
-        self.drawables_container_mock.Angles.append(mock_angle)
-
-        found_angle = self.angle_manager.get_angle_by_points(A_obj, B_obj, wrong_D_obj)
-        self.assertIsNone(found_angle)
-
-    def test_get_angle_by_points_input_points_none(self) -> None:
-        A_obj = SimpleMock(name="A_obj", x=0, y=0)  # Changed from v_obj
-        B_obj = SimpleMock(name="B_obj", x=10, y=0)  # Changed from a1_obj
-        self.assertIsNone(self.angle_manager.get_angle_by_points(None, B_obj, B_obj))
-        self.assertIsNone(self.angle_manager.get_angle_by_points(A_obj, None, B_obj))
-        self.assertIsNone(self.angle_manager.get_angle_by_points(A_obj, B_obj, None))
-
     def test_update_angle_changes_color_and_draws(self) -> None:
         angle = SimpleMock(
             name="angle_ABC",

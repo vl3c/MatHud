@@ -18,7 +18,7 @@ Dependencies:
 
 from __future__ import annotations
 
-from typing import Any, List, Optional, Tuple
+from typing import List, Optional, Tuple
 
 import re
 from itertools import count

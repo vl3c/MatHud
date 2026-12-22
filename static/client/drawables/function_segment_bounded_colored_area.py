@@ -95,35 +95,6 @@ class FunctionSegmentBoundedColoredArea(ColoredArea):
         required_attrs = ["name", "function"]
         return all(hasattr(obj, attr) for attr in required_attrs)
 
-    def _get_function_y_at_x(self, x: float) -> Optional[float]:
-        """Get y value for a given x from the function. Returns math coordinates."""
-        if self.func is None:  # x-axis
-            return 0  # Math coordinate: y = 0
-        if isinstance(self.func, (int, float)):  # constant function
-            return float(self.func)  # Math coordinate: y = constant
-        if isinstance(self.func, Function) or self._is_function_like(self.func):
-            return self._calculate_function_y_value(x)  # Math coordinate
-        return None
-
-    def _calculate_function_y_value(self, x: float) -> Optional[float]:
-        """Calculate y value for Function objects with coordinate conversion."""
-        try:
-            if not isinstance(self.func, Function) and not self._is_function_like(self.func):
-                return None
-            if isinstance(self.func, (int, float)) or self.func is None:
-                return None
-            # x is already in math coordinates
-            y: Any = self.func.function(x)
-            # Return math coordinate
-            if isinstance(y, (int, float)):
-                result: float = float(y)
-                if isinstance(result, float) and (result != result or abs(result) == float("inf")):
-                    return None
-                return result
-            return None
-        except (ValueError, ZeroDivisionError):
-            return None
-
     def _get_bounds(self) -> Tuple[float, float]:
         """The x-range of the area: the segment's, within the function's and the area's own bounds.
 

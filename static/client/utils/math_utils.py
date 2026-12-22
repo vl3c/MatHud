@@ -80,33 +80,6 @@ class MathUtils:
         return value
 
     @staticmethod
-    def format_number_for_cartesian(n: Number, max_digits: int = 6) -> str:
-        """
-        Formats the number to a string with a maximum number of significant digits or in scientific notation.
-        Trailing zeros after the decimal point are stripped.
-        """
-        if n == 0:
-            return "0"
-        # Use scientific notation for very large or very small numbers but not zero
-        elif abs(n) >= 10**max_digits or (abs(n) < 10 ** (-max_digits + 1)):
-            formatted_number = f"{n:.1e}"
-        else:
-            formatted_number = f"{n:.{max_digits}g}"
-        # Process scientific notation to adjust exponent formatting
-        if "e" in formatted_number:
-            base, exponent = formatted_number.split("e")
-            base = base.rstrip("0").rstrip(".")
-            # Fix handling for exponent sign
-            sign = exponent[0] if exponent.startswith("-") else "+"
-            exponent_number = exponent.lstrip("+").lstrip("-").lstrip("0") or "0"
-            formatted_number = f"{base}e{sign}{exponent_number}"
-        else:
-            # Truncate to max_digits significant digits for non-scientific notation
-            if "." in formatted_number:
-                formatted_number = formatted_number[: formatted_number.find(".") + max_digits]
-        return formatted_number
-
-    @staticmethod
     def point_matches_coordinates(point: PointLike, x: Number, y: Number) -> bool:
         """Check if a point matches given coordinates within tolerance.
 
@@ -156,25 +129,6 @@ class MathUtils:
             segment.point1, x2, y2
         ) and MathUtils.point_matches_coordinates(segment.point2, x1, y1)
         return bool(first_direction_match or second_direction_match)
-
-    @staticmethod
-    def segment_matches_point_names(segment: SegmentLike, p1_name: str, p2_name: str) -> bool:
-        """Check if a segment connects two points by their names.
-
-        Tests both possible orderings of point names since segments are undirected.
-
-        Args:
-            segment: Segment object with point1 and point2 attributes
-            p1_name (str): Name of first point
-            p2_name (str): Name of second point
-
-        Returns:
-            bool: True if segment connects the named points (in either order), False otherwise
-        """
-        return bool(
-            (segment.point1.name == p1_name and segment.point2.name == p2_name)
-            or (segment.point1.name == p2_name and segment.point2.name == p1_name)
-        )
 
     @staticmethod
     def segment_has_end_point(segment: SegmentLike, x: Number, y: Number) -> bool:
@@ -338,7 +292,7 @@ class MathUtils:
 
         # Check if point is on the line defined by the segment
         # Using the cross product approach to check if three points are collinear
-        from drawables.point import Position
+        from drawables.position import Position
 
         origin = Position(sp1x, sp1y)
         p1 = Position(sp2x, sp2y)
@@ -580,62 +534,6 @@ class MathUtils:
         return points
 
     @staticmethod
-    def get_triangle_area(p1: PointLike, p2: PointLike, p3: PointLike) -> float:
-        """Calculate the area of a triangle using Heron's formula.
-
-        Computes triangle area from three vertices using side lengths
-        and the semi-perimeter formula.
-
-        Args:
-            p1, p2, p3: Point objects with x and y attributes representing triangle vertices
-
-        Returns:
-            float: Area of the triangle
-        """
-        # Calculate the area of the triangle using Heron's formula
-        a = MathUtils.get_2D_distance(p1, p2)
-        b = MathUtils.get_2D_distance(p2, p3)
-        c = MathUtils.get_2D_distance(p3, p1)
-        s = (a + b + c) / 2
-        area = math.sqrt(s * (s - a) * (s - b) * (s - c))
-        return area
-
-    @staticmethod
-    def get_triangle_centroid(p1: PointLike, p2: PointLike, p3: PointLike) -> Tuple[float, float]:
-        """Calculate the centroid (geometric center) of a triangle.
-
-        Returns the point where the three medians of the triangle intersect.
-
-        Args:
-            p1, p2, p3: Point objects with x and y attributes representing triangle vertices
-
-        Returns:
-            tuple: (x, y) coordinates of the triangle centroid
-        """
-        x = (p1.x + p2.x + p3.x) / 3
-        y = (p1.y + p2.y + p3.y) / 3
-        return x, y
-
-    @staticmethod
-    def get_rectangle_area(diagonal_p1: PointLike, diagonal_p2: PointLike) -> float:
-        """Calculate the area of a rectangle from diagonal points.
-
-        Assumes the rectangle is axis-aligned and computes area
-        from the width and height derived from diagonal endpoints.
-
-        Args:
-            diagonal_p1: Point object representing one corner of rectangle
-            diagonal_p2: Point object representing opposite corner of rectangle
-
-        Returns:
-            float: Area of the rectangle
-        """
-        width = abs(diagonal_p1.x - diagonal_p2.x)
-        height = abs(diagonal_p1.y - diagonal_p2.y)
-        area = width * height
-        return float(area)
-
-    @staticmethod
     def cross_product(origin: PointLike, p1: PointLike, p2: PointLike) -> float:
         """Calculate the 2D cross product of two vectors from an origin point.
 
@@ -793,7 +691,7 @@ class MathUtils:
         x4: Number,
         y4: Number,
     ) -> bool:  # points must be in clockwise or counterclockwise order
-        from drawables.point import Position
+        from drawables.position import Position
 
         points = [Position(x, y) for x, y in [(x1, y1), (x2, y2), (x3, y3), (x4, y4)]]
 
@@ -844,22 +742,6 @@ class MathUtils:
         return True
 
     # DEPRECATED BUT FASTER
-    @staticmethod
-    def evaluate_expression_using_python(expression: str) -> float:
-        """[DEPRECATED] Evaluate a mathematical expression at x=0.
-
-        Legacy method for quick expression evaluation. Use symbolic methods instead.
-
-        Args:
-            expression (str): Mathematical expression string
-
-        Returns:
-            float: Result of evaluating expression at x=0
-        """
-        from expression_validator import ExpressionValidator
-
-        result = ExpressionValidator.parse_function_string(expression)(0)
-        return float(result)
 
     @staticmethod
     def points_orientation(
@@ -893,39 +775,6 @@ class MathUtils:
             return 2  # Counterclockwise
 
     @staticmethod
-    def segments_intersect(
-        s1x1: Number,
-        s1y1: Number,
-        s1x2: Number,
-        s1y2: Number,
-        s2x1: Number,
-        s2y1: Number,
-        s2x2: Number,
-        s2y2: Number,
-    ) -> bool:
-        # Find orientations
-        o1 = MathUtils.points_orientation(s1x1, s1y1, s1x2, s1y2, s2x1, s2y1)
-        o2 = MathUtils.points_orientation(s1x1, s1y1, s1x2, s1y2, s2x2, s2y2)
-        o3 = MathUtils.points_orientation(s2x1, s2y1, s2x2, s2y2, s1x1, s1y1)
-        o4 = MathUtils.points_orientation(s2x1, s2y1, s2x2, s2y2, s1x2, s1y2)
-
-        # General case
-        if o1 != o2 and o3 != o4:
-            return True
-
-        # Special Cases using the revised is_point_on_segment
-        if o1 == 0 and MathUtils.is_point_on_segment(s2x1, s2y1, s1x1, s1y1, s1x2, s1y2):
-            return True
-        if o2 == 0 and MathUtils.is_point_on_segment(s2x2, s2y2, s1x1, s1y1, s1x2, s1y2):
-            return True
-        if o3 == 0 and MathUtils.is_point_on_segment(s1x1, s1y1, s2x1, s2y1, s2x2, s2y2):
-            return True
-        if o4 == 0 and MathUtils.is_point_on_segment(s1x2, s1y2, s2x1, s2y1, s2x2, s2y2):
-            return True
-
-        return False
-
-    @staticmethod
     def get_line_formula(x1: Number, y1: Number, x2: Number, y2: Number) -> str:
         # Calculate the slope
         if x2 - x1 != 0:  # Avoid division by zero
@@ -939,29 +788,6 @@ class MathUtils:
             return f"y = {m} * x + {b}"
         else:
             return f"y = {m} * x - {-b}"  # Use -b to make sure the minus sign is printed correctly
-
-    @staticmethod
-    def get_segments_intersection(
-        s1_x1: Number,
-        s1_y1: Number,
-        s1_x2: Number,
-        s1_y2: Number,
-        s2_x1: Number,
-        s2_y1: Number,
-        s2_x2: Number,
-        s2_y2: Number,
-    ) -> Optional[Tuple[float, float]]:
-        """The intersection of the lines through the two segments, or None when they are parallel."""
-        direction1 = (s1_x2 - s1_x1, s1_y2 - s1_y1)
-        direction2 = (s2_x2 - s2_x1, s2_y2 - s2_y1)
-        cross = direction1[0] * direction2[1] - direction1[1] * direction2[0]
-        if abs(cross) <= MathUtils.EPSILON * max(1.0, abs(direction1[0]) + abs(direction1[1])) * max(
-            1.0, abs(direction2[0]) + abs(direction2[1])
-        ):
-            return None
-        offset = (s2_x1 - s1_x1, s2_y1 - s1_y1)
-        t = (offset[0] * direction2[1] - offset[1] * direction2[0]) / cross
-        return float(s1_x1 + t * direction1[0]), float(s1_y1 + t * direction1[1])
 
     @staticmethod
     def get_circle_formula(x: Number, y: Number, r: Number) -> str:
@@ -4086,79 +3912,6 @@ class MathUtils:
         return [x for x in sorted(corners) if scan_left <= x <= scan_right]
 
     @staticmethod
-    def triangle_matches_coordinates(
-        triangle: Any,
-        x1: Number,
-        y1: Number,
-        x2: Number,
-        y2: Number,
-        x3: Number,
-        y3: Number,
-    ) -> bool:
-        """
-        Check if a triangle matches the given coordinates (in any order).
-
-        Args:
-            triangle: The triangle object to check
-            x1, y1, x2, y2, x3, y3: The coordinates to match against
-
-        Returns:
-            bool: True if the triangle matches the coordinates, False otherwise
-        """
-        # Get the unique vertices of the triangle
-        vertices = triangle.get_vertices()
-
-        # Extract the coordinates from the vertices
-        triangle_points = set()
-        for vertex in vertices:
-            triangle_points.add((vertex.x, vertex.y))
-
-        # Create a set of the target coordinates
-        target_points = {(x1, y1), (x2, y2), (x3, y3)}
-
-        # Check if the sets of coordinates are the same
-        return triangle_points == target_points
-
-    @staticmethod
-    def find_diagonal_points(
-        points: Sequence[PointLike],
-        rect_name_for_warning: str,
-    ) -> Tuple[Optional[PointLike], Optional[PointLike]]:
-        """Helper to find two diagonal points from a list of four points.
-        Finds the pair of points that would best serve as diagonal corners of a rectangle.
-
-        Args:
-            points: A list of four Point objects.
-            rect_name_for_warning: The name of the rectangle for warning messages.
-
-        Returns:
-            A tuple (p_diag1, p_diag2) of diagonal points, or (None, None) if not found.
-        """
-        if len(points) != 4:
-            return None, None
-
-        # Points with no pair differing in both x and y (e.g. on a horizontal line) cannot form a rectangle
-        has_2d_extent = any(
-            abs(points[i].x - points[j].x) > MathUtils.EPSILON and abs(points[i].y - points[j].y) > MathUtils.EPSILON
-            for i in range(len(points))
-            for j in range(i + 1, len(points))
-        )
-        if not has_2d_extent:
-            return None, None
-
-        # The diagonals of a rectangle are its longest vertex pairs. Consider every pair
-        # (a rotated rectangle's diagonal may be axis-aligned); the first longest one wins ties.
-        best_pair: Tuple[Optional[PointLike], Optional[PointLike]] = (None, None)
-        best_distance = -1.0
-        for i in range(len(points)):
-            for j in range(i + 1, len(points)):
-                distance = math.hypot(points[i].x - points[j].x, points[i].y - points[j].y)
-                if distance > best_distance:
-                    best_distance = distance
-                    best_pair = (points[i], points[j])
-        return best_pair
-
-    @staticmethod
     def rectangular_to_polar(x: float, y: float) -> Tuple[float, float]:
         """Convert rectangular (Cartesian) coordinates to polar coordinates.
 
@@ -4283,57 +4036,6 @@ class MathUtils:
             return float(derivative)
         except Exception:
             return None
-
-    @staticmethod
-    def tangent_line_endpoints(
-        slope: Optional[float],
-        point: Tuple[float, float],
-        length: float,
-    ) -> Tuple[Tuple[float, float], Tuple[float, float]]:
-        """
-        Calculate endpoints of a tangent line segment centered at a point.
-
-        Args:
-            slope: Slope of the tangent line, or None for vertical line
-            point: (x, y) coordinates of the tangent point
-            length: Total length of the line segment
-
-        Returns:
-            Tuple of two (x, y) endpoints of the line segment
-        """
-        half_length = length / 2
-        px, py = point
-
-        if slope is None:
-            # Vertical line
-            return (px, py - half_length), (px, py + half_length)
-
-        # Calculate dx from: length/2 = sqrt(dx^2 + (slope*dx)^2) = dx * sqrt(1 + slope^2)
-        dx = half_length / math.sqrt(1 + slope**2)
-        dy = slope * dx
-
-        return (px - dx, py - dy), (px + dx, py + dy)
-
-    @staticmethod
-    def normal_slope(tangent_slope: Optional[float]) -> Optional[float]:
-        """
-        Calculate the slope of the normal line given the tangent slope.
-
-        The normal line is perpendicular to the tangent line.
-
-        Args:
-            tangent_slope: Slope of the tangent line, or None for vertical tangent
-
-        Returns:
-            Slope of the normal line, or None for vertical normal
-        """
-        if tangent_slope is None:
-            # Vertical tangent -> horizontal normal
-            return 0.0
-        if abs(tangent_slope) < MathUtils.EPSILON:
-            # Horizontal tangent -> vertical normal
-            return None
-        return -1.0 / tangent_slope
 
     @staticmethod
     def circle_tangent_slope_at_angle(
@@ -4471,70 +4173,6 @@ class MathUtils:
             raise ValueError("Perpendicular foot computation produced non-finite result")
 
         return foot_x, foot_y
-
-    @staticmethod
-    def angle_bisector_direction(
-        vx: float,
-        vy: float,
-        p1x: float,
-        p1y: float,
-        p2x: float,
-        p2y: float,
-    ) -> Tuple[float, float]:
-        """Compute the unit vector along the angle bisector.
-
-        Given a vertex (vx, vy) and two arm endpoints (p1x, p1y) and
-        (p2x, p2y), returns the unit direction vector from the vertex
-        along the bisector of the angle formed by the two arms.
-
-        The bisector direction is found by normalizing each arm vector
-        and summing them.
-
-        Args:
-            vx: X-coordinate of the angle vertex
-            vy: Y-coordinate of the angle vertex
-            p1x: X-coordinate of the first arm endpoint
-            p1y: Y-coordinate of the first arm endpoint
-            p2x: X-coordinate of the second arm endpoint
-            p2y: Y-coordinate of the second arm endpoint
-
-        Returns:
-            (dx, dy) unit vector along the bisector
-
-        Raises:
-            ValueError: If an arm has zero length or the arms are collinear
-                        (180-degree angle, bisector undefined)
-        """
-        # Arm vectors from vertex
-        a1x = p1x - vx
-        a1y = p1y - vy
-        a2x = p2x - vx
-        a2y = p2y - vy
-
-        len1 = math.sqrt(a1x * a1x + a1y * a1y)
-        len2 = math.sqrt(a2x * a2x + a2y * a2y)
-
-        if len1 < MathUtils.EPSILON:
-            raise ValueError("First arm has zero length")
-        if len2 < MathUtils.EPSILON:
-            raise ValueError("Second arm has zero length")
-
-        # Normalize
-        u1x, u1y = a1x / len1, a1y / len1
-        u2x, u2y = a2x / len2, a2y / len2
-
-        # Sum of unit vectors gives bisector direction
-        bx = u1x + u2x
-        by = u1y + u2y
-
-        blen = math.sqrt(bx * bx + by * by)
-        if blen < MathUtils.EPSILON:
-            raise ValueError("Arms are collinear (180° angle): bisector is undefined")
-
-        if not (math.isfinite(bx / blen) and math.isfinite(by / blen)):
-            raise ValueError("Bisector computation produced non-finite result")
-
-        return bx / blen, by / blen
 
     @staticmethod
     def circumcenter(

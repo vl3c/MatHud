@@ -89,7 +89,6 @@ class TestComputeZoomAdjustedFontSize(unittest.TestCase):
             self.assertGreaterEqual(result, label_min_screen_font_px)
 
     def test_vanish_threshold(self) -> None:
-        from constants import label_vanish_threshold_px
 
         label = SimpleNamespace(reference_scale_factor=1.0)
         mapper = SimpleNamespace(scale_factor=0.001)

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 import random
-from typing import Any, Callable, Dict, List, Optional, Sequence
+from typing import Callable, Dict, List, Optional, Sequence
 
 # Default seed for reproducible random guesses (can be overridden)
 _RANDOM_SEED: Optional[int] = 42

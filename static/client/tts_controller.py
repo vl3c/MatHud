@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from typing import Any, Callable, Literal, Optional
 
-from browser import ajax, document, window
+from browser import ajax, window
 
 
 # State type

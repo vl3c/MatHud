@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 import unittest
-from typing import List, Optional
+from typing import List
 
 from canvas import Canvas
 from drawables.point import Point
@@ -475,25 +475,6 @@ class TestMathUtilsConstructionFunctions(TestConstructionManager):
         """Degenerate segment (same endpoints) should raise ValueError."""
         with self.assertRaises(ValueError):
             MathUtils.perpendicular_foot(1, 1, 3, 3, 3, 3)
-
-    def test_angle_bisector_direction_right_angle(self) -> None:
-        """Bisector of right angle should point at 45 degrees."""
-        dx, dy = MathUtils.angle_bisector_direction(0, 0, 1, 0, 0, 1)
-        angle = math.atan2(dy, dx)
-        self.assertAlmostEqual(angle, math.pi / 4, places=5)
-        # Should be unit vector
-        length = math.sqrt(dx**2 + dy**2)
-        self.assertAlmostEqual(length, 1.0, places=5)
-
-    def test_angle_bisector_direction_collinear_raises(self) -> None:
-        """Collinear arms (180 degrees) should raise ValueError."""
-        with self.assertRaises(ValueError):
-            MathUtils.angle_bisector_direction(0, 0, 1, 0, -1, 0)
-
-    def test_angle_bisector_direction_zero_arm_raises(self) -> None:
-        """Zero-length arm should raise ValueError."""
-        with self.assertRaises(ValueError):
-            MathUtils.angle_bisector_direction(0, 0, 0, 0, 1, 0)
 
     def test_circumcenter_right_triangle(self) -> None:
         """Circumcenter of right triangle at origin should be midpoint of hypotenuse."""

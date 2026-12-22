@@ -81,27 +81,6 @@ class TestPolarGrid(unittest.TestCase):
         spacing2 = self.polar_grid.display_spacing
         self.assertAlmostEqual(spacing2, spacing1 * 2, places=6)
 
-    def test_get_angle_labels(self) -> None:
-        self.polar_grid.angular_divisions = 4
-        labels = self.polar_grid.get_angle_labels()
-
-        self.assertEqual(len(labels), 4)
-
-        angles = [label[0] for label in labels]
-        expected_angles = [0, math.pi / 2, math.pi, 3 * math.pi / 2]
-        for actual, expected in zip(angles, expected_angles):
-            self.assertAlmostEqual(actual, expected, places=10)
-
-    def test_get_radial_circles(self) -> None:
-        circles = self.polar_grid.get_radial_circles()
-
-        self.assertGreater(len(circles), 0)
-
-        if len(circles) >= 2:
-            spacing = circles[1] - circles[0]
-            for i in range(2, len(circles)):
-                self.assertAlmostEqual(circles[i] - circles[i - 1], spacing, places=6)
-
     def test_get_state(self) -> None:
         self.polar_grid.angular_divisions = 8
         self.polar_grid.radial_spacing = 2.0

@@ -15,10 +15,9 @@ No browser imports, so server-side pytest can import it.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import TYPE_CHECKING, Any, Callable, Dict, Iterable, Optional, Sequence, Tuple
 
 import compiled_expression
-from no_change_result import NoChangeResult
 from utils.parameter_expressions import Definition, called_name_hint, read_definition, undefined_names_hint
 
 if TYPE_CHECKING:
@@ -240,11 +239,6 @@ def evaluate_expression_tool(evaluate: Callable[..., Any]) -> Callable[..., Any]
         return evaluate(expression, values or variables, **kwargs)
 
     return run
-
-
-def parameter_report_names(objects: Iterable[Any]) -> List[str]:
-    """Names of objects, for tool results."""
-    return [str(getattr(obj, "name", "")) for obj in objects]
 
 
 __all__: Tuple[str, ...] = (

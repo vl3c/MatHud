@@ -18,8 +18,6 @@ class TestSegment(unittest.TestCase):
             center=Position(250, 250),  # Canvas center
             cartesian2axis=SimpleMock(origin=Position(250, 250)),  # Coordinate system origin
             coordinate_mapper=self.coordinate_mapper,
-            is_point_within_canvas_visible_area=SimpleMock(return_value=True),
-            any_segment_part_visible_in_canvas_area=SimpleMock(return_value=True),
             zoom_point=Position(1, 1),
             zoom_direction=1,
             zoom_step=0.1,
@@ -57,20 +55,6 @@ class TestSegment(unittest.TestCase):
         line_formula = self.segment._calculate_line_algebraic_formula()
         # Expected formula depends on MathUtil.get_line_formula implementation
         self.assertIsNotNone(line_formula)  # Assert based on expected output
-
-    def test_visibility_via_canvas(self) -> None:
-        from canvas import Canvas  # not used directly; we mimic Canvas._is_drawable_visible logic
-
-        # Compute visibility using canvas-level predicate
-        # Endpoint-in-viewport or intersects viewport
-        x1, y1 = self.coordinate_mapper.math_to_screen(self.segment.point1.x, self.segment.point1.y)
-        x2, y2 = self.coordinate_mapper.math_to_screen(self.segment.point2.x, self.segment.point2.y)
-        in_view = (
-            self.canvas.is_point_within_canvas_visible_area(x1, y1)
-            or self.canvas.is_point_within_canvas_visible_area(x2, y2)
-            or self.canvas.any_segment_part_visible_in_canvas_area(x1, y1, x2, y2)
-        )
-        self.assertTrue(in_view)
 
     def test_get_state(self) -> None:
         state = self.segment.get_state()

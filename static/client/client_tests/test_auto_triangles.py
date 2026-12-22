@@ -7,7 +7,6 @@ from itertools import combinations
 from typing import List, Tuple
 
 from canvas import Canvas
-from utils.geometry_utils import GeometryUtils
 from utils.math_utils import MathUtils
 
 
@@ -15,8 +14,10 @@ def _brute_force_triangles(segments: List) -> List[List[str]]:
     """The point names of each triangle, found by checking every triple of segments in order."""
     found: List[List[str]] = []
     for s1, s2, s3 in combinations(segments, 3):
-        names = GeometryUtils.get_unique_point_names_from_segments([s1, s2, s3])
-        if len(names) == 3 and GeometryUtils.is_fully_connected_graph(names, segments) and names not in found:
+        ends = [{segment.point1.name, segment.point2.name} for segment in (s1, s2, s3)]
+        names = sorted(ends[0] | ends[1] | ends[2])
+        closes_a_triangle = len(names) == 3 and ends[0] != ends[1] != ends[2] != ends[0]
+        if closes_a_triangle and names not in found:
             found.append(names)
     return found
 

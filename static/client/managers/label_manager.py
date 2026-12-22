@@ -13,7 +13,6 @@ from typing import TYPE_CHECKING, Dict, List, Optional, cast
 
 from constants import default_color, default_label_font_size
 from drawables.label import Label
-from utils.math_utils import MathUtils
 from managers.base_drawable_manager import BaseDrawableManager
 from managers.edit_policy import EditRule
 
@@ -49,13 +48,6 @@ class LabelManager(BaseDrawableManager):
     def get_label_by_name(self, name: str) -> Optional[Label]:
         result = self._get_by_name(name)
         return cast(Optional[Label], result)
-
-    def get_labels_at_position(self, x: float, y: float) -> List[Label]:
-        matches: List[Label] = []
-        for label in self.drawables.Labels:
-            if MathUtils.point_matches_coordinates(label.position, x, y):
-                matches.append(label)
-        return matches
 
     def create_label(
         self,

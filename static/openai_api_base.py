@@ -1039,10 +1039,6 @@ class OpenAIAPIBase:
         if isinstance(canvas_state, dict):
             self._record_user_canvas(canvas_state)
 
-    def _normalize_prompt_canvas_state(self, full_prompt: str) -> str:
-        """Normalize prompt canvas payload according to summary mode."""
-        return self._normalize_prompt_canvas_state_with_metrics(full_prompt)[0]
-
     def _normalize_prompt_canvas_state_with_metrics(self, full_prompt: str) -> Tuple[str, Optional[Dict[str, Any]]]:
         """Normalize the prompt; also return the summary size metrics (telemetry only, never sent)."""
         mode = self._get_canvas_summary_mode()

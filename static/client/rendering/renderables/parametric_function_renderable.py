@@ -325,39 +325,3 @@ class ParametricFunctionRenderable:
         self._cached_screen_paths = ScreenPolyline(paths)
         self._cache_valid = True
         return self._cached_screen_paths
-
-    def build_math_paths(self) -> List[List[Tuple[float, float]]]:
-        """
-        Build math-space paths for the parametric curve.
-
-        Returns:
-            List of path segments in math coordinates (x, y)
-        """
-        sample_points = self._generate_sample_points()
-        if not sample_points:
-            return []
-
-        paths: List[List[Tuple[float, float]]] = []
-        current_path: List[Tuple[float, float]] = []
-
-        for t in sample_points:
-            try:
-                x_val = self.func.evaluate_x(t)
-                y_val = self.func.evaluate_y(t)
-
-                if not self._is_valid_number(x_val) or not self._is_valid_number(y_val):
-                    if current_path:
-                        paths.append(current_path)
-                        current_path = []
-                    continue
-
-                current_path.append((x_val, y_val))
-            except Exception:
-                if current_path:
-                    paths.append(current_path)
-                    current_path = []
-
-        if current_path:
-            paths.append(current_path)
-
-        return paths

@@ -84,7 +84,3 @@ MAX_SAVED_CHAT_TOOL_ENTRIES: int = 30  # Compact tool-call entries kept per assi
 # Limits for the action trace storage system
 MAX_TRACES: int = 100  # Maximum number of traces kept in FIFO store
 MAX_RESULT_STR_LEN: int = 500  # Truncation length for result strings in exports
-
-# ===== PERFORMANCE OPTIMIZATION CONSTANTS =====
-# Event throttling settings for smooth user experience
-mousemove_throttle_ms: int = 8  # Mouse movement throttling (8ms = ~120fps for smooth panning)

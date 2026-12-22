@@ -25,7 +25,6 @@ HEALTH_CHECK_TIMEOUT = 5  # seconds
 HEALTH_CHECK_RETRIES = 60  # number of retries when waiting for server (60 seconds max)
 
 # Browser automation settings
-BROWSER_WAIT_TIMEOUT = 60  # seconds to wait for page elements
 APP_READY_TIMEOUT = 30  # seconds to wait for app to be ready
 
 # Test settings
@@ -39,7 +38,6 @@ CLIENT_TEST_POLL_INTERVAL = 2  # seconds between polling for results
 # Screenshot settings
 DEFAULT_VIEWPORT_WIDTH = 1920
 DEFAULT_VIEWPORT_HEIGHT = 1080
-DEFAULT_SCREENSHOT_FORMAT = "png"
 
 # Workspace directory
 WORKSPACES_DIR = PROJECT_ROOT / "workspaces"

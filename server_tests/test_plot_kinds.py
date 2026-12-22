@@ -5,6 +5,8 @@ from __future__ import annotations
 import unittest
 from typing import Any, Dict, List
 
+from server_tests import client_renderer  # noqa: F401  (stubs the browser module for math_utils)
+
 from drawables.bars_plot import BarsPlot
 from drawables.box_plot import BoxPlot
 from drawables.cobweb_plot import CobwebPlot

@@ -162,21 +162,6 @@ class CircleArc(Drawable):
         self.use_major_arc = bool(use_major_arc)
         self._refresh_angles()
 
-    def update_points(
-        self,
-        *,
-        point1: Optional[Point] = None,
-        point2: Optional[Point] = None,
-    ) -> None:
-        """Rebind the arc to different boundary points and recalculate sweep angles."""
-        if point1 is not None:
-            self.point1 = point1
-        if point2 is not None:
-            self.point2 = point2
-
-        self._validate_points_on_circle()
-        self._refresh_angles()
-
     def _validate_points_on_circle(self, *, strict: bool = True) -> bool:
         first_valid = MathUtils.point_on_circle(
             self.point1,

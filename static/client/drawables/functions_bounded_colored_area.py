@@ -148,24 +148,6 @@ class FunctionsBoundedColoredArea(ColoredArea):
         """Return the class name 'FunctionsBoundedColoredArea'."""
         return "FunctionsBoundedColoredArea"
 
-    def _get_function_y_at_x(self, func: Union[Function, None, float, int], x: float) -> Optional[float]:
-        """Return math-space y for given x; mapping to screen is renderer's job."""
-        try:
-            if func is None:
-                return 0.0
-            if isinstance(func, (int, float)):
-                return float(func)
-            if self._is_function_or_function_like(func):
-                y: Any = func.function(x)
-                if y is None or not isinstance(y, (int, float)):
-                    return None
-                if isinstance(y, float) and (y != y or abs(y) == float("inf")):
-                    return None
-                return float(y)
-            return None
-        except (ValueError, ZeroDivisionError, TypeError):
-            return None
-
     def _apply_function_bounds(
         self, bounds: List[Optional[float]], func: Union[Function, None, float, int]
     ) -> List[Optional[float]]:

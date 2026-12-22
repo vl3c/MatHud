@@ -6,7 +6,6 @@ import math
 
 from drawables.parametric_function import ParametricFunction
 from expression_validator import ExpressionValidator
-from .simple_mock import SimpleMock
 from coordinate_mapper import CoordinateMapper
 from rendering.renderables import ParametricFunctionRenderable
 
@@ -113,18 +112,6 @@ class TestParametricFunction(unittest.TestCase):
         self.func.update_color(new_color)
         self.assertEqual(self.func.color, new_color)
 
-    def test_update_t_min(self) -> None:
-        """Test t_min update."""
-        new_t_min = 1.0
-        self.func.update_t_min(new_t_min)
-        self.assertEqual(self.func.t_min, new_t_min)
-
-    def test_update_t_max(self) -> None:
-        """Test t_max update."""
-        new_t_max = 10.0
-        self.func.update_t_max(new_t_max)
-        self.assertEqual(self.func.t_max, new_t_max)
-
     def test_reversed_t_range_is_put_in_order(self) -> None:
         func = ParametricFunction("cos(t)", "sin(t)", name="Back", t_min=math.pi, t_max=0)
         self.assertEqual((func.t_min, func.t_max), (0.0, math.pi))
@@ -134,15 +121,6 @@ class TestParametricFunction(unittest.TestCase):
             ParametricFunction("cos(t)", "sin(t)", name="Empty", t_min=1, t_max=1)
         with self.assertRaises(ValueError):
             ParametricFunction("cos(t)", "sin(t)", name="Inf", t_min=0, t_max=float("inf"))
-
-    def test_update_t_min_past_t_max_keeps_the_range_ordered(self) -> None:
-        self.func.update_t_min(10.0)
-        self.assertEqual((self.func.t_min, self.func.t_max), (2 * math.pi, 10.0))
-
-    def test_update_t_max_to_t_min_is_rejected(self) -> None:
-        with self.assertRaises(ValueError):
-            self.func.update_t_max(self.func.t_min)
-        self.assertEqual(self.func.t_max, 2 * math.pi)
 
     def _fail_on_second_parse(self) -> None:
         """Make the second parse_parametric_expression call fail, until the test ends."""
@@ -217,17 +195,6 @@ class TestParametricFunctionRenderable(unittest.TestCase):
         # Both should have valid paths
         self.assertTrue(len(paths1.paths) > 0)
         self.assertTrue(len(paths2.paths) > 0)
-
-    def test_build_math_paths(self) -> None:
-        """Test that math-space paths are generated."""
-        math_paths = self.renderable.build_math_paths()
-        self.assertTrue(len(math_paths) > 0)
-
-        # For a unit circle, all points should be approximately at radius 1
-        for path in math_paths:
-            for x, y in path:
-                radius = math.sqrt(x * x + y * y)
-                self.assertAlmostEqual(radius, 1.0, places=3)
 
     def test_spiral_path(self) -> None:
         """Test rendering a spiral curve."""

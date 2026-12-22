@@ -69,7 +69,6 @@ SINGULARITY_SCAN_INTERVALS = 1000
 
 # Chords turning by more than this (radians) at a point do not resolve the curve there
 _TURN_LIMIT = 1.0
-_COS_TURN_LIMIT = math.cos(_TURN_LIMIT)
 # A smooth arc's polyline gains a quarter as much at each halving (ratio 4)
 _RATIO_LOW = 3.0
 _QUARTER_LOW, _QUARTER_HIGH = 3.75, 4.25

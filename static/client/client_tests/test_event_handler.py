@@ -6,7 +6,6 @@ from typing import List
 
 from canvas_event_handler import CanvasEventHandler
 from .simple_mock import SimpleMock
-from browser import window as browser_window
 from drawables_aggregator import Position
 from canvas import Canvas
 

@@ -25,9 +25,8 @@ Dependencies:
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING, Callable, Dict, List, Optional, Sequence, Set, Tuple, Union, cast
+from typing import TYPE_CHECKING, Callable, Dict, List, Optional, Sequence, Set, Tuple, Union
 
-from itertools import combinations
 from .math_utils import MathUtils
 from .graph_utils import Edge, GraphUtils
 
@@ -50,56 +49,6 @@ class GeometryUtils:
     def _segments_to_edges(segments: List["Segment"]) -> List[Edge[str]]:
         """Convert segment objects to Edge objects using point names as vertex identifiers."""
         return [Edge(segment.point1.name, segment.point2.name) for segment in segments]
-
-    @staticmethod
-    def _build_point_graph(segments: List["Segment"]) -> Dict[str, Set[str]]:
-        """
-        Build an undirected adjacency map of point names connected by the provided segments.
-
-        Args:
-            segments: List of Segment objects
-
-        Returns:
-            dict: point name -> connected point names
-        """
-        edges = GeometryUtils._segments_to_edges(segments)
-        return cast(Dict[str, Set[str]], GraphUtils.build_adjacency_map(edges))
-
-    @staticmethod
-    def get_unique_point_names_from_segments(segments: List["Segment"]) -> List[str]:
-        """
-        Extract unique point names from a list of segments.
-
-        Args:
-            segments: List of Segment objects
-
-        Returns:
-            list: Sorted list of unique point names
-        """
-        # Flatten the list of points from each segment and extract the names
-        points: List[str] = [point for segment in segments for point in [segment.point1.name, segment.point2.name]]
-        # Remove duplicates by converting the list to a set, then convert it back to a sorted list
-        unique_points: List[str] = sorted(set(points))
-        return unique_points
-
-    @staticmethod
-    def is_fully_connected_graph(list_of_point_names: List[str], segments: List["Segment"]) -> bool:
-        """
-        Check if all points in the list are connected by segments.
-
-        Args:
-            list_of_point_names: List of point names to check
-            segments: List of Segment objects
-
-        Returns:
-            bool: True if the graph is fully connected, False otherwise
-        """
-        # Iterate over all pairs of points
-        for point_pair in combinations(list_of_point_names, 2):
-            # Check if there's a segment connecting the pair
-            if not any(MathUtils.segment_matches_point_names(segment, *point_pair) for segment in segments):
-                return False
-        return True
 
     # -------------------------------------------------------------------------
     # Closed-loop helpers
@@ -264,61 +213,6 @@ class GeometryUtils:
             if cross < 0:
                 return False
         return True
-
-    # -------------------------------------------------------------------------
-    # Open path helpers
-    # -------------------------------------------------------------------------
-
-    @staticmethod
-    def segments_form_open_path(segments: List["Segment"]) -> bool:
-        """
-        Check if the provided segments form a simple open path (chain).
-
-        A valid open path requires:
-            - At least one segment
-            - Exactly 2 vertices with degree 1 (the endpoints)
-            - All other vertices have degree 2
-            - The graph formed by the segments is connected
-        """
-        edges = GeometryUtils._segments_to_edges(segments)
-        return bool(GraphUtils.is_simple_path(edges))
-
-    @staticmethod
-    def order_segments_into_path(segments: List["Segment"]) -> Optional[List["Point"]]:
-        """
-        Order a set of segments that form an open path into a vertex list.
-
-        Returns:
-            List of Point objects in traversal order from one endpoint to the other,
-            or None if the segments cannot be ordered into a valid path.
-        """
-        if not GeometryUtils.segments_form_open_path(segments):
-            return None
-
-        adjacency: Dict[str, List["Segment"]] = {}
-        point_by_name: Dict[str, "Point"] = {}
-        for segment in segments:
-            adjacency.setdefault(segment.point1.name, []).append(segment)
-            adjacency.setdefault(segment.point2.name, []).append(segment)
-            point_by_name[segment.point1.name] = segment.point1
-            point_by_name[segment.point2.name] = segment.point2
-
-        edges = GeometryUtils._segments_to_edges(segments)
-        ordered_names = GraphUtils.order_path_vertices(edges)
-        if ordered_names is None:
-            return None
-
-        return [point_by_name[name] for name in ordered_names]
-
-    @staticmethod
-    def path_math_coordinates_from_segments(segments: List["Segment"]) -> Optional[List[Tuple[float, float]]]:
-        """
-        Convenience helper returning ordered math-space coordinates for an open path.
-        """
-        ordered_points = GeometryUtils.order_segments_into_path(segments)
-        if not ordered_points:
-            return None
-        return [(float(point.x), float(point.y)) for point in ordered_points]
 
     # -------------------------------------------------------------------------
     # General polygon helpers
@@ -487,42 +381,6 @@ class GeometryUtils:
             return None
         return GeometryUtils.triangle_type_flags(points)
 
-    @staticmethod
-    def is_equilateral_triangle(points: Sequence[PointLike]) -> bool:
-        return GeometryUtils.triangle_type_flags(points)["equilateral"]
-
-    @staticmethod
-    def is_isosceles_triangle(points: Sequence[PointLike]) -> bool:
-        return GeometryUtils.triangle_type_flags(points)["isosceles"]
-
-    @staticmethod
-    def is_scalene_triangle(points: Sequence[PointLike]) -> bool:
-        return GeometryUtils.triangle_type_flags(points)["scalene"]
-
-    @staticmethod
-    def is_right_triangle(points: Sequence[PointLike]) -> bool:
-        return GeometryUtils.triangle_type_flags(points)["right"]
-
-    @staticmethod
-    def is_equilateral_triangle_from_segments(segments: List["Segment"]) -> bool:
-        flags = GeometryUtils.triangle_type_flags_from_segments(segments)
-        return bool(flags and flags["equilateral"])
-
-    @staticmethod
-    def is_isosceles_triangle_from_segments(segments: List["Segment"]) -> bool:
-        flags = GeometryUtils.triangle_type_flags_from_segments(segments)
-        return bool(flags and flags["isosceles"])
-
-    @staticmethod
-    def is_scalene_triangle_from_segments(segments: List["Segment"]) -> bool:
-        flags = GeometryUtils.triangle_type_flags_from_segments(segments)
-        return bool(flags and flags["scalene"])
-
-    @staticmethod
-    def is_right_triangle_from_segments(segments: List["Segment"]) -> bool:
-        flags = GeometryUtils.triangle_type_flags_from_segments(segments)
-        return bool(flags and flags["right"])
-
     # -------------------------------------------------------------------------
     # Quadrilateral classification helpers
     # -------------------------------------------------------------------------
@@ -555,47 +413,12 @@ class GeometryUtils:
         }
 
     @staticmethod
-    def quadrilateral_type_flags_from_segments(segments: List["Segment"]) -> Optional[Dict[str, bool]]:
-        points = GeometryUtils.order_segments_into_loop(segments)
-        if points is None or len(points) != 4:
-            return None
-        return GeometryUtils.quadrilateral_type_flags(points)
-
-    @staticmethod
     def is_square(points: Sequence[PointLike]) -> bool:
         return GeometryUtils.quadrilateral_type_flags(points)["square"]
 
     @staticmethod
     def is_rectangle(points: Sequence[PointLike]) -> bool:
         return GeometryUtils.quadrilateral_type_flags(points)["rectangle"]
-
-    @staticmethod
-    def is_rhombus(points: Sequence[PointLike]) -> bool:
-        return GeometryUtils.quadrilateral_type_flags(points)["rhombus"]
-
-    @staticmethod
-    def is_irregular_quadrilateral(points: Sequence[PointLike]) -> bool:
-        return GeometryUtils.quadrilateral_type_flags(points)["irregular"]
-
-    @staticmethod
-    def is_square_from_segments(segments: List["Segment"]) -> bool:
-        flags = GeometryUtils.quadrilateral_type_flags_from_segments(segments)
-        return bool(flags and flags["square"])
-
-    @staticmethod
-    def is_rectangle_from_segments(segments: List["Segment"]) -> bool:
-        flags = GeometryUtils.quadrilateral_type_flags_from_segments(segments)
-        return bool(flags and flags["rectangle"])
-
-    @staticmethod
-    def is_rhombus_from_segments(segments: List["Segment"]) -> bool:
-        flags = GeometryUtils.quadrilateral_type_flags_from_segments(segments)
-        return bool(flags and flags["rhombus"])
-
-    @staticmethod
-    def is_irregular_quadrilateral_from_segments(segments: List["Segment"]) -> bool:
-        flags = GeometryUtils.quadrilateral_type_flags_from_segments(segments)
-        return bool(flags and flags["irregular"])
 
     # -------------------------------------------------------------------------
     # General polygon regularity helpers
@@ -616,116 +439,6 @@ class GeometryUtils:
             "regular": regular,
             "irregular": not regular,
         }
-
-    @staticmethod
-    def polygon_side_count(points: Sequence[PointLike]) -> int:
-        coords = GeometryUtils._points_to_coordinates(points)
-        return len(coords)
-
-    @staticmethod
-    def polygon_side_count_from_segments(segments: List["Segment"]) -> Optional[int]:
-        points = GeometryUtils.order_segments_into_loop(segments)
-        if points is None:
-            return None
-        return len(points)
-
-    @staticmethod
-    def is_polygon_with_sides(points: Sequence[PointLike], expected_sides: int) -> bool:
-        return GeometryUtils.polygon_side_count(points) == expected_sides
-
-    @staticmethod
-    def is_polygon_with_sides_from_segments(segments: List["Segment"], expected_sides: int) -> bool:
-        side_count = GeometryUtils.polygon_side_count_from_segments(segments)
-        return side_count == expected_sides if side_count is not None else False
-
-    @staticmethod
-    def is_pentagon(points: Sequence[PointLike]) -> bool:
-        return GeometryUtils.is_polygon_with_sides(points, 5)
-
-    @staticmethod
-    def is_pentagon_from_segments(segments: List["Segment"]) -> bool:
-        return GeometryUtils.is_polygon_with_sides_from_segments(segments, 5)
-
-    @staticmethod
-    def is_hexagon(points: Sequence[PointLike]) -> bool:
-        return GeometryUtils.is_polygon_with_sides(points, 6)
-
-    @staticmethod
-    def is_hexagon_from_segments(segments: List["Segment"]) -> bool:
-        return GeometryUtils.is_polygon_with_sides_from_segments(segments, 6)
-
-    @staticmethod
-    def is_triangle(points: Sequence[PointLike]) -> bool:
-        return GeometryUtils.is_polygon_with_sides(points, 3)
-
-    @staticmethod
-    def is_triangle_from_segments(segments: List["Segment"]) -> bool:
-        return GeometryUtils.is_polygon_with_sides_from_segments(segments, 3)
-
-    @staticmethod
-    def is_quadrilateral(points: Sequence[PointLike]) -> bool:
-        return GeometryUtils.is_polygon_with_sides(points, 4)
-
-    @staticmethod
-    def is_quadrilateral_from_segments(segments: List["Segment"]) -> bool:
-        return GeometryUtils.is_polygon_with_sides_from_segments(segments, 4)
-
-    @staticmethod
-    def is_heptagon(points: Sequence[PointLike]) -> bool:
-        return GeometryUtils.is_polygon_with_sides(points, 7)
-
-    @staticmethod
-    def is_heptagon_from_segments(segments: List["Segment"]) -> bool:
-        return GeometryUtils.is_polygon_with_sides_from_segments(segments, 7)
-
-    @staticmethod
-    def is_octagon(points: Sequence[PointLike]) -> bool:
-        return GeometryUtils.is_polygon_with_sides(points, 8)
-
-    @staticmethod
-    def is_octagon_from_segments(segments: List["Segment"]) -> bool:
-        return GeometryUtils.is_polygon_with_sides_from_segments(segments, 8)
-
-    @staticmethod
-    def is_nonagon(points: Sequence[PointLike]) -> bool:
-        return GeometryUtils.is_polygon_with_sides(points, 9)
-
-    @staticmethod
-    def is_nonagon_from_segments(segments: List["Segment"]) -> bool:
-        return GeometryUtils.is_polygon_with_sides_from_segments(segments, 9)
-
-    @staticmethod
-    def is_decagon(points: Sequence[PointLike]) -> bool:
-        return GeometryUtils.is_polygon_with_sides(points, 10)
-
-    @staticmethod
-    def is_decagon_from_segments(segments: List["Segment"]) -> bool:
-        return GeometryUtils.is_polygon_with_sides_from_segments(segments, 10)
-
-    @staticmethod
-    def polygon_flags_from_segments(segments: List["Segment"]) -> Optional[Dict[str, bool]]:
-        points = GeometryUtils.order_segments_into_loop(segments)
-        if not points:
-            return None
-        return GeometryUtils.polygon_flags(points)
-
-    @staticmethod
-    def is_regular_polygon(points: Sequence[PointLike]) -> bool:
-        return GeometryUtils.polygon_flags(points)["regular"]
-
-    @staticmethod
-    def is_irregular_polygon(points: Sequence[PointLike]) -> bool:
-        return GeometryUtils.polygon_flags(points)["irregular"]
-
-    @staticmethod
-    def is_regular_polygon_from_segments(segments: List["Segment"]) -> bool:
-        flags = GeometryUtils.polygon_flags_from_segments(segments)
-        return bool(flags and flags["regular"])
-
-    @staticmethod
-    def is_irregular_polygon_from_segments(segments: List["Segment"]) -> bool:
-        flags = GeometryUtils.polygon_flags_from_segments(segments)
-        return bool(flags and flags["irregular"])
 
     # -------------------------------------------------------------------------
     # Path element intersection utilities
@@ -1167,20 +880,6 @@ class GeometryUtils:
             area -= points[j][0] * points[i][1]
 
         return area / 2.0
-
-    @staticmethod
-    def circular_sector_area(radius: float, angle_span: float) -> float:
-        """
-        Calculate the area of a circular sector.
-
-        Args:
-            radius: Circle radius
-            angle_span: Angular span in radians (absolute value used)
-
-        Returns:
-            Area of the sector
-        """
-        return 0.5 * radius * radius * abs(angle_span)
 
     @staticmethod
     def circular_segment_area(

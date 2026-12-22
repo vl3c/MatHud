@@ -19,7 +19,6 @@ import math
 from constants import default_font_family
 from rendering.helpers.shape_decorator import _manages_shape
 from rendering.primitives import FontStyle, StrokeStyle, TextAlignment
-from utils.math_utils import MathUtils
 
 
 def _calculate_tick_precision(spacing: float) -> int:

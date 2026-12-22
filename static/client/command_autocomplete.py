@@ -61,7 +61,6 @@ class CommandAutocomplete:
         self.filtered_commands: List[Tuple[str, str]] = []
         self.selected_index: int = 0
         self.visible: bool = False
-        self._on_select_callback: Optional[Callable[[str], None]] = None
 
         self._create_popup_element()
         self._bind_events()
@@ -386,10 +385,6 @@ class CommandAutocomplete:
 
         self.hide()
 
-        # Call the callback if set
-        if self._on_select_callback:
-            self._on_select_callback(selected_cmd)
-
         # Execute the command immediately by clicking the send button
         if execute:
             try:
@@ -500,14 +495,6 @@ class CommandAutocomplete:
         except Exception as e:
             print(f"Error rendering autocomplete commands: {e}")
 
-    def set_on_select(self, callback: Callable[[str], None]) -> None:
-        """Set a callback to be called when a command is selected.
-
-        Args:
-            callback: Function to call with the selected command string
-        """
-        self._on_select_callback = callback
-
     def destroy(self) -> None:
         """Clean up the autocomplete popup and event listeners."""
         try:
@@ -520,6 +507,5 @@ class CommandAutocomplete:
             self.input_element = None
             self.command_handler = None
             self.filtered_commands = []
-            self._on_select_callback = None
         except Exception as e:
             print(f"Error destroying autocomplete: {e}")

@@ -299,7 +299,6 @@ Edit `cli/config.py` to customize:
 DEFAULT_PORT = 5000                    # Default server port
 HEALTH_CHECK_TIMEOUT = 5               # HTTP request timeout (seconds)
 HEALTH_CHECK_RETRIES = 60              # Max retries when starting server
-BROWSER_WAIT_TIMEOUT = 60              # Browser element wait timeout
 APP_READY_TIMEOUT = 30                 # Wait for app initialization
 CLIENT_TEST_TIMEOUT = 1200             # Client test max duration
 DEFAULT_VIEWPORT_WIDTH = 1920          # Screenshot viewport width

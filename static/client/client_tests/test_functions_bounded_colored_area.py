@@ -25,8 +25,6 @@ class TestFunctionsBoundedColoredArea(unittest.TestCase):
             center=Position(250, 250),  # Canvas center
             cartesian2axis=SimpleMock(origin=Position(250, 250)),  # Coordinate system origin
             coordinate_mapper=self.coordinate_mapper,
-            is_point_within_canvas_visible_area=SimpleMock(return_value=True),
-            any_segment_part_visible_in_canvas_area=SimpleMock(return_value=True),
             zoom_point=Position(1, 1),
             zoom_direction=1,
             zoom_step=0.1,
@@ -69,41 +67,6 @@ class TestFunctionsBoundedColoredArea(unittest.TestCase):
         left, right = area._get_bounds()
         # Defaults start at [-10,10] but functions apply tighter bounds [-3,3]
         self.assertEqual((left, right), (-3, 3))
-
-    def test_get_function_y_at_x_with_function_returns_math_value(self) -> None:
-        """Model returns math-space value; no screen mapping in model."""
-        area = FunctionsBoundedColoredArea(self.func1, self.func2)
-
-        # Mock coordinate_mapper methods
-        self.coordinate_mapper.math_to_screen = SimpleMock(return_value=(100, 200))
-
-        # Test with Function object
-        result = area._get_function_y_at_x(self.func1, 1.0)
-
-        # Should not call mapper in math-only model
-        self.coordinate_mapper.math_to_screen.assert_not_called()
-        # Should return math y (= x) for func1
-        self.assertEqual(result, 1.0)
-
-    def test_get_function_y_at_x_with_constant_returns_math_value(self) -> None:
-        """Constant returns math-space constant; no mapping in model."""
-        area = FunctionsBoundedColoredArea(self.func1, self.func2)
-
-        # Test with constant function
-        result = area._get_function_y_at_x(5, 1.0)
-
-        # No mapper call expected; returns math constant
-        self.assertEqual(result, 5.0)
-
-    def test_get_function_y_at_x_with_none_returns_math_value(self) -> None:
-        """None means x-axis (y=0) in math space; no mapping in model."""
-        area = FunctionsBoundedColoredArea(self.func1, self.func2)
-
-        # Test with None (x-axis)
-        result = area._get_function_y_at_x(None, 1.0)
-
-        # Should return 0.0 in math space
-        self.assertEqual(result, 0.0)
 
     def test_get_bounds_applies_coordinate_mapper_bounds_in_renderable(self) -> None:
         """Viewport clipping is performed in the renderable, not the model _get_bounds."""
@@ -183,49 +146,6 @@ class TestFunctionsBoundedColoredArea(unittest.TestCase):
         left, right = area._get_bounds()
         self.assertLess(left, right, "Internal bounds correction should work")
         self.assertAlmostEqual(right - left, 0.2, places=1)
-
-    def test_function_evaluation_with_nan_and_infinity(self) -> None:
-        """Test function evaluation with NaN and infinity values."""
-        # Function that returns various problematic values
-        problematic_func = SimpleMock(
-            name="problematic",
-            function=lambda x: {2: None, 3: "not_a_number"}.get(
-                x, x
-            ),  # Return x for other values, None and string for specific cases
-        )
-
-        area = FunctionsBoundedColoredArea(problematic_func, self.func2)
-
-        # Test cases that should return None
-        test_cases = [
-            (2, None),  # None -> None
-            (3, None),  # String -> None (not int/float)
-        ]
-
-        for x_input, expected in test_cases:
-            result = area._get_function_y_at_x(problematic_func, x_input)
-            self.assertIsNone(result, f"Expected None for x={x_input}, got {result}")
-
-        # Test that normal values work
-        result = area._get_function_y_at_x(problematic_func, 5)
-        self.assertIsNotNone(result, "Normal values should work")
-
-    def test_coordinate_conversion_integration(self) -> None:
-        """Test coordinate conversion integration by checking that functions call coordinate mapping."""
-        area = FunctionsBoundedColoredArea(self.func1, self.func2)
-
-        # Test constant function evaluation - should work and return a value
-        result = area._get_function_y_at_x(5, 2.0)  # Constant function y = 5
-        self.assertIsNotNone(result, "Constant function should return a result")
-
-        # Test None function (x-axis) evaluation - should work and return a value
-        result_none = area._get_function_y_at_x(None, 2.0)  # x-axis
-        self.assertIsNotNone(result_none, "None function (x-axis) should return a result")
-
-        # Test that different functions return different results
-        result1 = area._get_function_y_at_x(5, 2.0)  # y = 5
-        result2 = area._get_function_y_at_x(10, 2.0)  # y = 10
-        self.assertNotEqual(result1, result2, "Different constant functions should return different canvas coordinates")
 
     def test_parameter_validation_comprehensive(self) -> None:
         """Test comprehensive parameter validation."""

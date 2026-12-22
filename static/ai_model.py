@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 
-from typing import Dict, Iterable, Literal, Optional, TypedDict
+from typing import Dict, Iterable, Optional, TypedDict
 
 # Provider constants
 PROVIDER_OPENAI = "openai"
@@ -32,33 +32,6 @@ class ModelConfig(TypedDict, total=False):
 
 
 ModelConfigDict = Dict[str, ModelConfig]
-ModelIdentifier = Literal[
-    # OpenAI models
-    "gpt-6-sol",
-    "gpt-6-astra",
-    "gpt-6-luna",
-    "gpt-5.6-sol",
-    # Anthropic models
-    "claude-fable-5-1",
-    "claude-opus-5-5",
-    "claude-sonnet-5",
-    "claude-haiku-4-5",
-    # OpenRouter models (paid)
-    "anthropic/claude-opus-5.5",
-    "anthropic/claude-sonnet-5",
-    "google/gemini-3.8-flash",
-    "x-ai/grok-4.7",
-    "xiaomi/mimo-v2.6-pro",
-    "z-ai/glm-5.3-flash",
-    "deepseek/deepseek-v4.1-flash",
-    "qwen/qwen3.8-max-0902",
-    # OpenRouter models (free)
-    "qwen/qwen3.8-27b:free",
-    "nvidia/nemotron-3-ultra-550b-a55b:free",
-    "google/gemma-4-31b-it:free",
-    "google/gemma-4-26b-a4b-it:free",
-    "thinkingmachines/inkling:free",
-]
 
 
 class AIModel:

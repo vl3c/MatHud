@@ -41,7 +41,6 @@ import math
 
 from constants import default_color
 from drawables_aggregator import Drawable, Position
-from utils.math_utils import MathUtils
 
 
 class Cartesian2Axis(Drawable):
@@ -129,10 +128,6 @@ class Cartesian2Axis(Drawable):
         """Get canvas width adjusted for current scale factor."""
         return cast(float, self.width / self.mapper.scale_factor)
 
-    def get_relative_height(self) -> float:
-        """Get canvas height adjusted for current scale factor."""
-        return cast(float, self.height / self.mapper.scale_factor)
-
     def draw(self) -> None:
         """No-op: rendering handled via renderer."""
         return
@@ -146,9 +141,6 @@ class Cartesian2Axis(Drawable):
         if not math.isfinite(numeric):
             return float(default)
         return numeric
-
-    def _should_continue_drawing(self, position: float, boundary: float, direction: int) -> bool:
-        return (direction == 1 and position < boundary) or (direction == -1 and position > 0)
 
     def _calculate_tick_spacing(self) -> float:
         ideal_spacing: float = self._calculate_ideal_tick_spacing()
@@ -309,12 +301,3 @@ class Cartesian2Axis(Drawable):
             self.current_tick_spacing = self._safe_float(state["current_tick_spacing"], self.default_tick_spacing)
         if "default_tick_spacing" in state:
             self.default_tick_spacing = self._safe_float(state["default_tick_spacing"], 100.0)
-
-    def _get_axis_origin(self, axis: str) -> float:
-        """Get the origin position for the specified axis"""
-        origin: Position = self.origin
-        return cast(float, origin.x if axis == "x" else origin.y)
-
-    def _get_axis_boundary(self, axis: str) -> float:
-        """Get the boundary (width/height) for the specified axis"""
-        return self.width if axis == "x" else self.height

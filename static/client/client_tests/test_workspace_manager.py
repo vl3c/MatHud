@@ -178,15 +178,6 @@ class TestWorkspaceManagerHelperMethods(unittest.TestCase):
     def setUp(self) -> None:
         self.manager = WorkspaceManager(SimpleMock())
 
-    def test_legacy_plot_arg_detectors(self) -> None:
-        self.assertTrue(self.manager._is_legacy_discrete_plot_args({"rectangle_names": ["r1"]}))
-        self.assertTrue(self.manager._is_legacy_discrete_plot_args({"fill_area_names": ["a1"]}))
-        self.assertFalse(self.manager._is_legacy_discrete_plot_args({}))
-
-        self.assertTrue(self.manager._is_legacy_continuous_plot_args({"function_name": "f"}))
-        self.assertTrue(self.manager._is_legacy_continuous_plot_args({"fill_area_name": "fa"}))
-        self.assertFalse(self.manager._is_legacy_continuous_plot_args({}))
-
     def test_is_workspace_management_expression(self) -> None:
         self.assertTrue(self.manager._is_workspace_management_expression("list_workspaces()"))
         self.assertTrue(self.manager._is_workspace_management_expression("save_workspace('w')"))

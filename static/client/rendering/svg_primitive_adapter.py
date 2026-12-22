@@ -81,9 +81,6 @@ class SvgPrimitiveAdapter(RendererPrimitives):
         except Exception:
             pass
 
-    def set_telemetry(self, telemetry: Any) -> None:
-        self._telemetry = telemetry
-
     def _record_adapter_event(self, name: str, amount: int = 1) -> None:
         telemetry = self._telemetry
         if telemetry is None:

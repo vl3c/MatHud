@@ -9,8 +9,6 @@ from drawables.point import Point
 from drawables.segment import Segment
 from drawables.vector import Vector
 from drawables.angle import Angle
-from drawables.triangle import Triangle
-from drawables.rectangle import Rectangle
 from drawables.ellipse import Ellipse
 from drawables.label import Label
 from drawables.circle_arc import CircleArc

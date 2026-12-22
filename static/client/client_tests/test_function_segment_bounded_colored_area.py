@@ -4,7 +4,6 @@ from drawables_aggregator import Position
 from coordinate_mapper import CoordinateMapper
 from drawables.function_segment_bounded_colored_area import FunctionSegmentBoundedColoredArea
 from rendering.renderables import FunctionSegmentAreaRenderable
-from drawables.function import Function
 from .simple_mock import SimpleMock
 
 
@@ -21,8 +20,6 @@ class TestFunctionSegmentBoundedColoredArea(unittest.TestCase):
             center=Position(250, 250),  # Canvas center
             cartesian2axis=SimpleMock(origin=Position(250, 250)),  # Coordinate system origin
             coordinate_mapper=self.coordinate_mapper,
-            is_point_within_canvas_visible_area=SimpleMock(return_value=True),
-            any_segment_part_visible_in_canvas_area=SimpleMock(return_value=True),
             zoom_point=Position(1, 1),
             zoom_direction=1,
             zoom_step=0.1,
@@ -73,43 +70,6 @@ class TestFunctionSegmentBoundedColoredArea(unittest.TestCase):
         area = FunctionSegmentBoundedColoredArea(5, self.segment)
         expected_name = "area_between_y_5_and_AB"
         self.assertEqual(area.name, expected_name)
-
-    def test_get_function_y_at_x_with_none(self) -> None:
-        """Test _get_function_y_at_x with None (x-axis)."""
-        area = FunctionSegmentBoundedColoredArea(None, self.segment)
-        result = area._get_function_y_at_x(100)
-        self.assertEqual(result, 0)
-
-    def test_get_function_y_at_x_with_constant(self) -> None:
-        """Test _get_function_y_at_x with constant function."""
-        area = FunctionSegmentBoundedColoredArea(3.5, self.segment)
-        result = area._get_function_y_at_x(100)
-        self.assertEqual(result, 3.5)
-
-    def test_calculate_function_y_value_with_math_coordinates(self) -> None:
-        """Test that _calculate_function_y_value works with math coordinates."""
-        area = FunctionSegmentBoundedColoredArea(self.func, self.segment)
-
-        # Test with math x coordinate (function is y = x^2)
-        result = area._calculate_function_y_value(2.0)  # Math x coordinate
-
-        # Should return the math y coordinate: 2^2 = 4
-        self.assertEqual(result, 4.0)
-
-    def test_calculate_function_y_value_handles_exceptions(self) -> None:
-        """Test that _calculate_function_y_value handles exceptions gracefully."""
-        # Create a function that throws an exception
-        bad_func = SimpleMock(
-            name="bad_func",
-            function=lambda x: 1 / 0,  # This will cause ZeroDivisionError
-        )
-
-        area = FunctionSegmentBoundedColoredArea(bad_func, self.segment)
-
-        result = area._calculate_function_y_value(2.0)  # Math coordinate
-
-        # Should return None when exception occurs
-        self.assertIsNone(result)
 
     def test_get_segment_bounds(self) -> None:
         """Test _get_segment_bounds returns correct min/max in math coordinates."""
@@ -179,17 +139,6 @@ class TestFunctionSegmentBoundedColoredArea(unittest.TestCase):
         self.assertEqual(area_copy.color, area.color)
         self.assertEqual(area_copy.opacity, area.opacity)
 
-    def test_coordinate_conversion_accuracy(self) -> None:
-        """Test that coordinate conversion is accurate between math and canvas coordinates."""
-        area = FunctionSegmentBoundedColoredArea(self.func, self.segment)
-
-        # Test specific coordinate conversions
-        test_coords = [(-150, 22500), (0, 0), (150, 22500)]  # (x, x^2) pairs
-
-        for x_math, expected_y_math in test_coords:
-            y_math = area._calculate_function_y_value(x_math)
-            self.assertEqual(y_math, expected_y_math, f"Math calculation failed for x={x_math}")
-
     def test_function_with_domain_restrictions(self) -> None:
         """Test function with restricted domain bounds."""
         restricted_func = SimpleMock(
@@ -207,24 +156,6 @@ class TestFunctionSegmentBoundedColoredArea(unittest.TestCase):
         # Should intersect with function bounds: max(-150, -2) to min(150, 2)
         self.assertEqual(left_bound, -2)
         self.assertEqual(right_bound, 2)
-
-    def test_function_evaluation_error_handling(self) -> None:
-        """Test graceful handling of function evaluation errors."""
-        # Create function that throws ZeroDivisionError
-        error_func = SimpleMock(
-            name="error_func",
-            function=lambda x: 1 / 0 if x == 0 else 1 / x,  # Division by zero exception
-        )
-
-        area = FunctionSegmentBoundedColoredArea(error_func, self.segment)
-
-        # Test that ZeroDivisionError is caught and returns None
-        result = area._calculate_function_y_value(0)
-        self.assertIsNone(result, "ZeroDivisionError should be caught and return None")
-
-        # Test that normal values work
-        result = area._calculate_function_y_value(2)
-        self.assertAlmostEqual(result, 0.5, places=5)  # 1/2 = 0.5
 
     def test_segment_bounds_with_swapped_points(self) -> None:
         """Test segment bounds calculation when points are in reverse order."""

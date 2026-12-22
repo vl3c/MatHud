@@ -283,25 +283,3 @@ class TestArcManager(unittest.TestCase):
         self.assertIsNotNone(arc)
         self.arc_manager.handle_circle_removed(self.circle.name)
         self.assertEqual(len(self.drawables.CircleArcs), 0)
-
-    def test_load_circle_arcs_restores_from_state(self) -> None:
-        self.point_manager.create_point(5, 0, name="A")
-        self.point_manager.create_point(0, 5, name="B")
-        state = [
-            {
-                "name": "arc_AB",
-                "args": {
-                    "point1_name": "A",
-                    "point2_name": "B",
-                    "center_x": 0,
-                    "center_y": 0,
-                    "radius": 5,
-                    "circle_name": self.circle.name,
-                    "color": "green",
-                    "use_major_arc": False,
-                },
-            }
-        ]
-        self.arc_manager.load_circle_arcs(state)
-        self.assertEqual(len(self.drawables.CircleArcs), 1)
-        self.assertEqual(self.drawables.CircleArcs[0].name, "arc_AB")

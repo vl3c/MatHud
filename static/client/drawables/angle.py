@@ -30,8 +30,6 @@ from typing import Any, Dict, Optional, Tuple, cast
 from constants import (
     DEFAULT_ANGLE_COLOR,
     DEFAULT_ANGLE_ARC_SCREEN_RADIUS,
-    DEFAULT_ANGLE_TEXT_ARC_RADIUS_FACTOR,
-    point_label_font_size,
 )
 from drawables.drawable import Drawable
 from drawables.point import Point

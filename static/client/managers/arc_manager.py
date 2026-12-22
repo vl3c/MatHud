@@ -9,7 +9,7 @@ center/radius values.
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, cast
+from typing import TYPE_CHECKING, Dict, List, Optional, Tuple, cast
 
 from drawables.circle_arc import CircleArc
 from drawables.position import Position
@@ -21,7 +21,6 @@ from utils.math_utils import MathUtils
 if TYPE_CHECKING:
     from canvas import Canvas
     from drawables.circle import Circle
-    from drawables.drawable import Drawable
     from drawables.point import Point
     from managers.drawables_container import DrawablesContainer
     from managers.drawable_dependency_manager import DrawableDependencyManager
@@ -613,40 +612,6 @@ class ArcManager(BaseDrawableManager):
     # ------------------------------------------------------------------
     # Workspace helpers
     # ------------------------------------------------------------------
-
-    def load_circle_arcs(self, arcs_data: List[Dict[str, Any]]) -> None:
-        for arc_state in arcs_data:
-            args = arc_state.get("args", {})
-            point1_name = args.get("point1_name")
-            point2_name = args.get("point2_name")
-            circle_name = args.get("circle_name")
-            point1 = self.point_manager.get_point_by_name(point1_name) if point1_name else None
-            point2 = self.point_manager.get_point_by_name(point2_name) if point2_name else None
-            if not point1 or not point2:
-                continue
-
-            try:
-                self.create_circle_arc(
-                    point1_x=point1.x,
-                    point1_y=point1.y,
-                    point2_x=point2.x,
-                    point2_y=point2.y,
-                    point1_name=point1.name,
-                    point2_name=point2.name,
-                    circle_name=circle_name,
-                    center_x=args.get("center_x"),
-                    center_y=args.get("center_y"),
-                    radius=args.get("radius"),
-                    arc_name=arc_state.get("name"),
-                    color=args.get("color"),
-                    use_major_arc=args.get("use_major_arc", False),
-                    extra_graphics=False,
-                )
-            except ValueError:
-                continue
-
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
 
     def handle_circle_removed(self, circle_name: str) -> None:
         arcs_to_remove: List[str] = []
