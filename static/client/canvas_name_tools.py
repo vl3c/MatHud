@@ -4,11 +4,11 @@
 function f and A.x of a point A reach it as expressions (utils/canvas_names.py says how each
 name is read and what is refused). A text without such names is passed on unchanged.
 
-Parameters in a plotted function (a in a*x^2) stay letters for the symbolic tools, so
-derive gives 2*a*x. The tools that need numbers (numeric_integrate, solve_numeric,
-solve_system_of_equations, whose unknowns are all the letters) get their current values. A
-tool that has no answer one way is asked the other way: cos(x) = a*x^2 has numeric roots
-only, and f(1) = 3, f(2) = 5 are equations for the parameters of f.
+Parameters (sliders) in a call that names a drawing: derive, simplify, expand, factor and
+check_steps keep them as letters, so derive gives 2*a*x for a*x^2. The other tools answer for
+the curve as it is plotted, at the current values, since an area, a limit or a number of roots
+can depend on them (1/(x^2+a) has no single formula). The tool's own variable stays a letter,
+and so does a slider that a system solves for (_system_values).
 
 No browser imports, so server-side pytest can import it.
 """
@@ -18,7 +18,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Mapping, NamedTuple, Optional, Sequence, Tuple
 
 import compiled_expression
-from utils.canvas_names import CanvasNames, PlottedFunction, plotted_function
+from utils.canvas_names import CanvasNames, PlottedFunction, names_read, plotted_function
 
 if TYPE_CHECKING:
     from canvas import Canvas
@@ -31,19 +31,31 @@ class _Texts(NamedTuple):
         parameters: The tool's parameter names in order.
         read: The parameters that hold an expression, an equation or a list of them.
         variable: The parameter naming the tool's variable, or a list of them.
-        parameter_values: The tool needs numbers, so sliders are read at their values.
+        parameter_values: Sliders are read at their values, not as letters.
+        system: The tool's unknowns are the letters of its equations.
     """
 
     parameters: Tuple[str, ...]
     read: Tuple[str, ...]
     variable: Optional[str] = None
     parameter_values: bool = False
+    system: bool = False
 
 
 _TOOLS: Dict[str, _Texts] = {
     "derive": _Texts(("expression", "variable"), ("expression",), "variable"),
-    "limit": _Texts(("expression", "variable", "value_to_approach"), ("expression", "value_to_approach"), "variable"),
-    "integrate": _Texts(("expression", "variable", "lower_bound", "upper_bound"), ("expression",), "variable"),
+    "limit": _Texts(
+        ("expression", "variable", "value_to_approach"),
+        ("expression", "value_to_approach"),
+        "variable",
+        parameter_values=True,
+    ),
+    "integrate": _Texts(
+        ("expression", "variable", "lower_bound", "upper_bound"),
+        ("expression",),
+        "variable",
+        parameter_values=True,
+    ),
     "numeric_integrate": _Texts(
         ("expression", "variable", "lower_bound", "upper_bound", "method", "steps"),
         ("expression",),
@@ -53,16 +65,18 @@ _TOOLS: Dict[str, _Texts] = {
     "simplify": _Texts(("expression",), ("expression",)),
     "expand": _Texts(("expression", "variable"), ("expression",), "variable"),
     "factor": _Texts(("expression",), ("expression",)),
-    "solve": _Texts(("equation", "variable", "interval"), ("equation", "interval"), "variable"),
-    "solve_system_of_equations": _Texts(("equations",), ("equations",), parameter_values=True),
+    "solve": _Texts(("equation", "variable", "interval"), ("equation", "interval"), "variable", parameter_values=True),
+    "solve_system_of_equations": _Texts(("equations",), ("equations",), system=True),
     "solve_numeric": _Texts(
         ("equations", "variables", "initial_guesses", "tolerance", "max_iterations"),
         ("equations",),
         "variables",
-        parameter_values=True,
+        system=True,
     ),
     "check_steps": _Texts(("steps",), ("steps",)),
-    "taylor_polynomial": _Texts(("expression", "variable", "point", "order"), ("expression", "point"), "variable"),
+    "taylor_polynomial": _Texts(
+        ("expression", "variable", "point", "order"), ("expression", "point"), "variable", parameter_values=True
+    ),
 }
 
 
@@ -105,30 +119,68 @@ def reading_canvas_names(canvas: "Canvas", tool_name: str, tool: Callable[..., A
 
     def run(*args: Any, **kwargs: Any) -> Any:
         given = {**dict(zip(texts.parameters, args)), **kwargs}
-        resolved = _resolved(canvas, texts, given, texts.parameter_values)
-        result = tool(**resolved)
-        if resolved == given or not compiled_expression.has_parameters() or not _is_error(result):
-            return result
-        other = _resolved(canvas, texts, given, not texts.parameter_values)
-        if other == resolved:
-            return result
-        other_result = tool(**other)
-        return result if _is_error(other_result) else other_result
+        sliders = tuple(compiled_expression.parameter_values())
+        letters = _letters(texts, given)
+        if texts.system and not letters:
+            choices = _system_values(canvas, texts, given, sliders)
+        elif texts.system or texts.parameter_values:
+            choices = [tuple(name for name in sliders if name not in letters)]
+        else:
+            choices = [(), tuple(name for name in sliders if name not in letters)]
+        first = resolved = _resolved(canvas, texts, given, choices[0])
+        first_result = tool(**resolved)
+        for values_of in choices[1:]:
+            if not _is_error(first_result):
+                break
+            try:
+                other = _resolved(canvas, texts, given, values_of)
+            except ValueError:
+                continue  # unclear with these letters: the first answer stands
+            if other == first:
+                continue
+            result = tool(**other)
+            if not _is_error(result):
+                return result
+        return first_result
 
     return run
+
+
+def _system_values(
+    canvas: "Canvas", texts: _Texts, given: Mapping[str, Any], sliders: Tuple[str, ...]
+) -> List[Tuple[str, ...]]:
+    """The sliders to read at their values in a system, the best choice first.
+
+    In y = f(x), y = m*x + b with sliders m and b the unknowns are x and y. The points on
+    y = a*x^2 + b*x + c give three equations for a, b and c, and f(1) = 3, f(2) = 5 two for
+    the parameters inside f. So a slider is an unknown where there are equations enough:
+    first the sliders the equations name, then all of them.
+    """
+    if not sliders:
+        return [()]
+    named = names_read([text for key in texts.read for text in given.get(key) or () if isinstance(text, str)])
+    choices: List[Tuple[str, ...]] = []
+    for values_of in (tuple(name for name in sliders if name not in named), ()):
+        try:
+            equations = _resolved(canvas, texts, given, values_of)[texts.read[0]]
+        except ValueError:
+            continue  # a letter of both f and its argument; the values below settle it
+        unknowns = names_read([text for text in equations if isinstance(text, str)])
+        if unknowns and len(unknowns) <= len(equations):
+            choices.append(values_of)
+    return choices + [sliders, ()]
 
 
 def _is_error(result: Any) -> bool:
     return isinstance(result, str) and result.startswith("Error")
 
 
-def _resolved(canvas: "Canvas", texts: _Texts, given: Mapping[str, Any], with_values: bool) -> Dict[str, Any]:
+def _resolved(canvas: "Canvas", texts: _Texts, given: Mapping[str, Any], values_of: Sequence[str]) -> Dict[str, Any]:
     """The arguments with every expression resolved; other arguments, and values that are
     not text, are kept as they are for the tool to judge.
 
-    with_values also writes every parameter as its value, in the call itself and inside the
-    functions and points it names (never the tool's variable); a call that names no drawing
-    keeps its letters.
+    The parameters in values_of are written as their values, in the call itself and inside
+    the functions and points it names; a call that names no drawing keeps its letters.
     """
     slots: List[Tuple[str, Optional[int]]] = []
     expressions: List[str] = []
@@ -144,10 +196,9 @@ def _resolved(canvas: "Canvas", texts: _Texts, given: Mapping[str, Any], with_va
         return resolved
     letters = _letters(texts, given)
     names = canvas_names(canvas)
-    if with_values and names.name_drawings(expressions):
-        sliders = tuple(name for name in compiled_expression.parameter_values() if name not in letters)
-        names = canvas_names(canvas, sliders)
-        expressions = [compiled_expression.with_parameter_values(text, sliders) for text in expressions]
+    if values_of and names.name_drawings(expressions):
+        names = canvas_names(canvas, values_of)
+        expressions = [compiled_expression.with_parameter_values(text, values_of) for text in expressions]
     for (key, index), text in zip(slots, names.resolve(expressions, letters)):
         if index is None:
             resolved[key] = text

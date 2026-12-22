@@ -54,6 +54,8 @@ _SUM = re.compile(r"\b(?:summation|product)\s*\(")
 _RELATION = re.compile(r"[<>=≤≥≠]+")
 _HOLE_TOLERANCE = 1e-9
 
+# Names an expression can only mean as a built-in; aliases such as tangent( may be a function's name
+_BUILT_IN_NAMES = frozenset(ef.BY_NAME) | ef.RESERVED_NAMES | frozenset(("pi", "π"))
 _KNOWN_NAMES = ef.ENGINE_FUNCTION_NAMES | ef.RESERVED_NAMES | frozenset(("pi", "π"))
 
 
@@ -86,7 +88,13 @@ class CanvasNames:
 
     def __init__(self, functions: Mapping[str, PlottedFunction], points: Mapping[str, Tuple[str, str]]) -> None:
         """functions by name, and each point's coordinates by name, as expression texts."""
-        self._functions = {name: plotted for name, plotted in functions.items() if name not in _KNOWN_NAMES}
+        self._functions = {name: plotted for name, plotted in functions.items() if name not in _BUILT_IN_NAMES}
+        # Plotted under the name of a built-in that is something else (sum = x + 3, but not sin = 2*sin(x))
+        self._hidden = {
+            name
+            for name, plotted in functions.items()
+            if name in _BUILT_IN_NAMES and re.search(rf"\b{re.escape(name)}\(", plotted.expression or "") is None
+        }
         self._points = dict(points)
 
     def resolve(
@@ -111,7 +119,7 @@ class CanvasNames:
         """
         indices = _sum_indices(texts)
         if indices & set(self._functions):
-            others = {name: plotted for name, plotted in self._functions.items() if name not in indices}
+            others = {name: self._functions[name] for name in self._functions if name not in indices}
             return CanvasNames(others, self._points).resolve(texts, letters, values, numeric)
         references = [self._references(text) for text in texts]
         parameters = set(compiled_expression.parameter_values())
@@ -142,7 +150,11 @@ class CanvasNames:
         found: List[_Reference] = []
         for match in _TOKEN.finditer(text):
             name = match.group(1)
-            if name is None or name in _KNOWN_NAMES or text[match.start() - 1 : match.start()] == ".":
+            if name is None or text[match.start() - 1 : match.start()] == ".":
+                continue
+            if name in self._hidden:
+                self._refuse_hidden_function(text, name, match.end())
+            if name in _KNOWN_NAMES and name not in self._functions:
                 continue
             found.append(self._reference(text, name, match.start(), match.end()))
         return found
@@ -153,6 +165,9 @@ class CanvasNames:
             return _Reference("coordinate", name + coordinate.group(1), start, coordinate.end(), coordinate.group(2))
         primes = _PRIMES.match(text, end)
         if primes is not None and _CALL.match(text, primes.end()) is not None:
+            primed = name + "'" * len(primes.group(0))
+            if primed in self._functions:  # plotted as f'
+                return _Reference("call", primed, start, text.index("(", primes.end()))
             raise ValueError(
                 f"'{text}': {name}{primes.group(0)}(...) is not read as a derivative. Call derive with "
                 f"expression '{name}(x)' first and use its result here."
@@ -223,6 +238,18 @@ class CanvasNames:
         others = [other for other in self._references(text) if other.kind == "call" and other.name == item.name]
         return any(self._argument(text, other) in read and self._argument(text, other) != argument for other in others)
 
+    def _refuse_hidden_function(self, text: str, name: str, end: int) -> None:
+        """Refuse sum(3) when a function named sum is plotted: the built-in would answer."""
+        call = _CALL.match(text, end)
+        if call is None:
+            return
+        argument = self._argument(text, _Reference("call", name, end, call.end() - 1))
+        if len(split_top_level_commas(argument)) == 1 and not argument.startswith("["):
+            raise ValueError(
+                f"'{text}': {name} is a plotted function, but {name}(...) is also a built-in here. Plot it "
+                f"under another name, or write its expression in place of {name}({argument})."
+            )
+
     def _refuse_product_like_call(
         self,
         text: str,
@@ -245,7 +272,7 @@ class CanvasNames:
                 if other.kind == "call" and other.name == name:
                     argument = self._argument(other_text, other)
                     read = names_read([argument]) - parameters
-                    if not read or argument in read or read & (set(_USUAL_VARIABLES) | set(self._functions)):
+                    if not read or argument in read or read & set(_USUAL_VARIABLES) or self.name_drawings([argument]):
                         return
         argument = self._argument(text, item)
         raise ValueError(

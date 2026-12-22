@@ -76,6 +76,10 @@ class TestCanvasNameTools(_ParameterTestCase):
         self.assertEqual(self.run_single("solve", equation="k(2) = 12", variable="a", interval=None), "[3]")
         slope = {"expression": "(k(x+a)-k(x))/a", "variable": "a", "value_to_approach": "0"}
         self.assertIn("a is a parameter inside k", self.run_single("limit", **slope))
+        self.run_single("draw_function", **{**_DRAW, "function_string": "1/(x^2-a)", "name": "q"})
+        area = {"expression": "q(x)", "variable": "x", "lower_bound": 0}
+        self.assertIn("improper", self.run_single("integrate", upper_bound=3, **area))
+        self.assertIn("-0.623225", self.run_single("integrate", upper_bound=1, **area))
         line = self.run_single("solve_system_of_equations", equations=["y = f(x)", "y = a*x + 4"])
         self.assertEqual(line, "x1 = -1, y1 = 2, x2 = 3, y2 = 10")
         numeric = {"variable": "x", "lower_bound": 0, "upper_bound": 3, "method": None, "steps": None}

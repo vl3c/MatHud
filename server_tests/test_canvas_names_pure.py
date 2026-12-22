@@ -30,7 +30,10 @@ def _names() -> CanvasNames:
             "n": plotted_function("x", lambda x: x),
             "hole": plotted_function("(x^2-1)/(x-1)", lambda x: x + 1, (1.0,)),
             "p": PlottedFunction(None, _piece),
-            "sin": plotted_function("x", lambda x: x),
+            "sin": plotted_function("2*sin(x)", lambda x: 2 * math.sin(x)),
+            "sum": plotted_function("x+3", lambda x: x + 3),
+            "tangent": plotted_function("2*x-1", lambda x: 2 * x - 1),
+            "f'": plotted_function("2*x", lambda x: 2 * x),
         },
         {"A": ("2.0", "-3.0"), "A'": ("a", "a^2"), "P1": ("0.0", "0.0")},
     )
@@ -67,6 +70,8 @@ class TestReadNames(_CleanNamespace):
             ("sin(f(x))", "sin(((x)^2+1))"),
             ("f(b+c)", "((b+c)^2+1)"),
             ("(g(b+h)-g(b))/h", "((sin((b+h)))-(sin((b))))/h"),
+            ("f'(3)", "(2*(3))"),
+            ("tangent(x) = 5", "(2*(x)-1) = 5"),
             ("P(x^2)", "(15*(x^2)-100)"),
             ("P(A.x)", "(15*((2.0))-100)"),
             ("g1(-a/2)", "(abs((-a/2))+a)"),
@@ -103,6 +108,7 @@ class TestReadNames(_CleanNamespace):
             "summation(n(n+1), n, 1, 5)",
             "summation('n(n+1)', 'n', 1, 5)",
             "C(5, 2)",
+            "sum(1, 2, 3)",
             "e(x)",
             "1.5e3*x",
             "summation('n^2', 'n', 0, 5)",
@@ -123,7 +129,7 @@ class TestReadNames(_CleanNamespace):
 
     def test_unclear_names_are_refused_with_a_hint(self) -> None:
         for text, hint in (
-            ("h(x)", "h is not a plotted function (plotted: P, f, g, g1, hole, n, p)"),
+            ("h(x)", "h is not a plotted function (plotted: P, f, f', g, g1, hole, n, p, tangent)"),
             ("F(2)", "F is not a plotted function"),
             ("f2(x+1)", "write f2*(x+1) for a product"),
             ("(h(b+k)-h(b))/k", "h is not a plotted function"),
@@ -138,7 +144,8 @@ class TestReadNames(_CleanNamespace):
             ("f(g)", "g is a plotted function"),
             ("f = 2x + 1", "f is a plotted function"),
             ("u(x)*v(x)", "Plot it first (draw_function with name 'u')"),
-            ("f'(x) = 0", "Call derive with expression 'f(x)'"),
+            ("g'(x) = 0", "Call derive with expression 'g(x)'"),
+            ("sum(3)", "sum is a plotted function, but sum(...) is also a built-in"),
             ("y''(x)", "Call derive"),
             ("f^2(x)", "Write f(x)^2"),
             ("f⁻¹(x)", "solve f(x) = y for x"),
@@ -234,20 +241,38 @@ class TestCanvasNameTools(_CleanNamespace):
         integrate = reading_canvas_names(self.canvas, "integrate", self._tool("Error: first", "[1]"))
         self.assertEqual(integrate(expression="f(2)", variable="a"), "Error: first")  # a stays a letter
 
-    def test_equations_for_the_parameters_are_asked_with_letters(self) -> None:
-        tool = self._tool("Error: The equations have no unknowns.", "a = 3")
-        solve = reading_canvas_names(self.canvas, "solve_system_of_equations", tool)
-        self.assertEqual(solve(equations=["f(1) = 3"]), "a = 3")
-        self.assertEqual([call["equations"] for call in self.calls], [["((2.0)*(1)^2) = 3"], ["(a*(1)^2) = 3"]])
+    def test_a_slider_is_an_unknown_where_a_system_has_equations_enough(self) -> None:
+        solve = reading_canvas_names(self.canvas, "solve_system_of_equations", self._tool())
+        for equations, sent in (
+            (["f(1) = 3"], ["(a*(1)^2) = 3"]),
+            (["f(2) = 8", "b = a + 1"], ["(a*(2)^2) = 8", "b = a + 1"]),
+            (["y = f(x)", "a = 2", "y = 8"], ["y = (a*(x)^2)", "a = 2", "y = 8"]),
+            (["y = f(x)", "y = a"], ["y = ((2.0)*(x)^2)", "y = (2.0)"]),
+        ):
+            with self.subTest(equations=equations):
+                self.calls.clear()
+                solve(equations=equations)
+                self.assertEqual(self.calls, [{"equations": sent}])
+
+    def test_tools_that_depend_on_the_values_get_them(self) -> None:
+        for tool, extra in (("integrate", {}), ("limit", {"value_to_approach": "a"}), ("solve", {"interval": None})):
+            with self.subTest(tool=tool):
+                self.calls.clear()
+                key = "equation" if tool == "solve" else "expression"
+                result = reading_canvas_names(self.canvas, tool, self._tool("Error: improper"))(
+                    **{key: "f(x) - a*x", "variable": "x", **extra}
+                )
+                self.assertEqual(result, "Error: improper")
+                self.assertEqual([call[key] for call in self.calls], ["((2.0)*(x)^2) - (2.0)*x"])
 
     def test_a_symbolic_tool_without_an_answer_is_asked_again_with_values(self) -> None:
-        solve = reading_canvas_names(self.canvas, "solve", self._tool("Error: no", "[1]"))
-        self.assertEqual(solve(equation="f(x) = cos(x)", variable="x", interval=None), "[1]")
-        self.assertEqual([call["equation"] for call in self.calls], ["(a*(x)^2) = cos(x)", "((2.0)*(x)^2) = cos(x)"])
+        simplify = reading_canvas_names(self.canvas, "simplify", self._tool("Error: no", "4"))
+        self.assertEqual(simplify(expression="f(x)"), "4")
+        self.assertEqual([call["expression"] for call in self.calls], ["(a*(x)^2)", "((2.0)*(x)^2)"])
 
     def test_the_first_error_stands_when_values_do_not_help(self) -> None:
-        solve = reading_canvas_names(self.canvas, "solve", self._tool("Error: first", "Error: second"))
-        self.assertEqual(solve(equation="f(x) = 1", variable="x"), "Error: first")
+        factor = reading_canvas_names(self.canvas, "factor", self._tool("Error: first", "Error: second"))
+        self.assertEqual(factor(expression="f(x)"), "Error: first")
         self.calls.clear()
         plain = reading_canvas_names(self.canvas, "solve", self._tool("Error: first", "[1]"))
         self.assertEqual(plain(equation="a*x = cos(x)", variable="x"), "Error: first")  # no drawing named
