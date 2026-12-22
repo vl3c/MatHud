@@ -347,24 +347,6 @@ class AIInterface:
         """Programmatically trigger the file picker for image attachment."""
         self._image_attachment.trigger_file_picker()
 
-    def _store_results_in_canvas_state(self, call_results: Dict[str, Any]) -> None:
-        """Store valid function call results in the canvas state, skipping special cases and formatting values."""
-        if not ProcessFunctionCalls.validate_results(call_results):
-            return
-
-        for key, value in call_results.items():
-            # Skip storing workspace management functions and test results in computations
-            if (
-                key.startswith("list_workspaces")
-                or key.startswith("save_workspace")
-                or key.startswith("load_workspace")
-                or key.startswith("run_tests")
-            ):
-                continue
-
-            if not ProcessFunctionCalls.is_successful_result(value):
-                continue
-
             # DISABLED: Saving basic calculations to canvas state (takes up too many tokens, not useful info to store)
             # self.canvas.add_computation(
             #     expression=key,  # The key is already the expression
@@ -562,7 +544,6 @@ class AIInterface:
                 self.undoable_functions,
                 self.canvas,
             )
-            self._store_results_in_canvas_state(call_results)
             self._turn_metrics.record_tool_results(traced_calls, turn_token)
         except Exception:
             if in_group:
@@ -1293,10 +1274,7 @@ class AIInterface:
         self._send_prompt_to_ai(ai_message, attached_images=images_to_send)
 
     def run_tests_action(self, event: Any) -> None:
-        """Trigger the test suite directly on the client side (TEMPORARY).
-
-        See documentation/development/removing_run_tests_button.md for removal instructions.
-        """
+        """Start the client test suite in the page, or stop it when it is running."""
         # If tests are running, stop them
         if self._tests_running:
             self._stop_tests_requested = True

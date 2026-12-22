@@ -9,7 +9,7 @@ from __future__ import annotations
 import unittest
 from typing import Any
 
-from browser import document, html, window
+from browser import document
 
 from tool_call_log_manager import ToolCallLogManager
 from message_menu_manager import MessageMenuManager

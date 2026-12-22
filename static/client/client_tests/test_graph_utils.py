@@ -109,19 +109,6 @@ class TestGraph(unittest.TestCase):
         self.assertEqual(adjacency["D"], set())
 
     # ------------------------------------------------------------------
-    # get_all_vertices
-    # ------------------------------------------------------------------
-
-    def test_get_all_vertices_empty(self) -> None:
-        vertices = GraphUtils.get_all_vertices([])
-        self.assertEqual(vertices, set())
-
-    def test_get_all_vertices_triangle(self) -> None:
-        edges = [Edge("A", "B"), Edge("B", "C"), Edge("C", "A")]
-        vertices = GraphUtils.get_all_vertices(edges)
-        self.assertEqual(vertices, {"A", "B", "C"})
-
-    # ------------------------------------------------------------------
     # get_vertex_degrees (undirected)
     # ------------------------------------------------------------------
 
@@ -150,26 +137,6 @@ class TestGraph(unittest.TestCase):
         self.assertEqual(degrees["B"], 3)
         self.assertEqual(degrees["C"], 1)
         self.assertEqual(degrees["D"], 1)
-
-    # ------------------------------------------------------------------
-    # get_out_degrees / get_in_degrees (directed)
-    # ------------------------------------------------------------------
-
-    def test_get_out_degrees(self) -> None:
-        edges = [Edge("A", "B"), Edge("A", "C"), Edge("B", "C")]
-        adjacency = GraphUtils.build_directed_adjacency_map(edges)
-        out_degrees = GraphUtils.get_out_degrees(adjacency)
-        self.assertEqual(out_degrees["A"], 2)
-        self.assertEqual(out_degrees["B"], 1)
-        self.assertEqual(out_degrees["C"], 0)
-
-    def test_get_in_degrees(self) -> None:
-        edges = [Edge("A", "B"), Edge("A", "C"), Edge("B", "C")]
-        adjacency = GraphUtils.build_directed_adjacency_map(edges)
-        in_degrees = GraphUtils.get_in_degrees(adjacency)
-        self.assertEqual(in_degrees["A"], 0)
-        self.assertEqual(in_degrees["B"], 1)
-        self.assertEqual(in_degrees["C"], 2)
 
     # ------------------------------------------------------------------
     # get_endpoints
@@ -381,36 +348,6 @@ class TestGraph(unittest.TestCase):
         self.assertIsNone(GraphUtils.order_path_vertices(edges))
 
     # ------------------------------------------------------------------
-    # order_cycle_vertices
-    # ------------------------------------------------------------------
-
-    def test_order_cycle_vertices_triangle(self) -> None:
-        edges = [Edge("C", "A"), Edge("A", "B"), Edge("B", "C")]
-        ordered = GraphUtils.order_cycle_vertices(edges)
-        self.assertIsNotNone(ordered)
-        assert ordered is not None
-        self.assertEqual(len(ordered), 3)
-        self.assertEqual(ordered[0], "A")
-        self.assertEqual(set(ordered), {"A", "B", "C"})
-
-    def test_order_cycle_vertices_square(self) -> None:
-        edges = [Edge("D", "A"), Edge("A", "B"), Edge("B", "C"), Edge("C", "D")]
-        ordered = GraphUtils.order_cycle_vertices(edges)
-        self.assertIsNotNone(ordered)
-        assert ordered is not None
-        self.assertEqual(len(ordered), 4)
-        self.assertEqual(ordered[0], "A")
-        self.assertEqual(set(ordered), {"A", "B", "C", "D"})
-
-    def test_order_cycle_vertices_invalid_path(self) -> None:
-        edges = [Edge("A", "B"), Edge("B", "C"), Edge("C", "D")]
-        self.assertIsNone(GraphUtils.order_cycle_vertices(edges))
-
-    def test_order_cycle_vertices_invalid_t_structure(self) -> None:
-        edges = [Edge("A", "B"), Edge("B", "C"), Edge("B", "D")]
-        self.assertIsNone(GraphUtils.order_cycle_vertices(edges))
-
-    # ------------------------------------------------------------------
     # shortest path / dijkstra
     # ------------------------------------------------------------------
 
@@ -436,15 +373,6 @@ class TestGraph(unittest.TestCase):
     # ------------------------------------------------------------------
     # mst
     # ------------------------------------------------------------------
-
-    def test_minimum_spanning_tree_basic(self) -> None:
-        edges = [Edge("A", "B"), Edge("B", "C"), Edge("A", "C")]
-        weights = {("A", "B"): 1.0, ("B", "C"): 5.0, ("A", "C"): 2.0}
-        mst = GraphUtils.minimum_spanning_tree(edges, weight_lookup=weights)
-        self.assertEqual(len(mst), 2)
-        names = {e.as_frozenset() for e in mst}
-        self.assertIn(frozenset({"A", "B"}), names)
-        self.assertIn(frozenset({"A", "C"}), names)
 
     def test_shortest_path_dijkstra_directed_negative_weight_uses_bellman_ford(self) -> None:
         edges = [Edge("A", "B"), Edge("A", "C"), Edge("C", "B")]
@@ -482,8 +410,6 @@ class TestGraph(unittest.TestCase):
         forest, components = GraphUtils.minimum_spanning_forest(edges, vertices=["A", "B", "C", "D", "E"])
         self.assertEqual({e.as_frozenset() for e in forest}, {frozenset({"A", "B"}), frozenset({"C", "D"})})
         self.assertEqual(components, 3)
-        # The strict tree variant still reports no spanning tree
-        self.assertEqual(GraphUtils.minimum_spanning_tree(edges), [])
 
     def test_minimum_spanning_forest_parallel_edges_keep_cheapest(self) -> None:
         edges = [Edge("A", "B"), Edge("B", "A"), Edge("A", "C"), Edge("C", "B")]
@@ -564,18 +490,15 @@ class TestGraph(unittest.TestCase):
     # tree helpers
     # ------------------------------------------------------------------
 
-    def test_tree_helpers_levels_diameter_lca(self) -> None:
+    def test_tree_helpers_levels_lca(self) -> None:
         edges = [Edge("A", "B"), Edge("A", "C"), Edge("B", "D"), Edge("B", "E"), Edge("C", "F")]
         adjacency = GraphUtils.build_adjacency_map(edges)
         rooted = GraphUtils.root_tree(adjacency, "A")
         assert rooted is not None
         parent, children = rooted
-        depths = GraphUtils.node_depths("A", adjacency) or {}
+        depths = {"A": 0, "B": 1, "C": 1, "D": 2, "E": 2, "F": 2}
         levels = GraphUtils.tree_levels("A", adjacency)
-        self.assertEqual(depths["D"], 2)
         self.assertEqual(levels[0], ["A"])
-        diameter = GraphUtils.tree_diameter(adjacency)
-        self.assertIsNotNone(diameter)
         lca = GraphUtils.lowest_common_ancestor(parent, depths, "D", "E")
         self.assertEqual(lca, "B")
         balanced = GraphUtils.balance_children("A", children)

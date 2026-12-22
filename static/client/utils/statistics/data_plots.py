@@ -80,15 +80,6 @@ class Bins:
         return index
 
 
-class HistogramBin(TypedDict):
-    """One bin of a histogram result."""
-
-    start: float
-    end: float
-    count: int
-    height: float
-
-
 def _snap(position: float) -> float:
     """``position`` rounded to the nearest whole number when within the edge tolerance of it."""
     if not math.isfinite(position):

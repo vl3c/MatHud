@@ -100,28 +100,6 @@ class TransformationsManager:
     # Shared helpers
     # ------------------------------------------------------------------
 
-    def _find_drawable_by_name(
-        self,
-        name: str,
-        exclude_types: Tuple[str, ...] = (),
-    ) -> Any:
-        """Look up a drawable by name, optionally skipping certain class names.
-
-        Returns:
-            The matching drawable.
-
-        Raises:
-            ValueError: If no drawable with the given name is found.
-        """
-        for d in self.canvas.drawable_manager.get_drawables():
-            if exclude_types:
-                cn = d.get_class_name() if hasattr(d, "get_class_name") else d.__class__.__name__
-                if cn in exclude_types:
-                    continue
-            if d.name == name:
-                return d
-        raise ValueError(f"No drawable found with name '{name}'")
-
     def _find_transform_target(
         self,
         name: str,

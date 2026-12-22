@@ -28,7 +28,6 @@ from typing import Any, Dict, Optional, Tuple, cast
 from constants import default_color
 from drawables.attached_label import AttachedLabel
 from drawables.drawable import Drawable
-from drawables.position import Position
 from utils.math_utils import MathUtils
 from utils.parameter_expressions import definition_parameters, evaluate_definition
 

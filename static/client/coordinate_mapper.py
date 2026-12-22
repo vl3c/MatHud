@@ -21,7 +21,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple, cast
 
-import math
 
 from drawables.position import Position
 
@@ -66,27 +65,6 @@ class CoordinateMapper:
         # True while a wheel or pinch zoom is under way (set by the event handler): drawables
         # that are slow to plot (implicit curves) reuse their last plot until it settles
         self.zoom_in_progress: bool = False
-
-    @classmethod
-    def from_canvas(cls: type["CoordinateMapper"], canvas: "Canvas") -> "CoordinateMapper":
-        """Create a CoordinateMapper from an existing Canvas object.
-
-        This factory method extracts coordinate transformation state from a Canvas
-        to create a properly initialized CoordinateMapper.
-
-        Args:
-            canvas: Canvas object with coordinate transformation state
-
-        Returns:
-            CoordinateMapper: Initialized with Canvas state
-        """
-        # Create mapper with canvas dimensions
-        mapper: "CoordinateMapper" = cls(canvas.width, canvas.height)
-
-        # Sync with canvas state
-        mapper.sync_from_canvas(canvas)
-
-        return mapper
 
     def math_to_screen(self, math_x: float, math_y: float) -> Tuple[float, float]:
         """Convert mathematical coordinates to screen pixel coordinates.
@@ -193,10 +171,6 @@ class CoordinateMapper:
         self.offset.x += dx
         self.offset.y += dy
 
-    def reset_pan(self) -> None:
-        """Reset pan offset to zero."""
-        self.offset = Position(0, 0)
-
     def reset_transformations(self) -> None:
         """Reset all transformations to default state."""
         self.scale_factor = 1.0
@@ -275,16 +249,6 @@ class CoordinateMapper:
 
         return {"left": left_bound, "right": right_bound, "top": top_bound, "bottom": bottom_bound}
 
-    def get_visible_width(self) -> float:
-        """Get mathematical width of visible area."""
-        bounds: Dict[str, float] = self.get_visible_bounds()
-        return bounds["right"] - bounds["left"]
-
-    def get_visible_height(self) -> float:
-        """Get mathematical height of visible area."""
-        bounds: Dict[str, float] = self.get_visible_bounds()
-        return bounds["top"] - bounds["bottom"]
-
     def get_visible_left_bound(self) -> float:
         """Get mathematical left boundary of visible area.
 
@@ -313,27 +277,6 @@ class CoordinateMapper:
         """
         return cast(float, (self.origin.y + self.offset.y - self.canvas_height) / self.scale_factor)
 
-    def convert_canvas_x_to_math(self, canvas_x: float) -> float:
-        """Convert canvas x-coordinate to mathematical x-coordinate.
-
-        Matches _canvas_to_original_x() pattern found in colored areas.
-        """
-        return cast(float, (canvas_x - self.origin.x - self.offset.x) / self.scale_factor)
-
-    def convert_math_y_to_canvas(self, math_y: float) -> float:
-        """Convert mathematical y-coordinate to canvas y-coordinate.
-
-        Matches _original_to_canvas_y() pattern found in colored areas.
-        """
-        return cast(float, self.origin.y - math_y * self.scale_factor + self.offset.y)
-
-    def convert_math_x_to_canvas(self, math_x: float) -> float:
-        """Convert mathematical x-coordinate to canvas x-coordinate.
-
-        Matches coordinate conversion patterns found in functions.
-        """
-        return cast(float, self.origin.x + math_x * self.scale_factor + self.offset.x)
-
     def is_point_visible(self, screen_x: float, screen_y: float) -> bool:
         """Check if a screen point is within canvas bounds.
 
@@ -346,21 +289,6 @@ class CoordinateMapper:
         """
         return (0 <= screen_x <= self.canvas_width) and (0 <= screen_y <= self.canvas_height)
 
-    def is_math_point_visible(self, math_x: float, math_y: float) -> bool:
-        """Check if a mathematical point is visible in current viewport.
-
-        Args:
-            math_x (float): Mathematical x-coordinate
-            math_y (float): Mathematical y-coordinate
-
-        Returns:
-            bool: True if point is visible in current viewport
-        """
-        screen_x: float
-        screen_y: float
-        screen_x, screen_y = self.math_to_screen(math_x, math_y)
-        return self.is_point_visible(screen_x, screen_y)
-
     def update_canvas_size(self, width: float, height: float) -> None:
         """Update canvas dimensions and recalculate origin.
 
@@ -371,36 +299,6 @@ class CoordinateMapper:
         self.canvas_width = width
         self.canvas_height = height
         self.origin = Position(width / 2, height / 2)
-
-    def get_zoom_towards_point_displacement(self, target_point_screen: Position) -> Position:
-        """Calculate displacement for zoom-towards-point operation.
-
-        This implements the complex zoom logic that was scattered across
-        individual drawable classes.
-
-        Args:
-            target_point_screen (Position): Current screen position of target
-
-        Returns:
-            Position: Displacement offset for the target point
-        """
-        if self.zoom_direction == 0:
-            return Position(0, 0)
-
-        # Calculate distance using standard Euclidean formula
-        dx: float = self.zoom_point.x - target_point_screen.x
-        dy: float = self.zoom_point.y - target_point_screen.y
-        distance: float = math.sqrt(dx * dx + dy * dy)
-
-        displacement_magnitude: float = distance * self.zoom_step * self.zoom_direction
-
-        # Normalize direction vector
-        if distance > 0:
-            dx /= distance
-            dy /= distance
-            return Position(displacement_magnitude * dx, displacement_magnitude * dy)
-
-        return Position(0, 0)
 
     def get_state(self) -> Dict[str, Any]:
         """Get current transformation state for serialization.

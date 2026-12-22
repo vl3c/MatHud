@@ -166,11 +166,7 @@ class TestGeometryUtils(unittest.TestCase):
         self.assertTrue(flags["isosceles"])
         self.assertFalse(flags["scalene"])
         self.assertFalse(flags["right"])
-        self.assertTrue(GeometryUtils.is_equilateral_triangle(points))
-        self.assertTrue(GeometryUtils.is_isosceles_triangle(points))
         segments = _segments_from_points(points)
-        self.assertTrue(GeometryUtils.is_equilateral_triangle_from_segments(segments))
-        self.assertTrue(GeometryUtils.is_isosceles_triangle_from_segments(segments))
         triangle_flags_from_segments = GeometryUtils.triangle_type_flags_from_segments(segments)
         assert triangle_flags_from_segments is not None
         self.assertTrue(triangle_flags_from_segments["equilateral"])
@@ -186,11 +182,7 @@ class TestGeometryUtils(unittest.TestCase):
         self.assertFalse(flags["isosceles"])
         self.assertTrue(flags["scalene"])
         self.assertTrue(flags["right"])
-        self.assertTrue(GeometryUtils.is_scalene_triangle(points))
-        self.assertTrue(GeometryUtils.is_right_triangle(points))
         segments = _segments_from_points(points)
-        self.assertTrue(GeometryUtils.is_right_triangle_from_segments(segments))
-        self.assertTrue(GeometryUtils.is_scalene_triangle_from_segments(segments))
         triangle_flags_from_segments = GeometryUtils.triangle_type_flags_from_segments(segments)
         assert triangle_flags_from_segments is not None
         self.assertTrue(triangle_flags_from_segments["scalene"])
@@ -219,9 +211,6 @@ class TestGeometryUtils(unittest.TestCase):
         self.assertTrue(flags["rhombus"])
         self.assertFalse(flags["irregular"])
         self.assertTrue(GeometryUtils.is_square(points))
-        segments = _segments_from_points(points)
-        self.assertTrue(GeometryUtils.is_square_from_segments(segments))
-        self.assertFalse(GeometryUtils.is_irregular_quadrilateral_from_segments(segments))
 
     def test_quadrilateral_type_flags_rectangle(self) -> None:
         points = [
@@ -236,9 +225,6 @@ class TestGeometryUtils(unittest.TestCase):
         self.assertFalse(flags["rhombus"])
         self.assertFalse(flags["irregular"])
         self.assertTrue(GeometryUtils.is_rectangle(points))
-        segments = _segments_from_points(points)
-        self.assertTrue(GeometryUtils.is_rectangle_from_segments(segments))
-        self.assertFalse(GeometryUtils.is_square_from_segments(segments))
 
     def test_quadrilateral_type_flags_rhombus(self) -> None:
         points = [
@@ -252,9 +238,6 @@ class TestGeometryUtils(unittest.TestCase):
         self.assertFalse(flags["rectangle"])
         self.assertTrue(flags["rhombus"])
         self.assertFalse(flags["irregular"])
-        segments = _segments_from_points(points)
-        self.assertTrue(GeometryUtils.is_rhombus(points))
-        self.assertTrue(GeometryUtils.is_rhombus_from_segments(segments))
 
     def test_quadrilateral_type_flags_irregular(self) -> None:
         points = [
@@ -268,9 +251,6 @@ class TestGeometryUtils(unittest.TestCase):
         self.assertFalse(flags["rectangle"])
         self.assertFalse(flags["rhombus"])
         self.assertTrue(flags["irregular"])
-        self.assertTrue(GeometryUtils.is_irregular_quadrilateral(points))
-        segments = _segments_from_points(points)
-        self.assertTrue(GeometryUtils.is_irregular_quadrilateral_from_segments(segments))
 
     # ------------------------------------------------------------------
     # General polygon regularity
@@ -285,12 +265,6 @@ class TestGeometryUtils(unittest.TestCase):
         flags = GeometryUtils.polygon_flags(points)
         self.assertTrue(flags["regular"])
         self.assertFalse(flags["irregular"])
-        segments = _segments_from_points(points)
-        self.assertTrue(GeometryUtils.is_regular_polygon_from_segments(segments))
-        self.assertTrue(GeometryUtils.is_regular_polygon(points))
-        polygon_flags_from_segments = GeometryUtils.polygon_flags_from_segments(segments)
-        assert polygon_flags_from_segments is not None
-        self.assertTrue(polygon_flags_from_segments["regular"])
 
     def test_polygon_flags_irregular_pentagon(self) -> None:
         points: list[SimpleMock] = []
@@ -302,12 +276,6 @@ class TestGeometryUtils(unittest.TestCase):
         flags = GeometryUtils.polygon_flags(points)
         self.assertFalse(flags["regular"])
         self.assertTrue(flags["irregular"])
-        segments = _segments_from_points(points)
-        self.assertTrue(GeometryUtils.is_irregular_polygon_from_segments(segments))
-        self.assertTrue(GeometryUtils.is_irregular_polygon(points))
-        polygon_flags_from_segments = GeometryUtils.polygon_flags_from_segments(segments)
-        assert polygon_flags_from_segments is not None
-        self.assertTrue(polygon_flags_from_segments["irregular"])
 
     def test_polygon_flags_regular_examples_three_through_ten(self) -> None:
         for sides in range(3, 11):
@@ -319,11 +287,6 @@ class TestGeometryUtils(unittest.TestCase):
             flags = GeometryUtils.polygon_flags(points)
             self.assertTrue(flags["regular"], msg=f"Expected regular flag true for {sides}-gon")
             self.assertFalse(flags["irregular"], msg=f"Expected irregular flag false for {sides}-gon")
-            segments = _segments_from_points(points)
-            seg_flags = GeometryUtils.polygon_flags_from_segments(segments)
-            assert seg_flags is not None
-            self.assertTrue(seg_flags["regular"], msg=f"Expected regular flag true for {sides}-gon segments")
-            self.assertFalse(seg_flags["irregular"], msg=f"Expected irregular flag false for {sides}-gon segments")
 
     def test_triangle_flags_tolerate_user_entered_decimals(self) -> None:
         # (2, 3.464) approximates the apex (2, 2*sqrt(3)) of an equilateral triangle.
@@ -451,217 +414,6 @@ class TestGeometryUtils(unittest.TestCase):
             (0.0, 0.0), 2.0, 1.0, 0.0, 0.0, full, False, (10.0, 0.0), 2.0, 1.0, 0.0, 0.0, full, False
         )
         self.assertEqual(result, [])
-
-    # ------------------------------------------------------------------
-    # Polygon side counts
-    # ------------------------------------------------------------------
-
-    def test_polygon_side_count_points(self) -> None:
-        points = [_make_point("S1", 0.0, 0.0), _make_point("S2", 1.0, 0.0), _make_point("S3", 1.0, 1.0)]
-        self.assertEqual(GeometryUtils.polygon_side_count(points), 3)
-
-    def test_polygon_side_count_from_segments(self) -> None:
-        points = [
-            _make_point("P1", 0.0, 0.0),
-            _make_point("P2", 1.0, 0.0),
-            _make_point("P3", 1.5, 1.0),
-            _make_point("P4", 0.0, 1.0),
-            _make_point("P5", -0.5, 0.5),
-        ]
-        segments = _segments_from_points(points)
-        self.assertEqual(GeometryUtils.polygon_side_count_from_segments(segments), 5)
-
-    def test_polygon_side_count_from_segments_invalid(self) -> None:
-        segments = [
-            _make_segment(self.point_a, self.point_b),
-            _make_segment(self.point_b, self.point_c),
-        ]
-        self.assertIsNone(GeometryUtils.polygon_side_count_from_segments(segments))
-
-    def test_is_polygon_with_sides(self) -> None:
-        points = [_make_point("T1", 0.0, 0.0), _make_point("T2", 1.0, 0.0), _make_point("T3", 0.5, 1.0)]
-        self.assertTrue(GeometryUtils.is_polygon_with_sides(points, 3))
-        self.assertFalse(GeometryUtils.is_polygon_with_sides(points, 4))
-
-    def test_is_polygon_with_sides_from_segments(self) -> None:
-        points = [
-            _make_point("Q1", 0.0, 0.0),
-            _make_point("Q2", 1.0, 0.0),
-            _make_point("Q3", 1.0, 1.0),
-            _make_point("Q4", 0.0, 1.0),
-        ]
-        segments = _segments_from_points(points)
-        self.assertTrue(GeometryUtils.is_polygon_with_sides_from_segments(segments, 4))
-        self.assertFalse(GeometryUtils.is_polygon_with_sides_from_segments(segments, 3))
-
-    def test_is_triangle_helpers(self) -> None:
-        points = [
-            _make_point("T1", 0.0, 0.0),
-            _make_point("T2", 2.0, 0.0),
-            _make_point("T3", 0.5, 1.5),
-        ]
-        segments = _segments_from_points(points)
-        self.assertTrue(GeometryUtils.is_triangle(points))
-        self.assertTrue(GeometryUtils.is_triangle_from_segments(segments))
-        self.assertFalse(GeometryUtils.is_quadrilateral(points))
-
-    def test_is_quadrilateral_helpers(self) -> None:
-        points = [
-            _make_point("Q1", 0.0, 0.0),
-            _make_point("Q2", 2.0, 0.0),
-            _make_point("Q3", 2.0, 1.0),
-            _make_point("Q4", 0.0, 1.0),
-        ]
-        segments = _segments_from_points(points)
-        self.assertTrue(GeometryUtils.is_quadrilateral(points))
-        self.assertTrue(GeometryUtils.is_quadrilateral_from_segments(segments))
-        self.assertFalse(GeometryUtils.is_triangle(points))
-
-    def test_is_pentagon_helpers(self) -> None:
-        points = [
-            _make_point("A", 0.0, 0.0),
-            _make_point("B", 1.0, 0.0),
-            _make_point("C", 1.5, 1.0),
-            _make_point("D", 0.5, 1.5),
-            _make_point("E", -0.5, 0.8),
-        ]
-        segments = _segments_from_points(points)
-        self.assertTrue(GeometryUtils.is_pentagon(points))
-        self.assertTrue(GeometryUtils.is_pentagon_from_segments(segments))
-        self.assertFalse(GeometryUtils.is_hexagon(points))
-
-    def test_is_hexagon_helpers(self) -> None:
-        points = []
-        for idx in range(6):
-            angle = 2 * math.pi * idx / 6
-            points.append(_make_point(f"H{idx}", math.cos(angle), math.sin(angle)))
-        segments = _segments_from_points(points)
-        self.assertTrue(GeometryUtils.is_hexagon(points))
-        self.assertTrue(GeometryUtils.is_hexagon_from_segments(segments))
-        self.assertFalse(GeometryUtils.is_pentagon_from_segments(segments))
-
-    def test_is_heptagon_helpers(self) -> None:
-        points = []
-        for idx in range(7):
-            angle = 2 * math.pi * idx / 7
-            points.append(_make_point(f"G{idx}", 1.0 + math.cos(angle), 1.0 + math.sin(angle)))
-        segments = _segments_from_points(points)
-        self.assertTrue(GeometryUtils.is_heptagon(points))
-        self.assertTrue(GeometryUtils.is_heptagon_from_segments(segments))
-
-    def test_is_octagon_helpers(self) -> None:
-        points = []
-        for idx in range(8):
-            angle = 2 * math.pi * idx / 8
-            points.append(_make_point(f"O{idx}", 2.0 * math.cos(angle), 2.0 * math.sin(angle)))
-        segments = _segments_from_points(points)
-        self.assertTrue(GeometryUtils.is_octagon(points))
-        self.assertTrue(GeometryUtils.is_octagon_from_segments(segments))
-
-    def test_is_nonagon_helpers(self) -> None:
-        points = []
-        for idx in range(9):
-            angle = 2 * math.pi * idx / 9
-            points.append(_make_point(f"N{idx}", 1.5 * math.cos(angle), 1.5 * math.sin(angle)))
-        segments = _segments_from_points(points)
-        self.assertTrue(GeometryUtils.is_nonagon(points))
-        self.assertTrue(GeometryUtils.is_nonagon_from_segments(segments))
-
-    def test_is_decagon_helpers(self) -> None:
-        points = []
-        for idx in range(10):
-            angle = 2 * math.pi * idx / 10
-            points.append(_make_point(f"D{idx}", 1.2 * math.cos(angle), 1.2 * math.sin(angle)))
-        segments = _segments_from_points(points)
-        self.assertTrue(GeometryUtils.is_decagon(points))
-        self.assertTrue(GeometryUtils.is_decagon_from_segments(segments))
-
-    # ------------------------------------------------------------------
-    # Open path helpers
-    # ------------------------------------------------------------------
-
-    def test_segments_form_open_path_single_segment(self) -> None:
-        segments = [_make_segment(self.point_a, self.point_b)]
-        self.assertTrue(GeometryUtils.segments_form_open_path(segments))
-
-    def test_segments_form_open_path_chain(self) -> None:
-        segments = [
-            _make_segment(self.point_a, self.point_b),
-            _make_segment(self.point_b, self.point_c),
-            _make_segment(self.point_c, self.point_d),
-        ]
-        self.assertTrue(GeometryUtils.segments_form_open_path(segments))
-
-    def test_segments_form_open_path_rejects_cycle(self) -> None:
-        segments = [
-            _make_segment(self.point_a, self.point_b),
-            _make_segment(self.point_b, self.point_c),
-            _make_segment(self.point_c, self.point_a),
-        ]
-        self.assertFalse(GeometryUtils.segments_form_open_path(segments))
-
-    def test_segments_form_open_path_rejects_t_structure(self) -> None:
-        segments = [
-            _make_segment(self.point_a, self.point_b),
-            _make_segment(self.point_b, self.point_c),
-            _make_segment(self.point_b, self.point_d),
-        ]
-        self.assertFalse(GeometryUtils.segments_form_open_path(segments))
-
-    def test_segments_form_open_path_rejects_disconnected(self) -> None:
-        segments = [
-            _make_segment(self.point_a, self.point_b),
-            _make_segment(self.point_d, self.point_e),
-        ]
-        self.assertFalse(GeometryUtils.segments_form_open_path(segments))
-
-    def test_order_segments_into_path_single_segment(self) -> None:
-        segments = [_make_segment(self.point_b, self.point_a)]
-        ordered = GeometryUtils.order_segments_into_path(segments)
-        self.assertIsNotNone(ordered)
-        assert ordered is not None
-        names = [point.name for point in ordered]
-        self.assertEqual(names, ["A", "B"])
-
-    def test_order_segments_into_path_chain(self) -> None:
-        segments = [
-            _make_segment(self.point_c, self.point_d),
-            _make_segment(self.point_a, self.point_b),
-            _make_segment(self.point_b, self.point_c),
-        ]
-        ordered = GeometryUtils.order_segments_into_path(segments)
-        self.assertIsNotNone(ordered)
-        assert ordered is not None
-        names = [point.name for point in ordered]
-        self.assertEqual(names, ["A", "B", "C", "D"])
-
-    def test_order_segments_into_path_invalid_cycle(self) -> None:
-        segments = [
-            _make_segment(self.point_a, self.point_b),
-            _make_segment(self.point_b, self.point_c),
-            _make_segment(self.point_c, self.point_a),
-        ]
-        self.assertIsNone(GeometryUtils.order_segments_into_path(segments))
-
-    def test_path_math_coordinates_from_segments(self) -> None:
-        segments = [
-            _make_segment(self.point_a, self.point_b),
-            _make_segment(self.point_b, self.point_c),
-        ]
-        coords = GeometryUtils.path_math_coordinates_from_segments(segments)
-        self.assertIsNotNone(coords)
-        assert coords is not None
-        self.assertEqual(len(coords), 3)
-        self.assertEqual(coords[0], (0.0, 0.0))
-        self.assertEqual(coords[1], (2.0, 0.0))
-        self.assertEqual(coords[2], (1.0, 2.0))
-
-    def test_path_math_coordinates_invalid_returns_none(self) -> None:
-        segments = [
-            _make_segment(self.point_a, self.point_b),
-            _make_segment(self.point_d, self.point_e),
-        ]
-        self.assertIsNone(GeometryUtils.path_math_coordinates_from_segments(segments))
 
 
 class TestConvexHull(unittest.TestCase):

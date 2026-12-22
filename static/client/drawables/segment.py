@@ -27,13 +27,12 @@ from __future__ import annotations
 
 import math
 from copy import deepcopy
-from typing import Any, Dict, Optional, Tuple, cast
+from typing import Any, Dict, Optional, Tuple
 
 from constants import default_color, point_label_font_size
 from drawables.attached_label import AttachedLabel
 from drawables.drawable import Drawable
 from drawables.point import Point
-from drawables.position import Position
 from utils.math_utils import MathUtils
 
 

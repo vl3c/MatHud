@@ -26,7 +26,7 @@ Dependencies:
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, Tuple
 
 import math
 
@@ -159,35 +159,6 @@ class PolarGrid(Drawable):
         """Reset polar grid to initial state."""
         self._current_radial_spacing = self._default_radial_spacing
 
-    def get_angle_labels(self) -> List[Tuple[float, str]]:
-        """Get angle labels for each radial line.
-
-        Returns:
-            List of (angle_radians, label_text) tuples
-        """
-        labels = []
-        for i in range(self.angular_divisions):
-            angle = i * self.angle_step
-            degrees = int(round(math.degrees(angle)))
-            labels.append((angle, f"{degrees}°"))
-        return labels
-
-    def get_radial_circles(self) -> List[float]:
-        """Get the radii for concentric circles in screen pixels.
-
-        Returns:
-            List of radii for each concentric circle
-        """
-        circles: list[float] = []
-        spacing = self.display_spacing
-        if spacing <= 0:
-            return circles
-        n = 1
-        while n * spacing < self.max_radius_screen:
-            circles.append(n * spacing)
-            n += 1
-        return circles
-
     def get_visible_radius(self) -> float:
         """Calculate the maximum visible radius from the origin in math units.
 
@@ -211,12 +182,6 @@ class PolarGrid(Drawable):
             if r > max_radius:
                 max_radius = r
         return max_radius
-
-    def get_relative_diagonal(self) -> float:
-        """Get viewport diagonal adjusted for current scale factor."""
-        rel_width = self.width / self.coordinate_mapper.scale_factor
-        rel_height = self.height / self.coordinate_mapper.scale_factor
-        return math.sqrt(rel_width * rel_width + rel_height * rel_height)
 
     def draw(self) -> None:
         """No-op: rendering handled via renderer."""

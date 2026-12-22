@@ -47,7 +47,7 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple, ca
 
 import json
 
-from browser import ajax, document, window
+from browser import ajax, window
 from constants import (
     default_area_fill_color,
     default_area_opacity,
@@ -65,8 +65,6 @@ from plot_kinds import (
     PLOT_KINDS,
     PlotKind,
     build_saved_plot,
-    is_legacy_continuous_args,
-    is_legacy_discrete_args,
 )
 from utils.geometry_utils import GeometryUtils
 from utils.polygon_subtype_checks import cyclic_vertex_order
@@ -75,7 +73,6 @@ if TYPE_CHECKING:
     from canvas import Canvas
     from chat_persistence_manager import ChatPersistenceManager
     from drawables.point import Point
-    from drawables.segment import Segment
 
 
 class WorkspaceManager:
@@ -990,12 +987,6 @@ class WorkspaceManager:
 
     def _get_drawables_collection(self) -> Any:
         return getattr(getattr(self.canvas, "drawable_manager", None), "drawables", None)
-
-    def _is_legacy_discrete_plot_args(self, args: Dict[str, Any]) -> bool:
-        return bool(is_legacy_discrete_args(args))
-
-    def _is_legacy_continuous_plot_args(self, args: Dict[str, Any]) -> bool:
-        return bool(is_legacy_continuous_args(args))
 
     def _restore_closed_shape_area(self, item_state: Dict[str, Any]) -> Any:
         shape_args = item_state.get("args", {})

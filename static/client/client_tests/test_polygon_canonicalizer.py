@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 import unittest
 
-from utils.polygon_canonicalizer import (
+from utils.canonicalizers import (
     PolygonCanonicalizationError,
     QuadrilateralCanonicalizer,
     canonicalize_rectangle,

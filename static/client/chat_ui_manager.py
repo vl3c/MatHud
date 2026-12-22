@@ -91,11 +91,6 @@ class ChatUIManager:
         return self._stream_content_element
 
     @property
-    def is_reasoning(self) -> bool:
-        """Return whether the AI is currently in reasoning phase."""
-        return self._is_reasoning
-
-    @property
     def needs_continuation_separator(self) -> bool:
         """Return whether a continuation separator is needed before next text."""
         return self._needs_continuation_separator

@@ -632,30 +632,6 @@ _REPROJECT_HANDLERS: Dict[str, Any] = {
 }
 
 
-def _reproject_command(
-    command: PrimitiveCommand,
-    old_state: MapState,
-    new_state: MapState,
-    xf: Optional[AffineParams] = None,
-) -> None:
-    """Dispatch a command to the appropriate reprojection handler.
-
-    Args:
-        command: The primitive command to reproject in place.
-        old_state: The map state the command was created for.
-        new_state: The target map state to transform to.
-        xf: Precomputed affine map from old to new screen coordinates.
-    """
-    op = command.op
-    if not op:
-        return
-    handler = _REPROJECT_HANDLERS.get(op)
-    if handler:
-        if xf is None:
-            xf = _affine_params(old_state, new_state)
-        handler(command, old_state, new_state, xf)
-
-
 def _drawable_key(drawable: Any, fallback: str) -> str:
     """Generate a unique cache key for a drawable.
 

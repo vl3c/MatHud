@@ -12,7 +12,7 @@ computed positions, with no reactive re-computation if source objects move.
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Union
+from typing import TYPE_CHECKING, Dict, Optional, Tuple, Union
 
 from constants import default_color
 from utils.math_utils import MathUtils

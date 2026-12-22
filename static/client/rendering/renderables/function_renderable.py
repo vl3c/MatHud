@@ -9,10 +9,9 @@ math-only and the renderer consumes a clean representation.
 from __future__ import annotations
 
 import bisect
-import math
 from typing import Any, Dict, List, Optional, Set, Tuple, cast
 
-from rendering.primitives import MathPolyline, ScreenPolyline
+from rendering.primitives import ScreenPolyline
 from rendering.renderables.adaptive_sampler import AdaptiveSampler
 
 
@@ -47,23 +46,6 @@ class FunctionRenderable:
         self._last_bounds = None
         self._last_vertical_bounds = None
         self._last_screen_bounds = None
-
-    def _compute_angle(
-        self,
-        p1: Tuple[float, float],
-        p2: Tuple[float, float],
-        p3: Tuple[float, float],
-    ) -> float:
-        """Compute angle at p2 formed by points p1-p2-p3, in radians."""
-        v1 = (p1[0] - p2[0], p1[1] - p2[1])
-        v2 = (p3[0] - p2[0], p3[1] - p2[1])
-        dot = v1[0] * v2[0] + v1[1] * v2[1]
-        mag1 = math.sqrt(v1[0] ** 2 + v1[1] ** 2)
-        mag2 = math.sqrt(v2[0] ** 2 + v2[1] ** 2)
-        if mag1 == 0 or mag2 == 0:
-            return math.pi
-        cos_angle = max(-1.0, min(1.0, dot / (mag1 * mag2)))
-        return math.acos(cos_angle)
 
     def _get_visible_bounds(self) -> Tuple[float, float]:
         try:
@@ -154,12 +136,6 @@ class FunctionRenderable:
         except Exception:
             return None
 
-    def _evaluate_function(self, x: float) -> Optional[float]:
-        try:
-            return cast(Optional[float], self.func.function(x))
-        except Exception:
-            return None
-
     def _evaluate_cached(self, x: float) -> Any:
         """Evaluate f(x) once per build; failures are cached as None."""
         cache = self._eval_cache
@@ -179,52 +155,6 @@ class FunctionRenderable:
         if isinstance(y, float) and (y != y or abs(y) == float("inf")):
             return True
         return False
-
-    def build_math_paths(self, left_bound: Optional[float] = None, right_bound: Optional[float] = None) -> MathPolyline:
-        left_bound, right_bound = self._resolve_bounds(left_bound, right_bound)
-        assert left_bound is not None and right_bound is not None
-        if right_bound <= left_bound:
-            return MathPolyline([])
-
-        step: float = (right_bound - left_bound) / 200.0
-        paths: list[list[tuple[float, float]]] = []
-        current_path: list[tuple[float, float]] = []
-        x: float = left_bound
-        expect_asymptote_behind: bool = False
-
-        while x < right_bound - 1e-12:
-            if self._is_discontinuity(x):
-                x += step
-                continue
-
-            y: Optional[float] = self._evaluate_function(x)
-            asymptote_x = self._get_asymptote_between(x, x + step)
-
-            if asymptote_x is not None:
-                expect_asymptote_behind = True
-                y = self._evaluate_function(asymptote_x - min(1e-3, step / 10))
-                x = asymptote_x - min(1e-3, step / 10)
-
-            if expect_asymptote_behind:
-                if current_path:
-                    paths.append(current_path)
-                current_path = []
-                expect_asymptote_behind = False
-
-            if self._is_invalid_y(y):
-                if current_path:
-                    paths.append(current_path)
-                    current_path = []
-                x += step
-                continue
-
-            current_path.append((x, cast(float, y)))
-            x += step
-
-        if current_path:
-            paths.append(current_path)
-
-        return MathPolyline(paths)
 
     def build_screen_paths(self) -> ScreenPolyline:
         if self._should_regenerate():
@@ -486,46 +416,3 @@ class FunctionRenderable:
 
         self._finalize_path(current_path, paths)
         return paths
-
-    def _is_valid_extension(self, orig_y: float, ext_y: float, height: float) -> bool:
-        """
-        Check if extension point is valid (same side of screen, not crossing to different branch).
-        - If original is in top half and extension goes further up (or to top boundary): valid
-        - If original is in bottom half and extension goes further down (or to bottom boundary): valid
-        - If extension crosses from top half to bottom half or vice versa: invalid
-        """
-        mid = height / 2
-        orig_in_top_half = orig_y < mid
-        ext_in_top_half = ext_y < mid
-        # Extension is valid if both are in same half, or extension is at boundary
-        if ext_y <= 0 or ext_y >= height:
-            # Extension is at boundary - valid only if it's the "correct" boundary
-            if orig_in_top_half and ext_y <= 0:
-                return True  # Top half extending to top boundary
-            if not orig_in_top_half and ext_y >= height:
-                return True  # Bottom half extending to bottom boundary
-            return False  # Wrong boundary
-        return orig_in_top_half == ext_in_top_half
-
-    def _is_inside_screen(self, sx: float, sy: float, width: float, height: float) -> bool:
-        """Check if point is strictly inside visible screen bounds."""
-        return 0 < sy < height and 0 < sx < width
-
-    def _is_outside_screen_y(self, sy: float, height: float) -> bool:
-        """Check if point is outside screen in Y direction."""
-        return sy <= 0 or sy >= height
-
-    def _clamp_to_boundary(self, x1: float, y1: float, x2: float, y2: float, height: float) -> tuple[float, float]:
-        """
-        If (x2,y2) is outside screen, return intersection of line (x1,y1)→(x2,y2)
-        with screen boundary. Uses linear interpolation: t = (target_y - y1) / (y2 - y1)
-        """
-        if 0 <= y2 <= height:
-            return (x2, y2)
-        if abs(y2 - y1) < 1e-9:
-            return (x2, max(0.0, min(y2, height)))
-        if y2 < 0:
-            t = -y1 / (y2 - y1)
-            return (x1 + t * (x2 - x1), 0.0)
-        t = (height - y1) / (y2 - y1)
-        return (x1 + t * (x2 - x1), height)

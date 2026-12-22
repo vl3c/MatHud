@@ -320,22 +320,6 @@ class GraphUtils:
         return adjacency
 
     @staticmethod
-    def get_all_vertices(edges: Sequence[Edge[V]]) -> Set[V]:
-        """Extract all unique vertices from a sequence of edges.
-
-        Args:
-            edges: Sequence of Edge objects
-
-        Returns:
-            Set of all vertices appearing in any edge
-        """
-        vertices: Set[V] = set()
-        for edge in edges:
-            vertices.add(edge.source)
-            vertices.add(edge.target)
-        return vertices
-
-    @staticmethod
     def get_vertex_degrees(adjacency: Dict[V, Set[V]]) -> Dict[V, int]:
         """Calculate degree of each vertex in an undirected graph.
 
@@ -348,38 +332,6 @@ class GraphUtils:
             Dictionary mapping each vertex to its degree
         """
         return {vertex: len(neighbors) for vertex, neighbors in adjacency.items()}
-
-    @staticmethod
-    def get_out_degrees(adjacency: Dict[V, Set[V]]) -> Dict[V, int]:
-        """Calculate out-degree of each vertex in a directed graph.
-
-        Out-degree is the number of edges leaving the vertex.
-
-        Args:
-            adjacency: Directed adjacency map (source -> targets)
-
-        Returns:
-            Dictionary mapping each vertex to its out-degree
-        """
-        return {vertex: len(targets) for vertex, targets in adjacency.items()}
-
-    @staticmethod
-    def get_in_degrees(adjacency: Dict[V, Set[V]]) -> Dict[V, int]:
-        """Calculate in-degree of each vertex in a directed graph.
-
-        In-degree is the number of edges entering the vertex.
-
-        Args:
-            adjacency: Directed adjacency map (source -> targets)
-
-        Returns:
-            Dictionary mapping each vertex to its in-degree
-        """
-        in_degrees: Dict[V, int] = {vertex: 0 for vertex in adjacency}
-        for targets in adjacency.values():
-            for target in targets:
-                in_degrees[target] = in_degrees.get(target, 0) + 1
-        return in_degrees
 
     @staticmethod
     def get_endpoints(adjacency: Dict[V, Set[V]]) -> Set[V]:
@@ -544,42 +496,6 @@ class GraphUtils:
             if not neighbors:
                 break
             next_vertex = next(iter(neighbors))
-            ordered.append(next_vertex)
-            visited.add(next_vertex)
-            current = next_vertex
-
-        return ordered
-
-    @staticmethod
-    def order_cycle_vertices(edges: Sequence[Edge[V]]) -> Optional[List[V]]:
-        """Order vertices around a simple cycle.
-
-        Starts from the lexicographically smallest vertex and traverses
-        the cycle in a deterministic direction.
-
-        Args:
-            edges: Sequence of Edge objects forming a simple cycle
-
-        Returns:
-            Ordered list of vertices around the cycle (without repeating first),
-            or None if edges do not form a valid simple cycle
-        """
-        if not GraphUtils.is_simple_cycle(edges):
-            return None
-
-        adjacency = GraphUtils.build_adjacency_map(edges)
-
-        start = min(adjacency.keys())
-
-        ordered: List[V] = [start]
-        visited: Set[V] = {start}
-        current = start
-
-        while len(ordered) < len(adjacency):
-            neighbors = adjacency[current] - visited
-            if not neighbors:
-                break
-            next_vertex = min(neighbors)
             ordered.append(next_vertex)
             visited.add(next_vertex)
             current = next_vertex
@@ -797,18 +713,6 @@ class GraphUtils:
     # ------------------------------------------------------------------
     # Spanning tree and ordering
     # ------------------------------------------------------------------
-    @staticmethod
-    def minimum_spanning_tree(
-        edges: Sequence[Edge[V]],
-        weight_lookup: Optional[Dict[Tuple[V, V], float]] = None,
-        weight_fn: Optional[Callable[[Edge[V]], float]] = None,
-        default_weight: float = 1.0,
-    ) -> List[Edge[V]]:
-        """Minimum spanning tree; returns [] when the graph is disconnected."""
-        forest, components = GraphUtils.minimum_spanning_forest(edges, weight_lookup, weight_fn, default_weight)
-        if components > 1:
-            return []
-        return forest
 
     @staticmethod
     def minimum_spanning_forest(
@@ -1261,23 +1165,6 @@ class GraphUtils:
         return order
 
     @staticmethod
-    def node_depths(root: V, adjacency: Dict[V, Set[V]]) -> Optional[Dict[V, int]]:
-        if root not in adjacency:
-            return None
-        depths: Dict[V, int] = {root: 0}
-        from collections import deque
-
-        queue: deque[V] = deque([root])
-        while queue:
-            current = queue.popleft()
-            for neighbor in _ordered(adjacency[current]):
-                if neighbor in depths:
-                    continue
-                depths[neighbor] = depths[current] + 1
-                queue.append(neighbor)
-        return depths
-
-    @staticmethod
     def tree_levels(root: V, adjacency: Dict[V, Set[V]]) -> Optional[List[List[V]]]:
         if root not in adjacency:
             return None
@@ -1297,11 +1184,6 @@ class GraphUtils:
                 seen.add(neighbor)
                 queue.append((neighbor, depth + 1))
         return levels
-
-    @staticmethod
-    def tree_diameter(adjacency: Dict[V, Set[V]]) -> Optional[List[V]]:
-        """Diameter path of an undirected graph (see ``graph_diameter``), kept for callers of the old name."""
-        return GraphUtils.graph_diameter(adjacency)[0]
 
     @staticmethod
     def lowest_common_ancestor(

@@ -741,67 +741,6 @@ class TestDrawableDependencyManager(unittest.TestCase):
         dependencies = self.manager.analyze_drawable_for_dependencies(bad)
         self.assertEqual(len(dependencies), 0, "Drawable without get_class_name should have no dependencies")
 
-    def test_find_segment_children(self) -> None:
-        """Test finding children segments geometrically"""
-        # Create a parent segment with properly initialized points
-        parent_point1 = self._create_mock_point("ParentPoint1", 0, 0)
-        parent_point2 = self._create_mock_point("ParentPoint2", 100, 0)
-        parent_segment = self._create_mock_segment("Parent", parent_point1, parent_point2)
-
-        # Create child segments that should be found
-        child_point1 = self._create_mock_point("ChildPoint1", 25, 0)
-        child_point2 = self._create_mock_point("ChildPoint2", 75, 0)
-        child1 = self._create_mock_segment("Child1", child_point1, child_point2)
-
-        child_point3 = self._create_mock_point("ChildPoint3", 0, 0)
-        child_point4 = self._create_mock_point("ChildPoint4", 50, 0)
-        child2 = self._create_mock_segment("Child2", child_point3, child_point4)
-
-        # Create a segment that shouldn't be found (outside parent)
-        outside_point1 = self._create_mock_point("OutsidePoint1", 150, 0)
-        outside_point2 = self._create_mock_point("OutsidePoint2", 200, 0)
-        outside = self._create_mock_segment("Outside", outside_point1, outside_point2)
-
-        # Set up the mock drawable manager's segments
-        self.mock_drawable_manager.drawables.Segments = [child1, child2, outside]
-
-        # Find children
-        try:
-            children = self.manager._find_segment_children(parent_segment)
-        except AttributeError as e:
-            print(f"Error accessing coordinates: {e}")
-            print(f"Parent segment: {parent_segment}")
-            print(f"Parent segment point1: {parent_segment.point1}")
-            print(f"Parent segment point2: {parent_segment.point2}")
-            if parent_segment.point1:
-                print(f"Parent segment point1 coords: ({parent_segment.point1.x}, {parent_segment.point1.y})")
-            if parent_segment.point2:
-                print(f"Parent segment point2 coords: ({parent_segment.point2.x}, {parent_segment.point2.y})")
-            raise
-
-        # Verify results
-        self.assertEqual(len(children), 2, "Should find 2 child segments")
-        self.assertIn(child1, children, "Child1 should be found")
-        self.assertIn(child2, children, "Child2 should be found")
-        self.assertNotIn(outside, children, "Outside segment should not be found")
-
-        # Test with empty segments list
-        self.mock_drawable_manager.drawables.Segments = []
-        children = self.manager._find_segment_children(parent_segment)
-        self.assertEqual(len(children), 0, "Should find no children with empty segments list")
-
-        # Test with invalid segment data
-        invalid_segment = self._create_mock_segment("Invalid", None, None)
-        children = self.manager._find_segment_children(invalid_segment)
-        self.assertEqual(len(children), 0, "Should handle invalid segment data")
-
-        # Test with segment reasonable points
-        bad_point1 = self._create_mock_point("BadPoint1", 0, 0)
-        bad_point2 = self._create_mock_point("BadPoint2", 100, 0)
-        bad_segment = self._create_mock_segment("BadSegment", bad_point1, bad_point2)
-        children = self.manager._find_segment_children(bad_segment)
-        self.assertEqual(len(children), 0, "Should handle segment without child segments on it")
-
     def test_analyze_quadrilateral_dependencies(self) -> None:
         """Quadrilateral dependency analysis uses segment1..segment4 attributes."""
         s4 = self._create_mock_segment("S4", self.point1, self.point3)

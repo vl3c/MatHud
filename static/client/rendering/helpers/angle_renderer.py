@@ -20,39 +20,6 @@ from rendering.helpers.shape_decorator import _manages_shape
 from rendering.primitives import FontStyle, StrokeStyle, TextAlignment
 
 
-def _compute_angle_arc_params(vx, vy, p1x, p1y, arc_radius, coordinate_mapper):
-    """Compute arc parameters with radius clamping.
-
-    Args:
-        vx: Vertex screen x coordinate.
-        vy: Vertex screen y coordinate.
-        p1x: Arm1 endpoint screen x coordinate.
-        p1y: Arm1 endpoint screen y coordinate.
-        arc_radius: Requested arc radius in screen pixels.
-        coordinate_mapper: Mapper for scale factor extraction.
-
-    Returns:
-        Tuple of (clamped_radius, min_arm_length, min_arm_length_math).
-    """
-    try:
-        arm1_length = math.hypot(p1x - vx, p1y - vy)
-        arm2_length = math.hypot(p1x - vx, p1y - vy)
-        min_arm_length = min(arm1_length, arm2_length)
-    except Exception:
-        min_arm_length = arc_radius
-    clamped_radius = arc_radius if min_arm_length <= 0 else min(arc_radius, min_arm_length)
-
-    try:
-        mapper_scale = float(getattr(coordinate_mapper, "scale_factor", 1.0) or 1.0)
-    except Exception:
-        mapper_scale = 1.0
-    if mapper_scale <= 0:
-        mapper_scale = 1.0
-    min_arm_length_math = min_arm_length / mapper_scale if min_arm_length > 0 else 0.0
-
-    return clamped_radius, min_arm_length, min_arm_length_math
-
-
 def _compute_angle_label_params(vx, vy, p1y, clamped_radius, arc_radius, display_degrees, params, style):
     """Compute label positioning and font parameters for angle text.
 

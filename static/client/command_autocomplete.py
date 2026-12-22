@@ -500,14 +500,6 @@ class CommandAutocomplete:
         except Exception as e:
             print(f"Error rendering autocomplete commands: {e}")
 
-    def set_on_select(self, callback: Callable[[str], None]) -> None:
-        """Set a callback to be called when a command is selected.
-
-        Args:
-            callback: Function to call with the selected command string
-        """
-        self._on_select_callback = callback
-
     def destroy(self) -> None:
         """Clean up the autocomplete popup and event listeners."""
         try:

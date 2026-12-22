@@ -255,7 +255,7 @@ class TestSlashCommandImage(unittest.TestCase):
 
     def setUp(self) -> None:
         """Set up test fixtures."""
-        from slash_command_handler import SlashCommandHandler, CommandResult
+        from slash_command_handler import SlashCommandHandler
 
         self.canvas = MockCanvas()
         self.workspace_manager = MockWorkspaceManager()

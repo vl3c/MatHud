@@ -39,9 +39,6 @@ class MockFunction:
                 return x
         return None
 
-    def has_vertical_asymptote_between_x(self, x1: float, x2: float) -> bool:
-        return self.get_vertical_asymptote_between_x(x1, x2) is not None
-
 
 class MockMapper:
     """Mock CoordinateMapper for testing."""
@@ -143,13 +140,6 @@ class TestOneOverX(unittest.TestCase):
             left_bound=-10,
             right_bound=10,
         )
-
-    def test_asymptote_detected_correctly(self):
-        """Verify asymptote at x=0 is detected."""
-        self.assertEqual(self.func.vertical_asymptotes, [0.0])
-        self.assertTrue(self.func.has_vertical_asymptote_between_x(-1, 1))
-        self.assertFalse(self.func.has_vertical_asymptote_between_x(1, 2))
-        self.assertFalse(self.func.has_vertical_asymptote_between_x(-2, -1))
 
     def test_get_asymptote_between(self):
         """Verify get_vertical_asymptote_between_x returns correct values."""

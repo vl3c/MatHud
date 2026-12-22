@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import unittest
 from typing import Any, Dict, List, Optional
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 
 class MockCanvas:

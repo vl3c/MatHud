@@ -2,7 +2,6 @@ import unittest
 from drawables_aggregator import Position
 from managers.coordinate_system_manager import CoordinateSystemManager
 from cartesian_system_2axis import Cartesian2Axis
-from polar_grid import PolarGrid
 from .simple_mock import SimpleMock
 from coordinate_mapper import CoordinateMapper
 

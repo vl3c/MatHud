@@ -73,25 +73,6 @@ class CompositePath:
                 )
         self._elements.append(element)
 
-    def prepend(self, element: PathElement) -> None:
-        """Add an element to the start of the path.
-
-        Args:
-            element: Path element to add
-
-        Raises:
-            ValueError: If element does not connect to the first element
-        """
-        if self._elements:
-            first = self._elements[0]
-            if not element.connects_to(first, self._tolerance):
-                elem_end = element.end_point()
-                first_start = first.start_point()
-                raise ValueError(
-                    f"Element does not connect: new end {elem_end} does not match first start {first_start}"
-                )
-        self._elements.insert(0, element)
-
     @property
     def elements(self) -> List[PathElement]:
         """Return a copy of the elements list."""

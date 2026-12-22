@@ -53,7 +53,6 @@ from managers.drawable_manager import DrawableManager
 from managers.drawable_dependency_manager import DrawableDependencyManager
 from managers.transformations_manager import TransformationsManager
 from managers.coordinate_system_manager import CoordinateSystemManager
-from managers.visibility_manager import VisibilityManager
 from managers.polygon_type import PolygonType
 from plot_kinds import PLOT_KINDS, derived_bar_prefix
 from constants import DEFAULT_RENDERER_MODE
@@ -123,9 +122,6 @@ class Canvas:
         self.cartesian2axis: Cartesian2Axis = Cartesian2Axis(self.coordinate_mapper)
 
         # Add managers
-        self.visibility_manager: VisibilityManager = VisibilityManager(
-            self.coordinate_mapper, width, height
-        )
         self.undo_redo_manager: UndoRedoManager = UndoRedoManager(self)
         self.drawable_manager: DrawableManager = DrawableManager(self)
         self.dependency_manager: DrawableDependencyManager = self.drawable_manager.dependency_manager
@@ -282,73 +278,6 @@ class Canvas:
             console.warn(message)
         except Exception:
             print(message)
-
-    def _is_drawable_visible(self, drawable: "Drawable") -> bool:
-        """Best-effort visibility check — delegates to VisibilityManager."""
-        visible: bool = self.visibility_manager.is_drawable_visible(drawable)
-        return visible
-
-    # Removed legacy zoom displacement; zoom handled via CoordinateMapper
-
-    def _apply_cartesian_zoom_displacement(self, zoom_point: Point, zoom_direction: int, zoom_step: float) -> None:
-        """Apply zoom displacement to the cartesian coordinate system origin.
-
-        This ensures the coordinate grid participates in the zoom-towards-point effect
-        by adjusting the CoordinateMapper's offset based on the distance from the
-        cartesian origin to the zoom point.
-        """
-        try:
-            displacement_components = self._compute_cartesian_zoom_displacement_components(
-                zoom_point,
-                zoom_direction,
-                zoom_step,
-            )
-            if displacement_components is None:
-                return
-            dx, dy = displacement_components
-            self._apply_coordinate_mapper_offset_displacement(dx, dy)
-        except Exception as e:
-            print(f"Error applying cartesian zoom displacement: {str(e)}")
-
-    def _compute_cartesian_zoom_displacement_components(
-        self,
-        zoom_point: Point,
-        zoom_direction: int,
-        zoom_step: float,
-    ) -> Optional[Tuple[float, float]]:
-        # Get current cartesian origin screen coordinates
-        cartesian_origin = self.cartesian2axis.origin
-
-        # Calculate distance from cartesian origin to zoom point
-        dx = zoom_point.x - cartesian_origin.x
-        dy = zoom_point.y - cartesian_origin.y
-        distance = math.sqrt(dx * dx + dy * dy)
-
-        # Calculate displacement magnitude
-        displacement = distance * zoom_step * zoom_direction
-
-        # Normalize direction vector and return displacement vector
-        if distance <= 0:
-            return None
-        dx /= distance
-        dy /= distance
-        return displacement * dx, displacement * dy
-
-    def _apply_coordinate_mapper_offset_displacement(self, dx: float, dy: float) -> None:
-        # Apply displacement to CoordinateMapper offset to move the entire coordinate system
-        self.coordinate_mapper.offset.x += dx
-        self.coordinate_mapper.offset.y += dy
-
-    # _apply_point_zoom_displacement removed (legacy)
-
-    def _draw_cartesian(self, apply_zoom: bool = False) -> None:
-        # Handle cartesian system cache invalidation if needed
-        self._invalidate_cartesian_draw_cache_on_zoom_if_needed(apply_zoom)
-        self.cartesian2axis.draw()
-
-    def _invalidate_cartesian_draw_cache_on_zoom_if_needed(self, apply_zoom: bool) -> None:
-        if apply_zoom and hasattr(self.cartesian2axis, "_invalidate_cache_on_zoom"):
-            self.cartesian2axis._invalidate_cache_on_zoom()
 
     def clear(self) -> None:
         """Clear all drawables"""
@@ -912,11 +841,6 @@ class Canvas:
             )
         )
 
-    def is_point_within_canvas_visible_area(self, x: float, y: float) -> bool:
-        """Check if a point is within the visible area of the canvas — delegates to VisibilityManager."""
-        visible: bool = self.visibility_manager.is_point_within_canvas_visible_area(x, y)
-        return visible
-
     def get_segment_by_coordinates(self, x1: float, y1: float, x2: float, y2: float) -> Optional["Drawable"]:
         """Get a segment by its endpoint coordinates"""
         return self.drawable_manager.get_segment_by_coordinates(x1, y1, x2, y2)
@@ -980,11 +904,6 @@ class Canvas:
                 new_label_visible=new_label_visible,
             )
         )
-
-    def any_segment_part_visible_in_canvas_area(self, x1: float, y1: float, x2: float, y2: float) -> bool:
-        """Check if any part of a segment is visible — delegates to VisibilityManager."""
-        visible: bool = self.visibility_manager.any_segment_part_visible_in_canvas_area(x1, y1, x2, y2)
-        return visible
 
     def get_vector(self, x1: float, y1: float, x2: float, y2: float) -> Optional["Drawable"]:
         """Get a vector by its origin and tip coordinates"""
@@ -1798,81 +1717,6 @@ class Canvas:
         if hasattr(self.cartesian2axis, "_invalidate_cache_on_zoom"):
             self.cartesian2axis._invalidate_cache_on_zoom()
 
-    def find_largest_connected_shape(self, shape: "Drawable") -> tuple[Optional["Drawable"], Optional[str]]:
-        """Find the largest shape that shares segments with the given shape.
-        Returns a tuple (largest_parent_shape, shape_type) where shape_type is the class name
-        or None if no larger shape is found."""
-        if not shape:
-            return None, None
-
-        # If the shape is a rectangle, don't check for parent shapes
-        if shape.get_class_name() == "Rectangle":
-            return None, None
-
-        rectangles = self.drawable_manager.drawables.Rectangles
-        rectangle_parent = self._find_parent_rectangle(shape, rectangles)
-        if rectangle_parent is not None:
-            return rectangle_parent, rectangle_parent.get_class_name()
-
-        # Only check triangles if no rectangle was found and the shape isn't a triangle
-        if shape.get_class_name() == "Triangle":
-            return None, None
-
-        triangles = self.drawable_manager.drawables.Triangles
-        largest_parent_shape = self._find_largest_parent_triangle(shape, triangles)
-        return (
-            largest_parent_shape,
-            largest_parent_shape.get_class_name() if largest_parent_shape else None,
-        )
-
-    def _find_parent_rectangle(self, shape: "Drawable", rectangles: List["Drawable"]) -> Optional["Drawable"]:
-        for rect in rectangles:
-            if rect != shape:  # Don't compare with itself
-                shared_segs = self.get_shared_segments(shape, rect)
-                if shared_segs:  # If any segments are shared with a rectangle, return it
-                    return rect
-        return None
-
-    def _find_largest_parent_triangle(self, shape: "Drawable", triangles: List["Drawable"]) -> Optional["Drawable"]:
-        largest_parent_shape = None
-        max_segments = 0
-
-        for tri in triangles:
-            if tri != shape:  # Don't compare with itself
-                shared_segs = self.get_shared_segments(shape, tri)
-                if shared_segs and len(shared_segs) > max_segments:
-                    largest_parent_shape = tri
-                    max_segments = len(shared_segs)
-
-        return largest_parent_shape
-
-    def get_shared_segments(self, shape1: "Drawable", shape2: "Drawable") -> List["Drawable"]:
-        """Check if two shapes share any segments.
-        Returns a list of shared segments."""
-        shape1_segments = self._collect_shape_segments(shape1)
-        shape2_segments = self._collect_shape_segments(shape2)
-
-        # Find shared segments
-        shared_segments = []
-        for s1 in shape1_segments:
-            for s2 in shape2_segments:
-                if s1 == s2:
-                    shared_segments.append(s1)
-
-        return shared_segments
-
-    def _collect_shape_segments(self, shape: "Drawable") -> List["Drawable"]:
-        segments = []
-        if hasattr(shape, "segment1"):
-            segments.append(shape.segment1)
-        if hasattr(shape, "segment2"):
-            segments.append(shape.segment2)
-        if hasattr(shape, "segment3"):
-            segments.append(shape.segment3)
-        if hasattr(shape, "segment4"):
-            segments.append(shape.segment4)
-        return segments
-
     def create_colored_area(
         self,
         drawable1_name: str,
@@ -1955,14 +1799,6 @@ class Canvas:
     def _validate_color_and_opacity(self, color: Optional[str], opacity: Optional[float]) -> bool:
         """Validates both color and opacity values"""
         return bool(StyleUtils.validate_color_and_opacity(color, opacity))
-
-    def _is_valid_css_color(self, color: str) -> bool:
-        """Validates if a string is a valid CSS color."""
-        return bool(StyleUtils.is_valid_css_color(color))
-
-    def _validate_opacity(self, opacity: float) -> bool:
-        """Validates if an opacity value is between 0 and 1"""
-        return bool(StyleUtils.validate_opacity(opacity))
 
     @property
     def name_generator(self) -> Any:  # NameGenerator

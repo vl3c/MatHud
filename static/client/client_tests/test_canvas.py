@@ -9,12 +9,11 @@ import math
 from canvas import Canvas
 from expression_validator import ExpressionValidator
 from utils.math_utils import MathUtils
-from utils.polygon_canonicalizer import canonicalize_rectangle
+from utils.canonicalizers import canonicalize_rectangle
 from types import SimpleNamespace
 from drawables_aggregator import Position
 from managers.polygon_type import PolygonType
 from .simple_mock import SimpleMock
-from utils.geometry_utils import GeometryUtils
 
 
 class TestCanvas(unittest.TestCase):
@@ -515,10 +514,6 @@ class TestCanvas(unittest.TestCase):
         self.assertFalse(self.canvas.delete_label("OtherName"))
         self.assertIsNotNone(self.canvas.get_label_by_name("LabelExists"))
 
-    def test_is_point_within_canvas_visible_area(self) -> None:
-        self.assertTrue(self.canvas.is_point_within_canvas_visible_area(250, 250))
-        self.assertFalse(self.canvas.is_point_within_canvas_visible_area(-1, 501))
-
     # Segment tests
     def test_create_segment_existing(self) -> None:
         s1 = self.canvas.create_segment(10, 10, 20, 20)
@@ -592,19 +587,6 @@ class TestCanvas(unittest.TestCase):
         # Delete the segment and verify it was removed
         self.assertTrue(self.canvas.delete_segment_by_name(segment.name))
         self.assertIsNone(self.canvas.get_segment_by_name(segment.name))
-
-    def test_any_segment_part_visible_in_canvas_area(self) -> None:
-        center = self.canvas.center
-        width = self.canvas.width
-        height = self.canvas.height
-        visible = self.canvas.any_segment_part_visible_in_canvas_area(0, 0, width, height)
-        self.assertTrue(visible)
-        visible = self.canvas.any_segment_part_visible_in_canvas_area(center.x, height + 100, width + 100, center.y)
-        self.assertTrue(visible)
-        not_visible = self.canvas.any_segment_part_visible_in_canvas_area(
-            width + 10, height + 10, height + 100, width + 100
-        )
-        self.assertFalse(not_visible)
 
     def test_delete_segments_depending_on_point(self) -> None:
         segment = self.canvas.create_segment(10, 10, 30, 30)
@@ -708,24 +690,6 @@ class TestCanvas(unittest.TestCase):
             "There should be one segment left - deleting the parent also deletes its children.",
         )
         self.assertIn(s, self.canvas.get_drawables_by_class_name("Segment"), "Distinct segment should not be deleted.")
-
-    def test_are_points_connected(self) -> None:
-        s1 = self.canvas.create_segment(10, 10, 20, 20)
-        s2 = self.canvas.create_segment(20, 20, 30, 30)
-        p1 = self.canvas.get_point(10, 10)
-        p2 = self.canvas.get_point(20, 20)
-        p3 = self.canvas.get_point(30, 30)
-        points = [p1.name, p2.name, p3.name]
-        # Check if the points are not connected
-        are_not_connected = GeometryUtils.is_fully_connected_graph(
-            points, self.canvas.drawable_manager.drawables.Segments
-        )
-        self.assertFalse(are_not_connected, "All points should not be connected.")
-        # Create a segment connecting the points
-        s3 = self.canvas.create_segment(30, 30, 10, 10)
-        # Check again if the points are fully connected
-        are_connected = GeometryUtils.is_fully_connected_graph(points, self.canvas.drawable_manager.drawables.Segments)
-        self.assertTrue(are_connected, "The points should be fully connected.")
 
     # Vector tests
     def test_create_vector_existing(self) -> None:
@@ -868,7 +832,7 @@ class TestCanvas(unittest.TestCase):
             len(self.canvas.get_drawables_by_class_name("Triangle")), 0, "Canvas should initially have no triangles."
         )
         # Execute: Attempt to create new triangles from connected segments
-        self.canvas.drawable_manager.create_new_triangles_from_connected_segments()
+        self.canvas.drawable_manager.create_drawables_from_new_connections()
         # Verify: A triangle should be created from the three segments
         self.assertEqual(
             len(self.canvas.get_drawables_by_class_name("Triangle")),
@@ -882,7 +846,7 @@ class TestCanvas(unittest.TestCase):
         self.canvas.create_segment(20, 20, 30, 20)
         self.canvas.create_segment(40, 40, 50, 50)
         # Execute: Attempt to create new triangles from unconnected segments
-        self.canvas.drawable_manager.create_new_triangles_from_connected_segments()
+        self.canvas.drawable_manager.create_drawables_from_new_connections()
         # Verify: No triangle should be created as the segments are not connected
         self.assertEqual(
             len(self.canvas.get_drawables_by_class_name("Triangle")),
@@ -1508,15 +1472,6 @@ class TestCanvas(unittest.TestCase):
         self.assertIsNone(f.right_bound, "Right bound should be None for default bounds.")
 
     # Other canvas tests
-    def test_find_segment_children(self) -> None:
-        s1 = self.canvas.create_segment(0, 0, 10, 0, name="", extra_graphics=False)
-        s2 = self.canvas.create_segment(10, 0, 20, 0, name="", extra_graphics=False)
-        s3 = self.canvas.create_segment(0, 0, 20, 0, name="", extra_graphics=False)
-        s3_children = self.canvas.drawable_manager.dependency_manager._find_segment_children(s3)
-        self.assertIn(s1, s3_children, "Segment s1 should be a child of s3.")
-        self.assertIn(s2, s3_children, "Segment s2 should be a child of s3.")
-        self.assertNotIn(s3, s3_children, "Segment s3 should not be a child of itself.")
-        self.assertEqual(len(s3_children), 2, "Segment s3 should have 2 children.")
 
     def test_get_segment_parents(self) -> None:
         original_segment = self.canvas.create_segment(0, 0, 30, 0)  # AB: A(0,0), B(30,0)

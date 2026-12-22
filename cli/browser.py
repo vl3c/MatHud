@@ -18,14 +18,12 @@ from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.common.by import By
-from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 from webdriver_manager.chrome import ChromeDriverManager
 
 from cli.browser_backend import HookClient
 from cli.config import (
     APP_READY_TIMEOUT,
-    BROWSER_WAIT_TIMEOUT,
     DEFAULT_HOST,
     DEFAULT_PORT,
     DEFAULT_VIEWPORT_HEIGHT,
@@ -256,31 +254,6 @@ class BrowserAutomation(HookClient):
         except Exception:
             return False
 
-    def wait_for_element(
-        self,
-        selector: str,
-        by: str = By.CSS_SELECTOR,
-        timeout: int = BROWSER_WAIT_TIMEOUT,
-    ) -> bool:
-        """Wait for an element to be present on the page.
-
-        Args:
-            selector: Element selector.
-            by: Selector type (CSS_SELECTOR, ID, etc.).
-            timeout: Maximum seconds to wait.
-
-        Returns:
-            True if element found, False if timeout.
-        """
-        if self.driver is None:
-            raise RuntimeError("Browser not initialized. Call setup() first.")
-
-        try:
-            WebDriverWait(self.driver, timeout).until(EC.presence_of_element_located((by, selector)))
-            return True
-        except Exception:
-            return False
-
     def execute_js(self, script: str, *args: Any, timeout: int = 30) -> Any:
         """Execute JavaScript in the browser context.
 
@@ -298,22 +271,6 @@ class BrowserAutomation(HookClient):
         # Set script timeout before execution
         self.driver.set_script_timeout(timeout)
         return self.driver.execute_script(script, *args)
-
-    def execute_js_async(self, script: str, timeout: int = 30) -> Any:
-        """Execute asynchronous JavaScript.
-
-        Args:
-            script: JavaScript code to execute. Must call the callback with result.
-            timeout: Maximum seconds to wait.
-
-        Returns:
-            The result passed to the callback.
-        """
-        if self.driver is None:
-            raise RuntimeError("Browser not initialized. Call setup() first.")
-
-        self.driver.set_script_timeout(timeout)
-        return self.driver.execute_async_script(script)
 
     def capture_screenshot(self, output_path: str, full_page: bool = True) -> bool:
         """Capture a screenshot of the browser.

@@ -79,23 +79,6 @@ class CoordinateSystemManager:
         """Check if the current mode is Cartesian."""
         return self._mode == "cartesian"
 
-    def is_polar(self) -> bool:
-        """Check if the current mode is Polar."""
-        return self._mode == "polar"
-
-    def toggle_mode(self, redraw: bool = True) -> str:
-        """Toggle between Cartesian and Polar modes.
-
-        Args:
-            redraw: Whether to trigger a canvas redraw (default True)
-
-        Returns:
-            The new mode after toggling
-        """
-        new_mode = "polar" if self._mode == "cartesian" else "cartesian"
-        self.set_mode(new_mode, redraw=redraw)
-        return new_mode
-
     def invalidate_cache_on_zoom(self) -> None:
         """Invalidate grid caches when zoom changes."""
         self.cartesian_grid._invalidate_cache_on_zoom()

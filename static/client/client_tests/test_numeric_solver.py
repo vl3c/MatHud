@@ -194,7 +194,6 @@ class TestNumericSolverIntegration(unittest.TestCase):
     def test_solve_numeric_nonlinear_system(self) -> None:
         """Test solving sin(x) + y = 1 and x^2 + y^2 = 4."""
         from numeric_solver import solve_numeric
-        from numeric_solver.expression_utils import evaluate_residuals
 
         result_json = solve_numeric(["sin(x) + y = 1", "x^2 + y^2 = 4"])
         result = json.loads(result_json)

@@ -135,7 +135,7 @@ class CanvasEventHandler:
         try:
             document["send-button"].bind("click", self.ai_interface.interact_with_ai)
 
-            # TEMPORARY: Run Tests Button Binding (see documentation/development/removing_run_tests_button.md)
+            # Run Tests button
             # Safely try to bind the run tests button if it exists and the handler is available
             run_tests_handler = getattr(self.ai_interface, "run_tests_action", None)
             if callable(run_tests_handler) and "run-tests-button" in document:

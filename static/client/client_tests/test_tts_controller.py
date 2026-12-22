@@ -8,12 +8,11 @@ and audio playback coordination.
 from __future__ import annotations
 
 import unittest
-from typing import Any, List, Optional
+from typing import List
 
 from browser import window
 
 from tts_controller import TTSController, get_tts_controller
-from .simple_mock import SimpleMock
 
 
 class TestTTSControllerState(unittest.TestCase):

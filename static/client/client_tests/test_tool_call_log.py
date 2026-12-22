@@ -8,7 +8,7 @@ from browser import html
 from tool_call_log_manager import ToolCallLogManager
 from message_menu_manager import MessageMenuManager
 from chat_ui_manager import ChatUIManager
-from .simple_mock import SimpleMock, get_class_attr as _get_class_attr
+from .simple_mock import get_class_attr as _get_class_attr
 
 
 def _find_child_by_class(parent: Any, cls: str) -> Optional[Any]:

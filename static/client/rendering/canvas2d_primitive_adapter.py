@@ -93,9 +93,6 @@ class Canvas2DPrimitiveAdapter(RendererPrimitives):
             self._js_stroke_paths = stroke_paths
             self._js_trace_polygons = trace_polygons
 
-    def set_telemetry(self, telemetry: Any) -> None:
-        self._telemetry = telemetry
-
     def _record_event(self, name: str, amount: int = 1) -> None:
         telemetry = self._telemetry
         if telemetry is None or not amount:
@@ -649,9 +646,6 @@ class Canvas2DPrimitiveAdapter(RendererPrimitives):
             return
         # One subpath per polyline keeps line joins intact and avoids per-segment work.
         self._queue_path(points, len(points) - 1, stroke, True)
-
-    def _queue_line_segment(self, start: Point2D, end: Point2D, stroke: StrokeStyle, include_width: bool) -> None:
-        self._queue_path((start, end), 1, stroke, include_width)
 
     def _queue_path(self, path: Any, segment_count: int, stroke: StrokeStyle, include_width: bool) -> None:
         """Queue an open path for batched stroking with other paths of the same style."""

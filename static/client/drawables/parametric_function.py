@@ -246,11 +246,3 @@ class ParametricFunction(Drawable):
     def update_t_range(self, t_min: float, t_max: float) -> None:
         """Set both ends of the parameter range (ordered, see ordered_t_range)."""
         self.t_min, self.t_max = self.ordered_t_range(t_min, t_max)
-
-    def update_t_min(self, t_min: float) -> None:
-        """Update the minimum parameter value (the range is kept in increasing order)."""
-        self.update_t_range(t_min, self.t_max)
-
-    def update_t_max(self, t_max: float) -> None:
-        """Update the maximum parameter value (the range is kept in increasing order)."""
-        self.update_t_range(self.t_min, t_max)

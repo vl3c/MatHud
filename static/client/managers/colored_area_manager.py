@@ -73,7 +73,6 @@ if TYPE_CHECKING:
     from managers.drawable_dependency_manager import DrawableDependencyManager
     from managers.drawable_manager_proxy import DrawableManagerProxy
     from name_generator.drawable import DrawableNameGenerator
-    from drawables.rectangle import Rectangle
 
 # Upper limit on the samples per curved boundary of a region colored area; boolean region
 # operations clip every pair of sampled boundaries, so their cost grows with its square.

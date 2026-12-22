@@ -110,42 +110,6 @@ class TestPathElements(unittest.TestCase):
         expected = (2 * math.pi * 1.0) * (3 / 4)
         self.assertAlmostEqual(length, expected, places=5)
 
-    def test_circular_arc_from_circle_arc_minor(self) -> None:
-        point1 = SimpleMock(x=1.0, y=0.0)
-        point2 = SimpleMock(x=0.0, y=1.0)
-        circle_arc = SimpleMock(
-            center_x=0.0,
-            center_y=0.0,
-            radius=1.0,
-            point1=point1,
-            point2=point2,
-            use_major_arc=False,
-        )
-        arc = CircularArc.from_circle_arc(circle_arc)
-        self.assertEqual(arc.center, (0.0, 0.0))
-        self.assertEqual(arc.radius, 1.0)
-        start = arc.start_point()
-        end = arc.end_point()
-        self.assertAlmostEqual(start[0], 1.0, places=5)
-        self.assertAlmostEqual(start[1], 0.0, places=5)
-        self.assertAlmostEqual(end[0], 0.0, places=5)
-        self.assertAlmostEqual(end[1], 1.0, places=5)
-
-    def test_circular_arc_from_circle_arc_major(self) -> None:
-        point1 = SimpleMock(x=1.0, y=0.0)
-        point2 = SimpleMock(x=0.0, y=1.0)
-        circle_arc = SimpleMock(
-            center_x=0.0,
-            center_y=0.0,
-            radius=1.0,
-            point1=point1,
-            point2=point2,
-            use_major_arc=True,
-        )
-        arc = CircularArc.from_circle_arc(circle_arc)
-        major_length = (3 * math.pi / 2) * 1.0
-        self.assertAlmostEqual(arc.length(), major_length, places=5)
-
     def test_circular_arc_from_circle(self) -> None:
         center = SimpleMock(x=1.0, y=2.0)
         circle = SimpleMock(center=center, radius=3.0)
@@ -274,12 +238,6 @@ class TestPathElements(unittest.TestCase):
         path = CompositePath([LineSegment((0.0, 0.0), (1.0, 0.0))])
         with self.assertRaises(ValueError):
             path.append(LineSegment((5.0, 5.0), (6.0, 6.0)))
-
-    def test_composite_path_prepend(self) -> None:
-        path = CompositePath([LineSegment((1.0, 0.0), (2.0, 0.0))])
-        path.prepend(LineSegment((0.0, 0.0), (1.0, 0.0)))
-        self.assertEqual(len(path), 2)
-        self.assertEqual(path.start_point(), (0.0, 0.0))
 
     def test_composite_path_sample_concatenates(self) -> None:
         seg1 = LineSegment((0.0, 0.0), (1.0, 0.0))

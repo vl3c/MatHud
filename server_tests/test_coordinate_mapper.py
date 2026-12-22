@@ -181,13 +181,6 @@ class TestCoordinateMapper(unittest.TestCase):
         self.assertEqual(self.mapper.offset.x, 75)
         self.assertEqual(self.mapper.offset.y, -20)
 
-    def test_reset_pan(self) -> None:
-        """Test pan offset reset."""
-        self.mapper.apply_pan(100, 200)
-        self.mapper.reset_pan()
-        self.assertEqual(self.mapper.offset.x, 0)
-        self.assertEqual(self.mapper.offset.y, 0)
-
     def test_reset_transformations(self) -> None:
         """Test complete transformation reset."""
         # Apply various transformations
@@ -230,22 +223,6 @@ class TestCoordinateMapper(unittest.TestCase):
         self.assertAlmostEqual(bounds["top"], 150, places=1)
         self.assertAlmostEqual(bounds["bottom"], -150, places=1)
 
-    def test_get_visible_width_height(self) -> None:
-        """Test visible width and height calculation."""
-        width = self.mapper.get_visible_width()
-        height = self.mapper.get_visible_height()
-
-        # Default: 800-unit wide canvas should be 800 math units wide
-        self.assertAlmostEqual(width, 800, places=1)
-        self.assertAlmostEqual(height, 600, places=1)
-
-        # After 2x zoom, should be half the size
-        self.mapper.apply_zoom(2.0)
-        width = self.mapper.get_visible_width()
-        height = self.mapper.get_visible_height()
-        self.assertAlmostEqual(width, 400, places=1)
-        self.assertAlmostEqual(height, 300, places=1)
-
     def test_set_visible_bounds_horizontal_limited(self) -> None:
         """Requested bounds should be visible when width is limiting axis."""
         self.mapper.set_visible_bounds(-20, 20, 5, -5)
@@ -286,18 +263,6 @@ class TestCoordinateMapper(unittest.TestCase):
         self.assertFalse(self.mapper.is_point_visible(801, 300))  # right edge
         self.assertFalse(self.mapper.is_point_visible(400, 601))  # bottom edge
 
-    def test_is_math_point_visible(self) -> None:
-        """Test mathematical point visibility checking."""
-        # Origin should be visible (maps to canvas center)
-        self.assertTrue(self.mapper.is_math_point_visible(0, 0))
-
-        # Points within visible math bounds should be visible
-        self.assertTrue(self.mapper.is_math_point_visible(300, 200))
-
-        # Points far outside should not be visible
-        self.assertFalse(self.mapper.is_math_point_visible(1000, 1000))
-        self.assertFalse(self.mapper.is_math_point_visible(-1000, -1000))
-
     def test_update_canvas_size(self) -> None:
         """Test canvas size update and origin recalculation."""
         # Update canvas size
@@ -328,26 +293,6 @@ class TestCoordinateMapper(unittest.TestCase):
         math_x, math_y = self.mapper.screen_to_math(screen_x, screen_y)
         self.assertAlmostEqual(math_x, 0, places=6)
         self.assertAlmostEqual(math_y, 0, places=6)
-
-    def test_get_zoom_towards_point_displacement(self) -> None:
-        """Test zoom-towards-point displacement calculation."""
-        # Set up zoom state
-        self.mapper.zoom_point = Position(500, 200)  # Zoom center
-        self.mapper.zoom_direction = -1  # Zoom in
-        self.mapper.zoom_step = 0.1
-
-        # Test point that should move towards zoom center
-        target_point = Position(400, 300)
-        displacement = self.mapper.get_zoom_towards_point_displacement(target_point)
-
-        # Displacement should not be zero
-        self.assertNotEqual(displacement.x, 0)
-        self.assertNotEqual(displacement.y, 0)
-
-        # When zooming in, objects should move AWAY from zoom point to maintain relative position
-        # Target (400,300) is left/below zoom point (500,200), so displacement should be left/up
-        self.assertLess(displacement.x, 0)  # Move left (away from zoom point)
-        self.assertGreater(displacement.y, 0)  # Move up (away from zoom point)
 
     def test_state_management(self) -> None:
         """Test state serialization and restoration."""
@@ -414,59 +359,6 @@ class TestCoordinateMapper(unittest.TestCase):
         self.assertNotEqual(top_zoom, top)
         self.assertNotEqual(bottom_zoom, bottom)
 
-    def test_legacy_pattern_support_methods(self) -> None:
-        """Test methods that support legacy coordinate conversion patterns."""
-        # Test convert_canvas_x_to_math
-        canvas_x = 500  # 100 units right of center
-        math_x = self.mapper.convert_canvas_x_to_math(canvas_x)
-        self.assertAlmostEqual(math_x, 100, places=6)
-
-        # Test convert_math_y_to_canvas
-        math_y = 75
-        canvas_y = self.mapper.convert_math_y_to_canvas(math_y)
-        self.assertAlmostEqual(canvas_y, 225, places=6)  # 300 - 75
-
-        # Test convert_math_x_to_canvas
-        math_x = -50
-        canvas_x = self.mapper.convert_math_x_to_canvas(math_x)
-        self.assertAlmostEqual(canvas_x, 350, places=6)  # 400 - 50
-
-        # Test with transformations
-        self.mapper.apply_zoom(2.0)
-        self.mapper.apply_pan(25, -15)
-
-        # Canvas to math with transformations
-        canvas_x = 500
-        math_x = self.mapper.convert_canvas_x_to_math(canvas_x)
-        expected_math_x = (500 - 25 - 400) / 2.0  # (canvas_x - offset.x - origin.x) / scale_factor
-        self.assertAlmostEqual(math_x, expected_math_x, places=6)
-
-        # Math to canvas with transformations
-        math_y = 50
-        canvas_y = self.mapper.convert_math_y_to_canvas(math_y)
-        expected_canvas_y = 300 - 50 * 2.0 + (-15)  # origin.y - math_y * scale_factor + offset.y
-        self.assertAlmostEqual(canvas_y, expected_canvas_y, places=6)
-
-    def test_legacy_methods_consistency(self) -> None:
-        """Test that legacy methods are consistent with core methods."""
-        test_cases = [(0, 0), (100, -50), (-75, 125), (3.14159, -2.71828)]
-
-        for math_x, math_y in test_cases:
-            with self.subTest(x=math_x, y=math_y):
-                # Core methods
-                screen_x, screen_y = self.mapper.math_to_screen(math_x, math_y)
-
-                # Legacy methods should produce same results
-                legacy_screen_x = self.mapper.convert_math_x_to_canvas(math_x)
-                legacy_screen_y = self.mapper.convert_math_y_to_canvas(math_y)
-
-                self.assertAlmostEqual(screen_x, legacy_screen_x, places=6)
-                self.assertAlmostEqual(screen_y, legacy_screen_y, places=6)
-
-                # Reverse conversion
-                reverse_math_x = self.mapper.convert_canvas_x_to_math(screen_x)
-                self.assertAlmostEqual(math_x, reverse_math_x, places=6)
-
     def test_sync_from_canvas_mock(self) -> None:
         """Test synchronization with a mock Canvas object."""
 
@@ -532,134 +424,6 @@ class TestCoordinateMapper(unittest.TestCase):
         self.assertEqual(self.mapper.offset.y, 0)
         self.assertEqual(self.mapper.origin.x, 300)  # width / 2
         self.assertEqual(self.mapper.origin.y, 200)  # height / 2
-
-    def test_from_canvas_factory_method(self) -> None:
-        """Test factory method to create CoordinateMapper from Canvas."""
-
-        # Create mock canvas
-        class MockCanvas:
-            def __init__(self) -> None:
-                self.width = 1200
-                self.height = 900
-                self.scale_factor = 2.5
-                self.offset = Position(150, -100)
-
-                class MockCartesian:
-                    def __init__(self) -> None:
-                        self.origin = Position(630, 470)
-
-                self.cartesian2axis = MockCartesian()
-
-        mock_canvas = MockCanvas()
-
-        # Create mapper using factory method
-        mapper = CoordinateMapper.from_canvas(mock_canvas)
-
-        # Should have canvas properties
-        self.assertEqual(mapper.canvas_width, 1200)
-        self.assertEqual(mapper.canvas_height, 900)
-        self.assertEqual(mapper.scale_factor, 2.5)
-        self.assertEqual(mapper.offset.x, 150)
-        self.assertEqual(mapper.offset.y, -100)
-        self.assertEqual(mapper.origin.x, 600)  # Falls back to width/2 without center
-        self.assertEqual(mapper.origin.y, 450)
-
-    def test_coordinate_conversion_with_offset(self) -> None:
-        """Test coordinate conversion when pan offset is applied."""
-        # Apply pan offset
-        self.mapper.apply_pan(50, -30)
-
-        # Math origin should now map to canvas center + offset
-        screen_x, screen_y = self.mapper.math_to_screen(0, 0)
-        self.assertEqual(screen_x, 450)  # 400 + 50
-        self.assertEqual(screen_y, 270)  # 300 - 30
-
-        # Screen center should map to different math coordinates
-        math_x, math_y = self.mapper.screen_to_math(400, 300)
-        self.assertAlmostEqual(math_x, -50, places=6)  # Shifted by offset
-        self.assertAlmostEqual(math_y, -30, places=6)  # Shifted by offset (negative)
-
-        # Test individual conversion methods with offset
-        canvas_x = 400  # Canvas center x
-        math_x = self.mapper.convert_canvas_x_to_math(canvas_x)
-        self.assertAlmostEqual(math_x, -50, places=6)  # (400 - 50 - 400) / 1.0
-
-        math_y = 0
-        canvas_y = self.mapper.convert_math_y_to_canvas(math_y)
-        self.assertAlmostEqual(canvas_y, 270, places=6)  # 300 - 0 * 1.0 + (-30)
-
-    def test_from_canvas_with_simple_mock_full_featured(self) -> None:
-        """Test from_canvas factory method with SimpleMock having all canvas features."""
-        # Create a full-featured mock canvas using SimpleMock
-        cartesian_mock = SimpleMock(origin=Position(650, 420))
-        canvas_mock = SimpleMock(
-            width=1200,
-            height=800,
-            scale_factor=2.0,
-            offset=Position(100, -50),
-            cartesian2axis=cartesian_mock,
-            zoom_point=Position(700, 350),
-            zoom_direction=-1,
-            zoom_step=0.15,
-        )
-
-        # Create CoordinateMapper using from_canvas factory method
-        mapper = CoordinateMapper.from_canvas(canvas_mock)
-
-        # Verify all properties were correctly extracted
-        self.assertEqual(mapper.canvas_width, 1200)
-        self.assertEqual(mapper.canvas_height, 800)
-        self.assertEqual(mapper.scale_factor, 2.0)
-        self.assertEqual(mapper.offset.x, 100)
-        self.assertEqual(mapper.offset.y, -50)
-        self.assertEqual(mapper.origin.x, 600)  # Falls back to width/2 without center
-        self.assertEqual(mapper.origin.y, 400)
-        self.assertEqual(mapper.zoom_point.x, 700)
-        self.assertEqual(mapper.zoom_point.y, 350)
-        self.assertEqual(mapper.zoom_direction, -1)
-        self.assertEqual(mapper.zoom_step, 0.15)
-
-    def test_from_canvas_with_simple_mock_minimal(self) -> None:
-        """Test from_canvas with minimal SimpleMock canvas (missing optional properties)."""
-        # Create minimal mock canvas with only required properties
-        canvas_mock = SimpleMock(width=800, height=600, scale_factor=1.5)
-
-        # Should handle missing properties gracefully
-        mapper = CoordinateMapper.from_canvas(canvas_mock)
-
-        # Check basic properties
-        self.assertEqual(mapper.canvas_width, 800)
-        self.assertEqual(mapper.canvas_height, 600)
-        self.assertEqual(mapper.scale_factor, 1.5)
-
-        # Should use defaults for missing properties
-        self.assertEqual(mapper.offset.x, 0)
-        self.assertEqual(mapper.offset.y, 0)
-        self.assertEqual(mapper.origin.x, 400)  # width / 2
-        self.assertEqual(mapper.origin.y, 300)  # height / 2
-        self.assertEqual(mapper.zoom_direction, 0)
-        self.assertEqual(mapper.zoom_step, 0.1)
-
-    def test_from_canvas_with_center_instead_of_cartesian(self) -> None:
-        """Test from_canvas when canvas uses center instead of cartesian2axis.origin."""
-        # Mock canvas that uses center property instead of cartesian2axis
-        canvas_mock = SimpleMock(
-            width=1000,
-            height=800,
-            scale_factor=1.2,
-            offset=Position(30, 20),
-            center=Position(520, 380),  # Using center instead of cartesian2axis
-            zoom_point=Position(500, 400),
-        )
-
-        mapper = CoordinateMapper.from_canvas(canvas_mock)
-
-        # Should use center for origin
-        self.assertEqual(mapper.origin.x, 520)
-        self.assertEqual(mapper.origin.y, 380)
-        self.assertEqual(mapper.scale_factor, 1.2)
-        self.assertEqual(mapper.offset.x, 30)
-        self.assertEqual(mapper.offset.y, 20)
 
     def test_sync_from_canvas_with_simple_mock_updates_existing(self) -> None:
         """Test sync_from_canvas updates existing CoordinateMapper with SimpleMock."""
@@ -808,12 +572,6 @@ class TestCoordinateMapper(unittest.TestCase):
         self.assertAlmostEqual(top, bounds["top"], places=6)
         self.assertAlmostEqual(bottom, bounds["bottom"], places=6)
 
-        # Width and height should be consistent
-        width = mapper.get_visible_width()
-        height = mapper.get_visible_height()
-        self.assertAlmostEqual(width, bounds["right"] - bounds["left"], places=6)
-        self.assertAlmostEqual(height, bounds["top"] - bounds["bottom"], places=6)
-
     def test_canvas_mock_attribute_error_handling(self) -> None:
         """Test handling of missing attributes in canvas mock gracefully."""
         # Mock with minimal attributes
@@ -834,49 +592,6 @@ class TestCoordinateMapper(unittest.TestCase):
         self.assertEqual(mapper.offset.y, 0)
         self.assertEqual(mapper.canvas_width, 640)
         self.assertEqual(mapper.canvas_height, 480)
-
-    def test_factory_method_vs_sync_consistency(self) -> None:
-        """Test that from_canvas factory method and sync_from_canvas produce same results."""
-        # Create complex mock canvas
-        cartesian_mock = SimpleMock(origin=Position(550, 325))
-        canvas_mock = SimpleMock(
-            width=1100,
-            height=650,
-            scale_factor=1.8,
-            offset=Position(80, -35),
-            cartesian2axis=cartesian_mock,
-            zoom_point=Position(600, 400),
-            zoom_direction=-1,
-            zoom_step=0.12,
-        )
-
-        # Method 1: Use factory method
-        mapper1 = CoordinateMapper.from_canvas(canvas_mock)
-
-        # Method 2: Create and sync
-        mapper2 = CoordinateMapper(1100, 650)  # Same dimensions
-        mapper2.sync_from_canvas(canvas_mock)
-
-        # Both should have identical state
-        self.assertEqual(mapper1.canvas_width, mapper2.canvas_width)
-        self.assertEqual(mapper1.canvas_height, mapper2.canvas_height)
-        self.assertEqual(mapper1.scale_factor, mapper2.scale_factor)
-        self.assertEqual(mapper1.offset.x, mapper2.offset.x)
-        self.assertEqual(mapper1.offset.y, mapper2.offset.y)
-        self.assertEqual(mapper1.origin.x, mapper2.origin.x)
-        self.assertEqual(mapper1.origin.y, mapper2.origin.y)
-        self.assertEqual(mapper1.zoom_point.x, mapper2.zoom_point.x)
-        self.assertEqual(mapper1.zoom_point.y, mapper2.zoom_point.y)
-        self.assertEqual(mapper1.zoom_direction, mapper2.zoom_direction)
-        self.assertEqual(mapper1.zoom_step, mapper2.zoom_step)
-
-        # Coordinate conversions should also be identical
-        test_math_x, test_math_y = 123.45, -67.89
-        screen1_x, screen1_y = mapper1.math_to_screen(test_math_x, test_math_y)
-        screen2_x, screen2_y = mapper2.math_to_screen(test_math_x, test_math_y)
-
-        self.assertAlmostEqual(screen1_x, screen2_x, places=6)
-        self.assertAlmostEqual(screen1_y, screen2_y, places=6)
 
 
 if __name__ == "__main__":

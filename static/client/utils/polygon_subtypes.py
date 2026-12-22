@@ -13,7 +13,7 @@ Key Features:
 from __future__ import annotations
 
 from enum import Enum
-from typing import Iterable, List, Union
+from typing import List, Union
 
 
 class _BaseSubtype(Enum):
@@ -31,10 +31,6 @@ class _BaseSubtype(Enum):
     @classmethod
     def values(cls) -> List[str]:
         return [member.value for member in cls]
-
-    @classmethod
-    def iter_values(cls) -> Iterable[str]:
-        return (member.value for member in cls)
 
     def __str__(self) -> str:
         return str(self.value)

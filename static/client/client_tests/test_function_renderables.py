@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import math
 import unittest
+from typing import Tuple
 
 from coordinate_mapper import CoordinateMapper
 from drawables.point import Point
@@ -10,6 +11,16 @@ from drawables.function import Function
 
 from rendering.renderables import FunctionRenderable
 from rendering.primitives import ClosedArea
+
+
+def _angle_at(previous: Tuple[float, float], corner: Tuple[float, float], following: Tuple[float, float]) -> float:
+    """The angle in radians between the two path pieces that meet at ``corner``."""
+    v1 = (previous[0] - corner[0], previous[1] - corner[1])
+    v2 = (following[0] - corner[0], following[1] - corner[1])
+    lengths = math.hypot(*v1) * math.hypot(*v2)
+    if lengths == 0:
+        return math.pi
+    return math.acos(max(-1.0, min(1.0, (v1[0] * v2[0] + v1[1] * v2[1]) / lengths)))
 
 
 class TestFunctionRenderable(unittest.TestCase):
@@ -103,7 +114,7 @@ class TestFunctionRenderable(unittest.TestCase):
             if len(path) < 3:
                 continue
             for i in range(1, len(path) - 1):
-                angle = renderable._compute_angle(path[i - 1], path[i], path[i + 1])
+                angle = _angle_at(path[i - 1], path[i], path[i + 1])
                 total_checked += 1
                 if angle < min_angle_radians:
                     violations += 1
@@ -139,7 +150,7 @@ class TestFunctionRenderable(unittest.TestCase):
             if len(path) < 3:
                 continue
             for i in range(1, len(path) - 1):
-                angle = renderable._compute_angle(path[i - 1], path[i], path[i + 1])
+                angle = _angle_at(path[i - 1], path[i], path[i + 1])
                 total_angles_checked += 1
                 if angle < min_angle_radians:
                     violations += 1
@@ -243,66 +254,6 @@ class TestBoundaryExtension(unittest.TestCase):
         self.height = 480
         self.func = Function("x", name="f")
         self.renderable = FunctionRenderable(self.func, self.mapper)
-
-    # === _is_inside_screen tests ===
-    def test_is_inside_screen_center_point(self) -> None:
-        self.assertTrue(self.renderable._is_inside_screen(320, 240, self.width, self.height))
-
-    def test_is_inside_screen_near_edges(self) -> None:
-        self.assertTrue(self.renderable._is_inside_screen(1, 1, self.width, self.height))
-        self.assertTrue(self.renderable._is_inside_screen(639, 479, self.width, self.height))
-
-    def test_is_inside_screen_on_edge_returns_false(self) -> None:
-        self.assertFalse(self.renderable._is_inside_screen(0, 240, self.width, self.height))
-        self.assertFalse(self.renderable._is_inside_screen(640, 240, self.width, self.height))
-        self.assertFalse(self.renderable._is_inside_screen(320, 0, self.width, self.height))
-        self.assertFalse(self.renderable._is_inside_screen(320, 480, self.width, self.height))
-
-    def test_is_inside_screen_outside_returns_false(self) -> None:
-        self.assertFalse(self.renderable._is_inside_screen(-10, 240, self.width, self.height))
-        self.assertFalse(self.renderable._is_inside_screen(320, -10, self.width, self.height))
-        self.assertFalse(self.renderable._is_inside_screen(700, 240, self.width, self.height))
-        self.assertFalse(self.renderable._is_inside_screen(320, 500, self.width, self.height))
-
-    # === _is_outside_screen_y tests ===
-    def test_is_outside_screen_y_above(self) -> None:
-        self.assertTrue(self.renderable._is_outside_screen_y(-10, self.height))
-        self.assertTrue(self.renderable._is_outside_screen_y(0, self.height))
-
-    def test_is_outside_screen_y_below(self) -> None:
-        self.assertTrue(self.renderable._is_outside_screen_y(480, self.height))
-        self.assertTrue(self.renderable._is_outside_screen_y(500, self.height))
-
-    def test_is_outside_screen_y_inside(self) -> None:
-        self.assertFalse(self.renderable._is_outside_screen_y(1, self.height))
-        self.assertFalse(self.renderable._is_outside_screen_y(240, self.height))
-        self.assertFalse(self.renderable._is_outside_screen_y(479, self.height))
-
-    # === _clamp_to_boundary tests ===
-    def test_clamp_to_boundary_inside_point_unchanged(self) -> None:
-        result = self.renderable._clamp_to_boundary(100, 200, 150, 250, self.height)
-        self.assertEqual(result, (150, 250))
-
-    def test_clamp_to_boundary_above_screen(self) -> None:
-        # Line from (100, 100) to (200, -100), should clamp to y=0
-        result = self.renderable._clamp_to_boundary(100, 100, 200, -100, self.height)
-        self.assertEqual(result[1], 0.0)
-        self.assertAlmostEqual(result[0], 150.0, places=5)
-
-    def test_clamp_to_boundary_below_screen(self) -> None:
-        # Line from (100, 400) to (200, 600), should clamp to y=480
-        result = self.renderable._clamp_to_boundary(100, 400, 200, 600, self.height)
-        self.assertEqual(result[1], 480)
-        self.assertAlmostEqual(result[0], 140.0, places=5)
-
-    def test_clamp_to_boundary_horizontal_line(self) -> None:
-        # Horizontal line, y doesn't change, should clamp y directly
-        result = self.renderable._clamp_to_boundary(100, 200, 200, 200, self.height)
-        self.assertEqual(result, (200, 200))
-
-    def test_clamp_to_boundary_horizontal_line_outside(self) -> None:
-        result = self.renderable._clamp_to_boundary(100, -50, 200, -50, self.height)
-        self.assertEqual(result[1], 0.0)
 
     # === Boundary extension behavior tests ===
     def test_extend_paths_extends_inside_start_point(self) -> None:
@@ -680,35 +631,6 @@ class TestBoundaryExtension(unittest.TestCase):
                 if going_up:
                     # End should be at or near top (allow small margin for floating point)
                     self.assertLess(last_y, self.height / 2 + 5, f"Path going up but ends at y={last_y}, not near top")
-
-    def test_valid_extension_check_same_screen_half(self) -> None:
-        # Test the _is_valid_extension logic
-        func = Function("x", name="linear")
-        renderable = FunctionRenderable(func, self.mapper)
-
-        # Test cases: (original_y, extension_y, should_be_valid)
-        test_cases = [
-            # Same half - should be valid
-            (100, 50, True),  # Both in top half
-            (400, 450, True),  # Both in bottom half
-            # Different half - should be invalid
-            (100, 400, False),  # Top to bottom
-            (400, 100, False),  # Bottom to top
-            # At boundary - valid if correct boundary
-            (100, 0, True),  # Top half to top boundary
-            (400, 480, True),  # Bottom half to bottom boundary
-            # At wrong boundary - invalid
-            (100, 480, False),  # Top half to bottom boundary
-            (400, 0, False),  # Bottom half to top boundary
-        ]
-
-        for orig_y, ext_y, expected_valid in test_cases:
-            result = renderable._is_valid_extension(orig_y, ext_y, self.height)
-            self.assertEqual(
-                result,
-                expected_valid,
-                f"_is_valid_extension({orig_y}, {ext_y}, {self.height}) = {result}, expected {expected_valid}",
-            )
 
 
 class TestRenderableEdgeCases(unittest.TestCase):

@@ -12,7 +12,7 @@ and Lissajous figures that cannot be expressed as y = f(x).
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Optional
 
 from constants import default_color
 from drawables.parametric_function import ParametricFunction

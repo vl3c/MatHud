@@ -3,7 +3,6 @@ from __future__ import annotations
 import math
 import unittest
 import unittest.mock
-from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 

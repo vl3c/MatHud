@@ -24,8 +24,6 @@ class TestSegmentsBoundedColoredArea(unittest.TestCase):
             center=Position(250, 250),  # Canvas center
             cartesian2axis=SimpleMock(origin=Position(250, 250)),  # Coordinate system origin
             coordinate_mapper=self.coordinate_mapper,
-            is_point_within_canvas_visible_area=SimpleMock(return_value=True),
-            any_segment_part_visible_in_canvas_area=SimpleMock(return_value=True),
             zoom_point=Position(1, 1),
             zoom_direction=1,
             zoom_step=0.1,

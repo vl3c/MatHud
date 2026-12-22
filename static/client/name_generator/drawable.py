@@ -62,16 +62,6 @@ class DrawableNameGenerator:
         if hasattr(self.label_generator, "reset_state"):
             self.label_generator.reset_state()
 
-    def print_names(self) -> None:
-        """Print all drawable names by category for debugging."""
-        print(f"Point names: {self.get_drawable_names('Point')}")
-        print(f"Segment names: {self.get_drawable_names('Segment')}")
-        print(f"Triangle names: {self.get_drawable_names('Triangle')}")
-        print(f"Rectangle names: {self.get_drawable_names('Rectangle')}")
-        print(f"Circle names: {self.get_drawable_names('Circle')}")
-        print(f"Ellipse names: {self.get_drawable_names('Ellipse')}")
-        print(f"Function names: {self.get_drawable_names('Function')}")
-
     # Delegate methods to specialized generators or base NameGenerator
 
     def get_drawable_names(self, class_name: str) -> List[str]:
@@ -224,77 +214,3 @@ class DrawableNameGenerator:
         return str(
             self.arc_generator.generate_arc_name(proposed_name, point1_name, point2_name, use_major_arc, existing_names)
         )
-
-    def _is_valid_point_list(self, points: List[str]) -> bool:
-        """Helper to check if a list of points is valid for angle name generation.
-
-        Args:
-            points (list): List of point names to validate
-
-        Returns:
-            bool: True if point list is valid for angle generation
-        """
-        if not points or not isinstance(points, list) or len(points) != 2:
-            return False
-        # Ensure both point names are non-empty strings
-        if not (isinstance(points[0], str) and points[0] and isinstance(points[1], str) and points[1]):
-            return False
-        return True
-
-    def generate_angle_name_from_segments(self, segment1_name: str, segment2_name: str) -> Optional[str]:
-        """Generate canonical angle name from two segment names.
-
-        Segments are assumed to be named like "VP1", "VP2" (Vertex + Point).
-
-        Args:
-            segment1_name (str): First segment name
-            segment2_name (str): Second segment name
-
-        Returns:
-            str or None: Angle name string (e.g., "angle_P1VP2"), or None if invalid
-        """
-        if not segment1_name or not segment2_name:
-            return None
-
-        # Temporarily reset next_index for these specific segment names if they were parsed before
-        # This ensures a fresh parse by split_point_names for this method's context
-        if hasattr(self.point_generator, "used_letters_from_names"):  # Check if attribute exists
-            if segment1_name in self.point_generator.used_letters_from_names:
-                self.point_generator.used_letters_from_names[segment1_name]["next_index"] = 0
-            if segment2_name in self.point_generator.used_letters_from_names:
-                self.point_generator.used_letters_from_names[segment2_name]["next_index"] = 0
-
-        s1_points: List[str] = self.point_generator.split_point_names(segment1_name)
-        s2_points: List[str] = self.point_generator.split_point_names(segment2_name)
-
-        valid_s1: bool = self._is_valid_point_list(s1_points)
-        valid_s2: bool = self._is_valid_point_list(s2_points)
-
-        if not (valid_s1 and valid_s2):
-            return None
-
-        set_s1_points: set[str] = set(s1_points)
-        set_s2_points: set[str] = set(s2_points)
-
-        common_points: List[str] = list(set_s1_points.intersection(set_s2_points))
-        if len(common_points) != 1:
-            return None
-
-        vertex_name: str = common_points[0]
-
-        all_unique_points: List[str] = list(set_s1_points.union(set_s2_points))
-        if len(all_unique_points) != 3:
-            return None
-
-        # Identify and sort the two arm points (excluding the vertex)
-        # Ensure elements are strings before comparison with vertex_name if there's any doubt
-        arm_point_candidates: List[str] = [
-            str(p) for p in all_unique_points if p is not None and str(p) != str(vertex_name)
-        ]
-        arm_point_names: List[str] = sorted(arm_point_candidates)
-
-        if len(arm_point_names) != 2:
-            return None
-
-        final_name: str = f"angle_{arm_point_names[0]}{vertex_name}{arm_point_names[1]}"
-        return final_name

@@ -1,6 +1,5 @@
 import unittest
-import json
-from typing import Dict, List, Tuple
+from typing import Dict, Tuple
 from utils.math_utils import MathUtils
 from drawables_aggregator import Position
 from .simple_mock import SimpleMock
@@ -17,41 +16,6 @@ class TestMathFunctions(unittest.TestCase):
         # Mock segment using mocked points
         self.segment = SimpleMock(point1=self.point1, point2=self.point2)
 
-    def test_format_number_for_cartesian(self) -> None:
-        test_cases = [
-            (123456789, 6, "1.2e+8"),
-            (0.000123456789, 6, "0.00012"),
-            (123456, 6, "123456"),
-            (123.456, 6, "123.456"),
-            (0, 6, "0"),
-            (-123456789, 6, "-1.2e+8"),
-            (-0.000123456789, 6, "-0.00012"),
-            (-123456, 6, "-123456"),
-            (-123.456, 6, "-123.456"),
-            (1.23456789, 6, "1.23457"),
-            (0.000000123456789, 6, "1.2e-7"),
-            (123456.789, 6, "123457"),
-            (123.456789, 6, "123.457"),
-            (0.00000000000001, 6, "1e-14"),
-            (-1.23456789, 6, "-1.23457"),
-            (-0.000000123456789, 6, "-1.2e-7"),
-            (-123456.789, 6, "-123457"),
-            (-123.456789, 6, "-123.457"),
-            (-0.00000000000001, 6, "-1e-14"),
-            (123456789, 3, "1.2e+8"),
-            (0.000123456789, 3, "1.2e-4"),
-            (123456, 3, "1.2e+5"),
-            (123.456, 3, "123"),
-            (1.23456789, 3, "1.23"),
-            (0.000000123456789, 3, "1.2e-7"),
-            (123456.789, 3, "1.2e+5"),
-            (123.456789, 3, "123"),
-            (0.00000000000001, 3, "1e-14"),
-        ]
-        for i, (input, max_digits, expected) in enumerate(test_cases):
-            with self.subTest(i=i):
-                self.assertEqual(MathUtils.format_number_for_cartesian(input, max_digits=max_digits), expected)
-
     def test_point_matches_coordinates(self) -> None:
         self.assertTrue(MathUtils.point_matches_coordinates(self.point1, 0, 0))
         self.assertFalse(MathUtils.point_matches_coordinates(self.point1, 1, 1))
@@ -60,11 +24,6 @@ class TestMathFunctions(unittest.TestCase):
         self.assertTrue(MathUtils.segment_matches_coordinates(self.segment, 0, 0, 1, 1))
         self.assertTrue(MathUtils.segment_matches_coordinates(self.segment, 1, 1, 0, 0))  # Reverse order
         self.assertFalse(MathUtils.segment_matches_coordinates(self.segment, 2, 2, 3, 3))  # Incorrect coordinates
-
-    def test_segment_matches_point_names(self) -> None:
-        self.assertTrue(MathUtils.segment_matches_point_names(self.segment, "A", "B"))
-        self.assertTrue(MathUtils.segment_matches_point_names(self.segment, "B", "A"))  # Reverse order
-        self.assertFalse(MathUtils.segment_matches_point_names(self.segment, "C", "D"))  # Incorrect names
 
     def test_segment_endpoints_helpers(self) -> None:
         segment = SimpleMock(
@@ -571,17 +530,6 @@ class TestMathFunctions(unittest.TestCase):
             f"Interpolated point ({point_x}, {point_y}) should be detected as being on segment from (-122.0, -69.0) to (311.0, 154.0)",
         )
 
-    def test_get_triangle_area(self) -> None:
-        p1 = Position(0, 0)
-        p2 = Position(1, 0)
-        p3 = Position(0, 1)
-        self.assertAlmostEqual(MathUtils.get_triangle_area(p1, p2, p3), 0.5)
-
-    def test_get_rectangle_area(self) -> None:
-        p1 = Position(0, 0)
-        p2 = Position(2, 3)
-        self.assertEqual(MathUtils.get_rectangle_area(p1, p2), 6)
-
     def test_cross_product(self) -> None:
         self.assertEqual(
             MathUtils.cross_product(Position(0, 0), Position(1, 0), Position(0, 1)), 1
@@ -721,23 +669,6 @@ class TestMathFunctions(unittest.TestCase):
         self.assertFalse(MathUtils.is_rectangle(0, 0, 2, 0, 0, 0, 2, 0))
         self.assertFalse(MathUtils.is_rectangle(0, 0, 0, 0, 2, 0, 2, 0))
         self.assertFalse(MathUtils.is_rectangle(2, 0, 2, 0, 0, 0, 0, 0))
-
-    def test_segments_intersect(self) -> None:
-        self.assertTrue(MathUtils.segments_intersect(0, 0, 10, 10, 0, 10, 10, 0))
-        self.assertFalse(MathUtils.segments_intersect(0, 0, 10, 10, 20, 20, 30, 30))
-        self.assertTrue(MathUtils.segments_intersect(0, 0, 10, 10, 0, 0, 10, 10))
-        self.assertTrue(MathUtils.segments_intersect(0, 0, 10, 10, 0, 0, 5, 5))
-
-    def test_get_segments_intersection(self) -> None:
-        x_intersection, y_intersection = MathUtils.get_segments_intersection(0, 0, 1, 1, 0, 1, 1, 0)
-        self.assertAlmostEqual(x_intersection, 0.5, places=7)
-        self.assertAlmostEqual(y_intersection, 0.5, places=7)
-
-    def test_get_segments_intersection_parallel(self) -> None:
-        # Define two parallel segments
-        result = MathUtils.get_segments_intersection(0, 0, 1, 1, 2, 2, 3, 3)
-        # Since the segments are parallel, the result should be None
-        self.assertIsNone(result, "Expected None for parallel segments")
 
     def test_get_line_formula(self) -> None:
         self.assertEqual(MathUtils.get_line_formula(0, 0, 1, 1), "y = 1.0 * x + 0.0")
@@ -1839,109 +1770,6 @@ class TestMathFunctions(unittest.TestCase):
             self.skipTest(f"Function class not available for testing: {e}")
         except Exception as e:
             self.fail(f"Unexpected error in function path continuity test: {e}")
-
-    def test_find_diagonal_points_standard_order(self) -> None:
-        points = [
-            SimpleMock(name="A", x=0, y=1),
-            SimpleMock(name="B", x=1, y=1),
-            SimpleMock(name="C", x=1, y=0),
-            SimpleMock(name="D", x=0, y=0),
-        ]
-        p_diag1, p_diag2 = MathUtils.find_diagonal_points(points, "Rect1")
-        self.assertIsNotNone(p_diag1, "p_diag1 should not be None")
-        self.assertIsNotNone(p_diag2, "p_diag2 should not be None")
-        self.assertNotEqual(p_diag1.x, p_diag2.x)
-        self.assertNotEqual(p_diag1.y, p_diag2.y)
-
-        actual_pair = tuple(sorted((p_diag1.name, p_diag2.name)))
-        expected_pairs = [("A", "C"), ("B", "D")]
-        # Sort the names in the actual pair to make comparison order-independent
-        # And check if this sorted pair is one of the sorted expected pairs
-        self.assertIn(
-            actual_pair,
-            [tuple(sorted(p)) for p in expected_pairs],
-            f"Expected diagonal pair like AC or BD, got {actual_pair}",
-        )
-
-    def test_find_diagonal_points_shuffled_order(self) -> None:
-        points = [
-            SimpleMock(name="D", x=0, y=0),
-            SimpleMock(name="B", x=1, y=1),
-            SimpleMock(name="A", x=0, y=1),
-            SimpleMock(name="C", x=1, y=0),
-        ]
-        p_diag1, p_diag2 = MathUtils.find_diagonal_points(points, "Rect2")
-        self.assertIsNotNone(p_diag1, "p_diag1 should not be None")
-        self.assertIsNotNone(p_diag2, "p_diag2 should not be None")
-        self.assertNotEqual(p_diag1.x, p_diag2.x)
-        self.assertNotEqual(p_diag1.y, p_diag2.y)
-
-        actual_pair = tuple(sorted((p_diag1.name, p_diag2.name)))
-        expected_pairs = [("A", "C"), ("B", "D")]  # Same expected pairs
-        self.assertIn(
-            actual_pair,
-            [tuple(sorted(p)) for p in expected_pairs],
-            f"Expected diagonal pair like AC or BD, got {actual_pair}",
-        )
-
-    def test_find_diagonal_points_collinear_fail_case(self) -> None:
-        points = [
-            SimpleMock(name="A", x=0, y=0),
-            SimpleMock(name="B", x=1, y=0),
-            SimpleMock(name="C", x=2, y=0),
-            SimpleMock(name="D", x=3, y=0),
-        ]
-        p_diag1, p_diag2 = MathUtils.find_diagonal_points(points, "Rect3_Collinear")
-        self.assertIsNone(p_diag1)
-        self.assertIsNone(p_diag2)
-
-    def test_find_diagonal_points_L_shape_fail_case(self) -> None:
-        points = [
-            SimpleMock(name="A", x=0, y=1),
-            SimpleMock(name="B", x=1, y=1),
-            SimpleMock(name="C", x=1, y=0),
-            SimpleMock(name="D", x=2, y=0),
-        ]
-        p_diag1, p_diag2 = MathUtils.find_diagonal_points(points, "Rect4_L-shape")
-        self.assertIsNotNone(p_diag1)
-        self.assertIsNotNone(p_diag2)
-        # The farthest pair spans all four points
-        self.assertEqual(p_diag1.name, "A")
-        self.assertEqual(p_diag2.name, "D")
-
-    def test_find_diagonal_points_less_than_4_points(self) -> None:
-        points = [SimpleMock(name="A", x=0, y=0), SimpleMock(name="B", x=1, y=1)]
-        p_diag1, p_diag2 = MathUtils.find_diagonal_points(points, "Rect5_TooFew")
-        self.assertIsNone(p_diag1)
-        self.assertIsNone(p_diag2)
-
-    def test_find_diagonal_points_degenerate_rectangle_one_point_repeated(self) -> None:
-        points = [
-            SimpleMock(name="A1", x=0, y=1),
-            SimpleMock(name="B", x=1, y=1),
-            SimpleMock(name="C", x=1, y=0),
-            SimpleMock(name="A2", x=0, y=1),
-        ]
-        p_diag1, p_diag2 = MathUtils.find_diagonal_points(points, "Rect6_Degenerate")
-        self.assertIsNotNone(p_diag1)
-        self.assertIsNotNone(p_diag2)
-        self.assertEqual(p_diag1.name, "A1")
-        self.assertEqual(p_diag2.name, "C")
-
-    def test_find_diagonal_points_another_order(self) -> None:
-        points = [
-            SimpleMock(name="A", x=0, y=0),
-            SimpleMock(name="C", x=1, y=1),
-            SimpleMock(name="B", x=0, y=1),
-            SimpleMock(name="D", x=1, y=0),
-        ]
-        p_diag1, p_diag2 = MathUtils.find_diagonal_points(points, "Rect7")
-        self.assertIsNotNone(p_diag1)
-        self.assertIsNotNone(p_diag2)
-        self.assertNotEqual(p_diag1.x, p_diag2.x)
-        self.assertNotEqual(p_diag1.y, p_diag2.y)
-        self.assertEqual(p_diag1.name, "A")
-        self.assertEqual(p_diag2.name, "C")
 
 
 class TestNumberTheory(unittest.TestCase):

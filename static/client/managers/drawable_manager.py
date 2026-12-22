@@ -88,7 +88,6 @@ if TYPE_CHECKING:
     from drawables.function import Function
     from drawables.circle import Circle
     from drawables.ellipse import Ellipse
-    from drawables.rectangle import Rectangle
     from drawables.angle import Angle
     from drawables.colored_area import ColoredArea
     from drawables.circle_arc import CircleArc
@@ -277,8 +276,6 @@ class DrawableManager:
         """Get only the drawables that should be rendered, preserving layering."""
         return cast(List["Drawable"], self.drawables.get_renderables_with_layering())
 
-    # ------------------- Point Methods -------------------
-
     # ------------------- Polygon Methods -------------------
 
     def create_polygon(
@@ -332,10 +329,6 @@ class DrawableManager:
                 vertices=vertices,
             )
         )
-
-    def create_new_triangles_from_connected_segments(self) -> None:
-        """Detect and create triangles from connected segments using the polygon pipeline."""
-        self.polygon_manager.create_triangles_from_segments()
 
     def get_polygon_by_name(
         self,

@@ -195,8 +195,6 @@ class TestVerticalAsymptoteLookup(unittest.TestCase):
         self.assertEqual(model.get_vertical_asymptote_between_x(0.0, 5.0), 1.0)
         self.assertIsNone(model.get_vertical_asymptote_between_x(4.0, 5.0))
         self.assertIsNone(model.get_vertical_asymptote_between_x(2.0, 0.0))
-        self.assertTrue(model.has_vertical_asymptote_between_x(2.5, 3.5))
-        self.assertFalse(model.has_vertical_asymptote_between_x(3.5, 4.5))
 
     def test_lookup_tracks_replaced_asymptote_list(self) -> None:
         model = self._model([1.0])

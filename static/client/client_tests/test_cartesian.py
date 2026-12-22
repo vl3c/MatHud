@@ -1,7 +1,7 @@
 import unittest
 from typing import Dict, List, Tuple
 
-from drawables_aggregator import Point, Position
+from drawables_aggregator import Position
 from cartesian_system_2axis import Cartesian2Axis
 from .simple_mock import SimpleMock
 from coordinate_mapper import CoordinateMapper
@@ -166,30 +166,6 @@ class TestCartesian2Axis(unittest.TestCase):
         self.assertEqual(state["current_tick_spacing_repr"], expected_repr)
         self.assertTrue(isinstance(state["min_tick_spacing"], float))
 
-    def test_get_axis_helpers(self) -> None:
-        # Test the axis helper methods we added during refactoring
-        self.assertEqual(self.cartesian_system._get_axis_origin("x"), self.cartesian_system.origin.x)
-        self.assertEqual(self.cartesian_system._get_axis_origin("y"), self.cartesian_system.origin.y)
-
-        self.assertEqual(self.cartesian_system._get_axis_boundary("x"), self.cartesian_system.width)
-        self.assertEqual(self.cartesian_system._get_axis_boundary("y"), self.cartesian_system.height)
-
-    def test_should_continue_drawing(self) -> None:
-        # Test the boundary condition method for drawing
-        # Position within boundary, direction positive
-        self.assertTrue(self.cartesian_system._should_continue_drawing(50, 100, 1))
-        # Position at boundary, direction positive
-        self.assertFalse(self.cartesian_system._should_continue_drawing(100, 100, 1))
-        # Position beyond boundary, direction positive
-        self.assertFalse(self.cartesian_system._should_continue_drawing(150, 100, 1))
-
-        # Position within boundary, direction negative
-        self.assertTrue(self.cartesian_system._should_continue_drawing(50, 100, -1))
-        # Position at zero, direction negative
-        self.assertFalse(self.cartesian_system._should_continue_drawing(0, 100, -1))
-        # Position below zero, direction negative
-        self.assertFalse(self.cartesian_system._should_continue_drawing(-10, 100, -1))
-
     def test_calculate_ideal_tick_spacing(self) -> None:
         # Test the refactored tick spacing calculation
         self.cartesian_system.width = 1000
@@ -340,19 +316,17 @@ class TestCartesian2Axis(unittest.TestCase):
         self.assertGreaterEqual(spacing1, 10000 - 1e-6)
         self.assertGreater(spacing2, spacing1)
 
-    def test_relative_dimensions(self) -> None:
-        # Test the relative width and height calculations
+    def test_relative_width(self) -> None:
+        # Test the relative width calculation
         self.cartesian_system.width = 800
         self.cartesian_system.height = 600
         self.coordinate_mapper.scale_factor = 2
 
         self.assertEqual(self.cartesian_system.get_relative_width(), 400)
-        self.assertEqual(self.cartesian_system.get_relative_height(), 300)
 
         # Test with different scale factor
         self.coordinate_mapper.scale_factor = 0.5
         self.assertEqual(self.cartesian_system.get_relative_width(), 1600)
-        self.assertEqual(self.cartesian_system.get_relative_height(), 1200)
 
     def _count_grid_lines(self, origin: float, dimension_px: float, display_tick: float) -> int:
         import math

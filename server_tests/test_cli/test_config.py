@@ -57,12 +57,6 @@ class TestConfigConstants:
 
         assert HEALTH_CHECK_RETRIES > 0
 
-    def test_browser_wait_timeout_positive(self) -> None:
-        """BROWSER_WAIT_TIMEOUT should be positive."""
-        from cli.config import BROWSER_WAIT_TIMEOUT
-
-        assert BROWSER_WAIT_TIMEOUT > 0
-
     def test_app_ready_timeout_positive(self) -> None:
         """APP_READY_TIMEOUT should be positive."""
         from cli.config import APP_READY_TIMEOUT

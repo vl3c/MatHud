@@ -385,14 +385,6 @@ class PiecewiseFunction(Drawable):
         """Update the function color metadata."""
         self.color = str(color)
 
-    def has_point_discontinuity_between_x(self, x1: float, x2: float) -> bool:
-        """Check if there is a point discontinuity between x1 and x2."""
-        return any(x1 < x < x2 for x in self.point_discontinuities)
-
-    def has_vertical_asymptote_between_x(self, x1: float, x2: float) -> bool:
-        """Check if there is a vertical asymptote between x1 and x2."""
-        return any(x1 <= x < x2 for x in self.vertical_asymptotes)
-
     def get_vertical_asymptote_between_x(self, x1: float, x2: float) -> Optional[float]:
         """Get the x value of a vertical asymptote between x1 and x2."""
         for x in self.vertical_asymptotes:

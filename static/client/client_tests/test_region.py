@@ -367,11 +367,6 @@ class TestAreaUtilities(unittest.TestCase):
         self.assertLess(area_cw, 0)
         self.assertAlmostEqual(abs(area_ccw), abs(area_cw), places=5)
 
-    def test_circular_sector_area(self) -> None:
-        area = GeometryUtils.circular_sector_area(1.0, math.pi / 2)
-        expected = 0.5 * 1.0 * (math.pi / 2)
-        self.assertAlmostEqual(area, expected, places=5)
-
     def test_quarter_disc_path_area(self) -> None:
         # Arc from (1, 0) to (0, 1) closed through the center: area pi/4.
         arc = CircularArc((0.0, 0.0), 1.0, 0.0, math.pi / 2)

@@ -22,7 +22,6 @@ class TestFunction(unittest.TestCase):
                 get_visible_bottom_bound=SimpleMock(return_value=-10),
                 height=500,
             ),
-            is_point_within_canvas_visible_area=SimpleMock(return_value=True),
             # Add coordinate_mapper properties
             width=500,
             height=500,

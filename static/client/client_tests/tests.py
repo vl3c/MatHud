@@ -41,7 +41,6 @@ from .test_linear_algebra_decompositions import (
     TestRrefExpression,
 )
 from .test_label import TestLabel
-from .test_label_overlap_resolver import TestLabelOverlapResolver
 from .test_screen_offset_label_layout import TestScreenOffsetLabelLayout
 from .test_bar_manager import TestBarManager
 from .test_segments_bounded_colored_area import TestSegmentsBoundedColoredArea
@@ -180,7 +179,6 @@ from .test_polygon_canonicalizer import TestPolygonCanonicalizer
 from .test_shape_math_utils import (
     TestEllipseFormula,
     TestIsRectangleScale,
-    TestFindDiagonalPoints,
     TestPointOnSegmentTolerance,
     TestCircumcenterPrecision,
     TestNumericalDerivativeScale,
@@ -216,10 +214,9 @@ from .test_zoom import (
     TestZoomEdgeCases,
 )
 from .test_function_bounded_colored_area_integration import TestFunctionBoundedColoredAreaIntegration
-from .renderer_performance_tests import TestRendererPerformance
 from .test_optimized_renderers import TestOptimizedRendererParity
-from .test_renderer_primitives import TestRendererPrimitives
 from .test_renderer_logic import TestRendererLogic
+from .test_renderer_selection import TestRendererSelection
 from .test_canvas2d_batching import TestCanvas2DBatching, TestRenderPlanReprojection
 from .test_canvas_snapshot import TestCanvasSnapshotter, TestCanvasSnapshotterSvgDecode, TestSnapshotSize
 from .test_drawable_renderers import (
@@ -369,7 +366,6 @@ from .test_tts_controller import (
 from .brython_io import BrythonTestStream
 from .ai_result_formatter import AITestResult
 
-from .test_series import TestSeries
 from .test_action_trace_collector import (
     TestComputeStateDelta,
     TestComputeStateDeltaCanvasShape,
@@ -533,13 +529,13 @@ class Tests:
             # TestRendererPerformance,
             # TestRendererPrimitives,
             TestRendererLogic,
+            TestRendererSelection,
             TestCanvas2DBatching,
             TestRenderPlanReprojection,
             TestSnapshotSize,
             TestCanvasSnapshotter,
             TestCanvasSnapshotterSvgDecode,
             TestChatMessageMenu,
-            TestLabelOverlapResolver,
             TestScreenOffsetLabelLayout,
             TestBarManager,
             TestBarRenderer,
@@ -644,7 +640,6 @@ class Tests:
             TestPolygonCanonicalizer,
             TestEllipseFormula,
             TestIsRectangleScale,
-            TestFindDiagonalPoints,
             TestPointOnSegmentTolerance,
             TestCircumcenterPrecision,
             TestNumericalDerivativeScale,
@@ -863,7 +858,6 @@ class Tests:
             TestTTSControllerSingleton,
             TestTTSControllerSpeak,
             TestTTSControllerErrorHandling,
-            TestSeries,
             TestComputeStateDelta,
             TestComputeStateDeltaCanvasShape,
             TestScenarioHookHelpers,

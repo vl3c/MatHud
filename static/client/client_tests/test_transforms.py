@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 import unittest
-from typing import Dict, Iterable, List, Set, Tuple
+from typing import Dict, List, Set, Tuple
 
 from drawables_aggregator import Point, Segment, Triangle, Rectangle, Circle, Ellipse
 from drawables.vector import Vector

@@ -12,7 +12,7 @@ from constants import DEFAULT_RENDERER_MODE
 
 from canvas import Canvas
 from managers.polygon_type import PolygonType
-from utils.polygon_canonicalizer import canonicalize_rectangle
+from utils.canonicalizers import canonicalize_rectangle
 
 
 # Baseline workload used when no custom scene is supplied

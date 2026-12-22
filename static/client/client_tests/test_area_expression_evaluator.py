@@ -16,7 +16,6 @@ from utils.area_expression_evaluator import (
     _NameNode,
     _BinaryOpNode,
 )
-from .simple_mock import SimpleMock
 
 
 # =============================================================================

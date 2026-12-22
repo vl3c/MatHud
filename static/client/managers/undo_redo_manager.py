@@ -491,24 +491,6 @@ class UndoRedoManager:
         parts = entry.get(VIEW_CHANGES_KEY)
         return tuple(VIEW_PARTS) if parts is None else tuple(parts)
 
-    def can_undo(self) -> bool:
-        """
-        Checks if there are any states that can be undone.
-
-        Returns:
-            bool: True if undo is possible, False otherwise
-        """
-        return len(self.undo_stack) > 0
-
-    def can_redo(self) -> bool:
-        """
-        Checks if there are any states that can be redone.
-
-        Returns:
-            bool: True if redo is possible, False otherwise
-        """
-        return len(self.redo_stack) > 0
-
     def _rebuild_dependency_graph(self) -> None:
         """
         Rebuilds the dependency relationships between drawables.
