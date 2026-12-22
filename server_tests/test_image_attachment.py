@@ -16,7 +16,6 @@ from unittest.mock import Mock, patch
 
 from server.conversation.user_message import images_of_prompt, with_images
 from server.openai_api_base import OpenAIAPIBase
-from server.openai_responses_api import OpenAIResponsesAPI
 
 
 # Create a small test image as base64 (1x1 red pixel PNG)
@@ -27,7 +26,7 @@ TEST_IMAGE_DATA_URL = f"data:image/png;base64,{base64.b64encode(TEST_IMAGE_PNG_B
 
 
 class TestPrepareMessageContent(unittest.TestCase):
-    """Tests for _prepare_message_content in OpenAIAPIBase."""
+    """Tests for UserMessageBuilder.build."""
 
     def setUp(self) -> None:
         """Set up test fixtures."""
@@ -154,85 +153,6 @@ class TestWithImages(unittest.TestCase):
     def test_no_images_returns_none(self) -> None:
         for prompt in ({}, {"attached_images": None}, {"attached_images": []}):
             self.assertIsNone(with_images("Hello", images_of_prompt(prompt)))
-
-
-class TestConvertContentForResponsesAPI(unittest.TestCase):
-    """Tests for _convert_content_for_responses_api in OpenAIResponsesAPI."""
-
-    def setUp(self) -> None:
-        """Set up test fixtures."""
-        self.original_api_key = os.environ.get("OPENAI_API_KEY")
-        os.environ["OPENAI_API_KEY"] = "test-api-key"
-
-    def tearDown(self) -> None:
-        """Clean up after tests."""
-        if self.original_api_key:
-            os.environ["OPENAI_API_KEY"] = self.original_api_key
-        else:
-            os.environ.pop("OPENAI_API_KEY", None)
-
-    @patch("server.openai_api_base.OpenAI")
-    def test_string_content_unchanged(self, mock_openai: Mock) -> None:
-        """Test string content passes through unchanged."""
-        api = OpenAIResponsesAPI()
-        result = api._convert_content_for_responses_api("plain text")
-        self.assertEqual(result, "plain text")
-
-    @patch("server.openai_api_base.OpenAI")
-    def test_convert_text_type(self, mock_openai: Mock) -> None:
-        """Test 'text' type converted to 'input_text'."""
-        api = OpenAIResponsesAPI()
-        content = [{"type": "text", "text": "Hello"}]
-        result = api._convert_content_for_responses_api(content)
-
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0]["type"], "input_text")
-        self.assertEqual(result[0]["text"], "Hello")
-
-    @patch("server.openai_api_base.OpenAI")
-    def test_convert_image_url_type(self, mock_openai: Mock) -> None:
-        """Test 'image_url' type converted to 'input_image'."""
-        api = OpenAIResponsesAPI()
-        content = [{"type": "image_url", "image_url": {"url": TEST_IMAGE_DATA_URL}}]
-        result = api._convert_content_for_responses_api(content)
-
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0]["type"], "input_image")
-        self.assertEqual(result[0]["image_url"], TEST_IMAGE_DATA_URL)
-
-    @patch("server.openai_api_base.OpenAI")
-    def test_convert_mixed_content(self, mock_openai: Mock) -> None:
-        """Test converting mixed text and image content."""
-        api = OpenAIResponsesAPI()
-        content = [
-            {"type": "text", "text": "Look at this:"},
-            {"type": "image_url", "image_url": {"url": "data:image/png;base64,abc"}},
-            {"type": "text", "text": "What do you see?"},
-        ]
-        result = api._convert_content_for_responses_api(content)
-
-        self.assertEqual(len(result), 3)
-        self.assertEqual(result[0], {"type": "input_text", "text": "Look at this:"})
-        self.assertEqual(result[1], {"type": "input_image", "image_url": "data:image/png;base64,abc"})
-        self.assertEqual(result[2], {"type": "input_text", "text": "What do you see?"})
-
-    @patch("server.openai_api_base.OpenAI")
-    def test_unknown_type_preserved(self, mock_openai: Mock) -> None:
-        """Test unknown content types are preserved."""
-        api = OpenAIResponsesAPI()
-        content = [{"type": "custom", "data": "value"}]
-        result = api._convert_content_for_responses_api(content)
-
-        self.assertEqual(result, content)
-
-    @patch("server.openai_api_base.OpenAI")
-    def test_non_dict_items_preserved(self, mock_openai: Mock) -> None:
-        """Test non-dict items in list are preserved."""
-        api = OpenAIResponsesAPI()
-        content = ["string item", 123]
-        result = api._convert_content_for_responses_api(content)
-
-        self.assertEqual(result, content)
 
 
 class TestRemoveImagesFromUserMessages(unittest.TestCase):

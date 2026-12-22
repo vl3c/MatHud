@@ -7,22 +7,19 @@ Streams reasoning tokens during the thinking phase.
 
 from __future__ import annotations
 
-import json
 import logging
-from collections.abc import Iterator
-from types import SimpleNamespace
+from collections.abc import Generator, Iterator
 from typing import Any, Dict, List, Optional
 
-from server.conversation.history_cleanup import MessageDict
+from server.collapsing_log import CollapsingLog
 from server.openai_api_base import OpenAIAPIBase
-from server.response_metrics import ResponseMetricsTracker, tool_call_argument_text, usage_from_responses
-from server.stream_events import ProviderReportedError, StreamEvent, StreamHeartbeat
+from server.responses_input import responses_input, responses_tools
+from server.replies.responses_stream_reader import ResponsesStreamReader
+from server.replies.stream_events import StreamEvent, close_stream
+from server.replies.streamed_reply import ReplyOutcome, StreamedReply
 
 # Use the shared MatHud logger for file logging
 _logger = logging.getLogger("mathud")
-
-# Finish reasons of a reply that stopped before the model finished it.
-_CUT_OFF_FINISH_REASONS = frozenset({"length", "content_filter"})
 
 
 class OpenAIResponsesAPI(OpenAIAPIBase):
@@ -34,226 +31,39 @@ class OpenAIResponsesAPI(OpenAIAPIBase):
     Requests are sent with `store=False` for the same reason: nothing reads them back.
     """
 
+    LOG_NAME = "OpenAI Responses API"
+    METRICS_API = "responses"
+
     def __init__(self) -> None:
-        """Initialize the Responses API with log deduplication."""
         super().__init__()
-        self._last_log_message: Optional[str] = None
-        self._log_repeat_count: int = 0
-
-    def _log(self, message: str) -> None:
-        """Log a message, collapsing consecutive duplicates with a count."""
-        if message == self._last_log_message:
-            self._log_repeat_count += 1
-        else:
-            self._flush_log()
-            self._last_log_message = message
-            self._log_repeat_count = 1
-
-    def _flush_log(self) -> None:
-        """Flush any pending repeated log message to both console and log file."""
-        if self._last_log_message is not None:
-            if self._log_repeat_count > 1:
-                msg = f"{self._last_log_message} (x{self._log_repeat_count})"
-            else:
-                msg = self._last_log_message
-            print(msg)  # Console output
-            _logger.info(msg)  # File logging
-            self._last_log_message = None
-            self._log_repeat_count = 0
-
-    def _convert_tools_for_responses_api(self) -> List[Dict[str, Any]]:
-        """Convert Chat Completions tool format to Responses API format.
-
-        Chat Completions: {"type": "function", "function": {"name": ..., "description": ..., "parameters": ...}}
-        Responses API: {"type": "function", "name": ..., "description": ..., "parameters": ...}
-        """
-        converted_tools = []
-        for tool in self.tools:
-            if isinstance(tool, dict) and tool.get("type") == "function":
-                func = tool.get("function", {})
-                converted_tools.append(
-                    {
-                        "type": "function",
-                        "name": func.get("name", ""),
-                        "description": func.get("description", ""),
-                        "parameters": func.get("parameters", {}),
-                    }
-                )
-        return converted_tools
-
-    def _convert_messages_to_input(self) -> List[Dict[str, Any]]:
-        """Convert chat messages format to Responses API input format.
-
-        The Responses API doesn't support tool_calls in input messages.
-        We convert tool call/result pairs into assistant+user message pairs.
-        """
-        input_messages: List[Dict[str, Any]] = []
-        i = 0
-
-        while i < len(self.messages):
-            msg = self.messages[i]
-            role = msg.get("role", "user")
-
-            if role == "developer":
-                i = self._handle_developer_message(msg, input_messages, i)
-            elif role == "assistant" and msg.get("tool_calls"):
-                i = self._handle_assistant_with_tool_calls(msg, input_messages, i)
-            elif role == "tool":
-                i = self._handle_orphan_tool_message(i)
-            else:
-                i = self._handle_regular_message(msg, role, input_messages, i)
-
-        self._flush_log()
-        self._log(f"[Responses API] Final input has {len(input_messages)} messages")
-        self._flush_log()
-        return input_messages
-
-    def _handle_developer_message(self, msg: Dict[str, Any], output: List[Dict[str, Any]], index: int) -> int:
-        """Convert developer message to system role for Responses API."""
-        content = msg.get("content", "")
-        output.append({"role": "system", "content": content})
-        self._log(f"[Responses API] Including developer message at index {index}")
-        return index + 1
-
-    def _handle_assistant_with_tool_calls(self, msg: Dict[str, Any], output: List[Dict[str, Any]], index: int) -> int:
-        """Convert assistant tool calls and results to text message pairs."""
-        tool_calls = msg.get("tool_calls", [])
-        tool_results, end_index = self._collect_tool_results(index + 1)
-
-        if tool_results:
-            assistant_msg = self._create_tool_call_description(tool_calls)
-            user_msg = self._create_tool_results_message(tool_results)
-            output.append(assistant_msg)
-            output.append(user_msg)
-            self._log(
-                f"[Responses API] Converted tool call+results at index {index}-{end_index - 1} to assistant+user messages"
-            )
-            return end_index
-        else:
-            self._log(f"[Responses API] Skipping assistant with pending tool calls at index {index}")
-            return index + 1
-
-    def _handle_orphan_tool_message(self, index: int) -> int:
-        """Skip standalone tool messages (already handled with their assistant message)."""
-        self._log(f"[Responses API] Skipping orphan tool message at index {index}")
-        return index + 1
-
-    def _handle_regular_message(self, msg: Dict[str, Any], role: str, output: List[Dict[str, Any]], index: int) -> int:
-        """Include regular user/assistant messages, converting content format if needed."""
-        content = msg.get("content", "")
-        # Convert Chat Completions content format to Responses API format
-        converted_content = self._convert_content_for_responses_api(content)
-        output.append({"role": role, "content": converted_content})
-        self._log(f"[Responses API] Including {role} message at index {index}")
-        return index + 1
-
-    def _convert_content_for_responses_api(self, content: Any) -> Any:
-        """Convert Chat Completions content format to Responses API format.
-
-        Chat Completions uses: {"type": "text", "text": ...}, {"type": "image_url", "image_url": {...}}
-        Responses API uses: {"type": "input_text", "text": ...}, {"type": "input_image", "image_url": ...}
-        """
-        if not isinstance(content, list):
-            return content
-
-        converted = []
-        for part in content:
-            if not isinstance(part, dict):
-                converted.append(part)
-                continue
-
-            part_type = part.get("type", "")
-            if part_type == "text":
-                converted.append({"type": "input_text", "text": part.get("text", "")})
-            elif part_type == "image_url":
-                image_url = part.get("image_url", {})
-                url = image_url.get("url", "") if isinstance(image_url, dict) else ""
-                converted.append({"type": "input_image", "image_url": url})
-            else:
-                converted.append(part)
-
-        return converted
-
-    def _collect_tool_results(self, start_index: int) -> tuple[List[str], int]:
-        """Collect tool result contents starting from the given index.
-
-        Returns:
-            Tuple of (list of result contents, index after last tool message)
-        """
-        tool_results: List[str] = []
-        j = start_index
-
-        while j < len(self.messages) and self.messages[j].get("role") == "tool":
-            tool_content = self.messages[j].get("content", "")
-            if tool_content and tool_content != "Awaiting result...":
-                tool_results.append(tool_content)
-            j += 1
-
-        return tool_results, j
-
-    def _create_tool_call_description(self, tool_calls: List[Dict[str, Any]]) -> Dict[str, Any]:
-        """Create an assistant message describing the tool calls made."""
-        call_descriptions = []
-        for tc in tool_calls:
-            func = tc.get("function", {})
-            name = func.get("name", "unknown")
-            args = func.get("arguments", "{}")
-            call_descriptions.append(f"Called {name} with {args}")
-
-        content = "I called the following functions: " + "; ".join(call_descriptions)
-        return {"role": "assistant", "content": content}
-
-    def _create_tool_results_message(self, tool_results: List[str]) -> Dict[str, Any]:
-        """Create a user message containing the tool results."""
-        content = "Function results: " + " | ".join(tool_results)
-        return {"role": "user", "content": content}
+        self._log = CollapsingLog(_logger)
 
     def create_response_stream(self, full_prompt: str, generation: Optional[int] = None) -> Iterator[StreamEvent]:
-        """Stream response using the Responses API with reasoning support.
+        """Stream a response, with the model's reasoning (see ``create_chat_completion_stream``)."""
+        return self.create_chat_completion_stream(full_prompt, generation)
 
-        The prompt joins the history right away, under ``generation`` (the one the
-        route claimed for the request; see ``_start_request``); the model is called
-        once the returned stream is iterated. The final event carries the request's
-        ``metrics`` (see server/response_metrics.py).
-        """
-        claimed = self._start_request(full_prompt, generation)
-        if claimed is None:
-            return iter([self._abandoned_final_event()])
-        return self._stream_response(claimed)
-
-    def _stream_response(self, generation: int) -> Iterator[StreamEvent]:
-        """Stream the reply to the prepared history (see ``create_response_stream``)."""
-        state = self._create_stream_state()
-        state["generation"] = generation
-
+    def _read_stream(self, reply: StreamedReply, generation: int) -> Generator[StreamEvent, None, ReplyOutcome]:
+        reader = ResponsesStreamReader(reply, self._log)
         stream: Any = None
         try:
             stream = self._create_api_stream_with_fallback()
-            yield from self._process_stream_events(stream, state)
-        except Exception as exc:
-            yield from self._handle_stream_error(exc, state)
-            return
+            for event in self._events_while_current(stream, generation):
+                yield from reader.read(event)
+                if reader.is_finished:
+                    break
         finally:
-            # Also when the caller closes this generator early: the model stops generating.
-            close = getattr(stream, "close", None)
-            if callable(close):
-                try:
-                    close()
-                except Exception as exc:
-                    self._log(f"[Responses API] Closing the stream failed: {exc}")
+            self._log.flush()
+            close_stream(stream)
 
-        yield from self._build_final_events(state)
+        return self._outcome_of(reply)
 
-    def _create_stream_state(self) -> Dict[str, Any]:
-        """Create initial state for stream processing."""
-        return {
-            "accumulated_text": "",
-            "tool_calls_accumulator": {},
-            "finish_reason": None,
-            "reasoning_placeholder_sent": False,
-            "metrics": self._start_response_metrics("responses"),
-            "heartbeat": StreamHeartbeat(),
-        }
+    def _outcome_of(self, reply: StreamedReply) -> ReplyOutcome:
+        """How the reply ended: a reply cut off before it finished may hold partial tool calls, so none run."""
+        tool_calls = reply.tool_calls.calls()
+        if reply.finish_reason in ("length", "content_filter"):
+            note = self._cut_off_note(reply.finish_reason, len(tool_calls))
+            return ReplyOutcome(reply.finish_reason, note=note)
+        return ReplyOutcome("tool_calls" if tool_calls else reply.finish_reason or "stop", tool_calls)
 
     def _create_api_stream_with_fallback(self) -> Any:
         """Create API stream, falling back if some reasoning params are not supported.
@@ -265,12 +75,14 @@ class OpenAIResponsesAPI(OpenAIAPIBase):
           GPT-6 Astra rejects effort "none".
         - If the API rejects a reasoning sub-parameter, retry with a reduced set of reasoning params.
         """
-        input_messages = self._convert_messages_to_input()
+        input_messages = responses_input(self.messages)
+        self._log.add(f"[Responses API] Final input has {len(input_messages)} messages")
+        self._log.flush()
 
         base_kwargs: Dict[str, Any] = {
             "model": self.model.id,
             "input": input_messages,
-            "tools": self._convert_tools_for_responses_api(),
+            "tools": responses_tools(self.tools),
             "max_output_tokens": self.max_tokens,
             "stream": True,
             "store": False,
@@ -309,213 +121,11 @@ class OpenAIResponsesAPI(OpenAIAPIBase):
                     or ("invalid_request_error" in error_text and "reasoning" in error_text)
                 )
                 if is_reasoning_param_error:
-                    self._log(f"[Responses API] Reasoning params rejected ({attempt}), retrying: {exc}")
+                    self._log.add(f"[Responses API] Reasoning params rejected ({attempt}), retrying: {exc}")
                     continue
                 raise
 
         raise last_exc if last_exc is not None else RuntimeError("Failed to create Responses API stream")
-
-    def _process_stream_events(self, stream: Any, state: Dict[str, Any]) -> Iterator[StreamEvent]:
-        """Process all events from the stream."""
-        for event in stream:
-            if self.conversation.drops_reply(state.get("generation", self.conversation.generation)):
-                return  # the stream is closed by _stream_response
-            event_type = getattr(event, "type", None)
-            self._log(f"[Responses API] Event type: {event_type}")
-
-            self._mark_stream_output(event_type, state["metrics"])
-            if event_type == "response.output_item.added":
-                yield from self._handle_output_item_added(event, state)
-            elif event_type in ("response.reasoning_text.delta", "response.reasoning_summary_text.delta"):
-                yield from self._handle_reasoning_delta(event)
-            elif event_type == "response.reasoning_summary_text.done":
-                yield {"type": "reasoning", "text": "\n\n"}
-            elif event_type in ("response.output_text.delta", "response.refusal.delta"):
-                yield from self._handle_output_text_delta(event, state)
-            elif event_type == "response.function_call_arguments.delta":
-                self._handle_function_call_delta(event, state["tool_calls_accumulator"])
-                yield from state["heartbeat"].beat()
-            elif event_type in ("response.failed", "error"):
-                raise ProviderReportedError(self._reported_error_text(event))
-            elif event_type in ("response.completed", "response.incomplete"):
-                self._handle_response_completed(event, state)
-                break
-            elif event_type == "response.done":
-                break
-
-    @staticmethod
-    def _reported_error_text(event: Any) -> str:
-        """The message (or code) of a ``response.failed`` or ``error`` event."""
-        error = getattr(getattr(event, "response", None), "error", None) or event
-        text = getattr(error, "message", None) or getattr(error, "code", None)
-        return str(text) if text else "the reply failed without a reason."
-
-    @staticmethod
-    def _mark_stream_output(event_type: Optional[str], metrics: ResponseMetricsTracker) -> None:
-        """Mark the first reasoning, text or function-call output of the response."""
-        if event_type in ("response.output_text.delta", "response.refusal.delta"):
-            metrics.mark_output("content")
-        elif event_type == "response.function_call_arguments.delta":
-            metrics.mark_output("tool_call")
-        elif event_type in ("response.reasoning_text.delta", "response.reasoning_summary_text.delta"):
-            metrics.mark_output("reasoning")
-
-    def _handle_output_item_added(self, event: Any, state: Dict[str, Any]) -> Iterator[StreamEvent]:
-        """Handle response.output_item.added events."""
-        item = getattr(event, "item", None)
-        if not item:
-            return
-
-        item_type = getattr(item, "type", None)
-        output_index = getattr(event, "output_index", 0)
-        self._log(f"[Responses API]   Item type: {item_type}, index: {output_index}")
-
-        if item_type in ("reasoning", "function_call"):
-            # Either may stay silent until it ends, so its start always counts
-            yield from state["heartbeat"].beat(force=True)
-        if item_type == "reasoning":
-            state["metrics"].mark_output("reasoning")
-            yield from self._handle_reasoning_item(item, state)
-        elif item_type == "function_call":
-            state["metrics"].mark_output("tool_call")
-            self._handle_function_call_item(item, output_index, state["tool_calls_accumulator"])
-
-    def _handle_reasoning_item(self, item: Any, state: Dict[str, Any]) -> Iterator[StreamEvent]:
-        """Handle reasoning items, yielding summaries or placeholder."""
-        summary_list = getattr(item, "summary", None)
-        if summary_list:
-            self._log(f"[Responses API]   Summary: {summary_list}")
-            for summary_item in summary_list:
-                text = getattr(summary_item, "text", "")
-                if text:
-                    yield {"type": "reasoning", "text": text + "\n"}
-        elif not state["reasoning_placeholder_sent"]:
-            yield {"type": "reasoning", "text": "(Reasoning in progress...)\n"}
-            state["reasoning_placeholder_sent"] = True
-
-    def _handle_function_call_item(self, item: Any, output_index: int, accumulator: Dict[int, Dict[str, Any]]) -> None:
-        """Handle function call items from output_item.added events."""
-        call_id = getattr(item, "call_id", None)
-        name = getattr(item, "name", None)
-        self._log(f"[Responses API]   Function call: id={call_id}, name={name}")
-
-        self._upsert_tool_call_entry(
-            accumulator,
-            index=output_index,
-            call_id=call_id,
-            name=name,
-            args_delta=None,
-        )
-
-    def _handle_reasoning_delta(self, event: Any) -> Iterator[StreamEvent]:
-        """Handle reasoning text and reasoning summary deltas."""
-        delta = getattr(event, "delta", "")
-        if delta:
-            yield {"type": "reasoning", "text": delta}
-
-    def _handle_output_text_delta(self, event: Any, state: Dict[str, Any]) -> Iterator[StreamEvent]:
-        """Handle deltas of the reply text (or of a refusal, which is the reply then)."""
-        delta = getattr(event, "delta", "")
-        if delta:
-            state["accumulated_text"] += delta
-            state["metrics"].add_output_text(delta)
-            yield {"type": "token", "text": delta}
-            state["heartbeat"].text_sent()
-
-    def _handle_response_completed(self, event: Any, state: Dict[str, Any]) -> None:
-        """Handle response.completed event and extract final data."""
-        response_obj = getattr(event, "response", None)
-        if not response_obj:
-            return
-
-        status = getattr(response_obj, "status", "completed")
-        self._log(f"[Responses API] Response status: {status}")
-
-        state["finish_reason"] = self._normalize_finish_reason(
-            status, getattr(response_obj, "incomplete_details", None)
-        )
-        self._log(f"[Responses API] Set finish_reason to: {state['finish_reason']}")
-
-        usage = getattr(response_obj, "usage", None)
-        if usage is not None:
-            state["metrics"].record_usage(usage_from_responses(usage))
-
-        self._extract_tool_calls(response_obj, state["tool_calls_accumulator"])
-
-    def _normalize_finish_reason(self, status: str, incomplete_details: Any = None) -> str:
-        """Normalize API status to client-compatible finish_reason.
-
-        An ``incomplete`` response was cut off: ``content_filter`` when the filter
-        stopped it, otherwise ``length`` (output token limit).
-        """
-        if status == "completed":
-            return "stop"
-        elif status == "requires_action":
-            return "tool_calls"
-        elif status == "incomplete":
-            reason = getattr(incomplete_details, "reason", None)
-            return "content_filter" if reason == "content_filter" else "length"
-        return status
-
-    def _handle_stream_error(self, exc: Exception, state: Optional[Dict[str, Any]] = None) -> Iterator[StreamEvent]:
-        """Handle streaming errors by yielding error response."""
-        self._flush_log()
-        error_msg = f"[OpenAI Responses API] Streaming exception: {exc}"
-        print(error_msg)  # Console output
-        _logger.error(error_msg)  # File logging
-        metrics = state["metrics"] if state is not None else self._start_response_metrics("responses")
-        streamed_text = state["accumulated_text"] if state is not None else ""
-        yield from self._stream_error_events(
-            exc, "I encountered an error processing your request.", streamed_text, metrics
-        )
-
-    def _build_final_events(self, state: Dict[str, Any]) -> Iterator[StreamEvent]:
-        """Yield the closing events: a cut-off note token when needed, then the final event.
-
-        A reply cut off before it finished may hold partial tool calls; none run and
-        the turn ends with the cut-off finish reason. The note is shown to the user
-        but kept out of the conversation history.
-        """
-        if self.conversation.is_abandoned(state.get("generation", self.conversation.generation)):
-            yield self._abandoned_final_event(state["metrics"])
-            return
-        normalized = self._normalize_tool_calls(state["tool_calls_accumulator"])
-        self._log(f"[Responses API] Normalized tool calls: {normalized}")
-
-        note = ""
-        if state["finish_reason"] in _CUT_OFF_FINISH_REASONS:
-            note = self._cut_off_note(state["finish_reason"], len(normalized))
-            normalized = []
-
-        with self.conversation.reply_guard(state.get("generation", self.conversation.generation)) as current:
-            if current:
-                self._finalize_stream(state["accumulated_text"], normalized)
-        if not current:
-            yield self._abandoned_final_event(state["metrics"])
-            return
-        ai_tool_calls = self._prepare_tool_calls_for_response(normalized)
-        self._log(f"[Responses API] Final ai_tool_calls: {ai_tool_calls}")
-
-        final_finish_reason = "tool_calls" if ai_tool_calls else (state["finish_reason"] or "stop")
-        self._log(
-            f"[Responses API] Yielding final event with {len(ai_tool_calls)} tool calls, finish_reason={final_finish_reason}"
-        )
-        self._flush_log()
-
-        note_text = ""
-        if note:
-            note_text = f"\n\n{note}" if state["accumulated_text"] else note
-            yield {"type": "token", "text": note_text}
-
-        metrics: ResponseMetricsTracker = state["metrics"]
-        metrics.add_output_text(tool_call_argument_text(normalized))
-        yield {
-            "type": "final",
-            "ai_message": state["accumulated_text"] + note_text,
-            "ai_tool_calls": ai_tool_calls,
-            "finish_reason": final_finish_reason,
-            "metrics": dict(self._finish_response_metrics(metrics, final_finish_reason, len(ai_tool_calls))),
-        }
 
     def _cut_off_note(self, finish_reason: str, dropped_tool_calls: int) -> str:
         """The note telling the user why the reply stopped early."""
@@ -529,151 +139,3 @@ class OpenAIResponsesAPI(OpenAIAPIBase):
             note += f" {dropped_tool_calls} unfinished tool calls were not run."
         _logger.warning("[Responses API] %s", note)
         return note
-
-    def _handle_function_call_delta(self, event: Any, acc: Dict[int, Dict[str, Any]]) -> None:
-        """Handle function call argument delta events."""
-        try:
-            index = getattr(event, "output_index", 0)
-            call_id = getattr(event, "call_id", None)
-            delta = getattr(event, "delta", "")
-            name = getattr(event, "name", None)
-            self._upsert_tool_call_entry(
-                acc,
-                index=index,
-                call_id=call_id,
-                name=name,
-                args_delta=delta,
-            )
-        except Exception:
-            pass
-
-    def _extract_tool_calls(self, response: Any, acc: Dict[int, Dict[str, Any]]) -> None:
-        """Extract tool calls from a completed response object."""
-        try:
-            output = getattr(response, "output", [])
-            for idx, item in enumerate(output):
-                if getattr(item, "type", None) == "function_call":
-                    self._create_tool_call_entry_if_missing(
-                        acc,
-                        index=idx,
-                        call_id=getattr(item, "call_id", None),
-                        name=getattr(item, "name", None),
-                        arguments=getattr(item, "arguments", None),
-                    )
-        except Exception:
-            pass
-
-    def _create_tool_call_entry_if_missing(
-        self,
-        accumulator: Dict[int, Dict[str, Any]],
-        *,
-        index: int,
-        call_id: Optional[str],
-        name: Optional[str],
-        arguments: Optional[str],
-    ) -> None:
-        """Create a completed tool-call entry only when none exists yet."""
-        if index in accumulator:
-            return
-        accumulator[index] = {
-            "id": call_id,
-            "function": {
-                "name": name or "",
-                "arguments": arguments or "",
-            },
-        }
-
-    def _get_or_create_tool_call_entry(
-        self,
-        accumulator: Dict[int, Dict[str, Any]],
-        index: int,
-    ) -> Dict[str, Any]:
-        """Get/create accumulator entry for a tool call index."""
-        return accumulator.setdefault(
-            index,
-            {"id": None, "function": {"name": "", "arguments": ""}},
-        )
-
-    def _upsert_tool_call_entry(
-        self,
-        accumulator: Dict[int, Dict[str, Any]],
-        *,
-        index: int,
-        call_id: Optional[str],
-        name: Optional[str],
-        args_delta: Optional[str],
-    ) -> None:
-        """Merge call metadata and argument chunks into accumulator entry."""
-        entry = self._get_or_create_tool_call_entry(accumulator, index)
-        if call_id:
-            entry["id"] = call_id
-        if name:
-            entry["function"]["name"] = name
-        if args_delta:
-            entry["function"]["arguments"] += args_delta
-
-    def _normalize_tool_calls(self, acc: Dict[int, Dict[str, Any]]) -> List[Dict[str, Any]]:
-        """Normalize accumulated tool calls into a list."""
-        result = []
-        for i in sorted(acc):
-            tc = acc[i]
-            func = tc.get("function", {})
-            result.append(
-                {
-                    "id": tc.get("id"),
-                    "function": {
-                        "name": func.get("name"),
-                        "arguments": func.get("arguments"),
-                    },
-                }
-            )
-        return result
-
-    def _finalize_stream(self, text: str, tool_calls: List[Dict[str, Any]]) -> None:
-        """Finalize the streaming response by updating messages."""
-        assistant_msg = SimpleNamespace(
-            content=text,
-            tool_calls=[
-                SimpleNamespace(
-                    id=tc.get("id"),
-                    function=SimpleNamespace(
-                        name=tc.get("function", {}).get("name"),
-                        arguments=tc.get("function", {}).get("arguments"),
-                    ),
-                )
-                for tc in tool_calls
-            ],
-        )
-        self.conversation.add_reply(self._create_assistant_message(assistant_msg))
-
-    def _create_assistant_message(self, response_message: Any) -> MessageDict:
-        """Create an assistant message from the API response message."""
-        content = getattr(response_message, "content", "")
-        msg: MessageDict = {"role": "assistant", "content": content}
-        tool_calls = getattr(response_message, "tool_calls", None)
-        if tool_calls:
-            msg["tool_calls"] = [
-                {
-                    "id": getattr(tc, "id", None),
-                    "type": "function",
-                    "function": {
-                        "name": getattr(getattr(tc, "function", None), "name", None),
-                        "arguments": getattr(getattr(tc, "function", None), "arguments", None),
-                    },
-                }
-                for tc in tool_calls
-            ]
-        return msg
-
-    def _prepare_tool_calls_for_response(self, tool_calls: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        """Prepare tool calls for the final response."""
-        result = []
-        for tc in tool_calls:
-            func = tc.get("function", {})
-            args_raw = func.get("arguments")
-            try:
-                args = json.loads(args_raw) if args_raw else {}
-            except Exception:
-                args = {}
-            result.append({"id": tc.get("id"), "function_name": func.get("name") or "", "arguments": args})
-        return result

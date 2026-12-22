@@ -18,7 +18,7 @@ from server.providers import (
     get_provider_for_model,
     is_local_provider,
 )
-from server.providers.local import LocalProviderRegistry
+from server.providers.local.registry import LocalProviderRegistry
 
 
 class FakeProvider:
@@ -223,7 +223,9 @@ class TestCreateProviderInstanceApi:
 class TestCreateProviderInstanceLocal:
     """Instance creation for local providers."""
 
-    def test_local_agent_instance_with_kwargs(self, monkeypatch: pytest.MonkeyPatch, mock_load_env_files: MagicMock) -> None:
+    def test_local_agent_instance_with_kwargs(
+        self, monkeypatch: pytest.MonkeyPatch, mock_load_env_files: MagicMock
+    ) -> None:
         """Available local provider is instantiated with the kwargs."""
         monkeypatch.setattr(
             LocalProviderRegistry,

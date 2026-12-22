@@ -20,7 +20,8 @@ from typing import Any, Dict, List, Optional
 
 from server.ai_model import AIModel
 from server.functions_definitions import FunctionDefinition
-from server.providers.local import LocalLLMBase, LocalProviderRegistry
+from server.providers.local.local_llm_base import LocalLLMBase
+from server.providers.local.registry import LocalProviderRegistry
 
 _logger = logging.getLogger("mathud")
 
@@ -57,6 +58,8 @@ class LocalAgentAPI(LocalLLMBase):
     llama.cpp implements tool calling through the model's own chat template, so
     the identifier carries no reliable capability information.
     """
+
+    LOG_NAME = "LocalAgent"
 
     ENV_VAR = "LOCAL_AGENT_BASE_URL"
     DEFAULT_URL = "http://127.0.0.1:8080"
@@ -103,14 +106,6 @@ class LocalAgentAPI(LocalLLMBase):
             The server URL from environment or default
         """
         return self.resolve_base_url()
-
-    def _get_provider_name(self) -> str:
-        """Get the provider name.
-
-        Returns:
-            'LocalAgent'
-        """
-        return "LocalAgent"
 
     def _is_available(self) -> bool:
         """Check whether the local server is running.

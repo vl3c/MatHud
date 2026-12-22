@@ -21,7 +21,11 @@ from typing import Any, Optional
 
 from server.config import WORKSPACES_DIR_ENV
 from server.model_prices import ESTIMATED_COMPLETION_TOKENS, PRICES_AS_OF, cost_usd
-from server.providers.local import DEFAULT_REASONING_EFFORT, REASONING_EFFORT_CHOICES, REASONING_EFFORT_ENV
+from server.providers.local.reasoning_effort import (
+    DEFAULT_REASONING_EFFORT,
+    REASONING_EFFORT_CHOICES,
+    REASONING_EFFORT_ENV,
+)
 from server.providers.openrouter_api import MAX_RETRIES_ENV
 
 PROVIDERS = ("local", "openrouter")

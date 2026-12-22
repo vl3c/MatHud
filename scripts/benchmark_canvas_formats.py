@@ -76,7 +76,7 @@ from server.conversation.canvas_settings import CANVAS_BUDGET_ENV, CANVAS_FORMAT
 from server.conversation.json_canvas_prompt import CANVAS_HYBRID_MAX_BYTES_ENV, CANVAS_SUMMARY_MODE_ENV  # noqa: E402
 from server.conversation.tool_set import TOOL_EXPOSURE_ENV  # noqa: E402
 from server.model_prices import ESTIMATED_COMPLETION_TOKENS, PRICES_AS_OF, PRICES_PER_MTOK  # noqa: E402
-from server.providers.local import REASONING_EFFORT_CHOICES, REASONING_EFFORT_ENV  # noqa: E402
+from server.providers.local.reasoning_effort import REASONING_EFFORT_CHOICES, REASONING_EFFORT_ENV  # noqa: E402
 from server.providers.local.local_agent_api import LocalAgentAPI  # noqa: E402
 from server.providers.openrouter_api import OpenRouterAPI  # noqa: E402
 from server.response_metrics import ResponseMetricsTracker, record_chat_completions_usage  # noqa: E402
@@ -1216,7 +1216,7 @@ def build_conversation(api: Provider, scene: Scene, question: Question, model_id
         return copy.deepcopy(api.messages)
     api.add_prompt_to_history(user_prompt_json(question_user_text(question, True), scene.state, model_id))
     calls = change_tool_calls(scene.state, scene.after)
-    api._finalize_stream("", calls)
+    api.store_reply("", calls)
     api.add_prompt_to_history(tool_results_prompt(calls, scene.after, model_id))
     return copy.deepcopy(api.messages)
 

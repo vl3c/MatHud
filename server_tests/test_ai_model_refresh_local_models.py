@@ -14,7 +14,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from server.ai_model import AIModel
-from server.providers.local import LocalProviderRegistry
+from server.providers.local.registry import LocalProviderRegistry
 
 
 class ClassMethodProvider:

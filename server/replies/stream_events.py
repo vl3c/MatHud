@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import logging
 import time
 from collections.abc import Iterator
 from typing import Any, Callable, Dict, Optional
 
 import httpx2
 from openai import APIError, APITimeoutError
+
+_logger = logging.getLogger("mathud")
 
 StreamEvent = Dict[str, Any]
 
@@ -60,3 +63,13 @@ class StreamHeartbeat:
             return
         self._last_beat = now
         yield {"type": "activity"}
+
+
+def close_stream(stream: Any) -> None:
+    """Release the HTTP response of a stream, so the model stops generating when it is abandoned before its end."""
+    close = getattr(stream, "close", None)
+    if callable(close):
+        try:
+            close()
+        except Exception as exc:
+            _logger.debug(f"Closing the stream failed: {exc}")

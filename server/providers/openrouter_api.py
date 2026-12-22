@@ -59,6 +59,8 @@ class OpenRouterAPI(OpenAIChatCompletionsAPI):
     Inherits all streaming and completion logic from OpenAIChatCompletionsAPI.
     """
 
+    LOG_NAME = "OpenRouter API"
+
     # OpenRouter base URL
     OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 

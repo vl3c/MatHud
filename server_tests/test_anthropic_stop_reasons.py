@@ -16,6 +16,7 @@ from unittest.mock import patch
 import anthropic
 import httpx2
 
+from server.providers.anthropic_messages import anthropic_messages
 from server.ai_model import PROVIDER_ANTHROPIC, AIModel
 from server.providers.anthropic_api import AnthropicAPI
 
@@ -354,7 +355,7 @@ class TestEmptyAssistantTurns(_AnthropicTransportTest):
             {"role": "user", "content": "Second"},
         ]
 
-        converted = api._convert_messages_to_anthropic()
+        converted = anthropic_messages(api.messages)
 
         self.assertEqual([message["role"] for message in converted], ["user"])
 

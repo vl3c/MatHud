@@ -5,12 +5,8 @@ Tests shared functionality for local LLM providers including
 tool capability detection and model name normalization.
 """
 
-from server.providers.local import (
-    TOOL_CAPABLE_MODEL_FAMILIES,
-    LocalProviderRegistry,
-    normalize_model_name,
-    supports_tools,
-)
+from server.providers.local.registry import LocalProviderRegistry
+from server.providers.local.tool_support import TOOL_CAPABLE_MODEL_FAMILIES, normalize_model_name, supports_tools
 
 
 class TestNormalizeModelName:

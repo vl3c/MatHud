@@ -80,7 +80,7 @@ class ProviderRegistry:
         """
         # Local providers use server availability check
         if provider_name in LOCAL_PROVIDERS:
-            from server.providers.local import LocalProviderRegistry
+            from server.providers.local.registry import LocalProviderRegistry
 
             return bool(LocalProviderRegistry.is_provider_available(provider_name))
 
@@ -168,7 +168,7 @@ def create_provider_instance(
     """
     # For local providers, get class from LocalProviderRegistry
     if provider_name in LOCAL_PROVIDERS:
-        from server.providers.local import LocalProviderRegistry
+        from server.providers.local.registry import LocalProviderRegistry
 
         provider_class = LocalProviderRegistry.get_provider_class(provider_name)
         if provider_class is None:
@@ -187,8 +187,8 @@ def create_provider_instance(
             return None
 
     # API-based providers
-    provider_class = ProviderRegistry.get_provider_class(provider_name)
-    if provider_class is None:
+    api_class = ProviderRegistry.get_provider_class(provider_name)
+    if api_class is None:
         _logger.warning(f"Provider not registered: {provider_name}")
         return None
 
@@ -197,7 +197,7 @@ def create_provider_instance(
         return None
 
     try:
-        return provider_class(**kwargs)
+        return api_class(**kwargs)
     except Exception as e:
         _logger.error(f"Failed to create provider {provider_name}: {e}")
         return None
