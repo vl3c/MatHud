@@ -122,13 +122,16 @@ def _reply_of_responses_api(turn: MessageTurn) -> Optional[_Reply]:
     return None
 
 
-def _reply_of_chat_api(turn: MessageTurn) -> _Reply:
+def _reply_of_chat_api(turn: MessageTurn) -> Optional[_Reply]:
+    """The completion of the provider's chat API, or None when the turn was abandoned meanwhile."""
     provider = turn.provider
     # last_response_metrics lives on the shared provider instance, like its conversation
     # history, so it is only reliable while one request per provider runs at a time (the
     # single-user workbench case). The streaming path carries metrics on its final event.
     provider.last_response_metrics = None
     choice = provider.create_chat_completion(turn.request.message, generation=turn.generation)
+    if turn.is_abandoned:
+        return None
     message = getattr(choice, "message", None)
     content = getattr(message, "content", "")
     return _Reply(
