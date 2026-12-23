@@ -17,6 +17,7 @@ from drawables.box_plot import BoxPlot
 from drawables.data_plot import DataPlot
 from drawables.histogram_plot import HistogramPlot
 from drawables.scatter_plot import ScatterPlot
+from managers.redraw import redraw_if_enabled
 from utils.statistics.data_plots import (
     box_summary,
     resolve_bins,
@@ -206,8 +207,7 @@ class DataPlotManager:
         """Add the plot as one undo step and redraw."""
         self.canvas.undo_redo_manager.archive()
         self.drawables.add(plot)
-        if getattr(self.canvas, "draw_enabled", False):
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
 
 def _finite(value: Any, name: str) -> float:

@@ -15,6 +15,7 @@ import math
 from typing import TYPE_CHECKING, Dict, Optional, Tuple, Union
 
 from constants import default_color
+from managers.redraw import redraw_if_enabled
 from utils.geometry.points import EPSILON, get_2D_midpoint, perpendicular_foot
 from utils.geometry.polygons import circumcenter, incenter_and_inradius
 
@@ -349,8 +350,7 @@ class ConstructionManager:
 
             undo_manager.push_undo_state(baseline_state)
 
-            if self.canvas.draw_enabled:
-                self.canvas.draw()
+            redraw_if_enabled(self.canvas)
 
             return {"foot": foot_point, "segment": perp_segment}
         except Exception:
@@ -569,8 +569,7 @@ class ConstructionManager:
                 extra_graphics=True,
             )
             undo_manager.push_undo_state(baseline_state)
-            if self.canvas.draw_enabled:
-                self.canvas.draw()
+            redraw_if_enabled(self.canvas)
             return circle  # type: ignore[return-value]
         except Exception:
             undo_manager.restore_state(baseline_state, redraw=self.canvas.draw_enabled)
@@ -632,8 +631,7 @@ class ConstructionManager:
                 extra_graphics=True,
             )
             undo_manager.push_undo_state(baseline_state)
-            if self.canvas.draw_enabled:
-                self.canvas.draw()
+            redraw_if_enabled(self.canvas)
             return circle  # type: ignore[return-value]
         except Exception:
             undo_manager.restore_state(baseline_state, redraw=self.canvas.draw_enabled)

@@ -50,6 +50,7 @@ from managers.dependency_removal import remove_drawable_with_dependencies
 from managers.edit_policy import DrawableEditPolicy, EditRule, get_drawable_edit_policy
 from managers.plotted_curves import resolve_plotted_curve
 from managers.point_placement import place_points_at
+from managers.redraw import redraw_if_enabled
 from utils.calculus.arc_length_tool import arc_length_tool
 from utils.calculus.function_features.feature_report import round_report_value
 from utils.calculus.function_features.feature_types import DEFAULT_FEATURES, FeatureReport, FunctionFeature
@@ -160,8 +161,7 @@ class FunctionManager:
             if color_value:
                 existing_function.update_color(color_value)
 
-            if self.canvas.draw_enabled:
-                self.canvas.draw()
+            redraw_if_enabled(self.canvas)
             return existing_function
         else:
             # Generate a proper name if needed
@@ -183,8 +183,7 @@ class FunctionManager:
             self.drawables.add(new_function)
 
             # Draw the function
-            if self.canvas.draw_enabled:
-                self.canvas.draw()
+            redraw_if_enabled(self.canvas)
 
             return new_function
 
@@ -243,9 +242,7 @@ class FunctionManager:
         # Also delete any colored areas associated with this function
         self.canvas.drawable_manager.colored_area_manager.delete_colored_areas_for_function(function, archive=False)
 
-        # Redraw the canvas
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return bool(removed)
 
@@ -267,8 +264,7 @@ class FunctionManager:
         self.canvas.undo_redo_manager.archive()
         self._apply_function_updates(function, pending_fields, new_color, new_left_bound, new_right_bound)
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return True
 

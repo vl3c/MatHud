@@ -27,6 +27,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional
 from drawables.piecewise_function import PiecewiseFunction
 from managers.dependency_removal import remove_drawable_with_dependencies
 from managers.edit_policy import DrawableEditPolicy, EditRule, get_drawable_edit_policy
+from managers.redraw import redraw_if_enabled
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
@@ -127,8 +128,7 @@ class PiecewiseFunctionManager:
 
         self.drawables.add(new_function)
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return new_function
 
@@ -169,8 +169,7 @@ class PiecewiseFunctionManager:
 
         removed = remove_drawable_with_dependencies(self.drawables, self.dependency_manager, pf)
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return bool(removed)
 
@@ -203,8 +202,7 @@ class PiecewiseFunctionManager:
         self.canvas.undo_redo_manager.archive()
         self._apply_updates(pf, pending_fields, new_color)
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return True
 

@@ -28,6 +28,7 @@ from managers.dependency_removal import (
     release_segment,
     remove_drawable_with_dependencies,
 )
+from managers.redraw import redraw_if_enabled
 from utils.graphs.graph_analyzer import GraphAnalyzer
 from utils.graphs.graph_layout import layout_vertices
 from utils.graphs.graph_utils import Edge, GraphUtils
@@ -422,8 +423,8 @@ class GraphManager:
         finally:
             undo_manager.resume_archiving()
 
-        if removed and self.canvas.draw_enabled:
-            self.canvas.draw()
+        if removed:
+            redraw_if_enabled(self.canvas)
         return bool(removed)
 
     def _delete_graph_and_owned_drawables(self, graph: Graph) -> bool:

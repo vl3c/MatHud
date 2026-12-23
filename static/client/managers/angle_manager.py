@@ -50,6 +50,7 @@ from drawables.segment import Segment
 from managers.base_drawable_manager import BaseDrawableManager
 from managers.dependency_removal import is_on_canvas, release_segment
 from managers.edit_policy import EditRule
+from managers.redraw import redraw_if_enabled
 
 if TYPE_CHECKING:
     from drawables.drawable import Drawable
@@ -209,8 +210,7 @@ class AngleManager(BaseDrawableManager):
             undo_manager.push_undo_state(baseline_state)
 
             # 8. Draw the canvas
-            if self.canvas.draw_enabled:
-                self.canvas.draw()
+            redraw_if_enabled(self.canvas)
 
             return new_angle
         except Exception:
@@ -301,8 +301,7 @@ class AngleManager(BaseDrawableManager):
         finally:
             undo_manager.resume_archiving()
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return True
 
@@ -369,8 +368,7 @@ class AngleManager(BaseDrawableManager):
         self.canvas.undo_redo_manager.archive()
         self._apply_angle_updates(angle, pending_fields, new_color)
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return True
 
@@ -455,19 +453,11 @@ class AngleManager(BaseDrawableManager):
                 angles_to_remove_names.append(angle.name)
 
         if angles_to_remove_names:
-            # Archiving once before multiple removals might be better,
-            # but delete_angle handles its own archiving.
-            # self.canvas.undo_redo_manager.archive()
-
             for angle_name in angles_to_remove_names:
                 print(
                     f"AngleManager: Segment '{removed_segment_name}' was removed. Removing dependent angle '{angle_name}'."
                 )
                 self.delete_angle(angle_name, delete_unused_arms=False)  # Draws and archives on its own
-
-            # A final draw might not be necessary if delete_angle always draws and is the last action.
-            # if self.canvas.draw_enabled:
-            #     self.canvas.draw()
 
     def load_angles(self, angles_data: List[Dict[str, Any]]) -> None:
         """
@@ -539,5 +529,4 @@ class AngleManager(BaseDrawableManager):
                 angle_name_in_state = angle_state.get("name", "[Unknown Name]")
                 print(f"AngleManager: Failed to load angle from state: '{angle_name_in_state}'.")
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)

@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, Iterable, Optional, Seque
 
 from expressions import compiled_expression
 from expressions.parameter_expressions import Definition, called_name_hint, read_definition, undefined_names_hint
+from managers.redraw import redraw_if_enabled
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
@@ -107,8 +108,7 @@ def create_point_tool(canvas: "Canvas", create_point: Callable[..., Any]) -> Cal
             x_definition.value, y_definition.value, name or "", color=color, extra_graphics=False, distinct=True
         )
         point.set_definition(x_definition.expression, y_definition.expression)
-        if getattr(canvas, "draw_enabled", False):
-            canvas.draw()
+        redraw_if_enabled(canvas)
         return point
 
     return run
@@ -155,8 +155,7 @@ def update_point_tool(canvas: "Canvas", update_point: Callable[..., Any]) -> Cal
         point.update_position(x_now, y_now)
         point.set_definition(x_expression, y_expression)
         canvas.drawable_manager.parameter_manager.refresh_segments_on({id(point)})
-        if getattr(canvas, "draw_enabled", False):
-            canvas.draw()
+        redraw_if_enabled(canvas)
         return True
 
     def _rename_or_archive(point_name: str, new_name: Any, new_color: Any) -> None:
@@ -175,8 +174,7 @@ def update_point_tool(canvas: "Canvas", update_point: Callable[..., Any]) -> Cal
         point.clear_definition()
         point.update_position(x_definition.value, y_definition.value)
         canvas.drawable_manager.parameter_manager.refresh_segments_on({id(point)})
-        if getattr(canvas, "draw_enabled", False):
-            canvas.draw()
+        redraw_if_enabled(canvas)
         return True
 
     return run
@@ -216,8 +214,7 @@ def create_circle_tool(canvas: "Canvas", create_circle: Callable[..., Any]) -> C
         circle.set_radius_definition(r.expression)
         if not getattr(circle, "has_custom_name", False):
             circle.regenerate_name(canvas.drawable_manager.drawables.names_in_use(exclude=circle))
-        if getattr(canvas, "draw_enabled", False):
-            canvas.draw()
+        redraw_if_enabled(canvas)
         return circle
 
     return run

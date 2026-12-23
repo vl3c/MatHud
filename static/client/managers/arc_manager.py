@@ -16,6 +16,7 @@ from drawables.position import Position
 from managers.base_drawable_manager import BaseDrawableManager
 from managers.dependency_removal import remove_drawable_with_dependencies
 from managers.edit_policy import EditRule
+from managers.redraw import redraw_if_enabled
 from utils.geometry.circles import point_on_circle, project_point_onto_circle
 from utils.geometry.points import EPSILON, get_2D_distance, point_matches_coordinates
 
@@ -507,8 +508,7 @@ class ArcManager(BaseDrawableManager):
         if extra_graphics:
             self.drawable_manager.polygon_manager.create_triangles_from_segments()
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return new_arc
 
@@ -544,8 +544,7 @@ class ArcManager(BaseDrawableManager):
         if removed:
             self.dependency_manager.remove_drawable(arc)
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return bool(removed)
 
@@ -574,8 +573,7 @@ class ArcManager(BaseDrawableManager):
         if use_major_arc is not None:
             arc.set_use_major_arc(bool(use_major_arc))
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return True
 

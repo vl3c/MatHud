@@ -15,6 +15,7 @@ from constants import default_color, default_label_font_size
 from drawables.label import Label
 from managers.base_drawable_manager import BaseDrawableManager
 from managers.edit_policy import EditRule
+from managers.redraw import redraw_if_enabled
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
@@ -78,8 +79,7 @@ class LabelManager(BaseDrawableManager):
             reference_scale_factor=scale_factor,
         )
         self.drawables.add(label)
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
         return label
 
     def delete_label(self, name: str) -> bool:
@@ -88,8 +88,8 @@ class LabelManager(BaseDrawableManager):
             return False
         self.canvas.undo_redo_manager.archive()
         removed = self.drawables.remove(label)
-        if removed and self.canvas.draw_enabled:
-            self.canvas.draw()
+        if removed:
+            redraw_if_enabled(self.canvas)
         return bool(removed)
 
     def update_label(
@@ -139,8 +139,7 @@ class LabelManager(BaseDrawableManager):
         if normalized_rotation is not None:
             label.update_rotation(normalized_rotation)
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return True
 

@@ -42,6 +42,7 @@ from typing import TYPE_CHECKING, List, Optional, cast
 from drawables.vector import Vector
 from managers.base_drawable_manager import BaseDrawableManager
 from managers.dependency_removal import remove_drawable_with_dependencies
+from managers.redraw import redraw_if_enabled
 from utils.geometry.points import point_matches_coordinates
 
 if TYPE_CHECKING:
@@ -182,8 +183,7 @@ class VectorManager(BaseDrawableManager):
             self.drawable_manager.polygon_manager.create_triangles_from_segments()
 
         # Draw the vector
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return new_vector
 
@@ -229,8 +229,7 @@ class VectorManager(BaseDrawableManager):
         # Register with dependency manager
         self.dependency_manager.analyze_drawable_for_dependencies(new_vector)
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return new_vector
 
@@ -269,9 +268,7 @@ class VectorManager(BaseDrawableManager):
                 if removed and internal_segment is not None:
                     self.dependency_manager.remove_drawable(internal_segment)
 
-                # Redraw
-                if self.canvas.draw_enabled:
-                    self.canvas.draw()
+                redraw_if_enabled(self.canvas)
 
                 return bool(removed)
         return False
@@ -295,7 +292,6 @@ class VectorManager(BaseDrawableManager):
         self.canvas.undo_redo_manager.archive()
         vector.update_color(sanitized_color)
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return True

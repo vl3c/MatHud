@@ -39,6 +39,7 @@ from typing import TYPE_CHECKING, Dict, List, Optional, cast
 
 from drawables.label import Label
 from drawables.segment import Segment
+from managers.redraw import redraw_if_enabled
 from utils.geometry.points import EPSILON, point_matches_coordinates
 from utils.geometry.segments import is_point_on_segment, segment_matches_coordinates
 from managers.base_drawable_manager import BaseDrawableManager
@@ -231,8 +232,7 @@ class SegmentManager(BaseDrawableManager):
             self.drawable_manager.polygon_manager.create_triangles_from_segments()
 
         # Draw the segment
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return segment
 
@@ -287,8 +287,7 @@ class SegmentManager(BaseDrawableManager):
         self.drawables.add(segment)
         self.dependency_manager.analyze_drawable_for_dependencies(segment)
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return segment
 
@@ -344,9 +343,7 @@ class SegmentManager(BaseDrawableManager):
         # Now remove the segment itself
         remove_drawable_with_dependencies(self.drawables, self.dependency_manager, segment)
 
-        # Redraw
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return True
 
@@ -401,8 +398,7 @@ class SegmentManager(BaseDrawableManager):
         if normalized_label_visibility is not None:
             segment.set_label_visibility(normalized_label_visibility)
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return True
 

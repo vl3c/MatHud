@@ -63,6 +63,7 @@ from drawables.segments_bounded_colored_area import SegmentsBoundedColoredArea
 from managers.dependency_removal import remove_drawable_with_dependencies
 from managers.edit_policy import DrawableEditPolicy, EditRule, get_drawable_edit_policy
 from managers.polygon_type import PolygonType
+from managers.redraw import redraw_if_enabled
 from utils.geometry.geometry_utils import GeometryUtils
 from utils.style_utils import StyleUtils
 
@@ -196,8 +197,7 @@ class ColoredAreaManager:
         self.drawables.add(colored_area)
         self.dependency_manager.analyze_drawable_for_dependencies(colored_area)
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return colored_area
 
@@ -319,8 +319,7 @@ class ColoredAreaManager:
         self.drawables.add(closed_area)
         self.dependency_manager.analyze_drawable_for_dependencies(closed_area)
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return closed_area
 
@@ -379,8 +378,7 @@ class ColoredAreaManager:
         closed_area.name = self.drawables.unique_name(closed_area.name)
         self.drawables.add(closed_area)
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return closed_area
 
@@ -409,9 +407,7 @@ class ColoredAreaManager:
         # Remove the colored area
         removed = self._remove_colored_area_drawable(colored_area)
 
-        # Redraw
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return bool(removed)
 
@@ -458,8 +454,7 @@ class ColoredAreaManager:
             for area in areas_to_delete:
                 self._remove_colored_area_drawable(area)
 
-            if self.canvas.draw_enabled:
-                self.canvas.draw()
+            redraw_if_enabled(self.canvas)
 
             return True
 
@@ -505,8 +500,7 @@ class ColoredAreaManager:
         for area in areas_to_delete:
             self._remove_colored_area_drawable(area)
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return True
 
@@ -549,8 +543,7 @@ class ColoredAreaManager:
         for area in areas_to_delete:
             self._remove_colored_area_drawable(area)
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return True
 
@@ -593,8 +586,7 @@ class ColoredAreaManager:
         for area in areas_to_delete:
             self._remove_colored_area_drawable(area)
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return True
 
@@ -670,8 +662,7 @@ class ColoredAreaManager:
             for area in areas_to_delete:
                 self._remove_colored_area_drawable(area)
 
-            if self.canvas.draw_enabled:
-                self.canvas.draw()
+            redraw_if_enabled(self.canvas)
 
             return True
 
@@ -768,8 +759,7 @@ class ColoredAreaManager:
         self.canvas.undo_redo_manager.archive()
         self._apply_colored_area_updates(area, pending_fields, new_color, new_opacity, new_left_bound, new_right_bound)
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return True
 

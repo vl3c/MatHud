@@ -38,6 +38,7 @@ from typing import TYPE_CHECKING, Dict, List, Optional, cast
 
 from drawables.point import Point
 from drawables.segment import Segment
+from managers.redraw import redraw_if_enabled
 from utils.geometry.points import point_matches_coordinates
 from utils.geometry.segments import segment_has_end_point
 from managers.base_drawable_manager import BaseDrawableManager
@@ -176,8 +177,7 @@ class PointManager(BaseDrawableManager):
             self.drawable_manager.polygon_manager.create_triangles_from_segments()
 
         # Draw the point if draw_enabled is True
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return new_point
 
@@ -209,9 +209,7 @@ class PointManager(BaseDrawableManager):
         # Now remove the point itself
         removed = remove_drawable_with_dependencies(self.drawables, self.dependency_manager, point)
 
-        # Redraw the canvas
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return bool(removed)
 
@@ -464,8 +462,7 @@ class PointManager(BaseDrawableManager):
         if "color" in pending_fields and new_color is not None:
             point.update_color(str(new_color))
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return True
 

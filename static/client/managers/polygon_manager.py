@@ -35,6 +35,7 @@ from managers.polygon_type import PolygonType
 from managers.edit_policy import EditRule, get_drawable_edit_policy
 from itertools import combinations
 
+from managers.redraw import redraw_if_enabled
 from utils.geometry.geometry_utils import GeometryUtils
 from utils.geometry.points import points_orientation
 from utils.geometry.polygon_subtype_checks import (
@@ -195,8 +196,7 @@ class PolygonManager(BaseDrawableManager):
         # Set after the extra graphics, which may create polygons of their own.
         self.last_adjustment_notes = notes
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return polygon
 
@@ -218,8 +218,7 @@ class PolygonManager(BaseDrawableManager):
         self.canvas.undo_redo_manager.archive()
         self._apply_updates(polygon, pending_fields, new_color)
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return True
 
@@ -249,8 +248,7 @@ class PolygonManager(BaseDrawableManager):
         finally:
             undo_manager.resume_archiving()
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return bool(removed)
 

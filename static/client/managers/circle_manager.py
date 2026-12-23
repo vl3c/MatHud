@@ -43,6 +43,7 @@ from drawables.circle import Circle
 from managers.base_drawable_manager import BaseDrawableManager
 from managers.edit_policy import EditRule, center_move_hint
 from managers.dependency_removal import remove_drawable_with_dependencies
+from managers.redraw import redraw_if_enabled
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
@@ -212,8 +213,7 @@ class CircleManager(BaseDrawableManager):
             self.drawable_manager.polygon_manager.create_triangles_from_segments()
 
         # Draw the circle
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return new_circle
 
@@ -280,9 +280,7 @@ class CircleManager(BaseDrawableManager):
         # Remove from drawables
         removed = remove_drawable_with_dependencies(self.drawables, self.dependency_manager, circle)
 
-        # Redraw
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return bool(removed)
 
@@ -307,8 +305,7 @@ class CircleManager(BaseDrawableManager):
         self.canvas.undo_redo_manager.archive()
         self._apply_circle_updates(circle, pending_fields, new_color, new_center_x, new_center_y)
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return True
 

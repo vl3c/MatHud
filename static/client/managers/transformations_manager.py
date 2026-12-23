@@ -37,6 +37,7 @@ from typing import TYPE_CHECKING, Any, Callable, Iterable, List, Optional, Set, 
 
 from drawables.colored_area import ColoredArea
 from drawables.segment import Segment
+from managers.redraw import redraw_if_enabled
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
@@ -261,8 +262,7 @@ class TransformationsManager:
             )
 
     def _redraw(self) -> None:
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
     # ------------------------------------------------------------------
     # Arcs follow their circles
@@ -366,9 +366,7 @@ class TransformationsManager:
             self._shift_areas_with_function(drawable, x_offset)
 
         # If we got here, the translation was successful
-        # Redraw the canvas
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return True
 
