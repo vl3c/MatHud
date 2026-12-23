@@ -501,6 +501,10 @@ def test_measurements_and_named_relations_do_not_rank_solve_first(
         "is it right that x^2=9 means x=3",
         "which line is wrong? 2x-3=7 / 2x=4 / x=2",
         "check my answer: 2x + 1 = 7, x = 4",
+        "is my rearranging right: v^2 = u^2 + 2as, s = (v^2 - u^2)/(2a)",
+        "did I rearrange A = b*h/2 to h = 2A/b correctly?",
+        "where is the mistake: 1/f = 1/u + 1/v, so f = u + v",
+        "verify that c = sqrt(a^2 + b^2) follows from c^2 = a^2 + b^2",
     ],
 )
 def test_derivations_to_check_rank_check_steps_first(service: ToolSearchService, query: str) -> None:
@@ -517,6 +521,7 @@ def test_derivations_to_check_rank_check_steps_first(service: ToolSearchService,
         ("solve x+2 = sqrt(x) and verify the roots", "solve"),
         ("check that y = 2x, y = -x/2 are perpendicular", "inspect_relation"),
         ("save my homework workspace", "save_workspace"),
+        ("check if y = 2x and y = x^2 intersect", "find_intersections"),
         ("is my answer for the probability of rolling two sixes correct", "compute_distribution"),
         ("is my answer for sin(30) right", "evaluate_expression"),
     ],

@@ -80,6 +80,22 @@ _RELATION_SIGN_RE = re.compile(r"[=<>≤≥≈]")
 _BARE_VALUE_RE = re.compile(r"(?<![\d^*/+\-])(?<![*/+\-] )\b[a-z]\s*=\s*-?[\d.]+\s*$")
 # A letter alone (the x of 2x too), not the words "a" and "I" nor the number e
 _LETTER_RE = re.compile(r"(?<![a-z])(?:[b-df-hj-z](?![a-z])|a(?=\s*(?:[=<>≤≥^*/+),;-]|$)))")
+# A formula solved for another letter: "did I rearrange A = b*h/2 to h = 2A/b correctly?"
+_REARRANGED_RE = re.compile(
+    r"\b(?:i|we|my|your|his|her|their|the|this|student['’]?s?)\s+(?:formula\s+)?"
+    r"(?:rearrang(?:e|ed|ing|ements?)|transpos(?:e|ed|ing|itions?)|isolated?|made\s+\w+\s+the\s+subject)\b"
+    r"|\bformula\s+(?:rearrangement|transposition)\b"
+)
+# What stands between two formulas in a sentence
+_FORMULA_BREAK_RE = re.compile(
+    _STATEMENT_BREAK_RE.pattern + r"|\b(?:to|into|from|gets?|got|have|is|if|and|correct|right)\b|[?:]"
+)
+_FORMULA_WORDS_RE = re.compile(r"\b(?:sqrt|cbrt|sin|cos|tan|exp|log|ln|abs|pi)\b")
+_SHORT_NAME_RE = re.compile(r"(?<![a-z])[a-z]{1,3}(?![a-z])")
+_CURVE_WORDS = frozenset(
+    {"line", "lines", "curve", "curves", "function", "functions", "parabola", "parabolas", "plane", "planes"}
+    | {"parallel", "perpendicular", "intersect", "intersects", "intersection", "cross", "meet"}
+)
 _FROM_TO_RE = re.compile(r"\bfrom\b.+\bto\b")
 _MATH_NOTATION_RE = re.compile(r"[\^*/(]")
 
@@ -91,6 +107,10 @@ def checks_a_solution(query: SearchQuery) -> bool:
     if _MISTAKE_QUESTION_RE.search(query.lower) is not None:
         return True
     if _BOTH_SIDES_RE.search(query.lower) is not None:
+        return True
+    if query.words & (_WORK_CHECK_WORDS | {"find"}) and _REARRANGED_RE.search(query.lower) is not None:
+        return True
+    if query.words & _WORK_CHECK_WORDS and not query.words & _CURVE_WORDS and _shows_rearrangement(query.lower):
         return True
     if _OWN_ANSWER_RE.search(query.lower) is not None and _names_an_equation(query.lower):
         return bool(query.words & _WORK_CHECK_WORDS)
@@ -112,6 +132,16 @@ def _shows_derivation(text: str) -> bool:
     if len(statements) < 2 or all(_BARE_VALUE_RE.search(part) for part in statements):
         return False
     return len({letter for part in statements for letter in _LETTER_RE.findall(part)}) == 1
+
+
+def _shows_rearrangement(text: str) -> bool:
+    """Whether a text has two formulas that share three letters: "v = u + at, so t = (v - u)/a"."""
+    letters = [
+        {letter for name in _SHORT_NAME_RE.findall(_FORMULA_WORDS_RE.sub(" ", part)) for letter in name}
+        for part in _FORMULA_BREAK_RE.split(text)
+        if "=" in part
+    ]
+    return any(len(before & after) >= 3 for before, after in zip(letters, letters[1:]))
 
 
 def _lists_values(text: str) -> bool:
