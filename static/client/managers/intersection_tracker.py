@@ -45,9 +45,11 @@ from utils.geometry.tracked_intersections import (
     moved_a_little,
     moved_surely,
     only_near_labels,
+    parted,
     seen_from_line,
     tracks_of,
     unmarked_taken,
+    with_marks_of,
 )
 
 if TYPE_CHECKING:
@@ -187,7 +189,11 @@ class IntersectionTracker:
                 raise ValueError("they no longer cross there")
             overlap = pair.searched and overlap_now(input_values(record.inputs), record.params, walk)
             raise ValueError("they lie on each other" if overlap else "they do not meet")
-        x, y = round_pair((track.x, track.y), pair_size(walk.walked, walk.other))
+        size = pair_size(walk.walked, walk.other)
+        x, y = round_pair((track.x, track.y), size)
+        [last] = record.output_values()
+        if last is not None and round_pair(last, size) == [x, y]:
+            return last[0], last[1]  # placed with more digits
         return x, y
 
     def accept_moved(self, record: Construction, tolerance: float) -> bool:
@@ -303,8 +309,8 @@ class IntersectionTracker:
         crossings = crossings_now(input_values(record.inputs), record.params, walk)
         for start in starts:
             motion = motion_between(start.poses, poses)
-            if motion is None:
-                continue
+            if motion is None or (start is pair and motion.is_none()):
+                continue  # nothing moved: the whole search tells more than the last places
             tracks = carried(start.tracks, motion, crossings, walk)
             if tracks is None:
                 continue
@@ -350,6 +356,8 @@ class IntersectionTracker:
                 )
             tracks, count = self._matched(start, record, walk)
             tracks = self._with_holders(tracks, record, walk)
+        if searched:
+            tracks = parted(start.tracks, tracks, walk)
         settled = unmarked_taken(tracks, walk, count if searched else None, _shown(record))
         poses = _poses(record)
         moved = TrackedPair(signature, values, poses, settled, walk.direction, memory, count, searched)
@@ -445,9 +453,12 @@ class IntersectionTracker:
         """
         now = parameter_values()
         changed = {name: value for name, value in start.values.items() if name in now and now[name] != value}
+        poses = _poses(record)
+        if is_followed and any(not a.only_shifts and a.points != b.points for a, b in zip(poses, start.poses)):
+            return False  # a line that moved: where it was on the way is not known
         graphs = [
             (figure, pose.points[0] - before.points[0])
-            for figure, pose, before in zip(paired(input_values(record.inputs)), _poses(record), start.poses)
+            for figure, pose, before in zip(paired(input_values(record.inputs)), poses, start.poses)
             if pose.only_shifts and before.only_shifts
         ]
         if not (self._by_parameter and changed) and not any(shift for _, shift in graphs):
@@ -495,14 +506,21 @@ class IntersectionTracker:
         return False
 
     def _new_pair(self, record: Construction, walk: Walk, signature: str) -> TrackedPair:
-        """The pair of points that were just placed, or restored from a saved drawing."""
+        """The pair of points that were just placed, or restored from a saved drawing, together with
+        those that follow the same two objects already.
+        """
         together: List[Construction] = []
         for other in self._records:
-            is_new = other.op == record.op and other.tracked is None and is_same_pair(other, record)
+            is_new = other.tracked is None and is_same_pair(other, record)
             if is_new and _label(other) not in [_label(taken) for taken in together]:
                 together.append(other)
+        before = next((r for r in self._records if r.tracked is not None and is_same_pair(r, record)), None)
+        known = self._pair_now(before)[0] if before is not None else None
         tracks = tracks_of(crossings_now(input_values(record.inputs), record.params, walk))
         count = len(tracks)
+        if known is not None:
+            labels = [_label(other) for other in self._records if other.tracked is known]
+            tracks = with_marks_of([track for track in known.tracks if track.label in labels], tracks)
         hidden = [other for other in together if "sign" in other.params]
         for other in together:
             if "sign" not in other.params:
@@ -516,6 +534,9 @@ class IntersectionTracker:
         pair.memory.pairs[self._memory_key(values)] = pair
         for other in together:
             other.tracked = pair
+        if known is not None:
+            pair.jumped, pair.is_sure = known.jumped, known.is_sure
+            self._replace(known, pair)
         return pair
 
     # ------------------- What sliders did -------------------

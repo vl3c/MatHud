@@ -84,11 +84,15 @@ class StandingPoints:
 
 def is_same_pair(first: "Construction", second: "Construction") -> bool:
     """Whether two records are intersections of the same two objects."""
-    if first.op != second.op or len(first.inputs) != len(second.inputs):
+    return first.op == second.op and is_intersection_of(first, second.inputs, second.params.get("extended"))
+
+
+def is_intersection_of(record: "Construction", inputs: Sequence[Any], extended: Optional[Sequence[int]]) -> bool:
+    """Whether a record is an intersection of these objects, taken as the same lines or segments."""
+    if record.op != "intersection" or len(record.inputs) != len(inputs):
         return False
-    if any(a is not b for a, b in zip(first.inputs, second.inputs)):
-        return False
-    return all(first.params.get(key) == second.params.get(key) for key in ("extended", "x_range"))
+    same_objects = all(a is b for a, b in zip(record.inputs, inputs))
+    return same_objects and list(record.params.get("extended") or ()) == list(extended or ())
 
 
 def _size(places: Dict[int, Point2]) -> float:

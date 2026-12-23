@@ -16,29 +16,22 @@ from typing import TYPE_CHECKING, Any, Dict, List, MutableMapping, Optional, Seq
 from drawables.undefined import refuse_undefined
 from managers.dependency_removal import get_polygon_segments
 from managers.implicit_refusals import implicit_refusal
+from managers.placed_intersections import FUNCTION_KINDS, LINE_KINDS, PlacedIntersections
 from managers.point_placement import place_points_at
 from utils.calculus.function_features.feature_report import round_report_value
-from utils.geometry.constructions import input_values
-from utils.geometry.followed_intersections import (
-    FOLLOWED_FIGURES,
-    intersection_identity,
-    intersection_place,
-    is_told_by_position,
-)
 from utils.geometry.geometry_utils import GeometryUtils
-from utils.geometry.intersections.curve_shapes import FunctionShape, ParametricShape, Shape
+from utils.geometry.intersections.curve_shapes import FunctionShape, ParametricShape, Shape, pair_size
 from utils.geometry.intersections.drawn_shapes import (
     drawn_arc_shape,
     drawn_circle_shape,
     drawn_ellipse_shape,
     drawn_function_shape,
 )
-from utils.geometry.intersections.intersection_types import IntersectionPoint, IntersectionReport
+from utils.geometry.intersections.intersection_types import IntersectionReport
 from utils.geometry.intersections.make_shapes import line_shape, polygon_shape
 from utils.geometry.object_intersections import find_object_intersections
 
 if TYPE_CHECKING:
-    from drawables.point import Point
     from view.canvas import Canvas
     from managers.drawables_container import DrawablesContainer
     from managers.point_manager import PointManager
@@ -56,8 +49,6 @@ _OBJECT_KINDS: Tuple[Tuple[str, str], ...] = (
     ("ParametricFunctions", "parametric_function"),
     ("PolarFunctions", "polar_function"),
 )
-_LINE_KINDS = ("segment", "vector")
-_FUNCTION_KINDS = ("function", "piecewise_function")
 # Reported type of each polygon class (the polygons are looked up after the kinds above)
 _POLYGON_KINDS: Dict[str, str] = {
     "Triangle": "triangle",
@@ -80,12 +71,14 @@ class IntersectionManager:
         canvas: The Canvas (coordinate mapper for the visible range, undo manager)
         drawables: Container of all drawables, searched by name
         point_manager: Creates or reuses the points placed at intersections
+        placed_intersections: Makes these points follow the two objects
     """
 
     def __init__(self, canvas: "Canvas", drawables: "DrawablesContainer", point_manager: "PointManager") -> None:
         self.canvas = canvas
         self.drawables = drawables
         self.point_manager = point_manager
+        self.placed_intersections = PlacedIntersections(canvas, point_manager)
 
     def find_intersections(
         self,
@@ -113,6 +106,9 @@ class IntersectionManager:
         result = self._result(found, shapes, report)
         notes = list(report["notes"]) + self._result_notes(found, report, bool(extend_lines), result.get("x_range"))
         if place_points and report["points"]:
+            self.placed_intersections.use_followed_places(
+                found, report["points"], pair_size(*shapes), bool(extend_lines)
+            )
             placed = place_points_at(
                 self.point_manager,
                 self.canvas.undo_redo_manager,
@@ -123,7 +119,7 @@ class IntersectionManager:
             result.update(placed)
             created = [point for point in report["points"] if point["point_name"] in placed["created_point_names"]]
             if created:
-                notes.append(self._let_points_follow(found, created, bool(extend_lines)))
+                notes.append(self.placed_intersections.let_follow(found, created, bool(extend_lines)))
             if reuse_note:
                 notes.append(str(reuse_note))
             if report["overlaps"]:
@@ -131,61 +127,6 @@ class IntersectionManager:
         if notes:
             result["note"] = " ".join(notes)
         return result
-
-    # ------------------- Points that follow -------------------
-
-    def _let_points_follow(
-        self, found: Sequence[Tuple[Any, str]], placed: Sequence[IntersectionPoint], extend_lines: bool
-    ) -> str:
-        """Record what the new points are the intersections of; the note that says which follow."""
-        staying = []
-        for point in placed:
-            drawable = self.point_manager.get_point_by_name(point["point_name"])
-            if drawable is None or not self._let_point_follow(drawable, point, found, extend_lines):
-                staying.append(point["point_name"])
-        both = " and ".join(str(drawable.name) for drawable, _ in found)
-        if not staying:
-            return f"The created points follow {both} from now on."
-        return f"{', '.join(staying)} will not follow when {both} change; find the intersections again then."
-
-    def _let_point_follow(
-        self, drawable: "Point", point: IntersectionPoint, found: Sequence[Tuple[Any, str]], extend_lines: bool
-    ) -> bool:
-        """Whether the point follows: it does not on a parametric or polar curve."""
-        inputs: List[Any] = []
-        params: Dict[str, Any] = {}
-        for position, (figure, kind) in enumerate(found):
-            parts = self._construction_inputs(figure, kind)
-            if parts is None:
-                return False
-            inputs.extend(parts)
-            if extend_lines and kind in _LINE_KINDS:
-                params["extended"] = [*params.get("extended", []), position]
-            if kind in _FUNCTION_KINDS:
-                params["x_range"] = self._followed_range()
-        values = input_values(inputs)
-        identity = intersection_identity(values, params, (point["x"], point["y"]))
-        if identity is None:
-            return False
-        if is_told_by_position(values):
-            drawable.update_position(*intersection_place(values, identity))
-        self.canvas.drawable_manager.construction_follower.add("intersection", inputs, [drawable], identity)
-        return True
-
-    @staticmethod
-    def _construction_inputs(figure: Any, kind: str) -> Optional[List[Any]]:
-        """An object as a construction takes it: a line by its points; None for a curve that no point follows."""
-        if kind == "segment":
-            return [figure.point1, figure.point2]
-        if kind == "vector":
-            return [figure.origin, figure.tip]
-        return [figure] if figure.get_class_name() in FOLLOWED_FIGURES else None
-
-    def _followed_range(self) -> List[float]:
-        """Where a function without bounds is searched for a followed point: a view wider to both sides."""
-        mapper = self.canvas.coordinate_mapper
-        left, right = float(mapper.get_visible_left_bound()), float(mapper.get_visible_right_bound())
-        return [2 * left - right, 2 * right - left]
 
     # ------------------- Lookup -------------------
 
@@ -235,7 +176,7 @@ class IntersectionManager:
             return drawn_arc_shape(drawable)
         if kind == "ellipse":
             return drawn_ellipse_shape(drawable)
-        if kind in _FUNCTION_KINDS:
+        if kind in FUNCTION_KINDS:
             left, right = self._function_range(drawable)
             return drawn_function_shape(drawable, left, right, self._pixels_per_unit())
         if kind in _POLYGON_KINDS.values():
@@ -315,9 +256,9 @@ class IntersectionManager:
         elif not report["points"] and not report["notes"]:
             where = f" for x in [{x_range[0]}, {x_range[1]}]" if x_range else ""
             notes.append(f"{names} do not intersect{where}.")
-        if not report["points"] and not extend_lines and any(kind in _LINE_KINDS for kind in kinds):
+        if not report["points"] and not extend_lines and any(kind in LINE_KINDS for kind in kinds):
             notes.append("Segments and vectors were not extended; set extend_lines to treat them as whole lines.")
-        functions = [drawable for drawable, kind in found if kind in _FUNCTION_KINDS]
+        functions = [drawable for drawable, kind in found if kind in FUNCTION_KINDS]
         if functions and (not report["points"] or any(_lacks_bounds(function) for function in functions)):
             notes.append("A function is searched only where it is plotted (its bounds, else the visible x range).")
         if report["truncated"]:

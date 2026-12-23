@@ -30,6 +30,8 @@ _KEPT_BEYOND = 2
 # within which the place after a small change is looked for
 _NEARBY_NEIGHBOUR = 0.5
 _NEARBY_WALK = 0.1
+# The same for the next crossing, which crosses the other way
+_NEARLY_NEIGHBOUR = 0.9
 # Places looked at for a pair that comes back: evenly over the stretches where one can (all of them
 # together, and in each at least), and close to its last place (as parts of the stretch)
 _EVEN_LOOKS = 48
@@ -117,6 +119,26 @@ def only_near_labels(tracks: Sequence[Track], walk: Walk) -> List[Track]:
     if not labelled:
         return []
     return kept[max(0, labelled[0] - _KEPT_BEYOND) : labelled[-1] + _KEPT_BEYOND + 1]
+
+
+def with_marks_of(marked: Sequence[Track], tracks: Sequence[Track]) -> List[Track]:
+    """The tracks of all the intersections there are, with the labels of these, which are some of
+    them; those that have vanished keep their places in the order.
+    """
+    result = list(tracks)
+    position = 0
+    for index, track in enumerate(marked):
+        there = [i for i, other in enumerate(result) if other.label is None and other.alive and are_one(other, track)]
+        if there:
+            position = min(there, key=lambda i: result[i].sign != track.sign)
+            result[position] = result[position].labelled(track.label)
+        else:
+            following = min((other.s for other in marked[index + 1 :] if other.alive), default=math.inf)
+            while position < len(result) and result[position].s < min(track.s, following):
+                position += 1
+            result.insert(position, track.gone())
+        position += 1
+    return result
 
 
 def seen_from_line(
@@ -332,6 +354,23 @@ def unmarked_taken(
         result[j] = result[j].labelled(result[i].label)
         del result[i]
     return result
+
+
+def parted(before: Sequence[Track], tracks: List[Track], walk: Walk) -> List[Track]:
+    """No point comes back to where the objects touch, and another point is, while they cross elsewhere."""
+    gone = [track.label for track in before if track.label is not None and not track.alive]
+    free = [
+        j
+        for j, track in enumerate(tracks)
+        if track.alive and not any(other.is_marked and are_one(other, track) for other in tracks)
+    ]
+    for i, track in enumerate(tracks):
+        shares = any(other is not track and other.is_marked and are_one(other, track) for other in tracks)
+        if track.alive and track.label in gone and shares and len(free) == 1:
+            result = list(tracks)
+            result[i], result[free[0]] = track.labelled(None), tracks[free[0]].labelled(track.label)
+            return result
+    return tracks
 
 
 def _points_go_on(tracks: Sequence[Track], pairs: Sequence[Tuple[int, int]]) -> List[Track]:
@@ -592,15 +631,16 @@ def moved_a_little(tracks: Sequence[Track], walk: Walk) -> Optional[List[Track]]
 
 def _reach(alive: Sequence[Track], index: int, walk: Walk) -> float:
     count, reach = len(alive), float(_NEARBY_WALK * (walk.high - walk.low))
-    for other in (index - 2, index + 2):
-        if 0 <= other < count:
-            reach = min(reach, _NEARBY_NEIGHBOUR * abs(alive[other].s - alive[index].s))
+    for way, part in ((1, _NEARLY_NEIGHBOUR), (2, _NEARBY_NEIGHBOUR)):
+        for other in (index - way, index + way):
+            if 0 <= other < count:
+                reach = min(reach, part * abs(alive[other].s - alive[index].s))
     return reach
 
 
 def _in_order(found: Sequence[Optional[Crossing]], walk: Walk) -> bool:
     places = [crossing.s for crossing in found if crossing is not None]
-    if any(second <= first for first, second in zip(places, places[1:])):
+    if any(second <= first + _SAME_PLACE * max(1.0, abs(first)) for first, second in zip(places, places[1:])):
         return False
     return not walk.period or not places or places[-1] - places[0] < walk.period
 
