@@ -935,6 +935,12 @@ class TestCreativePrompts:
             "attach a point to the circle",
             "put point Q on f at x=a",
             "point on curve",
+            "P lies on the circle c1",
+            "put points A, B and C on the circle",
+            "make a point which slides along the segment AB",
+            "put a point P on the parabola and draw the tangent there",
+            "mark the point on the parabola where x = 2",
+            "draw a triangle ABP where P is a point on the circle",
         ):
             assert "create_point_on_curve" in _top_n(self.service, query)[:2], query
 
@@ -949,6 +955,9 @@ class TestCreativePrompts:
             "distance travelled by a point moving along the line with velocity v(t)=t^2",
             "is point A on the circle",
             "translate A along the vector v",
+            "draw an angle at point B on the line",
+            "take the derivative at a point on the curve",
+            "mark the points on f where it is steepest",
         ):
             assert "create_point_on_curve" not in _top_n(self.service, query), query
 

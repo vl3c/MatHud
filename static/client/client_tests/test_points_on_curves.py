@@ -91,6 +91,13 @@ class TestPointsOnCurves(_FollowingCase):
         self.assert_at("P", 6, 2)
         self.assertIn("no point at t = 1.5", self.refused_place("AB", 1.5))
 
+    def test_a_segment_runs_from_the_end_that_is_named_first(self) -> None:
+        self.put("BA", 0.25)
+        self.assert_at("P", 4.5, 0)
+        self.put("AB", 0.25)
+        self.assert_at("P", 1.5, 0)
+        self.assertEqual(len(self.follower.records), 1)
+
     def refused_place(self, curve: str, parameter: Any) -> str:
         return self.refused("create_point_on_curve", curve_name=curve, parameter=parameter, name="Q")
 
@@ -134,7 +141,7 @@ class TestPointsOnCurves(_FollowingCase):
         self.put("c1", "a")
         place = self.point("P")
         self.move("P", -place.y - place.x, place.x - place.y)  # a quarter turn
-        self.assertEqual(self.follower.records[0].params["parameter"], "a + 1.570796327")
+        self.assertEqual(self.follower.records[0].params["parameter"], "a + pi/2")
 
     def test_the_name_of_a_point_on_the_curve_moves_that_point(self) -> None:
         self.set("a", 0)
@@ -176,3 +183,96 @@ class TestPointsOnCurves(_FollowingCase):
         self.assertIn("Create the parameter first", self.refused_place("c1", "b"))
         self.put("c1", 0)
         self.assertIn("give both new_x and new_y", self.refused("update_point", point_name="P", new_x=1))
+
+    def test_a_point_that_passes_marked_intersections_leaves_the_marks(self) -> None:
+        self.add_circle()
+        self.canvas.create_segment(0, -6, 0, 6, name="KL", extra_graphics=False)
+        result = self.run_single("find_intersections", object_names=["c1", "KL"], place_points=True)
+        marks = result["point_names"]
+        before = [(self.point(name).x, self.point(name).y) for name in marks]
+        self.put("c1", 0)
+        for x, y in ((0, -5), (-5, 0), (0, 5), (0, -5)):
+            self.ok("update_point", point_name="P", new_x=x, new_y=y)
+            self.assertEqual([(self.point(name).x, self.point(name).y) for name in marks], before)
+        self.ok("delete_object", name=marks[1], object_type="point")
+        self.ok("update_point", point_name="P", new_x=0, new_y=5)
+        self.ok("update_point", point_name="P", new_x=0, new_y=-5)
+        self.assertEqual((self.point(marks[0]).x, self.point(marks[0]).y), before[0])
+
+    def test_a_secant_through_it_keeps_its_other_point(self) -> None:
+        self.set("a", 1)
+        self.add_circle()
+        self.put("c1", "a")
+        place = self.point("P")
+        self.canvas.create_segment(place.x, place.y, 1, 1, name="PS", extra_graphics=False)
+        result = self.run_single("find_intersections", object_names=["PS", "c1"], place_points=True, extend_lines=True)
+        [other] = result["created_point_names"]
+        for value in (2, 4, 6, 3.5):
+            self.set("a", value)
+            self.assertGreater(math.hypot(self.point(other).x - place.x, self.point(other).y - place.y), 1)
+            self.assertAlmostEqual(math.hypot(self.point(other).x, self.point(other).y), 5)
+
+    def test_a_free_point_is_attached(self) -> None:
+        self.add_circle()
+        self.canvas.create_point(1, 1, name="P", extra_graphics=False)
+        self.assertIn("P (0, 5) is now the point on c1", self.put("c1", "pi/2"))
+        self.assertEqual([point.name for point in self.canvas.get_drawables_by_class_name("Point")].count("P"), 1)
+        self.move("c1", 1, 0)
+        self.assert_at("P", 1, 5)
+        self.canvas.undo()
+        self.canvas.undo()
+        self.assert_at("P", 1, 1)
+
+    def test_attaching_a_point_that_others_are_built_on(self) -> None:
+        self.ok("construct_midpoint", segment_name="AB", name="M")
+        self.add_circle()
+        self.assertIn("move it there with translate_object", self.refused_name("c1", "B"))
+        self.move("B", -1, 0)
+        self.put("c1", 0, "B")  # settled before the midpoint, which was constructed first
+        self.move("c1", 2, 0)  # with its centre A
+        self.assert_at("B", 7, 0)
+        self.assert_at("M", 4.5, 0)
+        self.assertIn("M is the midpoint of A and B already", self.refused_name("c1", "M"))
+        self.assertIn("'AC' is built on A", self.refused_name("AC", "A"))
+
+    def refused_name(self, curve: str, name: str) -> str:
+        return self.refused("create_point_on_curve", curve_name=curve, parameter=0, name=name)
+
+    def test_a_triangle_with_corners_on_a_circle_keeps_its_shape_when_moved(self) -> None:
+        self.add_circle()
+        for name, angle in (("P", 0), ("Q", 2), ("S", 4)):
+            self.put("c1", angle, name)
+        places = [self.point(name) for name in "PQS"]
+        vertices = [{"x": point.x, "y": point.y} for point in places]
+        self.ok("create_polygon", vertices=vertices, polygon_type="triangle", name="PQS")
+        self.assertIn("no longer follows", self.move("PQS", 0, 2))
+        for point, was in zip(places, vertices):
+            self.assertAlmostEqual(point.x, was["x"])
+            self.assertAlmostEqual(point.y, was["y"] + 2)
+
+    def test_a_slider_point_reflected_with_its_ellipse(self) -> None:
+        self.set("a", 0.5)
+        self.ok("create_ellipse", center_x=2, center_y=1, radius_x=4, radius_y=2, rotation_angle=30, name="e1")
+        ellipse = self.managers.drawables.Ellipses[-1]
+        self.put(ellipse.name, "a")
+        x, y = self.point("P").x, self.point("P").y
+        self.run_batch(*(("reflect_object", {"name": name, "axis": "y_axis"}) for name in (ellipse.name, "P")))
+        self.assert_at("P", -x, y)
+        self.assert_follows()
+
+    def test_given_a_new_place_after_a_move_in_the_same_batch(self) -> None:
+        self.add_circle()
+        self.put("c1", 0)
+        self.run_batch(
+            ("update_point", {"point_name": "P", "new_x": 0, "new_y": 5}),
+            ("create_point_on_curve", {"curve_name": "c1", "parameter": "pi", "name": "P"}),
+            ("translate_object", {"name": "c1", "x_offset": 1, "y_offset": 0}),
+        )
+        self.assert_at("P", -4, 0)
+
+    def test_a_move_across_the_curve_that_changes_nothing_says_so(self) -> None:
+        self.add_circle()
+        self.put("c1", 0)
+        result = self.move("P", 2, 0)
+        self.assertIn("P stays where it was on its curve.", result)
+        self.assertNotIn("Moved along", result)
