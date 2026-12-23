@@ -339,7 +339,7 @@ class TestWorkspaceManagerChat(unittest.TestCase):
         self.manager.set_chat_persistence(self.chat)  # type: ignore[arg-type]
         payload = self.manager._build_save_workspace_payload("ws")
         self.assertEqual(payload["chat"], self.chat.export_chat_state())
-        self.assertEqual(payload["state"], {"Points": []})
+        self.assertEqual(payload["state"], {"Points": [], "notation": 2})
 
     def test_save_payload_without_chat_persistence(self) -> None:
         self.assertNotIn("chat", self.manager._build_save_workspace_payload("ws"))

@@ -1179,7 +1179,7 @@ class TestMathFunctions(unittest.TestCase):
                 self.assertIn("singular or undefined", str(ctx.exception))
 
     def test_numeric_integrate_endpoint_singularity_falls_back_to_midpoint(self) -> None:
-        result = numeric_integrate("log(x)", "x", 0, 1, "simpson", 200)
+        result = numeric_integrate("ln(x)", "x", 0, 1, "simpson", 200)
         self.assertAlmostEqual(float(result["value"]), -1.0, places=2)
         self.assertIn("midpoint", result["warning"])
 
@@ -1334,7 +1334,7 @@ class TestMathFunctions(unittest.TestCase):
         self.assertAlmostEqual(float(evaluate("sin^2(1)")), math.sin(1) ** 2)
         self.assertAlmostEqual(float(evaluate("sin^-1(0.5)")), math.pi / 6)
         self.assertAlmostEqual(float(evaluate("tan^(-1)(1)")), math.pi / 4)
-        self.assertAlmostEqual(float(evaluate("log^-1(x)", {"x": 2})), 1 / math.log(2))
+        self.assertAlmostEqual(float(evaluate("ln^-1(x)", {"x": 2})), 1 / math.log(2))
         # The CAS tools read them the same way: derive("sin^2(x)") answered for sin^2*x before
         caret = derivative("sin^2(x)", "x")
         plain = derivative("sin(x)^2", "x")

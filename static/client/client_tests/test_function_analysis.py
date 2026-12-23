@@ -559,10 +559,10 @@ _HORIZONTAL_ASYMPTOTE_CASES: List[Tuple[str, List[float]]] = [
     # where f itself overflows (exp(x-700)+1 reads 1 up to x = 622.7), not where log() takes
     # the overflow back
     ("exp(x-700)+1", [1.0]),
-    ("log(1+exp(x))-x", [0.0]),
-    ("log(1+exp(x))/x", [0.0, 1.0]),
-    ("log(1+exp(x))/x^2", [0.0, 0.0]),
-    ("log(cosh(x))/x", [-1.0, 1.0]),
+    ("ln(1+exp(x))-x", [0.0]),
+    ("ln(1+exp(x))/x", [0.0, 1.0]),
+    ("ln(1+exp(x))/x^2", [0.0, 0.0]),
+    ("ln(cosh(x))/x", [-1.0, 1.0]),
     # math.js has no trunc(); it is evaluated as fix()
     ("trunc(x)/x", [1.0, 1.0]),
     # Large offsets and scales: the trailing samples converge

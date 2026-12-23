@@ -108,6 +108,9 @@ class MockWorkspaceManager:
         self.chat_restored = True
         return self.load_workspace(name)
 
+    def snapshot_canvas_state(self) -> Dict[str, Any]:
+        return {"Points": [], "notation": 2}
+
     def list_workspaces(self) -> str:
         return "workspace1, workspace2"
 

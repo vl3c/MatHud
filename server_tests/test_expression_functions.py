@@ -15,25 +15,25 @@ import subprocess
 import sys
 import unittest
 from importlib.util import find_spec
-from typing import Any, Dict, Optional, Set, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 from server_tests import python_path_setup
 from server_tests import client_renderer  # noqa: F401  (browser stub, so math.js modules import)
 import expressions.expression_functions as ef
 from server_tests.test_expression_function_tables import GOLDEN_PATH, _label
 
-# Names the server's SymPy parser accepts that are neither rows nor word aliases (sgn is a
+# Names the server's SymPy parser accepts that are not rows (sgn is a
 # call alias of sign on the client)
 SYMPY_ONLY_NAMES = {"coth", "sech", "csch", "sgn"}
 
 
 # Aliases are matched as whole tokens; the client suite runs the same cases through Brython's re
 ALIAS_CASES = {
-    "2ln(x) + sine(x)": "2log(x) + sin(x)",
-    "1e3ln(x)": "1e3log(x)",
-    "2.5e-3ln(x)": "2.5e-3log(x)",
-    "θ2ln(x)": "θ2log(x)",
-    "ln (x)": "log (x)",
+    "2ln(x) + sine(x)": "2ln(x) + sin(x)",
+    "2logarithm(x)": "2log(x)",
+    "1e3sine(x)": "1e3sin(x)",
+    "2.5e-3sine(x)": "2.5e-3sin(x)",
+    "θ2sine(x)": "θ2sin(x)",
     "hyperbolic sine(x) + 2square root(x)": "sinh(x) + 2sqrt(x)",
     "arcsine(x)*cosine(x)": "asin(x)*cos(x)",
     "std(x)+var(y)": "stdev(x)+variance(y)",
@@ -93,7 +93,6 @@ class TestDerivedTables(unittest.TestCase):
         self.assertEqual(sorted(ef.SUPERSCRIPT_NAMES), tables["superscript_functions"])
         self.assertEqual(ef.INVERSE_NAMES, tables["inverse_functions"])
         self.assertEqual(ef.CALL_ALIASES, tables["call_aliases"])
-        self.assertEqual(ef.WORD_ALIASES, tables["word_aliases"])
 
     def test_python_only_names(self) -> None:
         self.assertEqual(sorted(ef.PYTHON_ONLY_NAMES), self.golden["tables"]["python_only_functions"])
@@ -125,13 +124,10 @@ class TestRowIntegrity(unittest.TestCase):
 
     def test_aliases_are_not_names_and_are_unique(self) -> None:
         names = {row.name for row in ef.FUNCTIONS}
-        aliases = [alias for row in ef.FUNCTIONS for alias in row.aliases + row.word_aliases]
+        aliases = [alias for row in ef.FUNCTIONS for alias in row.aliases]
         self.assertEqual(len(aliases), len(set(aliases)))
         self.assertEqual(names & set(aliases), set())
         self.assertNotIn("(", "".join(aliases))
-        for row in ef.FUNCTIONS:
-            for alias in row.word_aliases:
-                self.assertTrue(alias.isidentifier(), alias)
 
     def test_inverse_targets_are_rows(self) -> None:
         for row in ef.FUNCTIONS:
@@ -187,8 +183,8 @@ class TestAliases(unittest.TestCase):
 
     def test_hints_cover_every_alias(self) -> None:
         # The pre-check must not skip text an alias could change
-        for alias in list(ef.CALL_ALIASES) + list(ef.WORD_ALIASES):
-            text = alias + "(" if alias in ef.CALL_ALIASES else alias
+        for alias in ef.CALL_ALIASES:
+            text = alias + "("
             with self.subTest(alias=alias):
                 self.assertTrue(any(hint in text for hint in ef._ALIAS_HINTS))
                 self.assertNotEqual(ef.replace_aliases(text), text)
@@ -198,11 +194,12 @@ class TestAliasesEvaluate(unittest.TestCase):
     """Aliased input gives the same values as the canonical names (sampled at x = 0.7)."""
 
     CASES = {
-        "2πln(x)": "2*pi*log(x)",
-        "ln²(x)": "log(x)**2",
-        "2ln(x) + sine(x)": "2*log(x) + sin(x)",
+        "2πln(x)": "2*pi*ln(x)",
+        "ln²(x)": "ln(x)**2",
+        "2ln(x) + sine(x)": "2*ln(x) + sin(x)",
+        "2logarithm(x)": "2*log(x)",
         "hyperbolic sine(x) + arccosine(x)": "sinh(x) + acos(x)",
-        "1e3ln(x)": "1000*log(x)",
+        "1e3ln(x)": "1000*ln(x)",
     }
 
     def test_aliased_functions_evaluate_like_their_names(self) -> None:
@@ -216,13 +213,70 @@ class TestAliasesEvaluate(unittest.TestCase):
                 )
 
     def test_a_name_that_only_starts_with_an_alias_is_not_a_function(self) -> None:
-        # ln2(x) and ln10(x) used to become log2(x) and log10(x) by substring replacement
         from expressions.expression_validator import ExpressionValidator
 
         for text in ("ln2(x)", "ln10(x)"):
             with self.subTest(text=text):
                 with self.assertRaises(ValueError):
                     ExpressionValidator.parse_function_string(text)
+
+
+class TestLogarithms(unittest.TestCase):
+    """log(x) is base 10, ln(x) natural and log(x, b) base b, in every namespace."""
+
+    def test_values(self) -> None:
+        real = ef.build_real_namespace()
+        for namespace in (ef.build_python_namespace(), ef.build_curve_namespace(), real):
+            self.assertEqual(namespace["log"](1000), 3)
+            self.assertEqual(namespace["log"](8, 2), 3)
+            self.assertEqual(namespace["ln"](math.e), 1)
+        self.assertTrue(math.isnan(real["log"](-1)) and math.isnan(real["ln"](0)))
+
+    def test_ln_takes_one_argument(self) -> None:
+        with self.assertRaises(TypeError):
+            ef.build_python_namespace()["ln"](8, 2)
+
+    def test_sympy_reads_them_alike(self) -> None:
+        if not find_spec("sympy"):
+            self.skipTest("SymPy is not installed")
+        from server import sympy_cas
+
+        namespace = ef.build_python_namespace()
+        for name, arguments in (("log", (5,)), ("ln", (5,)), ("log", (5, 3)), ("log10", (5,)), ("log2", (5,))):
+            with self.subTest(name=name, arguments=arguments):
+                text = f"{name}({', '.join(map(str, arguments))})"
+                self.assertAlmostEqual(float(sympy_cas.parse_expression(text)), namespace[name](*arguments), places=12)
+
+    def test_with_natural_log(self) -> None:
+        cases = {
+            "log(x)": "ln(x)",
+            "2log(x)+1": "2ln(x)+1",
+            "log (x)": "ln (x)",
+            "log|x|": "ln|x|",
+            "log^2(x)": "ln^2(x)",
+            "log**2(x)": "ln**2(x)",
+            "log^(-1)(x)": "ln^(-1)(x)",
+            "log²(x)": "ln²(x)",
+            "log²x": "ln²x",
+            "log⁻¹(x)": "ln⁻¹(x)",
+            "logθ": "lnθ",
+            "logarithm(x)": "ln(x)",
+            "log(log(x))": "ln(ln(x))",
+            "log(max(x, 2))": "ln(max(x, 2))",
+            "log(x, 2)": "log(x, 2)",
+            "log^2(x, 2)": "log^2(x, 2)",
+            "log(log(x), 2)": "log(ln(x), 2)",
+            "log(log(x, 2))": "ln(log(x, 2))",
+            "log10(x) + log2(x) + log1p(x)": "log10(x) + log2(x) + log1p(x)",
+            "logistic(x) + xlog(x) + log_a": "logistic(x) + xlog(x) + log_a",
+            "log": "log",
+            "e^(2)": "e^(2)",
+        }
+        for text, expected in cases.items():
+            with self.subTest(text=text):
+                self.assertEqual(ef.with_natural_log(text), expected)
+                self.assertEqual(ef.with_natural_log(expected), expected)
+                self.assertEqual(ef.uses_base_ten_log(text), text != expected)
 
 
 class TestMathJsRenames(unittest.TestCase):
@@ -492,7 +546,7 @@ class TestReservedNames(unittest.TestCase):
 
     def test_every_function_and_constant_is_reserved(self) -> None:
         self.assertLessEqual(set(ef.BY_NAME), ef.RESERVED_NAMES)
-        self.assertLessEqual(set(ef.CONSTANTS) | set(ef.WORD_ALIASES), ef.RESERVED_NAMES)
+        self.assertLessEqual(set(ef.CONSTANTS), ef.RESERVED_NAMES)
 
     def test_ordinary_variable_names_are_free(self) -> None:
         for name in ("x", "y", "t", "k", "n", "a", "θ", "r", "xy", "type", "match"):
@@ -551,12 +605,11 @@ class TestSympyTable(unittest.TestCase):
         cls.table = sympy_cas._function_table()
 
     def test_sympy_rows_are_in_the_table(self) -> None:
-        expected = {row.name for row in ef.FUNCTIONS if row.sympy} | {"ln"}
+        expected = {row.name for row in ef.FUNCTIONS if row.sympy}
         self.assertEqual(sorted(expected - set(self.table)), [])
 
     def test_table_names_are_rows_aliases_or_sympy_only(self) -> None:
-        known: Set[str] = set(ef.BY_NAME) | {alias for row in ef.FUNCTIONS for alias in row.word_aliases}
-        self.assertEqual(sorted(set(self.table) - known - SYMPY_ONLY_NAMES), [])
+        self.assertEqual(sorted(set(self.table) - set(ef.BY_NAME) - SYMPY_ONLY_NAMES), [])
         self.assertEqual(sorted(SYMPY_ONLY_NAMES - set(self.table)), [])
         for name in set(self.table) & set(ef.BY_NAME):
             self.assertTrue(ef.BY_NAME[name].sympy, f"{name} is in the SymPy table; set sympy=True")
@@ -583,7 +636,7 @@ class TestMathjsAliases(unittest.TestCase):
             with self.subTest(source=source):
                 self.assertIn(target, ef.BY_NAME)
                 self.assertIsNone(ef.MATHJS_RENAMES.get(target))
-        self.assertEqual(ef.rename_for_mathjs("ln(x)+sgn(x-1)+kln(x)"), "log(x)+sign(x-1)+kln(x)")
+        self.assertEqual(ef.rename_for_mathjs("ln(x)+sgn(x-1)+log(x)"), "ln(x)+sign(x-1)+log(x)")
 
 
 if __name__ == "__main__":

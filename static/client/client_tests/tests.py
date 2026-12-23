@@ -204,6 +204,7 @@ from .test_workspace_manager import (
 )
 from .test_workspace_plots import TestWorkspacePlotsRestore
 from .test_workspace_round_trip import TestWorkspaceRoundTrip
+from .test_logarithms import TestEveryEvaluatorAgrees, TestOlderDrawings, TestResultNote
 from .test_saved_workspace_fixtures import TestSavedWorkspaceFixtures
 from .test_auto_triangles import TestAutoTriangles
 from .test_coincident_points import (
@@ -586,6 +587,9 @@ class Tests:
             TestWorkspaceManagerOrchestration,
             TestWorkspacePlotsRestore,
             TestWorkspaceRoundTrip,
+            TestEveryEvaluatorAgrees,
+            TestOlderDrawings,
+            TestResultNote,
             TestSavedWorkspaceFixtures,
             TestAutoTriangles,
             TestToolsOnCoincidentPoints,

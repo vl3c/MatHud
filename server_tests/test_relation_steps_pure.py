@@ -104,6 +104,12 @@ RIGHT: List[Case] = [
     Case(["|x-3|=3-x", "x<=3"]),
     Case(["sqrt(x)*sqrt(x)=x", "x>=0"]),
     Case(["ln(x^2)=2ln(x)", "x>0"]),
+    Case(["log(x)=2", "x=100"]),
+    Case(["log(x)+log(x-3)=1", "log(x(x-3))=1", "x(x-3)=10", "x=5 or x=-2", "x=5"]),
+    Case(["2^x=5", "x*log(2)=log(5)", "x=log(5)/log(2)"]),
+    Case(["pH=-log(h)", "log(h)=-pH", "h=10^(-pH)"]),
+    Case(["L=10*log(I/I0)", "I=I0*10^(L/10)"]),
+    Case(["A=P*(1+r)^t", "t=log(A/P)/log(1+r)"]),  # any base
     Case(["(x^2-1)/(x-1)=x+1", "x!=1"]),
     Case(["1/x-1/(x+1)=1/(x(x+1))", "x!=0 and x!=-1"]),
     # a rounded step on the way, then the answer worked out without rounding
@@ -204,7 +210,12 @@ WRONG = [
 
 # A convention or a spelling explains the difference: (steps, given, what the reason says)
 UNDECIDED = [
-    (["log(x)=2", "x=100"], None, "write log10(...)"),
+    (["log(x)=2", "x=e^2"], None, "write ln(...)"),
+    (["2log(x)=4", "x=e^2"], None, "write ln(...)"),
+    (["log|x|=2", "x=e^2 or x=-e^2"], None, "write ln(...)"),
+    (["e^x=5", "x=log(5)"], None, "write ln(...)"),
+    (["A=P*e^(r*t)", "t=log(A/P)/r"], None, "write ln(...)"),
+    (["pH=-log(h)", "h=e^(-pH)"], None, "write ln(...)"),
     (["x^(2/3)=4", "x=±8"], None, "write cbrt(x)"),
     (["x^3=-8", "x=(-8)^(1/3)"], None, "write cbrt(...)"),
     (["x^2+x+1=0", "x=(-1±sqrt(-3))/2"], None, "is not a real number"),
@@ -223,7 +234,7 @@ UNDECIDED = [
     (["3^n=24", "n*ln(3)=ln(24)", "1.098*n=3.178"], None, "if it is, write ≈"),
     (["2.3x+4.7=9.1x-3.3", "8.1=6.8x"], None, "if it is, write ≈"),
     (["x+2.2=4.8", "0.5x+1.1=2.3"], None, "if it is, write ≈"),
-    (["log(x)+log(x-3)=1", "log(x(x-3))=1", "x(x-3)=10", "x=5 or x=-2", "x=5"], None, "write log10(...)"),
+    (["log(x)+log(x-3)=1", "log(x(x-3))=1", "x(x-3)=e"], None, "write ln(...)"),
     (["sinx=1/2", "x=pi/6"], None, "write sin(x)"),
     (["1/2x=3", "x=1/6"], None, "ambiguous"),
     (["sin(x)=1/2", "x=pi/6+2*pi*n"], None, "n is not in the steps before"),
