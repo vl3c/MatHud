@@ -21,6 +21,8 @@ from __future__ import annotations
 import re
 from typing import Optional, Tuple
 
+from chat.protected_spans import ProtectedSpans
+
 
 def _wrapped(text: str, start: int, end: int, mark: str, tag: str) -> str:
     """``text`` with the marks at ``start`` and ``end`` replaced by a ``tag`` element."""
@@ -31,6 +33,36 @@ def _wrapped(text: str, start: int, end: int, mark: str, tag: str) -> str:
 def _is_boundary(neighbour: str) -> bool:
     """Whether the character beside a mark is a space, punctuation, or the start or end of the text ("")."""
     return neighbour in " .,!?:;()[]{}\"'-"
+
+
+def _continues_word(neighbour: str, mark: str) -> bool:
+    """Whether the character beside a mark is a letter or digit, or part of a longer run such as "**"."""
+    return neighbour.isalnum() or neighbour == mark
+
+
+def _find_opening(text: str, mark: str, position: int, whole_words: bool) -> int:
+    """Where the next mark that can open a pair stands, or -1: text follows it at once."""
+    start = text.find(mark, position)
+    while start != -1:
+        follower = text[start + len(mark) : start + len(mark) + 1]
+        if follower.strip() and not (whole_words and _continues_word(text[start - 1 : start], mark)):
+            return start
+        start = text.find(mark, start + len(mark))
+    return -1
+
+
+def _find_closing(text: str, mark: str, start: int, ends_word: bool) -> int:
+    """Where the mark that closes the pair opened at ``start`` stands, or -1.
+
+    Text comes right before it and, with ``ends_word``, no letter or digit right after it.
+    """
+    end = text.find(mark, start + len(mark) + 1)
+    while end != -1:
+        follower = text[end + len(mark) : end + len(mark) + 1]
+        if text[end - 1].strip() and not (ends_word and _continues_word(follower, mark)):
+            return end
+        end = text.find(mark, end + len(mark))
+    return -1
 
 
 class MarkdownParser:
@@ -94,6 +126,8 @@ class MarkdownParser:
             # backticks) are ASCII that escaping leaves intact; the only
             # collision is the blockquote ">", handled as "&gt;" in the loop.
             text = self._escape_html(text)
+            spans = ProtectedSpans()
+            text = spans.protect(text)
 
             # First handle tables
             text = self._process_tables(text)
@@ -101,30 +135,11 @@ class MarkdownParser:
             # Split text into lines for processing
             lines = text.split("\n")
             html_lines: list[str] = []
-            in_code_block = False
-            code_block_content: list[str] = []
 
             for line in lines:
                 # Skip table processing if already processed
                 if "<table>" in line or "</table>" in line or "<tr>" in line or "<td>" in line or "<th>" in line:
                     html_lines.append(line)
-                    continue
-
-                # Handle code blocks
-                if line.strip().startswith("```"):
-                    if in_code_block:
-                        # End code block
-                        code_content = "\n".join(code_block_content)
-                        html_lines.append(f"<pre><code>{code_content}</code></pre>")
-                        code_block_content = []
-                        in_code_block = False
-                    else:
-                        # Start code block
-                        in_code_block = True
-                    continue
-
-                if in_code_block:
-                    code_block_content.append(line)
                     continue
 
                 # Process other markdown elements
@@ -139,7 +154,7 @@ class MarkdownParser:
                     processed_line = self._process_list_item(processed_line)
                 # Blockquotes (the ">" marker is escaped to "&gt;" up-front)
                 elif processed_line.startswith("&gt; "):
-                    processed_line = f"<blockquote>{processed_line[len('&gt; '):]}</blockquote>"
+                    processed_line = f"<blockquote>{processed_line[len('&gt; ') :]}</blockquote>"
                 # Horizontal rules
                 elif processed_line.strip() == "---":
                     processed_line = "<hr>"
@@ -153,10 +168,7 @@ class MarkdownParser:
             html = self._join_lines_with_smart_breaks(html_lines)
             html = self._wrap_list_items_improved(html)
 
-            # Process mathematical expressions after everything else
-            html = self._process_math_expressions(html)
-
-            return html
+            return str(spans.restore(html))
 
         except Exception as e:
             print(f"Error in simple markdown parsing: {e}")
@@ -168,7 +180,8 @@ class MarkdownParser:
         if not line:
             return None
 
-        match = re.match(r"^(#{1,6})(?:\s+|\b)(.*)$", line)
+        # "##Title" without a space is read as a heading too, but not "#5 is best"
+        match = re.match(r"^(#{1,6})(?:\s+|(?=[A-Za-z]))(.*)$", line)
         if not match:
             return None
 
@@ -565,24 +578,31 @@ class MarkdownParser:
         try:
             text = self._wrap_pairs(text, "**", "strong")
             text = self._wrap_word_pairs(text, "__", "strong")
-            text = self._wrap_pairs(text, "*", "em")
+            text = self._wrap_pairs(text, "*", "em", whole_words=True)
             text = self._wrap_word_pairs(text, "_", "em")
             text = self._wrap_pairs(text, "~~", "del")
-            text = self._wrap_pairs(text, "`", "code")
             return self._process_links(text)
         except Exception as e:
             print(f"Error processing inline markdown: {e}")
             return text
 
     @staticmethod
-    def _wrap_pairs(text: str, mark: str, tag: str) -> str:
-        """Put what stands between two ``mark``s in a ``tag`` element, pair by pair from the left."""
-        while True:
-            start = text.find(mark)
-            end = text.find(mark, start + len(mark)) if start != -1 else -1
+    def _wrap_pairs(text: str, mark: str, tag: str, *, whole_words: bool = False) -> str:
+        """Put what stands between two ``mark``s in a ``tag`` element, pair by pair from the left.
+
+        The marks touch what they enclose, so "2 * 3 * 4" keeps its stars, and they do not
+        both stand inside a word ("x**2 + y**2"); with ``whole_words`` neither may ("5*x + 3*y").
+        """
+        start = _find_opening(text, mark, 0, whole_words)
+        while start != -1:
+            inside_word = _continues_word(text[start - 1 : start], mark)
+            end = _find_closing(text, mark, start, whole_words or inside_word)
             if end == -1:
-                return text
-            text = _wrapped(text, start, end, mark, tag)
+                start = _find_opening(text, mark, start + len(mark), whole_words)
+            else:
+                text = _wrapped(text, start, end, mark, tag)
+                start = _find_opening(text, mark, start, whole_words)
+        return text
 
     @staticmethod
     def _wrap_word_pairs(text: str, mark: str, tag: str) -> str:
@@ -613,67 +633,3 @@ class MarkdownParser:
             if safe_url is not None:  # an unsafe scheme (e.g. javascript:) drops the link
                 replacement = f'<a href="{safe_url}">{replacement}</a>'
             text = text[:start] + replacement + text[end + 1 :]
-
-    def _process_math_expressions(self, text: str) -> str:
-        """Process LaTeX mathematical expressions."""
-        try:
-            # Process block math expressions ($$...$$) first
-            # Find all matches and replace from end to beginning to preserve positions
-            block_matches = []
-            pos = 0
-            while True:
-                start = text.find("$$", pos)
-                if start == -1:
-                    break
-                end = text.find("$$", start + 2)
-                if end == -1:
-                    break
-                block_matches.append((start, end + 2, text[start + 2 : end]))
-                pos = end + 2
-
-            # Replace from end to beginning
-            for start, end, content in reversed(block_matches):
-                replacement = f'<div class="math-block">$${content}$$</div>'
-                text = text[:start] + replacement + text[end:]
-
-            # Process display math expressions (\[...\]) and preserve multiline content
-            bracket_matches = []
-            pos = 0
-            while True:
-                start = text.find("\\[", pos)
-                if start == -1:
-                    break
-                end = text.find("\\]", start + 2)
-                if end == -1:
-                    break
-                bracket_matches.append((start, end + 2, text[start + 2 : end]))
-                pos = end + 2
-
-            for start, end, content in reversed(bracket_matches):
-                cleaned = content.replace("<br>", "\n").strip()
-                replacement = f'<div class="math-block">$${cleaned}$$</div>'
-                text = text[:start] + replacement + text[end:]
-
-            # Process inline math expressions (\(...\))
-            inline_matches = []
-            pos = 0
-            while True:
-                start = text.find("\\(", pos)
-                if start == -1:
-                    break
-                end = text.find("\\)", start + 2)
-                if end == -1:
-                    break
-                inline_matches.append((start, end + 2, text[start + 2 : end]))
-                pos = end + 2
-
-            # Replace from end to beginning
-            for start, end, content in reversed(inline_matches):
-                replacement = f'<span class="math-inline">\\({content}\\)</span>'
-                text = text[:start] + replacement + text[end:]
-
-            return text
-
-        except Exception as e:
-            print(f"Error processing math expressions: {e}")
-            return text
