@@ -287,8 +287,15 @@ class TestToolBatchUndo(_ToolBatchTestCase):
         self.canvas.undo_redo_manager.clear()
         before = self.snapshot()
 
+        # The tool refuses a flat polygon before anything is drawn, so fail the sides themselves,
+        # replacing the whole manager as below.
+        def fail_segment(*_: Any, **__: Any) -> None:
+            raise ValueError("segment failed")
+
+        self.canvas.drawable_manager.polygon_manager.segment_manager = SimpleMock(create_segment=fail_segment)
+
         _, traced = self.run_batch(
-            ("create_polygon", {"vertices": [[0, 0], [0, 0], [2, 3]], "polygon_type": "triangle"})
+            ("create_polygon", {"vertices": [[0, 0], [4, 0], [2, 3]], "polygon_type": "triangle"})
         )
 
         self.assert_partial_change_is_one_undo_step(before, traced)
