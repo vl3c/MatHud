@@ -270,7 +270,7 @@ class AngleManager(BaseDrawableManager):
                     return angle
         return None
 
-    def delete_angle(self, angle_name: str, delete_unused_arms: bool = True) -> bool:
+    def delete_angle(self, name: str, delete_unused_arms: bool = True) -> bool:
         """
         Removes an angle by its name.
 
@@ -278,7 +278,7 @@ class AngleManager(BaseDrawableManager):
         angle, a graph or another dependent drawable) still uses them. Points stay.
 
         Args:
-            angle_name: The name of the angle to remove.
+            name: The name of the angle to remove.
             delete_unused_arms: False when the angle is removed because one of its
                 segments or points is being deleted; the other arm then stays.
 
@@ -288,14 +288,14 @@ class AngleManager(BaseDrawableManager):
         undo_manager = self.canvas.undo_redo_manager
         undo_manager.archive()
 
-        angle_to_delete = self.get_angle_by_name(angle_name)
+        angle_to_delete = self.get_angle_by_name(name)
         if not angle_to_delete:
             return False
 
         # One archive covers the whole delete; the arm deletes would otherwise archive again.
         undo_manager.suspend_archiving()
         try:
-            self._remove_angle(angle_to_delete, angle_name)
+            self._remove_angle(angle_to_delete, name)
             if delete_unused_arms:
                 self._release_arm_segments(angle_to_delete)
         finally:
@@ -351,17 +351,17 @@ class AngleManager(BaseDrawableManager):
 
     def update_angle(
         self,
-        angle_name: str,
+        name: str,
         new_color: Optional[str] = None,
     ) -> bool:
         """
         Update editable properties of an existing angle based on the policy catalog.
 
         Args:
-            angle_name: Name of the angle to edit.
+            name: Name of the angle to edit.
             new_color: Optional CSS color for the arc.
         """
-        angle = self._get_angle_or_raise(angle_name)
+        angle = self._get_angle_or_raise(name)
         pending_fields = self._collect_angle_requested_fields(new_color)
         self._validate_angle_policy(list(pending_fields.keys()))
         self._validate_color_request(pending_fields, new_color)

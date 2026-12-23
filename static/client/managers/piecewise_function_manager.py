@@ -176,14 +176,14 @@ class PiecewiseFunctionManager:
 
     def update_piecewise_function(
         self,
-        function_name: str,
+        name: str,
         new_color: Optional[str] = None,
     ) -> bool:
         """
         Update properties of an existing piecewise function.
 
         Args:
-            function_name: Name of the piecewise function to update
+            name: Name of the piecewise function to update
             new_color: Optional new color for the function
 
         Returns:
@@ -192,9 +192,9 @@ class PiecewiseFunctionManager:
         Raises:
             ValueError: If function not found or no valid updates provided
         """
-        pf = self.get_piecewise_function(function_name)
+        pf = self.get_piecewise_function(name)
         if not pf:
-            raise ValueError(f"Piecewise function '{function_name}' was not found.")
+            raise ValueError(f"Piecewise function '{name}' was not found.")
 
         pending_fields = self._collect_fields(new_color)
         self._validate_policy(list(pending_fields.keys()))

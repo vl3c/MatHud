@@ -99,9 +99,11 @@ _NOISE_UNITS = 64.0
 # a high-order contact (one point)
 _SHORT_PIECE_SPACINGS = 8.0
 _GOLDEN_STEPS = 80
-# As in object_intersections: points this close (relative to the size, plus rounding) are one
+# As in geometry/intersections/tolerances.py: points this close (relative to the size, plus rounding) are one
 _MERGE_TOLERANCE = 1e-9
 _SAME_POINT_ULPS = 4.0
+# Work counted for checking a crossing pair against the points found, and the share of the
+# work budget (WORK_BUDGET in curve_polyline.py) by which the shared stretches must be done
 _CHECK_WORK = 3
 _WALK_SHARE = 0.95
 # Found points are filed in grid cells this many typical segment lengths wide (to merge one

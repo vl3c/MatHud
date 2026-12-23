@@ -278,12 +278,12 @@ class VectorManager(BaseDrawableManager):
 
     def update_vector(
         self,
-        vector_name: str,
+        name: str,
         new_color: Optional[str] = None,
     ) -> bool:
-        vector = self.get_vector_by_name(vector_name)
+        vector = self.get_vector_by_name(name)
         if not vector:
-            raise ValueError(f"Vector '{vector_name}' was not found.")
+            raise ValueError(f"Vector '{name}' was not found.")
 
         if new_color is None:
             raise ValueError("Provide at least one property to update.")

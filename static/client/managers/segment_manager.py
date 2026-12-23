@@ -381,12 +381,12 @@ class SegmentManager(BaseDrawableManager):
 
     def update_segment(
         self,
-        segment_name: str,
+        name: str,
         new_color: Optional[str] = None,
         new_label_text: Optional[str] = None,
         new_label_visible: Optional[bool] = None,
     ) -> bool:
-        segment = self._get_segment_or_raise(segment_name)
+        segment = self._get_segment_or_raise(name)
         pending_fields = self._collect_segment_requested_fields(new_color, new_label_text, new_label_visible)
         self._validate_segment_policy(list(pending_fields.keys()))
 

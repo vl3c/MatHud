@@ -289,15 +289,15 @@ class CircleManager(BaseDrawableManager):
 
     def update_circle(
         self,
-        circle_name: str,
+        name: str,
         new_color: Optional[str] = None,
         new_center_x: Optional[float] = None,
         new_center_y: Optional[float] = None,
     ) -> bool:
-        circle = self._get_circle_or_raise(circle_name)
+        circle = self._get_circle_or_raise(name)
         if (new_center_x is not None or new_center_y is not None) and circle.center.has_definition:
             raise ValueError(
-                f"The centre {circle.center.name} of '{circle_name}' is defined by parameters; change them with "
+                f"The centre {circle.center.name} of '{name}' is defined by parameters; change them with "
                 f"set_parameter, or first give {circle.center.name} numbers with update_point."
             )
         pending_fields = self._collect_circle_requested_fields(new_color, new_center_x, new_center_y)

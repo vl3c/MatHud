@@ -94,7 +94,7 @@ class LabelManager(BaseDrawableManager):
 
     def update_label(
         self,
-        label_name: str,
+        name: str,
         new_text: Optional[str] = None,
         new_x: Optional[float] = None,
         new_y: Optional[float] = None,
@@ -102,9 +102,9 @@ class LabelManager(BaseDrawableManager):
         new_font_size: Optional[float] = None,
         new_rotation_degrees: Optional[float] = None,
     ) -> bool:
-        label = self.get_label_by_name(label_name)
+        label = self.get_label_by_name(name)
         if not label:
-            raise ValueError(f"Label '{label_name}' was not found.")
+            raise ValueError(f"Label '{name}' was not found.")
 
         pending_fields = self._collect_label_requested_fields(
             new_text,

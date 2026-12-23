@@ -552,12 +552,12 @@ class ArcManager(BaseDrawableManager):
 
     def update_circle_arc(
         self,
-        arc_name: str,
+        name: str,
         *,
         new_color: Optional[str] = None,
         use_major_arc: Optional[bool] = None,
     ) -> bool:
-        arc = self._get_circle_arc_or_raise(arc_name)
+        arc = self._get_circle_arc_or_raise(name)
 
         requested_fields = self._collect_arc_requested_fields(new_color, use_major_arc)
 

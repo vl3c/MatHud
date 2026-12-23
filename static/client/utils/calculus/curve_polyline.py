@@ -33,14 +33,16 @@ _MAX_SAMPLES = 32000
 # Work allowed for the whole search, sampling included (about 0.1 s in CPython, 2.5 s in the
 # browser), in curve evaluations: a derivative counts two, a pair of tree nodes or polyline
 # segments compared one, a crossing pair kept _CROSSING_PAIR_WORK (a near one
-# _NEAR_PAIR_WORK) and a crossing pair checked against the points found _CHECK_WORK. Long
+# _NEAR_PAIR_WORK) and a crossing pair checked against the points found _CHECK_WORK
+# (curve_pair_intersections.py). Long
 # ranges of curves that do not retrace themselves (incommensurate frequencies) stop there, the
 # result marked incomplete; the first curve's segments are visited in order.
 WORK_BUDGET = 150000
 _CROSSING_PAIR_WORK = 5
 _NEAR_PAIR_WORK = 2
 # Shares of the budget by which refining the samples, the search for close segment pairs,
-# and then the search for shared stretches must be done (the rest refines the crossings).
+# and then the search for shared stretches must be done (_WALK_SHARE in
+# curve_pair_intersections.py; the rest refines the crossings).
 # Sampling comes first: a well-sampled curve keeps the later stages cheap
 _SAMPLE_SHARE = 0.25
 _PAIR_SHARE = 0.8

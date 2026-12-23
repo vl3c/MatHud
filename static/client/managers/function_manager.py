@@ -251,14 +251,14 @@ class FunctionManager:
 
     def update_function(
         self,
-        function_name: str,
+        name: str,
         new_color: Optional[str] = None,
         new_left_bound: Optional[float] = None,
         new_right_bound: Optional[float] = None,
     ) -> bool:
-        function = self.get_function(function_name)
+        function = self.get_function(name)
         if not function:
-            raise ValueError(f"Function '{function_name}' was not found.")
+            raise ValueError(f"Function '{name}' was not found.")
 
         pending_fields = self._collect_function_fields(new_color, new_left_bound, new_right_bound)
         self._validate_function_policy(list(pending_fields.keys()))
