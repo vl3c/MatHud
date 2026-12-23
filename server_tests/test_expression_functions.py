@@ -523,7 +523,7 @@ class TestPythonOnlyRouting(unittest.TestCase):
 
 
 class TestReservedNames(unittest.TestCase):
-    """Names a variable may not take: functions, word aliases, constants, i, j, keywords."""
+    """Names a variable may not take: functions, constants, i, j, keywords."""
 
     def test_functions_constants_and_imaginary_units_are_reserved(self) -> None:
         for name in ("ln", "i", "j", "e", "pi", "inf", "Infinity", "sin", "mean", "product", "factorial"):

@@ -383,7 +383,10 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - `evaluate_expression` shows float noise, and `tan(pi/2)` gives 1.6e16 instead of saying that it is undefined.
 - `log(x)` is base 10 since December 2026. A drawing saved before is converted when it is loaded (`log(x)` becomes `ln(x)`), but not the text of its labels, nor the chat saved with it, where an old `log` still means `ln`. Loading and `/import` say that they converted; a page reload does not.
 - The note that tells the AI the base goes with a result whose call or answer has `log(...)` written in it, not with one that only reads a plotted function by name (`f(5)` with f = log(x)).
-- SymPy's simplified form of a base 10 logarithm can come back in natural ones: `1/log(x)` as `ln(10)/ln(x)`, `sqrt(log(x))` as `sqrt(ln(x))/sqrt(ln(10))`.
+- SymPy's simplified form of a base 10 logarithm can come back in natural ones: `1/log(x)` as `ln(10)/ln(x)`, `sqrt(log(x))` as `sqrt(ln(x))/sqrt(ln(10))`. A `log(100)` in a limit or an integral is not worked out to 2.
+- `solve` gives a root beyond about 1e308 as `inf` (`log(x) = 400`).
+- `simplify(...)` written inside `evaluate_expression` reaches math.js's own `simplify`, whose `log` is natural: `simplify('log(e)')` gives 1.
+- `ln (x, 2)` with a space or a power before the base, in a drawing saved before December 2026, is not converted, and that object does not come back.
 - Only `draw_function` and the update tools refuse a color name CSS does not know; the other create tools take any text.
 - An angle's degree label stands far outside its arc for small angles.
 - An implicit curve is drawn over the visible view, and the default view (x from -250 to 250 on a 500 px canvas) is wide for textbook curves.
