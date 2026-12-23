@@ -19,14 +19,14 @@ class TestBaseDrawableManager(unittest.TestCase):
         self.drawables = DrawablesContainer()
         self.name_generator = SimpleMock(name="NameGeneratorMock")
         self.dependency_manager = SimpleMock(name="DependencyManagerMock")
-        self.drawable_manager_proxy = SimpleMock(name="DrawableManagerProxyMock")
+        self.drawable_manager = SimpleMock(name="DrawableManagerMock")
 
         self.manager = ConcreteManager(
             canvas=self.canvas,
             drawables_container=self.drawables,
             name_generator=self.name_generator,
             dependency_manager=self.dependency_manager,
-            drawable_manager_proxy=self.drawable_manager_proxy,
+            drawable_manager=self.drawable_manager,
         )
 
     def _make_drawable(self, class_name: str, name: str) -> SimpleMock:
@@ -53,8 +53,8 @@ class TestBaseDrawableManager(unittest.TestCase):
     def test_constructor_stores_dependency_manager(self) -> None:
         self.assertIs(self.manager.dependency_manager, self.dependency_manager)
 
-    def test_constructor_stores_drawable_manager_proxy(self) -> None:
-        self.assertIs(self.manager.drawable_manager, self.drawable_manager_proxy)
+    def test_constructor_stores_drawable_manager(self) -> None:
+        self.assertIs(self.manager.drawable_manager, self.drawable_manager)
 
     # ------------------------------------------------------------------
     # Edit policy resolved for known type
@@ -73,7 +73,7 @@ class TestBaseDrawableManager(unittest.TestCase):
             drawables_container=self.drawables,
             name_generator=self.name_generator,
             dependency_manager=self.dependency_manager,
-            drawable_manager_proxy=self.drawable_manager_proxy,
+            drawable_manager=self.drawable_manager,
         )
         self.assertIsNone(manager.edit_policy)
 

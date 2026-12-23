@@ -370,7 +370,6 @@ static/client/
 ├── managers/                          # Specialized object managers
 │   ├── base_drawable_manager.py       # Base class for drawable managers
 │   ├── drawable_manager.py            # Central drawable orchestrator
-│   ├── drawable_manager_proxy.py      # Initialization dependency management
 │   ├── drawables_container.py         # Drawable storage and organization
 │   ├── drawable_dependency_manager.py # Object dependency tracking
 │   ├── undo_redo_manager.py           # Undo/redo functionality
@@ -612,7 +611,6 @@ server_tests/
   - `TransformationsManager`: Manages geometric transformations of objects.
   - `CoordinateSystemManager`: Manages coordinate system mode switching between Cartesian and Polar grids.
   - `DrawableDependencyManager`: Tracks dependencies between drawable objects.
-  - `DrawableManagerProxy`: A proxy to help manage initialization dependencies for `DrawableManager`.
   - `DrawablesContainer`: A data structure used by `DrawableManager` to hold drawable instances.
 - These managers are responsible for creating, deleting, updating, and querying drawable objects on the canvas, and are used by `ProcessFunctionCalls` when executing drawing-related function calls.
 

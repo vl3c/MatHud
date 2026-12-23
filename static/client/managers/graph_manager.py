@@ -38,7 +38,7 @@ if TYPE_CHECKING:
     from drawables.segment import Segment
     from managers.drawables_container import DrawablesContainer
     from managers.drawable_dependency_manager import DrawableDependencyManager
-    from managers.drawable_manager_proxy import DrawableManagerProxy
+    from managers.drawable_manager import DrawableManager
     from managers.point_manager import PointManager
     from managers.segment_manager import SegmentManager
     from managers.vector_manager import VectorManager
@@ -62,7 +62,7 @@ class GraphManager:
         point_manager: "PointManager",
         segment_manager: "SegmentManager",
         vector_manager: "VectorManager",
-        drawable_manager_proxy: "DrawableManagerProxy",
+        drawable_manager: "DrawableManager",
     ) -> None:
         self.canvas = canvas
         self.drawables = drawables
@@ -71,7 +71,7 @@ class GraphManager:
         self.point_manager = point_manager
         self.segment_manager = segment_manager
         self.vector_manager = vector_manager
-        self.drawable_manager = drawable_manager_proxy
+        self.drawable_manager = drawable_manager
 
     # ------------------------------------------------------------------
     # Public API

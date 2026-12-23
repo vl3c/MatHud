@@ -51,7 +51,7 @@ if TYPE_CHECKING:
     from view.canvas import Canvas
     from managers.drawables_container import DrawablesContainer
     from managers.drawable_dependency_manager import DrawableDependencyManager
-    from managers.drawable_manager_proxy import DrawableManagerProxy
+    from managers.drawable_manager import DrawableManager
     from managers.point_manager import PointManager
     from name_generator.drawable import DrawableNameGenerator
 
@@ -75,7 +75,7 @@ class SegmentManager(BaseDrawableManager):
         name_generator: "DrawableNameGenerator",
         dependency_manager: "DrawableDependencyManager",
         point_manager: "PointManager",
-        drawable_manager_proxy: "DrawableManagerProxy",
+        drawable_manager: "DrawableManager",
     ) -> None:
         """
         Initialize the SegmentManager.
@@ -86,14 +86,14 @@ class SegmentManager(BaseDrawableManager):
             name_generator: Generator for drawable names
             dependency_manager: Manager for drawable dependencies
             point_manager: Manager for point drawables
-            drawable_manager_proxy: Proxy to the main DrawableManager
+            drawable_manager: The main DrawableManager
         """
         super().__init__(
             canvas,
             drawables_container,
             name_generator,
             dependency_manager,
-            drawable_manager_proxy,
+            drawable_manager,
         )
         self.point_manager: "PointManager" = point_manager
 
@@ -228,8 +228,7 @@ class SegmentManager(BaseDrawableManager):
 
         # Handle extra graphics
         if extra_graphics:
-            # Call the method on DrawableManager via the proxy
-            self.drawable_manager.create_drawables_from_new_connections()
+            self.drawable_manager.polygon_manager.create_triangles_from_segments()
 
         # Draw the segment
         if self.canvas.draw_enabled:
@@ -317,11 +316,10 @@ class SegmentManager(BaseDrawableManager):
 
         # Delete any colored areas that depend on this segment.
         # This keeps region/area drawables from becoming orphaned when a boundary segment is removed.
-        if hasattr(self.drawable_manager, "delete_colored_areas_for_segment"):
-            try:
-                self.drawable_manager.delete_colored_areas_for_segment(segment, archive=False)
-            except Exception:
-                pass
+        try:
+            self.drawable_manager.colored_area_manager.delete_colored_areas_for_segment(segment, archive=False)
+        except Exception:
+            pass
 
         # Handle deletion of dependent angles using the dependency manager
         if segment:
@@ -557,11 +555,9 @@ class SegmentManager(BaseDrawableManager):
             polygon_segments = get_polygon_segments(polygon)
             if any(segment_matches_coordinates(s, x1, y1, x2, y2) for s in polygon_segments if s is not None):
                 polygon_name = getattr(polygon, "name", "")
-                if polygon_name and hasattr(
-                    self.drawable_manager, "delete_region_expression_colored_areas_referencing_name"
-                ):
+                if polygon_name:
                     try:
-                        self.drawable_manager.delete_region_expression_colored_areas_referencing_name(
+                        self.drawable_manager.colored_area_manager.delete_region_expression_colored_areas_referencing_name(
                             polygon_name,
                             archive=False,
                         )

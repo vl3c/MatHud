@@ -43,8 +43,8 @@ class TestLabel(unittest.TestCase):
         name_generator = name_generator_factory(canvas) if name_generator_factory else DrawableNameGenerator(canvas)
 
         dependency_manager = SimpleMock()
-        proxy = SimpleMock()
-        manager = LabelManager(canvas, container, name_generator, dependency_manager, proxy)
+        drawable_manager = SimpleMock()
+        manager = LabelManager(canvas, container, name_generator, dependency_manager, drawable_manager)
         return manager, container, canvas
 
     def test_wraps_text_over_threshold(self) -> None:
@@ -81,8 +81,8 @@ class TestLabel(unittest.TestCase):
             )
         )
         dependency_manager = SimpleMock()
-        proxy = SimpleMock()
-        manager = LabelManager(canvas, container, name_generator, dependency_manager, proxy)
+        drawable_manager = SimpleMock()
+        manager = LabelManager(canvas, container, name_generator, dependency_manager, drawable_manager)
 
         label = manager.create_label(1, 2, "demo text", name="demo", rotation_degrees=15.0)
         self.assertIn(label, container.Labels)

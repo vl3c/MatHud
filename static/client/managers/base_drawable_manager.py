@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from view.canvas import Canvas
     from managers.drawables_container import DrawablesContainer
     from managers.drawable_dependency_manager import DrawableDependencyManager
-    from managers.drawable_manager_proxy import DrawableManagerProxy
+    from managers.drawable_manager import DrawableManager
     from name_generator.drawable import DrawableNameGenerator
 
 
@@ -41,13 +41,13 @@ class BaseDrawableManager:
         drawables_container: "DrawablesContainer",
         name_generator: "DrawableNameGenerator",
         dependency_manager: "DrawableDependencyManager",
-        drawable_manager_proxy: "DrawableManagerProxy",
+        drawable_manager: "DrawableManager",
     ) -> None:
         self.canvas: "Canvas" = canvas
         self.drawables: "DrawablesContainer" = drawables_container
         self.name_generator: "DrawableNameGenerator" = name_generator
         self.dependency_manager: "DrawableDependencyManager" = dependency_manager
-        self.drawable_manager: "DrawableManagerProxy" = drawable_manager_proxy
+        self.drawable_manager: "DrawableManager" = drawable_manager
         self.edit_policy: Optional[DrawableEditPolicy] = (
             get_drawable_edit_policy(self.drawable_type) if self.drawable_type else None
         )

@@ -119,7 +119,6 @@ class BrythonDiagramGenerator:
             "function_manager.py",
             "colored_area_manager.py",
             "drawable_dependency_manager.py",
-            "drawable_manager_proxy.py",
             "transformations_manager.py",
             "undo_redo_manager.py",
             "drawables_container.py",
@@ -468,7 +467,6 @@ class BrythonDiagramGenerator:
                 [
                     "drawable_manager.py",
                     "drawable_dependency_manager.py",
-                    "drawable_manager_proxy.py",
                     "drawables_container.py",
                 ],
                 "brython_core_managers",

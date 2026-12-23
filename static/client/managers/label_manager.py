@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from view.canvas import Canvas
     from managers.drawables_container import DrawablesContainer
     from managers.drawable_dependency_manager import DrawableDependencyManager
-    from managers.drawable_manager_proxy import DrawableManagerProxy
+    from managers.drawable_manager import DrawableManager
     from name_generator.drawable import DrawableNameGenerator
 
 
@@ -35,14 +35,14 @@ class LabelManager(BaseDrawableManager):
         drawables_container: "DrawablesContainer",
         name_generator: "DrawableNameGenerator",
         dependency_manager: "DrawableDependencyManager",
-        drawable_manager_proxy: "DrawableManagerProxy",
+        drawable_manager: "DrawableManager",
     ) -> None:
         super().__init__(
             canvas,
             drawables_container,
             name_generator,
             dependency_manager,
-            drawable_manager_proxy,
+            drawable_manager,
         )
 
     def get_label_by_name(self, name: str) -> Optional[Label]:

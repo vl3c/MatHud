@@ -52,7 +52,7 @@ class TestDrawableDependencyManager(unittest.TestCase):
         """Set up test environment before each test"""
         # Create a mock drawable manager
         self.mock_drawable_manager = SimpleMock(drawables=SimpleMock(Segments=[]))
-        self.manager = DrawableDependencyManager(drawable_manager_proxy=self.mock_drawable_manager)
+        self.manager = DrawableDependencyManager(drawable_manager=self.mock_drawable_manager)
 
         # Create mock drawables using private factory methods
         self.point1 = self._create_mock_point("P1", 100, 100)
@@ -560,7 +560,7 @@ class TestDrawableDependencyManager(unittest.TestCase):
 
     def test_debug_logging_mode_preserves_dependency_behavior(self) -> None:
         manager = DrawableDependencyManager(
-            drawable_manager_proxy=self.mock_drawable_manager,
+            drawable_manager=self.mock_drawable_manager,
             debug_logging=True,
         )
         manager.register_dependency(child=self.segment1, parent=self.point1)

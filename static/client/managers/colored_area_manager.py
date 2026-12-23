@@ -71,8 +71,10 @@ if TYPE_CHECKING:
     from view.canvas import Canvas
     from managers.drawables_container import DrawablesContainer
     from managers.drawable_dependency_manager import DrawableDependencyManager
-    from managers.drawable_manager_proxy import DrawableManagerProxy
+    from managers.drawable_manager import DrawableManager
     from name_generator.drawable import DrawableNameGenerator
+
+LineBoundedArea = Union[SegmentsBoundedColoredArea, FunctionSegmentBoundedColoredArea, FunctionsBoundedColoredArea]
 
 # Upper limit on the samples per curved boundary of a region colored area; boolean region
 # operations clip every pair of sampled boundaries, so their cost grows with its square.
@@ -95,7 +97,7 @@ class ColoredAreaManager:
         drawables_container: "DrawablesContainer",
         name_generator: "DrawableNameGenerator",
         dependency_manager: "DrawableDependencyManager",
-        drawable_manager_proxy: "DrawableManagerProxy",
+        drawable_manager: "DrawableManager",
     ) -> None:
         """
         Initialize the ColoredAreaManager.
@@ -105,13 +107,13 @@ class ColoredAreaManager:
             drawables_container: The container for storing drawables
             name_generator: Generator for drawable names
             dependency_manager: Manager for drawable dependencies
-            drawable_manager_proxy: Proxy to the main DrawableManager
+            drawable_manager: The main DrawableManager
         """
         self.canvas: "Canvas" = canvas
         self.drawables: "DrawablesContainer" = drawables_container
         self.name_generator: "DrawableNameGenerator" = name_generator
         self.dependency_manager: "DrawableDependencyManager" = dependency_manager
-        self.drawable_manager: "DrawableManagerProxy" = drawable_manager_proxy
+        self.drawable_manager: "DrawableManager" = drawable_manager
 
     def create_colored_area(
         self,
@@ -150,18 +152,18 @@ class ColoredAreaManager:
         # Get the first drawable
         drawable1: Optional[Union[Function, Segment]] = None
         if drawable1_name is not None and drawable1_name != "x_axis":
-            drawable1 = self.drawable_manager.get_segment_by_name(drawable1_name)
+            drawable1 = self.drawable_manager.segment_manager.get_segment_by_name(drawable1_name)
             if drawable1 is None:
-                drawable1 = self.drawable_manager.get_function(drawable1_name)
+                drawable1 = self.drawable_manager.function_manager.get_function(drawable1_name)
             if drawable1 is None:
                 raise ValueError(f"Could not find drawable with name {drawable1_name}")
 
         # Get the second drawable if provided
         drawable2: Optional[Union[Function, Segment]] = None
         if drawable2_name is not None and drawable2_name != "x_axis":
-            drawable2 = self.drawable_manager.get_segment_by_name(drawable2_name)
+            drawable2 = self.drawable_manager.segment_manager.get_segment_by_name(drawable2_name)
             if drawable2 is None:
-                drawable2 = self.drawable_manager.get_function(drawable2_name)
+                drawable2 = self.drawable_manager.function_manager.get_function(drawable2_name)
             if drawable2 is None:
                 raise ValueError(f"Could not find drawable with name {drawable2_name}")
 
@@ -172,8 +174,7 @@ class ColoredAreaManager:
         if isinstance(drawable1, Segment) and (drawable2 is None or isinstance(drawable2, Segment)):
             # Segment-segment or segment-xaxis case. The area only shades: its renderer finds the
             # overlap of the segments' x-ranges itself, so no points are added and no segment is split.
-            colored_area: Union[SegmentsBoundedColoredArea, FunctionSegmentBoundedColoredArea, FunctionsBoundedColoredArea]
-            colored_area = SegmentsBoundedColoredArea(drawable1, drawable2, color=color, opacity=opacity)
+            colored_area: LineBoundedArea = SegmentsBoundedColoredArea(drawable1, drawable2, color=color, opacity=opacity)
         elif isinstance(drawable2, Segment):
             # Function-segment case (we know drawable1 is not a segment due to the swap above)
             colored_area = FunctionSegmentBoundedColoredArea(
@@ -236,7 +237,7 @@ class ColoredAreaManager:
         chord_segment: Optional[Segment] = None
 
         if triangle_name:
-            triangle = self.drawable_manager.get_polygon_by_name(
+            triangle = self.drawable_manager.polygon_manager.get_polygon_by_name(
                 triangle_name,
                 polygon_type=PolygonType.TRIANGLE,
             )
@@ -249,7 +250,7 @@ class ColoredAreaManager:
             ]
             shape_type = "polygon"
         elif rectangle_name:
-            rectangle = self.drawable_manager.get_polygon_by_name(
+            rectangle = self.drawable_manager.polygon_manager.get_polygon_by_name(
                 rectangle_name,
                 polygon_type=PolygonType.RECTANGLE,
             )
@@ -266,7 +267,7 @@ class ColoredAreaManager:
             if len(polygon_segment_names) < 3:
                 raise ValueError("At least three segments are required to form a polygon.")
             for name in polygon_segment_names:
-                segment = self.drawable_manager.get_segment_by_name(name)
+                segment = self.drawable_manager.segment_manager.get_segment_by_name(name)
                 if not segment:
                     raise ValueError(f"Segment '{name}' was not found.")
                 segments.append(segment)
@@ -274,26 +275,26 @@ class ColoredAreaManager:
                 raise ValueError("Provided segments do not form a closed loop.")
             shape_type = "polygon"
         elif circle_name and chord_segment_name:
-            circle = self.drawable_manager.get_circle_by_name(circle_name)
-            chord_segment = self.drawable_manager.get_segment_by_name(chord_segment_name)
+            circle = self.drawable_manager.circle_manager.get_circle_by_name(circle_name)
+            chord_segment = self.drawable_manager.segment_manager.get_segment_by_name(chord_segment_name)
             if not circle or not chord_segment:
                 raise ValueError("Circle or chord segment could not be resolved.")
             segments = [chord_segment]
             shape_type = "circle_segment"
         elif circle_name:
-            circle = self.drawable_manager.get_circle_by_name(circle_name)
+            circle = self.drawable_manager.circle_manager.get_circle_by_name(circle_name)
             if not circle:
                 raise ValueError(f"Circle '{circle_name}' was not found.")
             shape_type = "circle"
         elif ellipse_name and chord_segment_name:
-            ellipse = self.drawable_manager.get_ellipse_by_name(ellipse_name)
-            chord_segment = self.drawable_manager.get_segment_by_name(chord_segment_name)
+            ellipse = self.drawable_manager.ellipse_manager.get_ellipse_by_name(ellipse_name)
+            chord_segment = self.drawable_manager.segment_manager.get_segment_by_name(chord_segment_name)
             if not ellipse or not chord_segment:
                 raise ValueError("Ellipse or chord segment could not be resolved.")
             segments = [chord_segment]
             shape_type = "ellipse_segment"
         elif ellipse_name:
-            ellipse = self.drawable_manager.get_ellipse_by_name(ellipse_name)
+            ellipse = self.drawable_manager.ellipse_manager.get_ellipse_by_name(ellipse_name)
             if not ellipse:
                 raise ValueError(f"Ellipse '{ellipse_name}' was not found.")
             shape_type = "ellipse"
@@ -431,7 +432,7 @@ class ColoredAreaManager:
         """
         # Check if function is a string (name) or object
         if isinstance(func, str):
-            func = self.drawable_manager.get_function(func)
+            func = self.drawable_manager.function_manager.get_function(func)
 
         if not func:
             return False
@@ -629,7 +630,7 @@ class ColoredAreaManager:
         """
         # Check if segment is a string (name) or object
         if isinstance(segment, str):
-            segment = self.drawable_manager.get_segment_by_name(segment)
+            segment = self.drawable_manager.segment_manager.get_segment_by_name(segment)
 
         if not segment:
             return False

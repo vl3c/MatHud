@@ -56,7 +56,7 @@ if TYPE_CHECKING:
     from view.canvas import Canvas
     from managers.drawables_container import DrawablesContainer
     from managers.drawable_dependency_manager import DrawableDependencyManager
-    from managers.drawable_manager_proxy import DrawableManagerProxy
+    from managers.drawable_manager import DrawableManager
     from managers.point_manager import PointManager
     from managers.segment_manager import SegmentManager
     from name_generator.drawable import DrawableNameGenerator
@@ -81,7 +81,7 @@ class AngleManager(BaseDrawableManager):
         dependency_manager: "DrawableDependencyManager",
         point_manager: "PointManager",
         segment_manager: "SegmentManager",
-        drawable_manager_proxy: "DrawableManagerProxy",
+        drawable_manager: "DrawableManager",
     ) -> None:
         """
         Initialize the AngleManager.
@@ -93,14 +93,14 @@ class AngleManager(BaseDrawableManager):
             dependency_manager: Manages dependencies between drawables.
             point_manager: Manager for Point drawables.
             segment_manager: Manager for Segment drawables.
-            drawable_manager_proxy: Proxy to the main DrawableManager or for inter-manager calls.
+            drawable_manager: The main DrawableManager
         """
         super().__init__(
             canvas,
             drawables_container,
             name_generator,
             dependency_manager,
-            drawable_manager_proxy,
+            drawable_manager,
         )
         self.point_manager: "PointManager" = point_manager
         self.segment_manager: "SegmentManager" = segment_manager
@@ -203,7 +203,7 @@ class AngleManager(BaseDrawableManager):
 
             # 7. Handle extra graphics if requested
             if extra_graphics:
-                self.drawable_manager.create_drawables_from_new_connections()
+                self.drawable_manager.polygon_manager.create_triangles_from_segments()
 
             # Commit as a single undo step once creation fully succeeds.
             undo_manager.push_undo_state(baseline_state)
@@ -493,8 +493,8 @@ class AngleManager(BaseDrawableManager):
             seg2_name = args.get("segment2_name")
             if not seg1_name or not seg2_name:
                 continue
-            segment1 = self.drawable_manager.get_segment_by_name(seg1_name)
-            segment2 = self.drawable_manager.get_segment_by_name(seg2_name)
+            segment1 = self.drawable_manager.segment_manager.get_segment_by_name(seg1_name)
+            segment2 = self.drawable_manager.segment_manager.get_segment_by_name(seg2_name)
             if not segment1 or not segment2:
                 continue
 

@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from drawables.point import Point
     from managers.drawables_container import DrawablesContainer
     from managers.drawable_dependency_manager import DrawableDependencyManager
-    from managers.drawable_manager_proxy import DrawableManagerProxy
+    from managers.drawable_manager import DrawableManager
     from managers.point_manager import PointManager
     from name_generator.drawable import DrawableNameGenerator
 
@@ -42,14 +42,14 @@ class ArcManager(BaseDrawableManager):
         name_generator: "DrawableNameGenerator",
         dependency_manager: "DrawableDependencyManager",
         point_manager: "PointManager",
-        drawable_manager_proxy: "DrawableManagerProxy",
+        drawable_manager: "DrawableManager",
     ) -> None:
         super().__init__(
             canvas,
             drawables_container,
             name_generator,
             dependency_manager,
-            drawable_manager_proxy,
+            drawable_manager,
         )
         self.point_manager: "PointManager" = point_manager
         # What the last create_circle_arc did instead of moving an existing point (for the tool result).
@@ -103,7 +103,7 @@ class ArcManager(BaseDrawableManager):
         radius: Optional[float],
     ) -> Tuple[Optional["Circle"], float, float, float]:
         if circle_name:
-            circle = self.drawable_manager.get_circle_by_name(circle_name)
+            circle = self.drawable_manager.circle_manager.get_circle_by_name(circle_name)
             if not circle:
                 raise ValueError(f"Circle '{circle_name}' was not found.")
             return (
@@ -505,7 +505,7 @@ class ArcManager(BaseDrawableManager):
             self.dependency_manager.register_dependency(new_arc, circle)
 
         if extra_graphics:
-            self.drawable_manager.create_drawables_from_new_connections()
+            self.drawable_manager.polygon_manager.create_triangles_from_segments()
 
         if self.canvas.draw_enabled:
             self.canvas.draw()
@@ -530,11 +530,10 @@ class ArcManager(BaseDrawableManager):
         self.canvas.undo_redo_manager.archive()
 
         # Delete any region-expression colored areas that reference this arc.
-        if hasattr(self.drawable_manager, "delete_colored_areas_for_circle_arc"):
-            try:
-                self.drawable_manager.delete_colored_areas_for_circle_arc(arc, archive=False)
-            except Exception:
-                pass
+        try:
+            self.drawable_manager.colored_area_manager.delete_colored_areas_for_circle_arc(arc, archive=False)
+        except Exception:
+            pass
 
         self.dependency_manager.unregister_dependency(arc, arc.point1)
         self.dependency_manager.unregister_dependency(arc, arc.point2)

@@ -49,7 +49,7 @@ if TYPE_CHECKING:
     from drawables.point import Point
     from managers.drawables_container import DrawablesContainer
     from managers.drawable_dependency_manager import DrawableDependencyManager
-    from managers.drawable_manager_proxy import DrawableManagerProxy
+    from managers.drawable_manager import DrawableManager
     from managers.point_manager import PointManager
     from name_generator.drawable import DrawableNameGenerator
 
@@ -73,7 +73,7 @@ class VectorManager(BaseDrawableManager):
         name_generator: "DrawableNameGenerator",
         dependency_manager: "DrawableDependencyManager",
         point_manager: "PointManager",
-        drawable_manager_proxy: "DrawableManagerProxy",
+        drawable_manager: "DrawableManager",
     ) -> None:
         """
         Initialize the VectorManager.
@@ -84,14 +84,14 @@ class VectorManager(BaseDrawableManager):
             name_generator: Generator for drawable names
             dependency_manager: Manager for drawable dependencies
             point_manager: Manager for point drawables
-            drawable_manager_proxy: Proxy to the main DrawableManager
+            drawable_manager: The main DrawableManager
         """
         super().__init__(
             canvas,
             drawables_container,
             name_generator,
             dependency_manager,
-            drawable_manager_proxy,
+            drawable_manager,
         )
         self.point_manager: "PointManager" = point_manager
 
@@ -179,7 +179,7 @@ class VectorManager(BaseDrawableManager):
 
         # Handle extra graphics if requested
         if extra_graphics:
-            self.drawable_manager.create_drawables_from_new_connections()
+            self.drawable_manager.polygon_manager.create_triangles_from_segments()
 
         # Draw the vector
         if self.canvas.draw_enabled:

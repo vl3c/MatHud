@@ -32,7 +32,7 @@ if TYPE_CHECKING:
     from view.canvas import Canvas
     from managers.drawables_container import DrawablesContainer
     from managers.drawable_dependency_manager import DrawableDependencyManager
-    from managers.drawable_manager_proxy import DrawableManagerProxy
+    from managers.drawable_manager import DrawableManager
     from name_generator.drawable import DrawableNameGenerator
 
 
@@ -45,7 +45,7 @@ class PiecewiseFunctionManager:
         drawables_container: "DrawablesContainer",
         name_generator: "DrawableNameGenerator",
         dependency_manager: "DrawableDependencyManager",
-        drawable_manager_proxy: "DrawableManagerProxy",
+        drawable_manager: "DrawableManager",
     ) -> None:
         """
         Initialize the PiecewiseFunctionManager.
@@ -55,13 +55,13 @@ class PiecewiseFunctionManager:
             drawables_container: The container for storing drawables
             name_generator: Generator for drawable names
             dependency_manager: Manager for drawable dependencies
-            drawable_manager_proxy: Proxy to the main DrawableManager
+            drawable_manager: The main DrawableManager
         """
         self.canvas: "Canvas" = canvas
         self.drawables: "DrawablesContainer" = drawables_container
         self.name_generator: "DrawableNameGenerator" = name_generator
         self.dependency_manager: "DrawableDependencyManager" = dependency_manager
-        self.drawable_manager: "DrawableManagerProxy" = drawable_manager_proxy
+        self.drawable_manager: "DrawableManager" = drawable_manager
         self.piecewise_function_edit_policy: Optional[DrawableEditPolicy] = get_drawable_edit_policy(
             "PiecewiseFunction"
         )

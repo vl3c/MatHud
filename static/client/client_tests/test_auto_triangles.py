@@ -30,7 +30,7 @@ class TestAutoTriangles(unittest.TestCase):
         self.canvas.create_segment(start[0], start[1], end[0], end[1], extra_graphics=False)
 
     def _connect(self) -> List[List[str]]:
-        self.canvas.drawable_manager.create_drawables_from_new_connections()
+        self.canvas.drawable_manager.polygon_manager.create_triangles_from_segments()
         triangles = self.canvas.get_drawables_by_class_name("Triangle")
         return [sorted(vertex.name for vertex in triangle.get_vertices()) for triangle in triangles]
 

@@ -832,7 +832,7 @@ class TestCanvas(unittest.TestCase):
             len(self.canvas.get_drawables_by_class_name("Triangle")), 0, "Canvas should initially have no triangles."
         )
         # Execute: Attempt to create new triangles from connected segments
-        self.canvas.drawable_manager.create_drawables_from_new_connections()
+        self.canvas.drawable_manager.polygon_manager.create_triangles_from_segments()
         # Verify: A triangle should be created from the three segments
         self.assertEqual(
             len(self.canvas.get_drawables_by_class_name("Triangle")),
@@ -846,7 +846,7 @@ class TestCanvas(unittest.TestCase):
         self.canvas.create_segment(20, 20, 30, 20)
         self.canvas.create_segment(40, 40, 50, 50)
         # Execute: Attempt to create new triangles from unconnected segments
-        self.canvas.drawable_manager.create_drawables_from_new_connections()
+        self.canvas.drawable_manager.polygon_manager.create_triangles_from_segments()
         # Verify: No triangle should be created as the segments are not connected
         self.assertEqual(
             len(self.canvas.get_drawables_by_class_name("Triangle")),

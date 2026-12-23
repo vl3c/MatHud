@@ -49,7 +49,7 @@ if TYPE_CHECKING:
     from view.canvas import Canvas
     from managers.drawables_container import DrawablesContainer
     from managers.drawable_dependency_manager import DrawableDependencyManager
-    from managers.drawable_manager_proxy import DrawableManagerProxy
+    from managers.drawable_manager import DrawableManager
     from name_generator.drawable import DrawableNameGenerator
 
 
@@ -71,7 +71,7 @@ class PointManager(BaseDrawableManager):
         drawables_container: "DrawablesContainer",
         name_generator: "DrawableNameGenerator",
         dependency_manager: "DrawableDependencyManager",
-        drawable_manager_proxy: "DrawableManagerProxy",
+        drawable_manager: "DrawableManager",
     ) -> None:
         """
         Initialize the PointManager.
@@ -81,14 +81,14 @@ class PointManager(BaseDrawableManager):
             drawables_container: The container for storing drawables
             name_generator: Generator for drawable names
             dependency_manager: Manager for drawable dependencies
-            drawable_manager_proxy: Proxy to the main DrawableManager
+            drawable_manager: The main DrawableManager
         """
         super().__init__(
             canvas,
             drawables_container,
             name_generator,
             dependency_manager,
-            drawable_manager_proxy,
+            drawable_manager,
         )
 
     def get_point(self, x: float, y: float) -> Optional[Point]:
@@ -172,10 +172,8 @@ class PointManager(BaseDrawableManager):
 
         # Handle extra graphics - splits segments and creates connections
         if extra_graphics:
-            # Call the method on the SegmentManager via the proxy
             self.drawable_manager.segment_manager._split_segments_with_point(x, y)
-            # Call the method on DrawableManager via the proxy
-            self.drawable_manager.create_drawables_from_new_connections()
+            self.drawable_manager.polygon_manager.create_triangles_from_segments()
 
         # Draw the point if draw_enabled is True
         if self.canvas.draw_enabled:
@@ -280,11 +278,9 @@ class PointManager(BaseDrawableManager):
             polygon_segments = get_polygon_segments(polygon)
             if any(segment_has_end_point(seg, x, y) for seg in polygon_segments if seg is not None):
                 polygon_name = getattr(polygon, "name", "")
-                if polygon_name and hasattr(
-                    self.drawable_manager, "delete_region_expression_colored_areas_referencing_name"
-                ):
+                if polygon_name:
                     try:
-                        self.drawable_manager.delete_region_expression_colored_areas_referencing_name(
+                        self.drawable_manager.colored_area_manager.delete_region_expression_colored_areas_referencing_name(
                             polygon_name,
                             archive=False,
                         )
@@ -315,8 +311,9 @@ class PointManager(BaseDrawableManager):
                 p1y = segment.point1.y
                 p2x = segment.point2.x
                 p2y = segment.point2.y
-                # Use the proxy to call delete_segment
-                self.drawable_manager.delete_segment(p1x, p1y, p2x, p2y, delete_children=True, delete_parents=False)
+                self.drawable_manager.segment_manager.delete_segment(
+                    p1x, p1y, p2x, p2y, delete_children=True, delete_parents=False
+                )
 
         # Delete the vectors that contain the point
         vectors = self.drawables.Vectors
@@ -326,22 +323,19 @@ class PointManager(BaseDrawableManager):
                 origin_y = vector.segment.point1.y
                 tip_x = vector.segment.point2.x
                 tip_y = vector.segment.point2.y
-                # Use the proxy to call delete_vector
-                self.drawable_manager.delete_vector(origin_x, origin_y, tip_x, tip_y)
+                self.drawable_manager.vector_manager.delete_vector(origin_x, origin_y, tip_x, tip_y)
 
         # Delete the circles that contain the point
         circles = self.drawables.Circles
         for circle in circles.copy():
             if point_matches_coordinates(circle.center, x, y):
-                # Use the proxy to call delete_circle
-                self.drawable_manager.delete_circle(circle.name)
+                self.drawable_manager.circle_manager.delete_circle(circle.name)
 
         # Delete the ellipses that contain the point
         ellipses = self.drawables.Ellipses
         for ellipse in ellipses.copy():
             if point_matches_coordinates(ellipse.center, x, y):
-                # Use the proxy to call delete_ellipse
-                self.drawable_manager.delete_ellipse(ellipse.name)
+                self.drawable_manager.ellipse_manager.delete_ellipse(ellipse.name)
 
     def _is_point_solitary(self, point: Point) -> bool:
         """Return True when the point has no dependency relationships."""

@@ -24,9 +24,9 @@ class TestEllipseManager(unittest.TestCase):
         self.drawables = DrawablesContainer()
         self.name_generator = SimpleMock(name="NameGeneratorMock")
         self.point_manager = SimpleMock(name="PointManagerMock")
-        self.drawable_manager_proxy = SimpleMock(
-            name="DrawableManagerProxyMock",
-            create_drawables_from_new_connections=SimpleMock(),
+        self.drawable_manager = SimpleMock(
+            name="DrawableManagerMock",
+            polygon_manager=SimpleMock(create_triangles_from_segments=SimpleMock()),
         )
         self.dependency_manager = SimpleMock(
             name="DependencyManagerMock",
@@ -39,7 +39,7 @@ class TestEllipseManager(unittest.TestCase):
             name_generator=self.name_generator,
             dependency_manager=self.dependency_manager,
             point_manager=self.point_manager,
-            drawable_manager_proxy=self.drawable_manager_proxy,
+            drawable_manager=self.drawable_manager,
         )
 
     def _add_ellipse(self, name: str = "EllipseA", color: str = "#111111") -> Ellipse:
@@ -158,7 +158,7 @@ class TestEllipseReuseMatching(unittest.TestCase):
                 analyze_drawable_for_dependencies=SimpleMock(),
             ),
             point_manager=SimpleMock(name="PointManagerMock", create_point=lambda *args, **kwargs: self.center),
-            drawable_manager_proxy=SimpleMock(name="DrawableManagerProxyMock"),
+            drawable_manager=SimpleMock(name="DrawableManagerMock"),
         )
 
     def _create(self, radius_x: float, radius_y: float, rotation_angle: float) -> Ellipse:

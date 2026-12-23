@@ -51,7 +51,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set
 
 if TYPE_CHECKING:
     from drawables.drawable import Drawable
-    from managers.drawable_manager_proxy import DrawableManagerProxy
+    from managers.drawable_manager import DrawableManager
 
 
 class DrawableDependencyManager:
@@ -66,11 +66,11 @@ class DrawableDependencyManager:
 
     def __init__(
         self,
-        drawable_manager_proxy: Optional["DrawableManagerProxy"] = None,
+        drawable_manager: Optional["DrawableManager"] = None,
         debug_logging: bool = False,
     ) -> None:
         """Initialize the dependency manager"""
-        self.drawable_manager: Optional["DrawableManagerProxy"] = drawable_manager_proxy  # Store the proxy
+        self.drawable_manager: Optional["DrawableManager"] = drawable_manager
         self._debug_logging: bool = bool(debug_logging)
         # Re-add internal state maps needed by other methods
         self._parents: Dict[int, Set[int]] = {}

@@ -63,7 +63,7 @@ class _FunctionToolTestCase(unittest.TestCase):
         return traced["result"]
 
     def function(self, name: str) -> Any:
-        function = self.canvas.drawable_manager.get_function(name)
+        function = self.canvas.drawable_manager.function_manager.get_function(name)
         self.assertIsNotNone(function)
         return function
 

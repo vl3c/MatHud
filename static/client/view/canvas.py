@@ -374,7 +374,7 @@ class Canvas:
         extra_graphics: bool = True,
     ) -> "Drawable":
         """Create a polygon with ordered vertices."""
-        return self.drawable_manager.create_polygon(
+        return self.drawable_manager.polygon_manager.create_polygon(
             vertices,
             polygon_type=polygon_type,
             name=name,
@@ -392,7 +392,7 @@ class Canvas:
     ) -> bool:
         """Update editable properties of an existing polygon."""
         return bool(
-            self.drawable_manager.update_polygon(
+            self.drawable_manager.polygon_manager.update_polygon(
                 polygon_name,
                 polygon_type=polygon_type,
                 new_color=new_color,
@@ -408,7 +408,7 @@ class Canvas:
     ) -> bool:
         """Delete a polygon by name or by vertex coordinates."""
         return bool(
-            self.drawable_manager.delete_polygon(
+            self.drawable_manager.polygon_manager.delete_polygon(
                 polygon_type=polygon_type,
                 name=name,
                 vertices=vertices,
@@ -423,7 +423,7 @@ class Canvas:
         """Retrieve a polygon by name."""
         return cast(
             Optional["Drawable"],
-            self.drawable_manager.get_polygon_by_name(polygon_name, polygon_type),
+            self.drawable_manager.polygon_manager.get_polygon_by_name(polygon_name, polygon_type),
         )
 
     def get_polygon_by_vertices(
@@ -434,7 +434,7 @@ class Canvas:
         """Retrieve a polygon by its vertex coordinates."""
         return cast(
             Optional["Drawable"],
-            self.drawable_manager.get_polygon_by_vertices(vertices, polygon_type),
+            self.drawable_manager.polygon_manager.get_polygon_by_vertices(vertices, polygon_type),
         )
 
     def get_cartesian2axis_state(self) -> Dict[str, Any]:
@@ -738,15 +738,15 @@ class Canvas:
 
     def get_point(self, x: float, y: float) -> Optional[Point]:
         """Get a point at the specified coordinates"""
-        return self.drawable_manager.get_point(x, y)
+        return self.drawable_manager.point_manager.get_point(x, y)
 
     def get_point_by_name(self, name: str) -> Optional[Point]:
         """Get a point by its name"""
-        return self.drawable_manager.get_point_by_name(name)
+        return self.drawable_manager.point_manager.get_point_by_name(name)
 
     def get_label_by_name(self, name: str) -> Optional["Drawable"]:
         """Get a label by its name."""
-        return cast(Optional["Drawable"], self.drawable_manager.get_label_by_name(name))
+        return cast(Optional["Drawable"], self.drawable_manager.label_manager.get_label_by_name(name))
 
     def create_point(
         self,
@@ -757,7 +757,7 @@ class Canvas:
         extra_graphics: bool = True,
     ) -> Point:
         """Create a point at the specified coordinates"""
-        return self.drawable_manager.create_point(
+        return self.drawable_manager.point_manager.create_point(
             x,
             y,
             name,
@@ -777,7 +777,7 @@ class Canvas:
         rotation_degrees: Optional[float] = None,
     ) -> "Drawable":
         """Create a label at the specified coordinates."""
-        return self.drawable_manager.create_label(
+        return self.drawable_manager.label_manager.create_label(
             x,
             y,
             text,
@@ -789,11 +789,11 @@ class Canvas:
 
     def delete_point(self, x: float, y: float) -> bool:
         """Delete a point at the specified coordinates"""
-        return bool(self.drawable_manager.delete_point(x, y))
+        return bool(self.drawable_manager.point_manager.delete_point(x, y))
 
     def delete_label(self, name: str) -> bool:
         """Delete a label by its name."""
-        return bool(self.drawable_manager.delete_label(name))
+        return bool(self.drawable_manager.label_manager.delete_label(name))
 
     def update_label(
         self,
@@ -807,7 +807,7 @@ class Canvas:
     ) -> bool:
         """Update editable properties of a label."""
         return bool(
-            self.drawable_manager.update_label(
+            self.drawable_manager.label_manager.update_label(
                 name,
                 new_text=new_text,
                 new_x=new_x,
@@ -820,7 +820,7 @@ class Canvas:
 
     def delete_point_by_name(self, name: str) -> bool:
         """Delete a point by its name"""
-        return bool(self.drawable_manager.delete_point_by_name(name))
+        return bool(self.drawable_manager.point_manager.delete_point_by_name(name))
 
     def update_point(
         self,
@@ -843,15 +843,15 @@ class Canvas:
 
     def get_segment_by_coordinates(self, x1: float, y1: float, x2: float, y2: float) -> Optional["Drawable"]:
         """Get a segment by its endpoint coordinates"""
-        return self.drawable_manager.get_segment_by_coordinates(x1, y1, x2, y2)
+        return self.drawable_manager.segment_manager.get_segment_by_coordinates(x1, y1, x2, y2)
 
     def get_segment_by_name(self, name: str) -> Optional["Drawable"]:
         """Get a segment by its name"""
-        return self.drawable_manager.get_segment_by_name(name)
+        return self.drawable_manager.segment_manager.get_segment_by_name(name)
 
     def get_segment_by_points(self, p1: Point, p2: Point) -> Optional["Drawable"]:
         """Get a segment by its endpoint points"""
-        return self.drawable_manager.get_segment_by_points(p1, p2)
+        return self.drawable_manager.segment_manager.get_segment_by_points(p1, p2)
 
     def create_segment(
         self,
@@ -866,7 +866,7 @@ class Canvas:
         label_visible: Optional[bool] = None,
     ) -> "Drawable":
         """Create a segment between two points"""
-        return self.drawable_manager.create_segment(
+        return self.drawable_manager.segment_manager.create_segment(
             x1,
             y1,
             x2,
@@ -882,11 +882,11 @@ class Canvas:
         self, x1: float, y1: float, x2: float, y2: float, delete_children: bool = True, delete_parents: bool = False
     ) -> bool:
         """Delete a segment by its endpoint coordinates"""
-        return bool(self.drawable_manager.delete_segment(x1, y1, x2, y2, delete_children, delete_parents))
+        return bool(self.drawable_manager.segment_manager.delete_segment(x1, y1, x2, y2, delete_children, delete_parents))
 
     def delete_segment_by_name(self, name: str, delete_children: bool = True, delete_parents: bool = False) -> bool:
         """Delete a segment by its name"""
-        return bool(self.drawable_manager.delete_segment_by_name(name, delete_children, delete_parents))
+        return bool(self.drawable_manager.segment_manager.delete_segment_by_name(name, delete_children, delete_parents))
 
     def update_segment(
         self,
@@ -897,7 +897,7 @@ class Canvas:
     ) -> bool:
         """Update editable properties of a segment."""
         return bool(
-            self.drawable_manager.update_segment(
+            self.drawable_manager.segment_manager.update_segment(
                 name,
                 new_color=new_color,
                 new_label_text=new_label_text,
@@ -907,7 +907,7 @@ class Canvas:
 
     def get_vector(self, x1: float, y1: float, x2: float, y2: float) -> Optional["Drawable"]:
         """Get a vector by its origin and tip coordinates"""
-        return self.drawable_manager.get_vector(x1, y1, x2, y2)
+        return self.drawable_manager.vector_manager.get_vector(x1, y1, x2, y2)
 
     def create_vector(
         self,
@@ -920,7 +920,7 @@ class Canvas:
         extra_graphics: bool = True,
     ) -> "Drawable":
         """Create a vector from origin to tip"""
-        return self.drawable_manager.create_vector(
+        return self.drawable_manager.vector_manager.create_vector(
             origin_x,
             origin_y,
             tip_x,
@@ -932,7 +932,7 @@ class Canvas:
 
     def delete_vector(self, origin_x: float, origin_y: float, tip_x: float, tip_y: float) -> bool:
         """Delete a vector by its origin and tip coordinates"""
-        return bool(self.drawable_manager.delete_vector(origin_x, origin_y, tip_x, tip_y))
+        return bool(self.drawable_manager.vector_manager.delete_vector(origin_x, origin_y, tip_x, tip_y))
 
     def update_vector(
         self,
@@ -941,7 +941,7 @@ class Canvas:
     ) -> bool:
         """Update editable properties of a vector."""
         return bool(
-            self.drawable_manager.update_vector(
+            self.drawable_manager.vector_manager.update_vector(
                 name,
                 new_color=new_color,
             )
@@ -964,7 +964,7 @@ class Canvas:
     ) -> Dict[str, Any]:
         return cast(
             Dict[str, Any],
-            self.drawable_manager.plot_distribution(
+            self.drawable_manager.statistics_manager.plot_distribution(
                 name=name,
                 representation=representation,
                 distribution_type=distribution_type,
@@ -995,7 +995,7 @@ class Canvas:
     ) -> Dict[str, Any]:
         return cast(
             Dict[str, Any],
-            self.drawable_manager.plot_bars(
+            self.drawable_manager.statistics_manager.plot_bars(
                 name=name,
                 values=values or [],
                 labels_below=labels_below or [],
@@ -1011,7 +1011,7 @@ class Canvas:
         )
 
     def delete_plot(self, name: str) -> bool:
-        return bool(self.drawable_manager.delete_plot(name))
+        return bool(self.drawable_manager.statistics_manager.delete_plot(name))
 
     def fit_regression(
         self,
@@ -1031,7 +1031,7 @@ class Canvas:
     ) -> Dict[str, Any]:
         return cast(
             Dict[str, Any],
-            self.drawable_manager.fit_regression(
+            self.drawable_manager.statistics_manager.fit_regression(
                 name=name,
                 x_data=x_data if x_data is not None else [],
                 y_data=y_data if y_data is not None else [],
@@ -1049,16 +1049,16 @@ class Canvas:
 
     # ------------------- Graph Methods -------------------
     def create_graph(self, graph_state: "GraphState") -> "Drawable":
-        return self.drawable_manager.create_graph(graph_state)
+        return self.drawable_manager.graph_manager.create_graph(graph_state)
 
     def delete_graph(self, name: str) -> bool:
-        return bool(self.drawable_manager.delete_graph(name))
+        return bool(self.drawable_manager.graph_manager.delete_graph(name))
 
     def get_graph(self, name: str) -> Optional["Drawable"]:
-        return self.drawable_manager.get_graph(name)
+        return self.drawable_manager.graph_manager.get_graph(name)
 
     def capture_graph_state(self, name: str) -> Optional[Dict[str, Any]]:
-        return cast(Optional[Dict[str, Any]], self.drawable_manager.capture_graph_state(name))
+        return cast(Optional[Dict[str, Any]], self.drawable_manager.graph_manager.capture_state(name))
 
     def generate_graph(
         self,
@@ -1074,7 +1074,7 @@ class Canvas:
         placement_box: Optional[Dict[str, float]] = None,
         metadata: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
-        state = self.drawable_manager.build_graph_state(
+        state = self.drawable_manager.graph_manager.build_graph_state(
             name=name or "Graph",
             graph_type=graph_type,
             vertices=vertices or [],
@@ -1086,7 +1086,7 @@ class Canvas:
             placement_box=placement_box,
             metadata=metadata,
         )
-        graph = self.drawable_manager.create_graph(state)
+        graph = self.drawable_manager.graph_manager.create_graph(state)
         return cast(Dict[str, Any], graph.get_state())
 
     def analyze_graph(
@@ -1096,7 +1096,7 @@ class Canvas:
         operation: str,
         params: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
-        state = self.drawable_manager.capture_graph_state(graph_name)
+        state = self.drawable_manager.graph_manager.capture_state(graph_name)
         if state is None:
             return {"error": "Graph not found or spec missing"}
         return cast(Dict[str, Any], GraphAnalyzer.analyze(state, operation, params))
@@ -1156,11 +1156,11 @@ class Canvas:
     # ------------------- Circle Methods -------------------
     def get_circle(self, center_x: float, center_y: float, radius: float) -> Optional["Drawable"]:
         """Get a circle by its center coordinates and radius"""
-        return self.drawable_manager.get_circle(center_x, center_y, radius)
+        return self.drawable_manager.circle_manager.get_circle(center_x, center_y, radius)
 
     def get_circle_by_name(self, name: str) -> Optional["Drawable"]:
         """Get a circle by its name"""
-        return self.drawable_manager.get_circle_by_name(name)
+        return self.drawable_manager.circle_manager.get_circle_by_name(name)
 
     def create_circle(
         self,
@@ -1173,7 +1173,7 @@ class Canvas:
         reuse_existing: bool = True,
     ) -> "Drawable":
         """Create a circle with the specified center and radius"""
-        return self.drawable_manager.create_circle(
+        return self.drawable_manager.circle_manager.create_circle(
             center_x,
             center_y,
             radius,
@@ -1185,7 +1185,7 @@ class Canvas:
 
     def delete_circle(self, name: str) -> bool:
         """Delete a circle by its name"""
-        return bool(self.drawable_manager.delete_circle(name))
+        return bool(self.drawable_manager.circle_manager.delete_circle(name))
 
     def update_circle(
         self,
@@ -1196,7 +1196,7 @@ class Canvas:
     ) -> bool:
         """Update editable properties of a circle."""
         return bool(
-            self.drawable_manager.update_circle(
+            self.drawable_manager.circle_manager.update_circle(
                 name,
                 new_color=new_color,
                 new_center_x=new_center_x,
@@ -1213,11 +1213,11 @@ class Canvas:
         rotation_angle: Optional[float] = None,
     ) -> Optional["Drawable"]:
         """Get an ellipse by its center coordinates, radii and optional rotation angle"""
-        return self.drawable_manager.get_ellipse(center_x, center_y, radius_x, radius_y, rotation_angle)
+        return self.drawable_manager.ellipse_manager.get_ellipse(center_x, center_y, radius_x, radius_y, rotation_angle)
 
     def get_ellipse_by_name(self, name: str) -> Optional["Drawable"]:
         """Get an ellipse by its name"""
-        return self.drawable_manager.get_ellipse_by_name(name)
+        return self.drawable_manager.ellipse_manager.get_ellipse_by_name(name)
 
     def create_ellipse(
         self,
@@ -1236,7 +1236,7 @@ class Canvas:
         A null rotation_angle (strict-schema models send null for "not given") means 0.
         reuse_existing=False always creates a new ellipse (workspace restore).
         """
-        return self.drawable_manager.create_ellipse(
+        return self.drawable_manager.ellipse_manager.create_ellipse(
             center_x,
             center_y,
             radius_x,
@@ -1250,7 +1250,7 @@ class Canvas:
 
     def delete_ellipse(self, name: str) -> bool:
         """Delete an ellipse by its name"""
-        return bool(self.drawable_manager.delete_ellipse(name))
+        return bool(self.drawable_manager.ellipse_manager.delete_ellipse(name))
 
     def update_ellipse(
         self,
@@ -1264,7 +1264,7 @@ class Canvas:
     ) -> bool:
         """Update editable properties of an ellipse."""
         return bool(
-            self.drawable_manager.update_ellipse(
+            self.drawable_manager.ellipse_manager.update_ellipse(
                 name,
                 new_color=new_color,
                 new_radius_x=new_radius_x,
@@ -1277,7 +1277,7 @@ class Canvas:
 
     def get_function(self, name: str) -> Optional["Drawable"]:
         """Get a function by its name"""
-        return self.drawable_manager.get_function(name)
+        return self.drawable_manager.function_manager.get_function(name)
 
     def draw_function(
         self,
@@ -1289,7 +1289,7 @@ class Canvas:
         undefined_at: Optional[List[float]] = None,
     ) -> "Drawable":
         """Draw a function on the canvas"""
-        return self.drawable_manager.draw_function(
+        return self.drawable_manager.function_manager.draw_function(
             function_string,
             name,
             left_bound,
@@ -1300,7 +1300,7 @@ class Canvas:
 
     def delete_function(self, name: str) -> bool:
         """Delete a function by its name"""
-        return bool(self.drawable_manager.delete_function(name))
+        return bool(self.drawable_manager.function_manager.delete_function(name))
 
     def update_function(
         self,
@@ -1311,7 +1311,7 @@ class Canvas:
     ) -> bool:
         """Update editable properties of a plotted function."""
         return bool(
-            self.drawable_manager.update_function(
+            self.drawable_manager.function_manager.update_function(
                 name,
                 new_color=new_color,
                 new_left_bound=new_left_bound,
@@ -1333,7 +1333,7 @@ class Canvas:
         """
         return cast(
             Dict[str, Any],
-            self.drawable_manager.find_function_features(
+            self.drawable_manager.function_manager.find_function_features(
                 function_names,
                 features=features,
                 left_bound=left_bound,
@@ -1355,7 +1355,7 @@ class Canvas:
         """
         return cast(
             Dict[str, Any],
-            self.drawable_manager.find_intersections(
+            self.drawable_manager.intersection_manager.find_intersections(
                 object_names,
                 extend_lines=extend_lines,
                 place_points=place_points,
@@ -1369,7 +1369,7 @@ class Canvas:
         color: Optional[str] = None,
     ) -> "Drawable":
         """Draw a piecewise function on the canvas."""
-        return self.drawable_manager.draw_piecewise_function(
+        return self.drawable_manager.piecewise_function_manager.draw_piecewise_function(
             pieces,
             name,
             color=color,
@@ -1377,7 +1377,7 @@ class Canvas:
 
     def delete_piecewise_function(self, name: str) -> bool:
         """Delete a piecewise function by its name."""
-        return bool(self.drawable_manager.delete_piecewise_function(name))
+        return bool(self.drawable_manager.piecewise_function_manager.delete_piecewise_function(name))
 
     def update_piecewise_function(
         self,
@@ -1386,7 +1386,7 @@ class Canvas:
     ) -> bool:
         """Update editable properties of a piecewise function."""
         return bool(
-            self.drawable_manager.update_piecewise_function(
+            self.drawable_manager.piecewise_function_manager.update_piecewise_function(
                 name,
                 new_color=new_color,
             )
@@ -1394,7 +1394,7 @@ class Canvas:
 
     def get_parametric_function(self, name: str) -> Optional["Drawable"]:
         """Get a parametric function by its name."""
-        return self.drawable_manager.get_parametric_function(name)
+        return self.drawable_manager.parametric_function_manager.get_parametric_function(name)
 
     def draw_parametric_function(
         self,
@@ -1409,7 +1409,7 @@ class Canvas:
 
         A null t_min means 0 and a null t_max means 2*pi (strict-schema models send null for "not given").
         """
-        return self.drawable_manager.draw_parametric_function(
+        return self.drawable_manager.parametric_function_manager.draw_parametric_function(
             x_expression,
             y_expression,
             name=name,
@@ -1420,7 +1420,7 @@ class Canvas:
 
     def delete_parametric_function(self, name: str) -> bool:
         """Delete a parametric function by its name."""
-        return bool(self.drawable_manager.delete_parametric_function(name))
+        return bool(self.drawable_manager.parametric_function_manager.delete_parametric_function(name))
 
     def update_parametric_function(
         self,
@@ -1431,7 +1431,7 @@ class Canvas:
     ) -> bool:
         """Update editable properties of a parametric function."""
         return bool(
-            self.drawable_manager.update_parametric_function(
+            self.drawable_manager.parametric_function_manager.update_parametric_function(
                 name,
                 new_color=new_color,
                 new_t_min=new_t_min,
@@ -1459,7 +1459,7 @@ class Canvas:
         Returns:
             The created Segment drawable
         """
-        return self.drawable_manager.create_tangent_line(curve_name, parameter, name=name, length=length, color=color)
+        return self.drawable_manager.tangent_manager.create_tangent_line(curve_name, parameter, name=name, length=length, color=color)
 
     def create_normal_line(
         self,
@@ -1481,7 +1481,7 @@ class Canvas:
         Returns:
             The created Segment drawable
         """
-        return self.drawable_manager.create_normal_line(curve_name, parameter, name=name, length=length, color=color)
+        return self.drawable_manager.tangent_manager.create_normal_line(curve_name, parameter, name=name, length=length, color=color)
 
     # ------------------- Construction Methods -------------------
 
@@ -1495,7 +1495,7 @@ class Canvas:
         color: Optional[str] = None,
     ) -> "Drawable":
         """Create a point at the midpoint of two points or a segment."""
-        return self.drawable_manager.create_midpoint(
+        return self.drawable_manager.construction_manager.create_midpoint(
             p1_name, p2_name, segment_name=segment_name, name=name, color=color
         )
 
@@ -1508,7 +1508,7 @@ class Canvas:
         color: Optional[str] = None,
     ) -> "Drawable":
         """Create the perpendicular bisector of a segment."""
-        return self.drawable_manager.create_perpendicular_bisector(segment_name, length=length, name=name, color=color)
+        return self.drawable_manager.construction_manager.create_perpendicular_bisector(segment_name, length=length, name=name, color=color)
 
     def create_perpendicular_from_point(
         self,
@@ -1519,7 +1519,7 @@ class Canvas:
         color: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Drop a perpendicular from a point to a segment."""
-        result: Dict[str, Any] = self.drawable_manager.create_perpendicular_from_point(point_name, segment_name, name=name, color=color)
+        result: Dict[str, Any] = self.drawable_manager.construction_manager.create_perpendicular_from_point(point_name, segment_name, name=name, color=color)
         return result
 
     def create_angle_bisector(
@@ -1534,7 +1534,7 @@ class Canvas:
         color: Optional[str] = None,
     ) -> "Drawable":
         """Create a segment along the bisector of an angle."""
-        return self.drawable_manager.create_angle_bisector(
+        return self.drawable_manager.construction_manager.create_angle_bisector(
             vertex_name, p1_name, p2_name, angle_name=angle_name, length=length, name=name, color=color
         )
 
@@ -1548,7 +1548,7 @@ class Canvas:
         color: Optional[str] = None,
     ) -> "Drawable":
         """Create a segment through a point, parallel to a given segment."""
-        return self.drawable_manager.create_parallel_line(
+        return self.drawable_manager.construction_manager.create_parallel_line(
             segment_name, point_name, length=length, name=name, color=color
         )
 
@@ -1563,7 +1563,7 @@ class Canvas:
         color: Optional[str] = None,
     ) -> "Drawable":
         """Create the circumscribed circle of a triangle or three points."""
-        return self.drawable_manager.create_circumcircle(
+        return self.drawable_manager.construction_manager.create_circumcircle(
             triangle_name=triangle_name,
             p1_name=p1_name,
             p2_name=p2_name,
@@ -1580,7 +1580,7 @@ class Canvas:
         color: Optional[str] = None,
     ) -> "Drawable":
         """Create the inscribed circle of a triangle."""
-        return self.drawable_manager.create_incircle(
+        return self.drawable_manager.construction_manager.create_incircle(
             triangle_name,
             name=name,
             color=color,
@@ -1727,7 +1727,7 @@ class Canvas:
         opacity: Optional[float] = default_area_opacity,
     ) -> "Drawable":
         """Creates a vertical bounded colored area between two functions, two segments, or a function and a segment"""
-        return self.drawable_manager.create_colored_area(
+        return self.drawable_manager.colored_area_manager.create_colored_area(
             drawable1_name, drawable2_name, left_bound, right_bound, color, opacity
         )
 
@@ -1747,7 +1747,7 @@ class Canvas:
         opacity: Optional[float] = default_area_opacity,
     ) -> "Drawable":
         """Creates a region colored area from expression or closed shape."""
-        return self.drawable_manager.create_region_colored_area(
+        return self.drawable_manager.colored_area_manager.create_region_colored_area(
             expression=expression,
             triangle_name=triangle_name,
             rectangle_name=rectangle_name,
@@ -1763,19 +1763,19 @@ class Canvas:
 
     def delete_colored_area(self, name: str) -> bool:
         """Deletes a colored area with the given name"""
-        return bool(self.drawable_manager.delete_colored_area(name))
+        return bool(self.drawable_manager.colored_area_manager.delete_colored_area(name))
 
     def delete_colored_areas_for_function(self, func: "Drawable") -> None:
         """Deletes all colored areas associated with a function"""
-        self.drawable_manager.delete_colored_areas_for_function(func)
+        self.drawable_manager.colored_area_manager.delete_colored_areas_for_function(func)
 
     def delete_colored_areas_for_segment(self, segment: "Drawable") -> None:
         """Deletes all colored areas associated with a segment"""
-        self.drawable_manager.delete_colored_areas_for_segment(segment)
+        self.drawable_manager.colored_area_manager.delete_colored_areas_for_segment(segment)
 
     def get_colored_areas_for_drawable(self, drawable: "Drawable") -> List["Drawable"]:
         """Gets all colored areas associated with a drawable (function or segment)"""
-        return cast(List["Drawable"], self.drawable_manager.get_colored_areas_for_drawable(drawable))
+        return cast(List["Drawable"], self.drawable_manager.colored_area_manager.get_colored_areas_for_drawable(drawable))
 
     def update_colored_area(
         self,
@@ -1787,7 +1787,7 @@ class Canvas:
     ) -> bool:
         """Update editable properties of a colored area."""
         return bool(
-            self.drawable_manager.update_colored_area(
+            self.drawable_manager.colored_area_manager.update_colored_area(
                 name,
                 new_color=new_color,
                 new_opacity=new_opacity,

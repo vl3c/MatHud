@@ -97,10 +97,10 @@ class TestAngleManager(unittest.TestCase):
             ),
         )
 
-        self.drawable_manager_proxy_mock = SimpleMock(
-            name="DrawableManagerProxyMock",
-            create_drawables_from_new_connections=MagicMock(),
-            # Add get_segment_by_name if AngleManager needs it directly from proxy
+        self.drawable_manager_mock = SimpleMock(
+            name="DrawableManagerMock",
+            polygon_manager=SimpleMock(create_triangles_from_segments=MagicMock()),
+            # Add get_segment_by_name if AngleManager needs it directly
         )
 
         # The actual Angle class will be imported, but we might patch its __init__ for some tests.
@@ -113,7 +113,7 @@ class TestAngleManager(unittest.TestCase):
             dependency_manager=self.dependency_manager_mock,
             point_manager=self.point_manager_mock,
             segment_manager=self.segment_manager_mock,
-            drawable_manager_proxy=self.drawable_manager_proxy_mock,
+            drawable_manager=self.drawable_manager_mock,
         )
 
         # Helper points for tests
