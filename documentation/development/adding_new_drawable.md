@@ -1,6 +1,6 @@
 # Adding a New Drawable
 
-This checklist documents the workflow for introducing a new drawable type to MatHud. Follow each section in order to keep the implementation consistent across managers, renderers, and AI integrations.
+Follow the sections in order. `server_tests/test_drawable_wiring.py`, `test_plot_kinds.py`, `test_plot_table_guards.py` and `test_tool_signatures.py` fail for a step that is missing.
 
 ## AI-First Requirement
 Before implementation, define how the drawable is created/updated/deleted through AI tool calls and how outcomes are explained back to the user in chat. HUD rendering should reflect AI actions deterministically.
@@ -22,14 +22,20 @@ Before implementation, define how the drawable is created/updated/deleted throug
 ## 3. Extend Managers and Containers
 1. Update `DrawablesContainer` with a convenience property returning instances of the new class.
 2. Implement a dedicated manager in `static/client/managers/` for create/delete/retrieve operations.
-3. Create the manager in `DrawableManager.__init__`; callers reach it directly, without pass-through methods.
-4. Add undo/redo archiving in manager methods before mutating state.
+3. Create the manager in `DrawableManager.__init__`. Callers reach it directly (`canvas.drawable_manager.circle_manager.delete_circle(...)`); `DrawableManager` has no pass-through methods.
+4. Add undo/redo archiving in manager methods before mutating state, and end them with `redraw_if_enabled(self.canvas)` (`managers/redraw.py`).
 5. When a drawable depends optionally on a parent (for example, circle arcs that can reference an existing circle or stand alone), update dependency cleanup paths so removing either the parent shape or a shared point also removes the child drawable.
-6. Write the restore function of the new drawable type in `static/client/workspace/restore/`, including any nested sub-components that need reconstruction, and add its saved bucket to `RESTORE_STEPS` in `canvas_restorer.py`.
+6. Write the restore function of the new drawable type in `static/client/workspace/restore/`, including any nested sub-components that need reconstruction (it raises when the saved item cannot come back), and add its saved bucket to `RESTORE_STEPS` in `canvas_restorer.py`, after everything it is built on.
+
+### A New Plot Kind or Distribution
+1. A plot kind is one `PLOT_KINDS` row in `static/client/managers/plot_kinds.py` (builder, materialize and delete method names on `StatisticsManager`), plus a formatter spec in `server/canvas_state_formatter.py` and `cli/scenarios/geometry.PLOT_TYPES`.
+2. A distribution is one `DISTRIBUTIONS` entry plus its name in `DISTRIBUTION_TYPES` (`server/tool_definitions/distribution_schema.py`, the enum of both distribution tools). A new parameter joins `SHARED_PARAM_NAMES` and the shared `distribution_params` schema.
+3. A kind that derives drawables other than Bars also needs the save-time Bar drop and the Canvas pruning changed.
 
 ## 4. Register the Tools
-1. Name the manager method's parameters as in the tool's schema; `Canvas` gets no pass-through method.
-2. Expose the new methods in `FunctionRegistry`.
+1. Bind each tool to its manager method in `FunctionRegistry`, with the method's parameters named as in the tool's schema.
+2. A null argument means "not given", so the method must accept `None` where the schema allows null.
+3. `Canvas` gets no pass-through method. The ones it still has (`create_point`, `get_segment_by_name`, ...) are there because other app code uses them.
 
 ## 5. Update AI Function Definitions
 1. Add JSON schema entries for create/delete commands to the category's file in `server/tool_definitions/` (a new category also joins `server/functions_definitions.py`), and the tools to `server/tool_search/categories.py`.
@@ -54,14 +60,14 @@ Polygons, graphs and plots have no helper: their segments, points, functions and
    - Drawable validation and state serialization.
    - Manager operations (create/delete with undo archiving).
    - Rendering helper behavior via `SimpleMock` primitives.
-2. Update or create integration tests if the drawable interacts with existing shapes.
+2. Import each new test class in `static/client/client_tests/tests.py` and add it to the list `_get_test_cases()` returns; without both the browser runner never runs it.
+3. Update or create integration tests if the drawable interacts with existing shapes.
 
 ## 8. Update Documentation
-1. Describe new capabilities in relevant documents (rendering guides, rollout checklist, AI capability docs).
-2. Keep documentation focused on the current state of the repository.
+1. Add prompts to `documentation/Example Prompts.txt`, and list the capability in `README.md` if users should know about it.
+2. Update `documentation/Roadmap.md` when the work was listed there, and put small known limits in `documentation/Known Gaps.md`.
 
 ## 9. Verify Locally
-1. Run targeted client tests with `python -m pytest static/client/client_tests/<test_file>.py`.
-2. Launch the application if possible and confirm the drawable renders as expected.
-3. Review telemetry or renderer logs if the drawable relies on optimized plans.
-
+1. Run the client tests in the browser runner: `python -m cli.main test client --start-server --timeout 1200` (pytest cannot run them).
+2. Run the server tests: `python -m cli.main test server`.
+3. Launch the app and confirm the drawable renders, survives undo, redo, saving and loading, and appears in the canvas text the model reads.
