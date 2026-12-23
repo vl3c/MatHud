@@ -6,6 +6,7 @@ from drawables.point import Point
 from drawables.ellipse import Ellipse
 from managers.drawables_container import DrawablesContainer
 from managers.ellipse_manager import EllipseManager
+from managers.point_lookup import FoundPoint
 from .simple_mock import SimpleMock
 
 
@@ -157,7 +158,7 @@ class TestEllipseReuseMatching(unittest.TestCase):
                 name="DependencyManagerMock",
                 analyze_drawable_for_dependencies=SimpleMock(),
             ),
-            point_manager=SimpleMock(name="PointManagerMock", create_point=lambda *args, **kwargs: self.center),
+            point_manager=SimpleMock(name="PointManagerMock", find_center=lambda *args: FoundPoint(self.center, False)),
             drawable_manager=SimpleMock(name="DrawableManagerMock"),
         )
 

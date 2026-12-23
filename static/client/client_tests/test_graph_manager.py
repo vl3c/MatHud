@@ -87,7 +87,7 @@ class TestGraphManager(unittest.TestCase):
         self.segment_manager = SimpleMock(
             name="SegmentManagerMock",
             create_segment_from_points=create_segment_from_points,
-            delete_segment=SimpleMock(return_value=True),
+            remove_segment=SimpleMock(return_value=True),
             create_segment=lambda *args, **kwargs: create_segment_from_points(
                 Point(args[0], args[1]),
                 Point(args[2], args[3]),
@@ -99,7 +99,7 @@ class TestGraphManager(unittest.TestCase):
             name="VectorManagerMock",
             create_vector_from_points=SimpleMock(return_value=None),
             create_vector=SimpleMock(return_value=None),
-            delete_vector=SimpleMock(return_value=True),
+            remove_vector=SimpleMock(return_value=True),
         )
 
         self.drawable_manager = SimpleMock(

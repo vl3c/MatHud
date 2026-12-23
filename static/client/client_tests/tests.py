@@ -206,6 +206,12 @@ from .test_workspace_plots import TestWorkspacePlotsRestore
 from .test_workspace_round_trip import TestWorkspaceRoundTrip
 from .test_saved_workspace_fixtures import TestSavedWorkspaceFixtures
 from .test_auto_triangles import TestAutoTriangles
+from .test_coincident_points import (
+    TestCollapsedFigures,
+    TestRoundedCoordinates,
+    TestToolsOnCoincidentPoints,
+    TestToolsStillRefuseFlatInput,
+)
 from .test_zoom import (
     TestZoomXAxisRange,
     TestZoomYAxisRange,
@@ -582,6 +588,10 @@ class Tests:
             TestWorkspaceRoundTrip,
             TestSavedWorkspaceFixtures,
             TestAutoTriangles,
+            TestToolsOnCoincidentPoints,
+            TestRoundedCoordinates,
+            TestCollapsedFigures,
+            TestToolsStillRefuseFlatInput,
             TestDeleteCascades,
             TestStaleGeometry,
             TestMathFunctions,

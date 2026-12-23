@@ -15,6 +15,7 @@ from drawables.nonagon import Nonagon
 from drawables.decagon import Decagon
 from drawables.generic_polygon import GenericPolygon
 from managers.drawables_container import DrawablesContainer
+from managers.point_lookup import FoundPoint
 from managers.polygon_manager import PolygonManager
 from .simple_mock import SimpleMock
 
@@ -48,12 +49,13 @@ class TestPolygonManager(unittest.TestCase):
         self.point_manager = SimpleMock(
             name="PointManagerMock",
             create_point=self._create_point_mock,
+            find_points=lambda coordinates, name="": [FoundPoint(None, False) for _ in coordinates],
             get_point_by_name=lambda name: None,
         )
         self.segment_manager = SimpleMock(
             name="SegmentManagerMock",
-            create_segment=self._create_segment_mock,
-            delete_segment=SimpleMock(),
+            create_segment_from_points=lambda p1, p2, color=None: Segment(p1, p2, color=color or ""),
+            remove_segment=SimpleMock(),
         )
         self.drawable_manager = SimpleMock(
             name="DrawableManagerMock",
@@ -85,20 +87,6 @@ class TestPolygonManager(unittest.TestCase):
         extra_graphics: bool = True,
     ) -> Point:
         return self._get_or_create_point(x, y, name)
-
-    def _create_segment_mock(
-        self,
-        x1: float,
-        y1: float,
-        x2: float,
-        y2: float,
-        extra_graphics: bool = True,
-        **kwargs: str,
-    ) -> Segment:
-        p1 = self._get_or_create_point(x1, y1)
-        p2 = self._get_or_create_point(x2, y2)
-        color = kwargs.get("color", "")
-        return Segment(p1, p2, color=color)
 
     def test_create_triangle(self) -> None:
         vertices = [(0, 0), (3, 0), (1.5, 2.6)]

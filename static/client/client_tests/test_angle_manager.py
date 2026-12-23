@@ -1,6 +1,7 @@
 import unittest
 from unittest.mock import MagicMock, patch
 from managers.angle_manager import AngleManager
+from managers.point_lookup import FoundPoint
 from .simple_mock import SimpleMock
 from view.coordinate_mapper import CoordinateMapper
 from drawables.drawables_aggregator import Position
@@ -74,6 +75,7 @@ class TestAngleManager(unittest.TestCase):
                     is_fixed=is_fixed,
                 )
             ),
+            find_points=lambda coordinates, name=None: [FoundPoint(None, False) for _ in coordinates],
         )
 
         # Mock Segment Class Behavior (used by segment_manager)
@@ -95,6 +97,7 @@ class TestAngleManager(unittest.TestCase):
                     has_direction=has_direction,
                 )
             ),
+            create_segment_from_points=lambda p1, p2: SimpleMock(name=p1.name + p2.name, point1=p1, point2=p2),
         )
 
         self.drawable_manager_mock = SimpleMock(
@@ -213,7 +216,7 @@ class TestAngleManager(unittest.TestCase):
         self.canvas_mock.undo_redo_manager.resume_archiving.assert_called_once()
 
     def test_create_angle_rolls_back_when_segment_creation_fails(self) -> None:
-        self.segment_manager_mock.create_segment = MagicMock(side_effect=[None, None])
+        self.segment_manager_mock.create_segment_from_points = MagicMock(side_effect=[None, None])
 
         result = self.angle_manager.create_angle(0, 0, 10, 0, 0, 10, extra_graphics=False)
 
