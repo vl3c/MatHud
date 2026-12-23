@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Iterable, List
 
-from utils.math_utils import MathUtils
+from utils.geometry.segments import segment_matches_coordinates
 
 if TYPE_CHECKING:
     from drawables.drawable import Drawable
@@ -109,7 +109,7 @@ def find_segment_users(
         if _contains(users, polygon):
             continue
         for edge in get_polygon_segments(polygon):
-            if edge is not None and MathUtils.segment_matches_coordinates(edge, x1, y1, x2, y2):
+            if edge is not None and segment_matches_coordinates(edge, x1, y1, x2, y2):
                 users.append(polygon)
                 break
     return users

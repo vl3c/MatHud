@@ -17,7 +17,7 @@ from typing import Any, List, Tuple
 
 
 from .path_element import PathElement
-from utils.math_utils import MathUtils
+from utils.geometry.arcs import sample_circle_arc
 
 
 class CircularArc(PathElement):
@@ -122,7 +122,7 @@ class CircularArc(PathElement):
         Returns:
             List of (x, y) coordinate tuples along the arc.
         """
-        return MathUtils.sample_circle_arc(
+        return sample_circle_arc(
             self._center[0],
             self._center[1],
             self._radius,

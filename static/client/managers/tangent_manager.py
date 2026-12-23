@@ -19,6 +19,8 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Union
 
 from constants import default_color
 from managers.implicit_refusals import implicit_refusal
+from utils.geometry.circles import circle_tangent_slope_at_angle
+from utils.geometry.ellipses import ellipse_tangent_slope_at_angle
 from utils.math_utils import MathUtils
 
 if TYPE_CHECKING:
@@ -361,7 +363,7 @@ class TangentManager:
         length: float,
     ) -> Dict[str, Any]:
         """Compute tangent data for circle at given angle."""
-        point, slope = MathUtils.circle_tangent_slope_at_angle(
+        point, slope = circle_tangent_slope_at_angle(
             circle.center.x,
             circle.center.y,
             circle.radius,
@@ -376,7 +378,7 @@ class TangentManager:
         length: float,
     ) -> Dict[str, Any]:
         """Compute tangent data for ellipse at given parameter angle."""
-        point, slope = MathUtils.ellipse_tangent_slope_at_angle(
+        point, slope = ellipse_tangent_slope_at_angle(
             ellipse.center.x,
             ellipse.center.y,
             ellipse.radius_x,

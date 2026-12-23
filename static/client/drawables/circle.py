@@ -18,7 +18,7 @@ Mathematical Properties:
 Dependencies:
     - constants: Default styling values
     - drawables.drawable: Base class interface
-    - utils.math_utils: Circle equation calculations
+    - utils.geometry.circles: Circle equation calculations
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from constants import default_color
 from drawables.drawable import Drawable
 from drawables.point import Point
 from name_generator.base import with_unique_suffix
-from utils.math_utils import MathUtils
+from utils.geometry.circles import get_circle_formula
 from expressions.parameter_expressions import definition_parameters, evaluate_definition
 
 
@@ -86,7 +86,7 @@ class Circle(Drawable):
         x: float = self.center.x
         y: float = self.center.y
         r: float = self.radius
-        return str(MathUtils.get_circle_formula(x, y, r))
+        return str(get_circle_formula(x, y, r))
 
     def get_state(self) -> Dict[str, Any]:
         radius: float = self.radius

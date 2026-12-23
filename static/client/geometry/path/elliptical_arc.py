@@ -17,7 +17,7 @@ import math
 from typing import Any, List, Tuple
 
 from .path_element import PathElement
-from utils.math_utils import MathUtils
+from utils.geometry.arcs import sample_ellipse_arc
 
 
 class EllipticalArc(PathElement):
@@ -152,7 +152,7 @@ class EllipticalArc(PathElement):
         Returns:
             List of (x, y) coordinate tuples along the arc.
         """
-        return MathUtils.sample_ellipse_arc(
+        return sample_ellipse_arc(
             self._center[0],
             self._center[1],
             self._radius_x,

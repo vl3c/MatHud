@@ -8,6 +8,8 @@ from typing import List, Optional
 
 from view.canvas import Canvas
 from drawables.segment import Segment
+from utils.geometry.circles import circle_tangent_slope_at_angle
+from utils.geometry.ellipses import ellipse_tangent_slope_at_angle
 from utils.math_utils import MathUtils
 
 
@@ -296,21 +298,21 @@ class TestMathUtilsTangentFunctions(unittest.TestCase):
 
     def test_circle_tangent_at_angle_0(self) -> None:
         """Circle tangent at angle 0 should be vertical."""
-        point, slope = MathUtils.circle_tangent_slope_at_angle(0, 0, 1, 0)
+        point, slope = circle_tangent_slope_at_angle(0, 0, 1, 0)
         self.assertAlmostEqual(point[0], 1.0, places=5)
         self.assertAlmostEqual(point[1], 0.0, places=5)
         self.assertIsNone(slope)  # Vertical
 
     def test_circle_tangent_at_angle_pi_over_2(self) -> None:
         """Circle tangent at angle pi/2 should be horizontal."""
-        point, slope = MathUtils.circle_tangent_slope_at_angle(0, 0, 1, math.pi / 2)
+        point, slope = circle_tangent_slope_at_angle(0, 0, 1, math.pi / 2)
         self.assertAlmostEqual(point[0], 0.0, places=5)
         self.assertAlmostEqual(point[1], 1.0, places=5)
         self.assertAlmostEqual(slope, 0.0, places=5)  # Horizontal
 
     def test_ellipse_tangent_at_angle_0(self) -> None:
         """Ellipse tangent at angle 0 should be vertical."""
-        point, slope = MathUtils.ellipse_tangent_slope_at_angle(0, 0, 2, 1, 0)
+        point, slope = ellipse_tangent_slope_at_angle(0, 0, 2, 1, 0)
         self.assertAlmostEqual(point[0], 2.0, places=5)
         self.assertAlmostEqual(point[1], 0.0, places=5)
         self.assertIsNone(slope)  # Vertical

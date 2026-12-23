@@ -36,7 +36,7 @@ from managers.edit_policy import EditRule, get_drawable_edit_policy
 from itertools import combinations
 
 from utils.geometry.geometry_utils import GeometryUtils
-from utils.math_utils import MathUtils
+from utils.geometry.points import points_orientation
 from utils.geometry.polygon_subtype_checks import (
     SubtypeResolution,
     format_coordinate,
@@ -645,7 +645,7 @@ class PolygonManager(BaseDrawableManager):
             if not all([p1, p2, p3]):
                 continue
 
-            if MathUtils.points_orientation(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y) == 0:
+            if points_orientation(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y) == 0:
                 continue
 
             self.create_polygon(

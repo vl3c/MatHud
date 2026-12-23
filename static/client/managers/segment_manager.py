@@ -39,7 +39,8 @@ from typing import TYPE_CHECKING, Dict, List, Optional, cast
 
 from drawables.label import Label
 from drawables.segment import Segment
-from utils.math_utils import MathUtils
+from utils.geometry.points import EPSILON, point_matches_coordinates
+from utils.geometry.segments import is_point_on_segment, segment_matches_coordinates
 from managers.base_drawable_manager import BaseDrawableManager
 from managers.dependency_removal import get_polygon_segments, remove_drawable_with_dependencies
 from managers.edit_policy import EditRule
@@ -113,7 +114,7 @@ class SegmentManager(BaseDrawableManager):
             Segment: The matching segment object, or None if no match is found
         """
         for segment in self.drawables.Segments:
-            if MathUtils.segment_matches_coordinates(segment, x1, y1, x2, y2):
+            if segment_matches_coordinates(segment, x1, y1, x2, y2):
                 return segment
         return None
 
@@ -177,7 +178,7 @@ class SegmentManager(BaseDrawableManager):
         Raises:
             ValueError: If both endpoints are the same point
         """
-        if abs(x1 - x2) < MathUtils.EPSILON and abs(y1 - y2) < MathUtils.EPSILON:
+        if abs(x1 - x2) < EPSILON and abs(y1 - y2) < EPSILON:
             raise ValueError(
                 f"A segment needs two distinct endpoints; both are at ({x1}, {y1}), which would give a zero-length segment"
             )
@@ -554,7 +555,7 @@ class SegmentManager(BaseDrawableManager):
         # Delete all polygons that contain the segment
         for polygon in list(self.drawables.iter_polygons()):
             polygon_segments = get_polygon_segments(polygon)
-            if any(MathUtils.segment_matches_coordinates(s, x1, y1, x2, y2) for s in polygon_segments if s is not None):
+            if any(segment_matches_coordinates(s, x1, y1, x2, y2) for s in polygon_segments if s is not None):
                 polygon_name = getattr(polygon, "name", "")
                 if polygon_name and hasattr(
                     self.drawable_manager, "delete_region_expression_colored_areas_referencing_name"
@@ -586,11 +587,9 @@ class SegmentManager(BaseDrawableManager):
             sp1x, sp1y = segment.point1.x, segment.point1.y
             sp2x, sp2y = segment.point2.x, segment.point2.y
             # If the new point is either of the segment's endpoints, we don't need to create new segments
-            if MathUtils.point_matches_coordinates(segment.point1, x, y) or MathUtils.point_matches_coordinates(
-                segment.point2, x, y
-            ):
+            if point_matches_coordinates(segment.point1, x, y) or point_matches_coordinates(segment.point2, x, y):
                 continue
-            if MathUtils.is_point_on_segment(x, y, sp1x, sp1y, sp2x, sp2y):
+            if is_point_on_segment(x, y, sp1x, sp1y, sp2x, sp2y):
                 # Create new segments
                 segment1 = self.create_segment(x, y, sp1x, sp1y, extra_graphics=False)
                 segment2 = self.create_segment(x, y, sp2x, sp2y, extra_graphics=False)

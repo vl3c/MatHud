@@ -8,7 +8,7 @@ import math
 
 from view.canvas import Canvas
 from expressions.expression_validator import ExpressionValidator
-from utils.math_utils import MathUtils
+from utils.geometry.ellipses import get_ellipse_formula
 from utils.geometry.canonicalizers import canonicalize_rectangle
 from types import SimpleNamespace
 from drawables.drawables_aggregator import Position
@@ -1575,15 +1575,15 @@ class TestCanvas(unittest.TestCase):
 
         # Verify point C is on the line AB (to confirm proper splitting)
         # Using MathUtil to check that C is collinear with A and B
-        from utils.math_utils import MathUtils
+        from utils.geometry.segments import is_point_on_segment
 
         a_pos = segment_ab.point1
         b_pos = segment_ab.point2
         c_pos = SimpleNamespace(x=point_c_x, y=point_c_y)
 
-        is_point_on_segment = MathUtils.is_point_on_segment(c_pos.x, c_pos.y, a_pos.x, a_pos.y, b_pos.x, b_pos.y)
+        on_segment = is_point_on_segment(c_pos.x, c_pos.y, a_pos.x, a_pos.y, b_pos.x, b_pos.y)
 
-        self.assertTrue(is_point_on_segment, "Point C should be on segment AB")
+        self.assertTrue(on_segment, "Point C should be on segment AB")
 
         # Verify the total number of segments
         all_segments = self.canvas.get_drawables_by_class_name("Segment")
@@ -2229,7 +2229,7 @@ class TestCanvas(unittest.TestCase):
         ellipse.rotate(60)
 
         self.assertEqual(ellipse.rotation_angle, 60)
-        self.assertEqual(ellipse.ellipse_formula, MathUtils.get_ellipse_formula(100, 100, 50, 30, 60))
+        self.assertEqual(ellipse.ellipse_formula, get_ellipse_formula(100, 100, 50, 30, 60))
 
     def test_ellipse_formula_after_rotation(self) -> None:
         """Test that ellipse formula updates correctly after rotation"""
@@ -2239,7 +2239,7 @@ class TestCanvas(unittest.TestCase):
         ellipse.rotate(45)
 
         self.assertNotEqual(ellipse.ellipse_formula, initial_formula)
-        self.assertEqual(ellipse.ellipse_formula, MathUtils.get_ellipse_formula(100, 100, 50, 30, 45))
+        self.assertEqual(ellipse.ellipse_formula, get_ellipse_formula(100, 100, 50, 30, 45))
 
     def test_non_rotatable_objects(self) -> None:
         """Test that appropriate objects cannot be rotated"""

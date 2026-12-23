@@ -16,7 +16,8 @@ from drawables.position import Position
 from managers.base_drawable_manager import BaseDrawableManager
 from managers.dependency_removal import remove_drawable_with_dependencies
 from managers.edit_policy import EditRule
-from utils.math_utils import MathUtils
+from utils.geometry.circles import point_on_circle, project_point_onto_circle
+from utils.geometry.points import EPSILON, get_2D_distance, point_matches_coordinates
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
@@ -321,11 +322,11 @@ class ArcManager(BaseDrawableManager):
         endpoint_two, endpoint_two_new = points_info[endpoint_labels[1]]
 
         distances = [
-            MathUtils.get_2D_distance(center_point, endpoint_one),
-            MathUtils.get_2D_distance(center_point, endpoint_two),
+            get_2D_distance(center_point, endpoint_one),
+            get_2D_distance(center_point, endpoint_two),
         ]
         resolved_radius = min(distances)
-        if resolved_radius <= MathUtils.EPSILON:
+        if resolved_radius <= EPSILON:
             raise ValueError("Circle arc radius must be greater than zero.")
 
         return (
@@ -353,10 +354,10 @@ class ArcManager(BaseDrawableManager):
         gets a point at its projection instead (reusing one already there), and a
         note in ``last_endpoint_notes`` says so.
         """
-        if MathUtils.point_on_circle(point, center_x=center_x, center_y=center_y, radius=radius, strict=False):
+        if point_on_circle(point, center_x=center_x, center_y=center_y, radius=radius, strict=False):
             return point
         target = Position(float(point.x), float(point.y))
-        MathUtils.project_point_onto_circle(target, center_x, center_y, radius)
+        project_point_onto_circle(target, center_x, center_y, radius)
         if point_is_new:
             occupant = self.point_manager.get_point(target.x, target.y)
             if occupant is None:
@@ -377,7 +378,7 @@ class ArcManager(BaseDrawableManager):
 
     @staticmethod
     def _require_distinct_endpoints(point1: "Point", point2: "Point") -> None:
-        if point1 is point2 or MathUtils.point_matches_coordinates(point1, point2.x, point2.y):
+        if point1 is point2 or point_matches_coordinates(point1, point2.x, point2.y):
             raise ValueError(
                 f"Both arc endpoints land at ({point1.x:g}, {point1.y:g}) on the circle; "
                 "give two endpoints at different positions around it."

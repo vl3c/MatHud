@@ -22,7 +22,7 @@ from typing import Any, Dict, Optional, Tuple, Union, cast
 from drawables.colored_area import ColoredArea
 from drawables.function import Function
 from drawables.segment import Segment
-from utils.math_utils import MathUtils
+from utils.geometry.points import EPSILON
 
 
 class FunctionSegmentBoundedColoredArea(ColoredArea):
@@ -140,7 +140,7 @@ class FunctionSegmentBoundedColoredArea(ColoredArea):
         try:
 
             def same_point(ax: float, ay: float, bx: float, by: float) -> bool:
-                return cast(bool, abs(ax - bx) < MathUtils.EPSILON and abs(ay - by) < MathUtils.EPSILON)
+                return cast(bool, abs(ax - bx) < EPSILON and abs(ay - by) < EPSILON)
 
             # Math space comparison (both orders)
             a1x: float

@@ -1,6 +1,58 @@
 import unittest
 from typing import Dict, Tuple
+from utils.algebra.integer_functions import (
+    arrangements,
+    combinations,
+    divisors,
+    gcd,
+    is_prime,
+    lcm,
+    mod_inverse,
+    mod_pow,
+    next_prime,
+    permutations,
+    prev_prime,
+    prime_factors,
+    totient,
+)
+from utils.calculus.series import (
+    arithmetic_sum,
+    geometric_sum,
+    geometric_sum_infinite,
+    p_series_test,
+    product,
+    ratio_test,
+    root_test,
+    summation,
+)
+from utils.geometry.angles import are_points_valid_for_angle_geometry, calculate_angle_degrees
+from utils.geometry.arcs import arc_angle_sequence, normalize_angle, sample_circle_arc, sample_ellipse_arc
+from utils.geometry.circles import (
+    circle_segment_intersections,
+    get_circle_formula,
+    point_on_circle,
+    project_point_onto_circle,
+)
+from utils.geometry.ellipses import ellipse_segment_intersections, get_ellipse_formula
+from utils.geometry.points import (
+    EPSILON,
+    cross_product,
+    dot_product,
+    get_2D_distance,
+    get_2D_midpoint,
+    is_right_angle,
+    point_matches_coordinates,
+)
+from utils.geometry.polygons import is_rectangle
+from utils.geometry.segments import (
+    get_line_formula,
+    is_point_on_segment,
+    segment_endpoints,
+    segment_has_end_point,
+    segment_matches_coordinates,
+)
 from utils.math_utils import MathUtils
+from utils.statistics.list_statistics import mean, median, mode, pstdev, pvariance, stdev, variance
 from drawables.drawables_aggregator import Position
 from .simple_mock import SimpleMock
 from .cas_engines import WithoutSympy, real_roots, value_of
@@ -17,13 +69,13 @@ class TestMathFunctions(unittest.TestCase):
         self.segment = SimpleMock(point1=self.point1, point2=self.point2)
 
     def test_point_matches_coordinates(self) -> None:
-        self.assertTrue(MathUtils.point_matches_coordinates(self.point1, 0, 0))
-        self.assertFalse(MathUtils.point_matches_coordinates(self.point1, 1, 1))
+        self.assertTrue(point_matches_coordinates(self.point1, 0, 0))
+        self.assertFalse(point_matches_coordinates(self.point1, 1, 1))
 
     def test_segment_matches_coordinates(self) -> None:
-        self.assertTrue(MathUtils.segment_matches_coordinates(self.segment, 0, 0, 1, 1))
-        self.assertTrue(MathUtils.segment_matches_coordinates(self.segment, 1, 1, 0, 0))  # Reverse order
-        self.assertFalse(MathUtils.segment_matches_coordinates(self.segment, 2, 2, 3, 3))  # Incorrect coordinates
+        self.assertTrue(segment_matches_coordinates(self.segment, 0, 0, 1, 1))
+        self.assertTrue(segment_matches_coordinates(self.segment, 1, 1, 0, 0))  # Reverse order
+        self.assertFalse(segment_matches_coordinates(self.segment, 2, 2, 3, 3))  # Incorrect coordinates
 
     def test_segment_endpoints_helpers(self) -> None:
         segment = SimpleMock(
@@ -31,29 +83,29 @@ class TestMathFunctions(unittest.TestCase):
             point2=SimpleMock(x=3.25, y=4.75),
         )
         self.assertEqual(
-            MathUtils._segment_endpoints(segment),
+            segment_endpoints(segment),
             (1.5, -2.0, 3.25, 4.75),
         )
         self.assertEqual(
-            MathUtils._segment_endpoints(((0, 0), (5, -3.5))),
+            segment_endpoints(((0, 0), (5, -3.5))),
             (0.0, 0.0, 5.0, -3.5),
         )
         with self.assertRaises(ValueError):
-            MathUtils._segment_endpoints("invalid")
+            segment_endpoints("invalid")
 
     def test_normalize_angle_and_arc_sequence(self) -> None:
-        self.assertAlmostEqual(MathUtils._normalize_angle(7 * math.pi), math.pi)
-        self.assertAlmostEqual(MathUtils._normalize_angle(-3 * math.pi / 2), math.pi / 2)
+        self.assertAlmostEqual(normalize_angle(7 * math.pi), math.pi)
+        self.assertAlmostEqual(normalize_angle(-3 * math.pi / 2), math.pi / 2)
 
-        ccw_angles = MathUtils._arc_angle_sequence(0.0, math.pi / 2, 5)
+        ccw_angles = arc_angle_sequence(0.0, math.pi / 2, 5)
         self.assertEqual(len(ccw_angles), 5)
         self.assertAlmostEqual(ccw_angles[0], 0.0)
         self.assertAlmostEqual(ccw_angles[-1], math.pi / 2)
 
-        cw_angles = MathUtils._arc_angle_sequence(math.pi / 2, 0.0, 4, clockwise=True)
+        cw_angles = arc_angle_sequence(math.pi / 2, 0.0, 4, clockwise=True)
         self.assertEqual(len(cw_angles), 4)
         self.assertAlmostEqual(cw_angles[0], math.pi / 2)
-        self.assertAlmostEqual(cw_angles[-1], MathUtils._normalize_angle(0.0))
+        self.assertAlmostEqual(cw_angles[-1], normalize_angle(0.0))
 
     def test_circle_segment_intersections_basic(self) -> None:
         circle_center = SimpleMock(x=0.0, y=0.0)
@@ -61,7 +113,7 @@ class TestMathFunctions(unittest.TestCase):
             point1=SimpleMock(x=-5.0, y=0.0),
             point2=SimpleMock(x=5.0, y=0.0),
         )
-        intersections = MathUtils.circle_segment_intersections(
+        intersections = circle_segment_intersections(
             circle_center.x,
             circle_center.y,
             5.0,
@@ -79,7 +131,7 @@ class TestMathFunctions(unittest.TestCase):
             point1=SimpleMock(x=-6.0, y=0.0),
             point2=SimpleMock(x=6.0, y=0.0),
         )
-        intersections = MathUtils.ellipse_segment_intersections(
+        intersections = ellipse_segment_intersections(
             ellipse.center.x,
             ellipse.center.y,
             ellipse.radius_x,
@@ -95,7 +147,7 @@ class TestMathFunctions(unittest.TestCase):
         self.assertTrue(all(abs(y) < 1e-9 for y in ys))
 
     def test_sample_circle_arc_includes_endpoints(self) -> None:
-        samples = MathUtils.sample_circle_arc(
+        samples = sample_circle_arc(
             0.0,
             0.0,
             10.0,
@@ -109,7 +161,7 @@ class TestMathFunctions(unittest.TestCase):
         self.assertGreater(samples[-1][1], 0.0)
 
     def test_sample_ellipse_arc_respects_rotation(self) -> None:
-        samples = MathUtils.sample_ellipse_arc(
+        samples = sample_ellipse_arc(
             0.0,
             0.0,
             6.0,
@@ -132,7 +184,7 @@ class TestMathFunctions(unittest.TestCase):
             point1=SimpleMock(x=0.0, y=5.0),
             point2=SimpleMock(x=10.0, y=5.0),
         )
-        tangent_hits = MathUtils.circle_segment_intersections(
+        tangent_hits = circle_segment_intersections(
             circle_center.x,
             circle_center.y,
             5.0,
@@ -148,7 +200,7 @@ class TestMathFunctions(unittest.TestCase):
             point2=SimpleMock(x=7.0, y=7.0),
         )
         self.assertEqual(
-            MathUtils.circle_segment_intersections(circle_center.x, circle_center.y, 5.0, outside),
+            circle_segment_intersections(circle_center.x, circle_center.y, 5.0, outside),
             [],
         )
 
@@ -156,7 +208,7 @@ class TestMathFunctions(unittest.TestCase):
             point1=SimpleMock(x=-1.0, y=0.0),
             point2=SimpleMock(x=1.0, y=0.0),
         )
-        intersections = MathUtils.circle_segment_intersections(
+        intersections = circle_segment_intersections(
             circle_center.x,
             circle_center.y,
             5.0,
@@ -165,7 +217,7 @@ class TestMathFunctions(unittest.TestCase):
         self.assertEqual(len(intersections), 0)
 
         self.assertEqual(
-            MathUtils.circle_segment_intersections(circle_center.x, circle_center.y, 0.0, inside),
+            circle_segment_intersections(circle_center.x, circle_center.y, 0.0, inside),
             [],
         )
 
@@ -175,7 +227,7 @@ class TestMathFunctions(unittest.TestCase):
             point1=SimpleMock(x=5.0, y=0.0),
             point2=SimpleMock(x=5.0, y=5.0),
         )
-        tangent_hits = MathUtils.ellipse_segment_intersections(
+        tangent_hits = ellipse_segment_intersections(
             ellipse.center.x,
             ellipse.center.y,
             ellipse.radius_x,
@@ -193,7 +245,7 @@ class TestMathFunctions(unittest.TestCase):
             point2=SimpleMock(x=12.0, y=12.0),
         )
         self.assertEqual(
-            MathUtils.ellipse_segment_intersections(
+            ellipse_segment_intersections(
                 ellipse.center.x,
                 ellipse.center.y,
                 ellipse.radius_x,
@@ -205,7 +257,7 @@ class TestMathFunctions(unittest.TestCase):
         )
 
         self.assertEqual(
-            MathUtils.ellipse_segment_intersections(
+            ellipse_segment_intersections(
                 ellipse.center.x,
                 ellipse.center.y,
                 0.0,
@@ -220,7 +272,7 @@ class TestMathFunctions(unittest.TestCase):
             point1=SimpleMock(x=2.0, y=-10.0),
             point2=SimpleMock(x=2.0, y=10.0),
         )
-        vert_hits = MathUtils.ellipse_segment_intersections(
+        vert_hits = ellipse_segment_intersections(
             ellipse.center.x,
             ellipse.center.y,
             ellipse.radius_x,
@@ -231,7 +283,7 @@ class TestMathFunctions(unittest.TestCase):
         self.assertTrue(len(vert_hits) in (0, 2))
 
     def test_sample_circle_arc_additional(self) -> None:
-        clockwise = MathUtils.sample_circle_arc(
+        clockwise = sample_circle_arc(
             0.0,
             0.0,
             5.0,
@@ -242,7 +294,7 @@ class TestMathFunctions(unittest.TestCase):
         )
         self.assertEqual(len(clockwise), 3)
 
-        full_circle = MathUtils.sample_circle_arc(
+        full_circle = sample_circle_arc(
             0.0,
             0.0,
             5.0,
@@ -254,7 +306,7 @@ class TestMathFunctions(unittest.TestCase):
         self.assertAlmostEqual(full_circle[0][0], full_circle[-1][0])
         self.assertAlmostEqual(full_circle[0][1], full_circle[-1][1])
 
-        minimal = MathUtils.sample_circle_arc(
+        minimal = sample_circle_arc(
             0.0,
             0.0,
             5.0,
@@ -265,12 +317,12 @@ class TestMathFunctions(unittest.TestCase):
         self.assertEqual(len(minimal), 2)
 
         self.assertEqual(
-            MathUtils.sample_circle_arc(0.0, 0.0, 0.0, 0.0, math.pi),
+            sample_circle_arc(0.0, 0.0, 0.0, 0.0, math.pi),
             [],
         )
 
     def test_sample_ellipse_arc_additional(self) -> None:
-        rotated_90 = MathUtils.sample_ellipse_arc(
+        rotated_90 = sample_ellipse_arc(
             0.0,
             0.0,
             4.0,
@@ -282,7 +334,7 @@ class TestMathFunctions(unittest.TestCase):
         )
         self.assertEqual(len(rotated_90), 3)
 
-        clockwise = MathUtils.sample_ellipse_arc(
+        clockwise = sample_ellipse_arc(
             0.0,
             0.0,
             3.0,
@@ -295,7 +347,7 @@ class TestMathFunctions(unittest.TestCase):
         )
         self.assertEqual(len(clockwise), 4)
 
-        minimal = MathUtils.sample_ellipse_arc(
+        minimal = sample_ellipse_arc(
             0.0,
             0.0,
             3.0,
@@ -307,11 +359,11 @@ class TestMathFunctions(unittest.TestCase):
         self.assertEqual(len(minimal), 2)
 
         self.assertEqual(
-            MathUtils.sample_ellipse_arc(0.0, 0.0, 0.0, 2.0, 0.0, math.pi),
+            sample_ellipse_arc(0.0, 0.0, 0.0, 2.0, 0.0, math.pi),
             [],
         )
         self.assertEqual(
-            MathUtils.sample_ellipse_arc(0.0, 0.0, 2.0, 0.0, 0.0, math.pi),
+            sample_ellipse_arc(0.0, 0.0, 2.0, 0.0, 0.0, math.pi),
             [],
         )
 
@@ -321,51 +373,51 @@ class TestMathFunctions(unittest.TestCase):
             point2=SimpleMock(x=-1.0, y=-1.0),
         )
         self.assertEqual(
-            MathUtils._segment_endpoints(degenerate_segment),
+            segment_endpoints(degenerate_segment),
             (-1.0, -1.0, -1.0, -1.0),
         )
         mixed_tuple = ((-5, 2.5), (123456789, -987654321.5))
         self.assertEqual(
-            MathUtils._segment_endpoints(mixed_tuple),
+            segment_endpoints(mixed_tuple),
             (-5.0, 2.5, 123456789.0, -987654321.5),
         )
         with self.assertRaises(TypeError):
-            MathUtils._segment_endpoints((0.0, 1.0))
+            segment_endpoints((0.0, 1.0))
         invalid_tuple = ((0.0, 0.0), (1.0, 1.0), (2.0, 2.0))
         with self.assertRaises(ValueError):
-            MathUtils._segment_endpoints(invalid_tuple)
+            segment_endpoints(invalid_tuple)
 
     def test_normalize_angle_edge_cases(self) -> None:
-        self.assertAlmostEqual(MathUtils._normalize_angle(0.0), 0.0)
-        self.assertAlmostEqual(MathUtils._normalize_angle(2 * math.pi), 0.0)
-        self.assertAlmostEqual(MathUtils._normalize_angle(-2 * math.pi), 0.0)
+        self.assertAlmostEqual(normalize_angle(0.0), 0.0)
+        self.assertAlmostEqual(normalize_angle(2 * math.pi), 0.0)
+        self.assertAlmostEqual(normalize_angle(-2 * math.pi), 0.0)
         self.assertAlmostEqual(
-            MathUtils._normalize_angle(2 * math.pi + 1e-12),
+            normalize_angle(2 * math.pi + 1e-12),
             1e-12,
         )
         huge_angle = 1e6
-        normalized = MathUtils._normalize_angle(huge_angle)
+        normalized = normalize_angle(huge_angle)
         self.assertTrue(0.0 <= normalized < 2 * math.pi)
 
     def test_arc_angle_sequence_additional_cases(self) -> None:
-        minimal = MathUtils._arc_angle_sequence(0.0, math.pi, 1)
+        minimal = arc_angle_sequence(0.0, math.pi, 1)
         self.assertEqual(len(minimal), 2)
         self.assertAlmostEqual(minimal[0], 0.0)
         self.assertAlmostEqual(minimal[-1], math.pi)
 
-        full_loop = MathUtils._arc_angle_sequence(1.0, 1.0, 4)
+        full_loop = arc_angle_sequence(1.0, 1.0, 4)
         self.assertEqual(len(full_loop), 4)
         expected_span = 2 * math.pi / 3
         for idx in range(1, len(full_loop)):
             diff = (full_loop[idx] - full_loop[idx - 1]) % (2 * math.pi)
             self.assertAlmostEqual(diff, expected_span, places=6)
 
-        wrap_ccw = MathUtils._arc_angle_sequence(3 * math.pi / 2, math.pi / 2, 3)
+        wrap_ccw = arc_angle_sequence(3 * math.pi / 2, math.pi / 2, 3)
         self.assertEqual(len(wrap_ccw), 3)
         self.assertAlmostEqual(wrap_ccw[0], 3 * math.pi / 2)
         self.assertAlmostEqual(wrap_ccw[-1], math.pi / 2)
 
-        wrap_cw = MathUtils._arc_angle_sequence(
+        wrap_cw = arc_angle_sequence(
             math.pi / 6,
             11 * math.pi / 6,
             4,
@@ -373,55 +425,55 @@ class TestMathFunctions(unittest.TestCase):
         )
         self.assertEqual(len(wrap_cw), 4)
         self.assertAlmostEqual(wrap_cw[0], math.pi / 6)
-        self.assertAlmostEqual(wrap_cw[-1], MathUtils._normalize_angle(11 * math.pi / 6))
+        self.assertAlmostEqual(wrap_cw[-1], normalize_angle(11 * math.pi / 6))
         for idx in range(1, len(wrap_cw)):
             diff = (wrap_cw[idx - 1] - wrap_cw[idx]) % (2 * math.pi)
             self.assertGreater(diff, 0.0)
 
     def test_segment_has_end_point(self) -> None:
-        self.assertTrue(MathUtils.segment_has_end_point(self.segment, 0, 0))
-        self.assertTrue(MathUtils.segment_has_end_point(self.segment, 1, 1))
-        self.assertFalse(MathUtils.segment_has_end_point(self.segment, 2, 2))  # Point not in segment
+        self.assertTrue(segment_has_end_point(self.segment, 0, 0))
+        self.assertTrue(segment_has_end_point(self.segment, 1, 1))
+        self.assertFalse(segment_has_end_point(self.segment, 2, 2))  # Point not in segment
 
     def test_get_2D_distance(self) -> None:
         p1 = Position(0, 0)
         p2 = Position(3, 4)
-        self.assertEqual(MathUtils.get_2D_distance(p1, p2), 5)
+        self.assertEqual(get_2D_distance(p1, p2), 5)
 
     def test_get_2D_midpoint(self) -> None:
         p1 = Position(0, 0)
         p2 = Position(2, 2)
-        x, y = MathUtils.get_2D_midpoint(p1, p2)
+        x, y = get_2D_midpoint(p1, p2)
         self.assertEqual(x, 1)
         self.assertEqual(y, 1)
 
     def test_project_point_onto_circle(self) -> None:
         on_circle = SimpleMock(x=3.0, y=4.0)
-        MathUtils.project_point_onto_circle(on_circle, 0.0, 0.0, 5.0)
+        project_point_onto_circle(on_circle, 0.0, 0.0, 5.0)
         self.assertAlmostEqual(math.hypot(on_circle.x, on_circle.y), 5.0)
         self.assertAlmostEqual(on_circle.x, 3.0)
         self.assertAlmostEqual(on_circle.y, 4.0)
 
         inside_point = SimpleMock(x=1.0, y=1.0)
-        MathUtils.project_point_onto_circle(inside_point, 0.0, 0.0, 5.0)
+        project_point_onto_circle(inside_point, 0.0, 0.0, 5.0)
         self.assertAlmostEqual(math.hypot(inside_point.x, inside_point.y), 5.0, places=7)
         self.assertGreater(inside_point.x, 0.0)
         self.assertGreater(inside_point.y, 0.0)
 
         tiny_circle_point = SimpleMock(x=5e-7, y=0.0)
-        MathUtils.project_point_onto_circle(tiny_circle_point, 0.0, 0.0, 1e-6)
+        project_point_onto_circle(tiny_circle_point, 0.0, 0.0, 1e-6)
         self.assertAlmostEqual(math.hypot(tiny_circle_point.x, tiny_circle_point.y), 1e-6, places=9)
 
         with self.assertRaises(ValueError):
-            MathUtils.project_point_onto_circle(SimpleMock(x=0.0, y=0.0), 0.0, 0.0, 5.0)
+            project_point_onto_circle(SimpleMock(x=0.0, y=0.0), 0.0, 0.0, 5.0)
 
         with self.assertRaises(ValueError):
-            MathUtils.project_point_onto_circle(SimpleMock(x=1.0, y=1.0), 0.0, 0.0, 0.0)
+            project_point_onto_circle(SimpleMock(x=1.0, y=1.0), 0.0, 0.0, 0.0)
 
     def test_point_on_circle(self) -> None:
         point = SimpleMock(x=3.0, y=4.0, name="P")
         self.assertTrue(
-            MathUtils.point_on_circle(
+            point_on_circle(
                 point,
                 center_x=0.0,
                 center_y=0.0,
@@ -431,7 +483,7 @@ class TestMathFunctions(unittest.TestCase):
 
         off_point = SimpleMock(x=0.0, y=0.0, name="Q")
         with self.assertRaises(ValueError):
-            MathUtils.point_on_circle(
+            point_on_circle(
                 off_point,
                 center_x=0.0,
                 center_y=0.0,
@@ -439,7 +491,7 @@ class TestMathFunctions(unittest.TestCase):
             )
 
         self.assertFalse(
-            MathUtils.point_on_circle(
+            point_on_circle(
                 off_point,
                 center_x=0.0,
                 center_y=0.0,
@@ -450,40 +502,40 @@ class TestMathFunctions(unittest.TestCase):
 
     def test_is_point_on_segment(self) -> None:
         # Basic tests
-        self.assertTrue(MathUtils.is_point_on_segment(1, 1, 0, 0, 2, 2))
-        self.assertTrue(MathUtils.is_point_on_segment(1, 1, 2, 2, 0, 0))
-        self.assertTrue(MathUtils.is_point_on_segment(0, 0, 0, 0, 2, 2))
-        self.assertTrue(MathUtils.is_point_on_segment(2, 2, 0, 0, 2, 2))
-        self.assertFalse(MathUtils.is_point_on_segment(3, 3, 0, 0, 2, 2))
+        self.assertTrue(is_point_on_segment(1, 1, 0, 0, 2, 2))
+        self.assertTrue(is_point_on_segment(1, 1, 2, 2, 0, 0))
+        self.assertTrue(is_point_on_segment(0, 0, 0, 0, 2, 2))
+        self.assertTrue(is_point_on_segment(2, 2, 0, 0, 2, 2))
+        self.assertFalse(is_point_on_segment(3, 3, 0, 0, 2, 2))
 
         # Additional test cases
         # Test case: Point on simple horizontal segment
         self.assertTrue(
-            MathUtils.is_point_on_segment(5, 0, 0, 0, 10, 0),
+            is_point_on_segment(5, 0, 0, 0, 10, 0),
             "Point (5,0) should be detected as being on segment from (0,0) to (10,0)",
         )
 
         # Test case: Point on simple vertical segment
         self.assertTrue(
-            MathUtils.is_point_on_segment(0, 5, 0, 0, 0, 10),
+            is_point_on_segment(0, 5, 0, 0, 0, 10),
             "Point (0,5) should be detected as being on segment from (0,0) to (0,10)",
         )
 
         # Test case: Point slightly off segment
         self.assertFalse(
-            MathUtils.is_point_on_segment(5, 5.1, 0, 0, 10, 10),
+            is_point_on_segment(5, 5.1, 0, 0, 10, 10),
             "Point (5,5.1) should be detected as NOT being on segment from (0,0) to (10,10)",
         )
 
         # Test case: Point outside bounding box of segment
         self.assertFalse(
-            MathUtils.is_point_on_segment(15, 15, 0, 0, 10, 10),
+            is_point_on_segment(15, 15, 0, 0, 10, 10),
             "Point (15,15) should be detected as NOT being on segment from (0,0) to (10,10)",
         )
 
         # Test case: Using the specific coordinates from the user's example
         self.assertTrue(
-            MathUtils.is_point_on_segment(100.0, 45.332, -122.0, -69.0, 311.0, 154.0),
+            is_point_on_segment(100.0, 45.332, -122.0, -69.0, 311.0, 154.0),
             "Point (100.0, 45.332) should be detected as being on segment from (-122.0, -69.0) to (311.0, 154.0)",
         )
 
@@ -494,29 +546,25 @@ class TestMathFunctions(unittest.TestCase):
 
         # Point C at y = 100
         self.assertTrue(
-            MathUtils.is_point_on_segment(
-                -113.39, 100.0, segment_start_x, segment_start_y, segment_end_x, segment_end_y
-            ),
+            is_point_on_segment(-113.39, 100.0, segment_start_x, segment_start_y, segment_end_x, segment_end_y),
             "Point C (-113.39, 100.0) should be detected as being on segment from (-245.0, 195.0) to (323.0, -215.0)",
         )
 
         # Point D at y = -24
         self.assertTrue(
-            MathUtils.is_point_on_segment(58.4, -24.0, segment_start_x, segment_start_y, segment_end_x, segment_end_y),
+            is_point_on_segment(58.4, -24.0, segment_start_x, segment_start_y, segment_end_x, segment_end_y),
             "Point D (58.4, -24.0) should be detected as being on segment from (-245.0, 195.0) to (323.0, -215.0)",
         )
 
         # Point E at x = 3
         self.assertTrue(
-            MathUtils.is_point_on_segment(3.0, 15.99, segment_start_x, segment_start_y, segment_end_x, segment_end_y),
+            is_point_on_segment(3.0, 15.99, segment_start_x, segment_start_y, segment_end_x, segment_end_y),
             "Point E (3.0, 15.99) should be detected as being on segment from (-245.0, 195.0) to (323.0, -215.0)",
         )
 
         # Point F at x = -199
         self.assertTrue(
-            MathUtils.is_point_on_segment(
-                -199.0, 161.8, segment_start_x, segment_start_y, segment_end_x, segment_end_y
-            ),
+            is_point_on_segment(-199.0, 161.8, segment_start_x, segment_start_y, segment_end_x, segment_end_y),
             "Point F (-199.0, 161.8) should be detected as being on segment from (-245.0, 195.0) to (323.0, -215.0)",
         )
 
@@ -526,43 +574,27 @@ class TestMathFunctions(unittest.TestCase):
         point_y = -69.0 * (1 - t) + 154.0 * t
 
         self.assertTrue(
-            MathUtils.is_point_on_segment(point_x, point_y, -122.0, -69.0, 311.0, 154.0),
+            is_point_on_segment(point_x, point_y, -122.0, -69.0, 311.0, 154.0),
             f"Interpolated point ({point_x}, {point_y}) should be detected as being on segment from (-122.0, -69.0) to (311.0, 154.0)",
         )
 
     def test_cross_product(self) -> None:
-        self.assertEqual(
-            MathUtils.cross_product(Position(0, 0), Position(1, 0), Position(0, 1)), 1
-        )  # "Perpendicular vectors"
-        self.assertEqual(
-            MathUtils.cross_product(Position(0, 0), Position(1, 1), Position(1, 1)), 0
-        )  # "Zero vector test"
-        self.assertEqual(
-            MathUtils.cross_product(Position(1, 2), Position(-1, -1), Position(2, -3)), 13
-        )  # "Negative values test"
-        self.assertEqual(
-            MathUtils.cross_product(Position(0, 0), Position(1, 0), Position(2, 0)), 0
-        )  # "Collinear vectors"
+        self.assertEqual(cross_product(Position(0, 0), Position(1, 0), Position(0, 1)), 1)  # "Perpendicular vectors"
+        self.assertEqual(cross_product(Position(0, 0), Position(1, 1), Position(1, 1)), 0)  # "Zero vector test"
+        self.assertEqual(cross_product(Position(1, 2), Position(-1, -1), Position(2, -3)), 13)  # "Negative values test"
+        self.assertEqual(cross_product(Position(0, 0), Position(1, 0), Position(2, 0)), 0)  # "Collinear vectors"
 
     def test_dot_product(self) -> None:
-        self.assertEqual(MathUtils.dot_product(Position(0, 0), Position(1, 0), Position(1, 0)), 1)  # "Parallel vectors"
-        self.assertEqual(MathUtils.dot_product(Position(0, 0), Position(0, 0), Position(0, 1)), 0)  # "Zero vector test"
-        self.assertEqual(
-            MathUtils.dot_product(Position(1, 2), Position(-1, -1), Position(2, -3)), 13
-        )  # "Negative values test"
-        self.assertEqual(
-            MathUtils.dot_product(Position(0, 0), Position(1, 0), Position(0, 1)), 0
-        )  # "Perpendicular vectors"
+        self.assertEqual(dot_product(Position(0, 0), Position(1, 0), Position(1, 0)), 1)  # "Parallel vectors"
+        self.assertEqual(dot_product(Position(0, 0), Position(0, 0), Position(0, 1)), 0)  # "Zero vector test"
+        self.assertEqual(dot_product(Position(1, 2), Position(-1, -1), Position(2, -3)), 13)  # "Negative values test"
+        self.assertEqual(dot_product(Position(0, 0), Position(1, 0), Position(0, 1)), 0)  # "Perpendicular vectors"
 
     def test_is_right_angle(self) -> None:
+        self.assertEqual(is_right_angle(Position(0, 0), Position(1, 0), Position(0, 1)), True)  # "Right angle"
+        self.assertEqual(is_right_angle(Position(0, 0), Position(1, 1), Position(1, 0)), False)  # "Not right angle"
         self.assertEqual(
-            MathUtils.is_right_angle(Position(0, 0), Position(1, 0), Position(0, 1)), True
-        )  # "Right angle"
-        self.assertEqual(
-            MathUtils.is_right_angle(Position(0, 0), Position(1, 1), Position(1, 0)), False
-        )  # "Not right angle"
-        self.assertEqual(
-            MathUtils.is_right_angle(Position(0, 0), Position(1, 0), Position(1, 1)), False
+            is_right_angle(Position(0, 0), Position(1, 0), Position(1, 1)), False
         )  # "Almost right angle but not quite"
 
     def test_calculate_angle_degrees(self) -> None:
@@ -575,7 +607,7 @@ class TestMathFunctions(unittest.TestCase):
                 (1, 0),
                 None,
             ),  # Arm2 coincident with Arm1 (relative to vertex, leads to zero length vector for arm2 if not careful, or zero angle)
-            # Actually, MathUtils.calculate_angle_degrees has zero-length arm check based on v1x, v1y etc.
+            # Actually, calculate_angle_degrees has zero-length arm check based on v1x, v1y etc.
             # If arm1=(1,0) and arm2=(1,0), v1=(1,0), v2=(1,0). angle1=0, angle2=0. diff=0. result=0.
             # This case is more for are_points_valid_for_angle_geometry which checks p1 vs p2.
             # For calculate_angle_degrees itself, if p1 and p2 are same *and distinct from vertex*, it's 0 deg.
@@ -596,7 +628,7 @@ class TestMathFunctions(unittest.TestCase):
 
         for i, (p1_coords, p2_coords, expected) in enumerate(test_cases):
             with self.subTest(i=i, v=v, p1=p1_coords, p2=p2_coords, expected=expected):
-                result = MathUtils.calculate_angle_degrees(v, p1_coords, p2_coords)
+                result = calculate_angle_degrees(v, p1_coords, p2_coords)
                 if expected is None:
                     self.assertIsNone(result)
                 else:
@@ -607,7 +639,7 @@ class TestMathFunctions(unittest.TestCase):
         v_offset = (5, 5)
         p1_offset = (6, 5)  # (1,0) relative to v_offset
         p2_offset = (5, 6)  # (0,1) relative to v_offset
-        self.assertAlmostEqual(MathUtils.calculate_angle_degrees(v_offset, p1_offset, p2_offset), 90.0, places=5)
+        self.assertAlmostEqual(calculate_angle_degrees(v_offset, p1_offset, p2_offset), 90.0, places=5)
 
     def test_are_points_valid_for_angle_geometry(self) -> None:
         # Test cases: (vertex_coords, arm1_coords, arm2_coords, expected_validity)
@@ -615,8 +647,8 @@ class TestMathFunctions(unittest.TestCase):
         p1 = (1.0, 0.0)
         p2 = (0.0, 1.0)
         p3 = (1.0, 0.0)  # Same as p1
-        p4_close_to_v = (MathUtils.EPSILON / 2, MathUtils.EPSILON / 2)
-        p5_close_to_p1 = (p1[0] + MathUtils.EPSILON / 2, p1[1] + MathUtils.EPSILON / 2)
+        p4_close_to_v = (EPSILON / 2, EPSILON / 2)
+        p5_close_to_p1 = (p1[0] + EPSILON / 2, p1[1] + EPSILON / 2)
 
         test_cases = [
             (v, p1, p2, True),  # Valid case
@@ -637,48 +669,48 @@ class TestMathFunctions(unittest.TestCase):
                 False,
             ),  # arm2 very close to arm1 (within typical float precision but potentially outside strict epsilon for p1 vs p2)
             # The are_points_valid uses direct comparison with EPSILON for each pair.
-            # If MathUtils.EPSILON = 1e-9, (1.0, 0.0) vs (1.0000000001, 0.0000000001)
+            # If EPSILON = 1e-9, (1.0, 0.0) vs (1.0000000001, 0.0000000001)
             # dx = 1e-10, dy = 1e-10. Both are < EPSILON. So this should be False.
         ]
 
         for i, (vc, ac1, ac2, expected) in enumerate(test_cases):
             with self.subTest(i=i, v=vc, a1=ac1, a2=ac2, expected=expected):
-                self.assertEqual(MathUtils.are_points_valid_for_angle_geometry(vc, ac1, ac2), expected)
+                self.assertEqual(are_points_valid_for_angle_geometry(vc, ac1, ac2), expected)
 
     def test_validate_rectangle(self) -> None:
         # square
-        self.assertTrue(MathUtils.is_rectangle(0, 0, 1, 0, 1, 1, 0, 1))
-        self.assertTrue(MathUtils.is_rectangle(0, 0, 0, 1, 1, 1, 1, 0))
+        self.assertTrue(is_rectangle(0, 0, 1, 0, 1, 1, 0, 1))
+        self.assertTrue(is_rectangle(0, 0, 0, 1, 1, 1, 1, 0))
         # rectangle
-        self.assertTrue(MathUtils.is_rectangle(0, 0, 2, 0, 2, 1, 0, 1))
-        self.assertTrue(MathUtils.is_rectangle(0, 0, 0, 1, 2, 1, 2, 0))
+        self.assertTrue(is_rectangle(0, 0, 2, 0, 2, 1, 0, 1))
+        self.assertTrue(is_rectangle(0, 0, 0, 1, 2, 1, 2, 0))
         # square skewed by 45 degrees
-        self.assertTrue(MathUtils.is_rectangle(0, 1, 1, 0, 2, 1, 1, 2))
-        self.assertTrue(MathUtils.is_rectangle(0, 1, 1, 2, 2, 1, 1, 0))
+        self.assertTrue(is_rectangle(0, 1, 1, 0, 2, 1, 1, 2))
+        self.assertTrue(is_rectangle(0, 1, 1, 2, 2, 1, 1, 0))
         # rectangle skewed by 45 degrees
-        self.assertTrue(MathUtils.is_rectangle(0, 2, 2, 0, 3, 1, 1, 3))
-        self.assertTrue(MathUtils.is_rectangle(0, 2, 1, 3, 3, 1, 2, 0))
+        self.assertTrue(is_rectangle(0, 2, 2, 0, 3, 1, 1, 3))
+        self.assertTrue(is_rectangle(0, 2, 1, 3, 3, 1, 2, 0))
         # Invalid rectangles
-        self.assertFalse(MathUtils.is_rectangle(0, 0, 2, 0, 0, 1, 1, 2))
-        self.assertFalse(MathUtils.is_rectangle(0, 0, 1, 2, 0, 1, 2, 0))
+        self.assertFalse(is_rectangle(0, 0, 2, 0, 0, 1, 1, 2))
+        self.assertFalse(is_rectangle(0, 0, 1, 2, 0, 1, 2, 0))
         # Invalid cases with repeating points
-        self.assertFalse(MathUtils.is_rectangle(0, 0, 0, 0, 2, 1, 0, 1))
-        self.assertFalse(MathUtils.is_rectangle(0, 0, 2, 0, 2, 0, 0, 1))
-        self.assertFalse(MathUtils.is_rectangle(0, 0, 2, 0, 2, 1, 2, 1))
-        self.assertFalse(MathUtils.is_rectangle(0, 0, 0, 0, 0, 0, 0, 0))
-        self.assertFalse(MathUtils.is_rectangle(0, 0, 2, 0, 0, 0, 2, 0))
-        self.assertFalse(MathUtils.is_rectangle(0, 0, 0, 0, 2, 0, 2, 0))
-        self.assertFalse(MathUtils.is_rectangle(2, 0, 2, 0, 0, 0, 0, 0))
+        self.assertFalse(is_rectangle(0, 0, 0, 0, 2, 1, 0, 1))
+        self.assertFalse(is_rectangle(0, 0, 2, 0, 2, 0, 0, 1))
+        self.assertFalse(is_rectangle(0, 0, 2, 0, 2, 1, 2, 1))
+        self.assertFalse(is_rectangle(0, 0, 0, 0, 0, 0, 0, 0))
+        self.assertFalse(is_rectangle(0, 0, 2, 0, 0, 0, 2, 0))
+        self.assertFalse(is_rectangle(0, 0, 0, 0, 2, 0, 2, 0))
+        self.assertFalse(is_rectangle(2, 0, 2, 0, 0, 0, 0, 0))
 
     def test_get_line_formula(self) -> None:
-        self.assertEqual(MathUtils.get_line_formula(0, 0, 1, 1), "y = 1.0 * x + 0.0")
-        self.assertEqual(MathUtils.get_line_formula(0, 0, 0, 1), "x = 0")
+        self.assertEqual(get_line_formula(0, 0, 1, 1), "y = 1.0 * x + 0.0")
+        self.assertEqual(get_line_formula(0, 0, 0, 1), "x = 0")
 
     def test_get_circle_formula(self) -> None:
-        self.assertEqual(MathUtils.get_circle_formula(0, 0, 1), "(x - 0)**2 + (y - 0)**2 = 1**2")
+        self.assertEqual(get_circle_formula(0, 0, 1), "(x - 0)**2 + (y - 0)**2 = 1**2")
 
     def test_get_ellipse_formula(self) -> None:
-        self.assertEqual(MathUtils.get_ellipse_formula(0, 0, 1, 2), "((x - 0)**2)/1**2 + ((y - 0)**2)/2**2 = 1")
+        self.assertEqual(get_ellipse_formula(0, 0, 1, 2), "((x - 0)**2)/1**2 + ((y - 0)**2)/2**2 = 1")
 
     def test_sqrt(self) -> None:
         result = MathUtils.sqrt(-4)
@@ -870,50 +902,50 @@ class TestMathFunctions(unittest.TestCase):
         self.assertEqual(MathUtils.evaluate("is_prime(y)", {"y": 7}), "True")
 
     def test_gcd(self) -> None:
-        result = MathUtils.gcd(48, 18)
+        result = gcd(48, 18)
         self.assertEqual(result, 6)
 
     def test_lcm(self) -> None:
-        result = MathUtils.lcm(4, 5)
+        result = lcm(4, 5)
         self.assertEqual(result, 20)
 
     def test_gcd_and_lcm_reject_non_integers(self) -> None:
         with self.assertRaises(TypeError):
-            MathUtils.gcd(4.5, 6)
+            gcd(4.5, 6)
         with self.assertRaises(TypeError):
-            MathUtils.lcm(4, 2.5)
-        self.assertEqual(MathUtils.gcd(48.0, 18), 6)
+            lcm(4, 2.5)
+        self.assertEqual(gcd(48.0, 18), 6)
 
     def test_geometric_sum_is_exact_for_integers(self) -> None:
-        self.assertEqual(MathUtils.geometric_sum(1, 2, 64), 2**64 - 1)
-        self.assertEqual(MathUtils.geometric_sum(3, 0.5, 2), 4.5)
+        self.assertEqual(geometric_sum(1, 2, 64), 2**64 - 1)
+        self.assertEqual(geometric_sum(3, 0.5, 2), 4.5)
 
     def test_arithmetic_sum_rejects_fractional_term_count(self) -> None:
         with self.assertRaises(TypeError):
-            MathUtils.arithmetic_sum(1, 1, 2.5)
-        self.assertEqual(MathUtils.arithmetic_sum(1, 1, 100), 5050)
+            arithmetic_sum(1, 1, 2.5)
+        self.assertEqual(arithmetic_sum(1, 1, 100), 5050)
 
     def test_mean(self) -> None:
-        result = MathUtils.mean([1, 2, 3, 4, 5])
+        result = mean([1, 2, 3, 4, 5])
         self.assertEqual(result, 3)
 
     def test_combinatorics_values(self) -> None:
-        self.assertEqual(MathUtils.permutations(5), math.factorial(5))
-        self.assertEqual(MathUtils.permutations(6, 3), math.perm(6, 3))
-        self.assertEqual(MathUtils.arrangements(6, 3), math.perm(6, 3))
-        self.assertEqual(MathUtils.combinations(6, 3), math.comb(6, 3))
+        self.assertEqual(permutations(5), math.factorial(5))
+        self.assertEqual(permutations(6, 3), math.perm(6, 3))
+        self.assertEqual(arrangements(6, 3), math.perm(6, 3))
+        self.assertEqual(combinations(6, 3), math.comb(6, 3))
 
     def test_combinatorics_invalid_inputs(self) -> None:
         with self.assertRaises(ValueError):
-            MathUtils.permutations(4, 5)
+            permutations(4, 5)
         with self.assertRaises(ValueError):
-            MathUtils.combinations(4, 5)
+            combinations(4, 5)
         with self.assertRaises(ValueError):
-            MathUtils.combinations(4, -1)
+            combinations(4, -1)
         with self.assertRaises(TypeError):
-            MathUtils.permutations(4.5, 2)
+            permutations(4.5, 2)
         with self.assertRaises(TypeError):
-            MathUtils.arrangements(True, 2)
+            arrangements(True, 2)
 
     def test_evaluate_combinatorics_functions(self) -> None:
         result = MathUtils.evaluate("arrangements(6, 3)")
@@ -926,27 +958,27 @@ class TestMathFunctions(unittest.TestCase):
         self.assertEqual(int(result), math.comb(7, 4))
 
     def test_median(self) -> None:
-        result = MathUtils.median([1, 2, 3, 4, 5])
+        result = median([1, 2, 3, 4, 5])
         self.assertEqual(result, 3)
 
     def test_mode(self) -> None:
-        result = MathUtils.mode([1, 2, 2, 3])
+        result = mode([1, 2, 2, 3])
         self.assertEqual(result, 2)
 
     def test_stdev(self) -> None:
-        result = MathUtils.stdev([2, 4, 6, 8, 10])
+        result = stdev([2, 4, 6, 8, 10])
         self.assertAlmostEqual(result, 3.1623, places=4)
 
     def test_variance(self) -> None:
-        result = MathUtils.variance([2.75, 1.75, 1.25, 0.25, 0.5, 1.25, 3.5])
+        result = variance([2.75, 1.75, 1.25, 0.25, 0.5, 1.25, 3.5])
         self.assertAlmostEqual(result, 1.372, places=3)
 
     def test_pstdev_and_pvariance(self) -> None:
-        self.assertEqual(MathUtils.pstdev([2, 4, 4, 4, 5, 5, 7, 9]), 2.0)
-        self.assertEqual(MathUtils.pvariance([2, 4, 4, 4, 5, 5, 7, 9]), 4.0)
-        self.assertEqual(MathUtils.pstdev([5]), 0.0)
+        self.assertEqual(pstdev([2, 4, 4, 4, 5, 5, 7, 9]), 2.0)
+        self.assertEqual(pvariance([2, 4, 4, 4, 5, 5, 7, 9]), 4.0)
+        self.assertEqual(pstdev([5]), 0.0)
         with self.assertRaises(ValueError):
-            MathUtils.pstdev([])
+            pstdev([])
 
     def test_check_div_by_zero(self) -> None:
         # Test cases that should raise ZeroDivisionError
@@ -1780,224 +1812,224 @@ class TestNumberTheory(unittest.TestCase):
         """Test is_prime with small prime numbers."""
         primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]
         for p in primes:
-            self.assertTrue(MathUtils.is_prime(p), f"{p} should be prime")
+            self.assertTrue(is_prime(p), f"{p} should be prime")
 
     def test_is_prime_basic_composites(self) -> None:
         """Test is_prime with composite numbers."""
         composites = [4, 6, 8, 9, 10, 12, 14, 15, 16, 18, 20, 21, 22, 24, 25]
         for c in composites:
-            self.assertFalse(MathUtils.is_prime(c), f"{c} should not be prime")
+            self.assertFalse(is_prime(c), f"{c} should not be prime")
 
     def test_is_prime_edge_cases(self) -> None:
         """Test is_prime with edge cases."""
-        self.assertFalse(MathUtils.is_prime(0), "0 is not prime")
-        self.assertFalse(MathUtils.is_prime(1), "1 is not prime")
-        self.assertTrue(MathUtils.is_prime(2), "2 is prime")
-        self.assertTrue(MathUtils.is_prime(97), "97 is prime")
+        self.assertFalse(is_prime(0), "0 is not prime")
+        self.assertFalse(is_prime(1), "1 is not prime")
+        self.assertTrue(is_prime(2), "2 is prime")
+        self.assertTrue(is_prime(97), "97 is prime")
 
     def test_is_prime_large_prime(self) -> None:
         """Test is_prime with a larger prime."""
-        self.assertTrue(MathUtils.is_prime(7919), "7919 is prime")
-        self.assertTrue(MathUtils.is_prime(104729), "104729 is prime")
+        self.assertTrue(is_prime(7919), "7919 is prime")
+        self.assertTrue(is_prime(104729), "104729 is prime")
 
     def test_is_prime_negative_raises(self) -> None:
         """Test is_prime raises ValueError for negative input."""
         with self.assertRaises(ValueError):
-            MathUtils.is_prime(-1)
+            is_prime(-1)
 
     def test_is_prime_float_input(self) -> None:
         """Test is_prime handles float input that equals an integer."""
-        self.assertTrue(MathUtils.is_prime(7.0), "7.0 should be treated as 7")
+        self.assertTrue(is_prime(7.0), "7.0 should be treated as 7")
         with self.assertRaises(TypeError):
-            MathUtils.is_prime(7.5)
+            is_prime(7.5)
 
     # ========== prime_factors tests ==========
     def test_prime_factors_basic(self) -> None:
         """Test prime_factors with basic cases."""
-        self.assertEqual(MathUtils.prime_factors(12), [2, 2, 3])
-        self.assertEqual(MathUtils.prime_factors(15), [3, 5])
-        self.assertEqual(MathUtils.prime_factors(8), [2, 2, 2])
-        self.assertEqual(MathUtils.prime_factors(17), [17])
+        self.assertEqual(prime_factors(12), [2, 2, 3])
+        self.assertEqual(prime_factors(15), [3, 5])
+        self.assertEqual(prime_factors(8), [2, 2, 2])
+        self.assertEqual(prime_factors(17), [17])
 
     def test_prime_factors_edge_cases(self) -> None:
         """Test prime_factors with edge cases."""
-        self.assertEqual(MathUtils.prime_factors(1), [])
-        self.assertEqual(MathUtils.prime_factors(2), [2])
-        self.assertEqual(MathUtils.prime_factors(360), [2, 2, 2, 3, 3, 5])
+        self.assertEqual(prime_factors(1), [])
+        self.assertEqual(prime_factors(2), [2])
+        self.assertEqual(prime_factors(360), [2, 2, 2, 3, 3, 5])
 
     def test_prime_factors_large_inputs(self) -> None:
-        self.assertEqual(MathUtils.prime_factors(1000000007 * 998244353), [998244353, 1000000007])
-        self.assertEqual(MathUtils.prime_factors(2**64 - 1), [3, 5, 17, 257, 641, 65537, 6700417])
+        self.assertEqual(prime_factors(1000000007 * 998244353), [998244353, 1000000007])
+        self.assertEqual(prime_factors(2**64 - 1), [3, 5, 17, 257, 641, 65537, 6700417])
         with self.assertRaises(ValueError):
-            MathUtils.prime_factors(10**31)
+            prime_factors(10**31)
 
     def test_is_prime_large_inputs(self) -> None:
-        self.assertTrue(MathUtils.is_prime(2**61 - 1))
-        self.assertFalse(MathUtils.is_prime(100000007 * 100000007))
-        self.assertFalse(MathUtils.is_prime(3215031751))  # strong pseudoprime to bases 2, 3, 5, 7
+        self.assertTrue(is_prime(2**61 - 1))
+        self.assertFalse(is_prime(100000007 * 100000007))
+        self.assertFalse(is_prime(3215031751))  # strong pseudoprime to bases 2, 3, 5, 7
 
     def test_prime_factors_invalid_input(self) -> None:
         """Test prime_factors raises ValueError for invalid input."""
         with self.assertRaises(ValueError):
-            MathUtils.prime_factors(0)
+            prime_factors(0)
         with self.assertRaises(ValueError):
-            MathUtils.prime_factors(-5)
+            prime_factors(-5)
 
     # ========== mod_pow tests ==========
     def test_mod_pow_basic(self) -> None:
         """Test mod_pow with basic cases."""
-        self.assertEqual(MathUtils.mod_pow(2, 10, 1000), 24)
-        self.assertEqual(MathUtils.mod_pow(3, 5, 7), 5)
-        self.assertEqual(MathUtils.mod_pow(5, 3, 13), 8)
+        self.assertEqual(mod_pow(2, 10, 1000), 24)
+        self.assertEqual(mod_pow(3, 5, 7), 5)
+        self.assertEqual(mod_pow(5, 3, 13), 8)
 
     def test_mod_pow_edge_cases(self) -> None:
         """Test mod_pow with edge cases."""
-        self.assertEqual(MathUtils.mod_pow(2, 0, 5), 1)  # Any number to the 0 is 1
-        self.assertEqual(MathUtils.mod_pow(0, 5, 7), 0)  # 0 to any power is 0
-        self.assertEqual(MathUtils.mod_pow(7, 1, 5), 2)  # 7 mod 5 = 2
+        self.assertEqual(mod_pow(2, 0, 5), 1)  # Any number to the 0 is 1
+        self.assertEqual(mod_pow(0, 5, 7), 0)  # 0 to any power is 0
+        self.assertEqual(mod_pow(7, 1, 5), 2)  # 7 mod 5 = 2
 
     def test_mod_pow_large_exponent(self) -> None:
         """Test mod_pow with a large exponent."""
-        self.assertEqual(MathUtils.mod_pow(2, 100, 1000000007), 976371285)
+        self.assertEqual(mod_pow(2, 100, 1000000007), 976371285)
 
     def test_mod_pow_invalid_input(self) -> None:
         """Test mod_pow raises errors for invalid input."""
         with self.assertRaises(ValueError):
-            MathUtils.mod_pow(2, -1, 5)  # Negative exponent
+            mod_pow(2, -1, 5)  # Negative exponent
         with self.assertRaises(ValueError):
-            MathUtils.mod_pow(2, 3, 0)  # Zero modulus
+            mod_pow(2, 3, 0)  # Zero modulus
         with self.assertRaises(ValueError):
-            MathUtils.mod_pow(2, 3, -5)  # Negative modulus
+            mod_pow(2, 3, -5)  # Negative modulus
 
     # ========== mod_inverse tests ==========
     def test_mod_inverse_basic(self) -> None:
         """Test mod_inverse with basic cases."""
-        self.assertEqual(MathUtils.mod_inverse(3, 7), 5)  # 3*5 = 15 ≡ 1 (mod 7)
-        self.assertEqual(MathUtils.mod_inverse(2, 5), 3)  # 2*3 = 6 ≡ 1 (mod 5)
-        self.assertEqual(MathUtils.mod_inverse(7, 11), 8)  # 7*8 = 56 ≡ 1 (mod 11)
+        self.assertEqual(mod_inverse(3, 7), 5)  # 3*5 = 15 ≡ 1 (mod 7)
+        self.assertEqual(mod_inverse(2, 5), 3)  # 2*3 = 6 ≡ 1 (mod 5)
+        self.assertEqual(mod_inverse(7, 11), 8)  # 7*8 = 56 ≡ 1 (mod 11)
 
     def test_mod_inverse_verify(self) -> None:
         """Verify mod_inverse results are correct."""
         test_cases = [(3, 7), (2, 5), (7, 11), (5, 13), (11, 17)]
         for a, mod in test_cases:
-            inv = MathUtils.mod_inverse(a, mod)
+            inv = mod_inverse(a, mod)
             self.assertEqual((a * inv) % mod, 1, f"({a} * {inv}) % {mod} should be 1")
 
     def test_mod_inverse_no_inverse(self) -> None:
         """Test mod_inverse raises ValueError when inverse doesn't exist."""
         with self.assertRaises(ValueError):
-            MathUtils.mod_inverse(2, 4)  # gcd(2, 4) = 2 != 1
+            mod_inverse(2, 4)  # gcd(2, 4) = 2 != 1
         with self.assertRaises(ValueError):
-            MathUtils.mod_inverse(6, 9)  # gcd(6, 9) = 3 != 1
+            mod_inverse(6, 9)  # gcd(6, 9) = 3 != 1
 
     def test_mod_inverse_invalid_input(self) -> None:
         """Test mod_inverse raises errors for invalid input."""
         with self.assertRaises(ValueError):
-            MathUtils.mod_inverse(3, 0)  # Zero modulus
+            mod_inverse(3, 0)  # Zero modulus
         with self.assertRaises(ValueError):
-            MathUtils.mod_inverse(3, -5)  # Negative modulus
+            mod_inverse(3, -5)  # Negative modulus
 
     # ========== next_prime tests ==========
     def test_next_prime_basic(self) -> None:
         """Test next_prime with basic cases."""
-        self.assertEqual(MathUtils.next_prime(14), 17)
-        self.assertEqual(MathUtils.next_prime(17), 17)  # 17 is already prime
-        self.assertEqual(MathUtils.next_prime(18), 19)
+        self.assertEqual(next_prime(14), 17)
+        self.assertEqual(next_prime(17), 17)  # 17 is already prime
+        self.assertEqual(next_prime(18), 19)
 
     def test_next_prime_edge_cases(self) -> None:
         """Test next_prime with edge cases."""
-        self.assertEqual(MathUtils.next_prime(0), 2)
-        self.assertEqual(MathUtils.next_prime(1), 2)
-        self.assertEqual(MathUtils.next_prime(2), 2)
-        self.assertEqual(MathUtils.next_prime(-10), 2)
+        self.assertEqual(next_prime(0), 2)
+        self.assertEqual(next_prime(1), 2)
+        self.assertEqual(next_prime(2), 2)
+        self.assertEqual(next_prime(-10), 2)
 
     def test_next_prime_sequence(self) -> None:
         """Test next_prime produces correct sequence."""
         expected = [2, 3, 5, 7, 11, 13, 17, 19, 23]
         for i, exp in enumerate(expected):
             if i == 0:
-                self.assertEqual(MathUtils.next_prime(0), exp)
+                self.assertEqual(next_prime(0), exp)
             else:
-                self.assertEqual(MathUtils.next_prime(expected[i - 1] + 1), exp)
+                self.assertEqual(next_prime(expected[i - 1] + 1), exp)
 
     # ========== prev_prime tests ==========
     def test_prev_prime_basic(self) -> None:
         """Test prev_prime with basic cases."""
-        self.assertEqual(MathUtils.prev_prime(14), 13)
-        self.assertEqual(MathUtils.prev_prime(13), 13)  # 13 is already prime
-        self.assertEqual(MathUtils.prev_prime(20), 19)
+        self.assertEqual(prev_prime(14), 13)
+        self.assertEqual(prev_prime(13), 13)  # 13 is already prime
+        self.assertEqual(prev_prime(20), 19)
 
     def test_prev_prime_edge_cases(self) -> None:
         """Test prev_prime with edge cases."""
-        self.assertEqual(MathUtils.prev_prime(2), 2)
-        self.assertEqual(MathUtils.prev_prime(3), 3)
+        self.assertEqual(prev_prime(2), 2)
+        self.assertEqual(prev_prime(3), 3)
 
     def test_prev_prime_no_prime(self) -> None:
         """Test prev_prime raises ValueError when no prime exists."""
         with self.assertRaises(ValueError):
-            MathUtils.prev_prime(1)
+            prev_prime(1)
         with self.assertRaises(ValueError):
-            MathUtils.prev_prime(0)
+            prev_prime(0)
         with self.assertRaises(ValueError):
-            MathUtils.prev_prime(-5)
+            prev_prime(-5)
 
     # ========== totient tests ==========
     def test_totient_basic(self) -> None:
         """Test totient with basic cases."""
-        self.assertEqual(MathUtils.totient(1), 1)
-        self.assertEqual(MathUtils.totient(2), 1)
-        self.assertEqual(MathUtils.totient(12), 4)  # coprimes: 1, 5, 7, 11
-        self.assertEqual(MathUtils.totient(10), 4)  # coprimes: 1, 3, 7, 9
+        self.assertEqual(totient(1), 1)
+        self.assertEqual(totient(2), 1)
+        self.assertEqual(totient(12), 4)  # coprimes: 1, 5, 7, 11
+        self.assertEqual(totient(10), 4)  # coprimes: 1, 3, 7, 9
 
     def test_totient_primes(self) -> None:
         """Test totient for prime numbers (should be p-1)."""
         primes = [2, 3, 5, 7, 11, 13, 17, 19, 23]
         for p in primes:
-            self.assertEqual(MathUtils.totient(p), p - 1, f"totient({p}) should be {p - 1}")
+            self.assertEqual(totient(p), p - 1, f"totient({p}) should be {p - 1}")
 
     def test_totient_prime_powers(self) -> None:
         """Test totient for prime powers (p^k -> p^(k-1) * (p-1))."""
-        self.assertEqual(MathUtils.totient(4), 2)  # 2^2 -> 2^1 * 1 = 2
-        self.assertEqual(MathUtils.totient(8), 4)  # 2^3 -> 2^2 * 1 = 4
-        self.assertEqual(MathUtils.totient(9), 6)  # 3^2 -> 3^1 * 2 = 6
-        self.assertEqual(MathUtils.totient(27), 18)  # 3^3 -> 3^2 * 2 = 18
+        self.assertEqual(totient(4), 2)  # 2^2 -> 2^1 * 1 = 2
+        self.assertEqual(totient(8), 4)  # 2^3 -> 2^2 * 1 = 4
+        self.assertEqual(totient(9), 6)  # 3^2 -> 3^1 * 2 = 6
+        self.assertEqual(totient(27), 18)  # 3^3 -> 3^2 * 2 = 18
 
     def test_totient_100(self) -> None:
         """Test totient(100)."""
-        self.assertEqual(MathUtils.totient(100), 40)
+        self.assertEqual(totient(100), 40)
 
     def test_totient_invalid_input(self) -> None:
         """Test totient raises ValueError for invalid input."""
         with self.assertRaises(ValueError):
-            MathUtils.totient(0)
+            totient(0)
         with self.assertRaises(ValueError):
-            MathUtils.totient(-5)
+            totient(-5)
 
     # ========== divisors tests ==========
     def test_divisors_basic(self) -> None:
         """Test divisors with basic cases."""
-        self.assertEqual(MathUtils.divisors(1), [1])
-        self.assertEqual(MathUtils.divisors(6), [1, 2, 3, 6])
-        self.assertEqual(MathUtils.divisors(12), [1, 2, 3, 4, 6, 12])
-        self.assertEqual(MathUtils.divisors(60), [1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60])
+        self.assertEqual(divisors(1), [1])
+        self.assertEqual(divisors(6), [1, 2, 3, 6])
+        self.assertEqual(divisors(12), [1, 2, 3, 4, 6, 12])
+        self.assertEqual(divisors(60), [1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60])
 
     def test_divisors_primes(self) -> None:
         """Test divisors for prime numbers."""
         primes = [2, 3, 5, 7, 11, 13]
         for p in primes:
-            self.assertEqual(MathUtils.divisors(p), [1, p], f"divisors({p}) should be [1, {p}]")
+            self.assertEqual(divisors(p), [1, p], f"divisors({p}) should be [1, {p}]")
 
     def test_divisors_perfect_square(self) -> None:
         """Test divisors for perfect squares."""
-        self.assertEqual(MathUtils.divisors(16), [1, 2, 4, 8, 16])
-        self.assertEqual(MathUtils.divisors(36), [1, 2, 3, 4, 6, 9, 12, 18, 36])
+        self.assertEqual(divisors(16), [1, 2, 4, 8, 16])
+        self.assertEqual(divisors(36), [1, 2, 3, 4, 6, 9, 12, 18, 36])
 
     def test_divisors_invalid_input(self) -> None:
         """Test divisors raises ValueError for invalid input."""
         with self.assertRaises(ValueError):
-            MathUtils.divisors(0)
+            divisors(0)
         with self.assertRaises(ValueError):
-            MathUtils.divisors(-10)
+            divisors(-10)
 
     # ========== MathUtils.evaluate() integration tests ==========
     # These tests verify the AI path works (MathUtils.evaluate -> Python functions)
@@ -2118,34 +2150,34 @@ class TestSequencesAndSeries(unittest.TestCase):
     def test_summation_basic(self) -> None:
         """Test summation with basic cases."""
         # Sum of n from 1 to 5 = 1+2+3+4+5 = 15
-        self.assertEqual(MathUtils.summation("n", "n", 1, 5), 15)
+        self.assertEqual(summation("n", "n", 1, 5), 15)
 
     def test_summation_squares(self) -> None:
         """Test summation of squares."""
         # Sum of n^2 from 1 to 5 = 1+4+9+16+25 = 55
-        self.assertEqual(MathUtils.summation("n^2", "n", 1, 5), 55)
+        self.assertEqual(summation("n^2", "n", 1, 5), 55)
 
     def test_summation_empty_range(self) -> None:
         """Test summation with start > end returns 0."""
-        self.assertEqual(MathUtils.summation("n", "n", 5, 1), 0)
+        self.assertEqual(summation("n", "n", 5, 1), 0)
 
     def test_summation_single_term(self) -> None:
         """Test summation with single term."""
-        self.assertEqual(MathUtils.summation("n^2", "n", 3, 3), 9)
+        self.assertEqual(summation("n^2", "n", 3, 3), 9)
 
     def test_summation_geometric(self) -> None:
         """Test summation with geometric terms."""
         # Sum of 2^n from 0 to 4 = 1+2+4+8+16 = 31
-        self.assertEqual(MathUtils.summation("2^n", "n", 0, 4), 31)
+        self.assertEqual(summation("2^n", "n", 0, 4), 31)
 
     def test_summation_rejects_too_many_terms(self) -> None:
         with self.assertRaises(ValueError):
-            MathUtils.summation("n", "n", 0, 100000)  # 100001 terms
+            summation("n", "n", 0, 100000)  # 100001 terms
 
     def test_summation_index_named_like_a_constant(self) -> None:
         # math.js's scope overrides its constants i and e (a CAS reads i^2 as -1)
-        self.assertEqual(MathUtils.summation("i^2", "i", 1, 3), 14)
-        self.assertEqual(MathUtils.summation("e", "e", 1, 3), 6)
+        self.assertEqual(summation("i^2", "i", 1, 3), 14)
+        self.assertEqual(summation("e", "e", 1, 3), 6)
         self.assertEqual(str(MathUtils.evaluate("summation('i^2','i',1,3)")), "14")
         # numbers, not text: 3*summation(...) is not "555555"
         self.assertEqual(str(MathUtils.evaluate("3*summation('k','k',1,10)")), "165")
@@ -2153,183 +2185,183 @@ class TestSequencesAndSeries(unittest.TestCase):
 
     def test_summation_reads_python_powers(self) -> None:
         # evaluate_expression passes the quoted term on in Python syntax
-        self.assertEqual(MathUtils.summation("k**2", "k", 1, 3), 14)
-        self.assertEqual(MathUtils.summation("k(k+1)", "k", 1, 3), 20)
+        self.assertEqual(summation("k**2", "k", 1, 3), 14)
+        self.assertEqual(summation("k(k+1)", "k", 1, 3), 20)
 
     def test_summation_of_many_terms(self) -> None:
-        total = float(MathUtils.summation("1/k^2", "k", 1, 100000))
+        total = float(summation("1/k^2", "k", 1, 100000))
         self.assertAlmostEqual(total, math.pi**2 / 6 - 1 / 100000, places=9)
 
     def test_summation_rejects_terms_that_are_not_real(self) -> None:
         with self.assertRaises(ValueError):
-            MathUtils.summation("sqrt(k)", "k", -1, 1)
+            summation("sqrt(k)", "k", -1, 1)
         with self.assertRaises(ValueError):
-            MathUtils.summation("1/k", "k", 0, 2)
+            summation("1/k", "k", 0, 2)
 
     # ========== product tests ==========
     def test_product_factorial(self) -> None:
         """Test product to compute factorial."""
         # Product of n from 1 to 5 = 5! = 120
-        self.assertEqual(MathUtils.product("n", "n", 1, 5), 120)
+        self.assertEqual(product("n", "n", 1, 5), 120)
 
     def test_product_empty_range(self) -> None:
         """Test product with start > end returns 1."""
-        self.assertEqual(MathUtils.product("n", "n", 5, 1), 1)
+        self.assertEqual(product("n", "n", 5, 1), 1)
 
     def test_product_powers(self) -> None:
         """Test product of powers."""
         # Product of 2^n from 1 to 3 = 2 * 4 * 8 = 64
-        self.assertEqual(MathUtils.product("2^n", "n", 1, 3), 64)
+        self.assertEqual(product("2^n", "n", 1, 3), 64)
 
     def test_product_single_term(self) -> None:
         """Test product with single term."""
-        self.assertEqual(MathUtils.product("n", "n", 5, 5), 5)
+        self.assertEqual(product("n", "n", 5, 5), 5)
 
     def test_product_rejects_too_many_terms(self) -> None:
         with self.assertRaises(ValueError):
-            MathUtils.product("n", "n", 0, 100000)  # 100001 terms
+            product("n", "n", 0, 100000)  # 100001 terms
 
     def test_product_index_named_like_a_constant(self) -> None:
-        self.assertEqual(MathUtils.product("i+1", "i", 1, 3), 24)
+        self.assertEqual(product("i+1", "i", 1, 3), 24)
 
     # ========== arithmetic_sum tests ==========
     def test_arithmetic_sum_basic(self) -> None:
         """Test arithmetic_sum with basic cases."""
         # 1, 3, 5, 7, 9 (a=1, d=2, n=5) -> 25
-        self.assertEqual(MathUtils.arithmetic_sum(1, 2, 5), 25)
+        self.assertEqual(arithmetic_sum(1, 2, 5), 25)
 
     def test_arithmetic_sum_natural_numbers(self) -> None:
         """Test arithmetic_sum for natural numbers."""
         # 1+2+3+...+10 = 55
-        self.assertEqual(MathUtils.arithmetic_sum(1, 1, 10), 55)
+        self.assertEqual(arithmetic_sum(1, 1, 10), 55)
 
     def test_arithmetic_sum_single_term(self) -> None:
         """Test arithmetic_sum with single term."""
-        self.assertEqual(MathUtils.arithmetic_sum(7, 3, 1), 7)
+        self.assertEqual(arithmetic_sum(7, 3, 1), 7)
 
     def test_arithmetic_sum_negative_diff(self) -> None:
         """Test arithmetic_sum with negative difference."""
         # 10, 8, 6, 4, 2 (a=10, d=-2, n=5) -> 30
-        self.assertEqual(MathUtils.arithmetic_sum(10, -2, 5), 30)
+        self.assertEqual(arithmetic_sum(10, -2, 5), 30)
 
     def test_arithmetic_sum_invalid_n(self) -> None:
         """Test arithmetic_sum raises for n < 1."""
         with self.assertRaises(ValueError):
-            MathUtils.arithmetic_sum(1, 1, 0)
+            arithmetic_sum(1, 1, 0)
 
     # ========== geometric_sum tests ==========
     def test_geometric_sum_basic(self) -> None:
         """Test geometric_sum with basic cases."""
         # 1 + 2 + 4 + 8 + 16 = 31 (a=1, r=2, n=5)
-        self.assertEqual(MathUtils.geometric_sum(1, 2, 5), 31)
+        self.assertEqual(geometric_sum(1, 2, 5), 31)
 
     def test_geometric_sum_ratio_one(self) -> None:
         """Test geometric_sum with ratio = 1."""
         # 5 + 5 + 5 = 15 (a=5, r=1, n=3)
-        self.assertEqual(MathUtils.geometric_sum(5, 1, 3), 15)
+        self.assertEqual(geometric_sum(5, 1, 3), 15)
 
     def test_geometric_sum_fractional_ratio(self) -> None:
         """Test geometric_sum with fractional ratio."""
         # 1 + 0.5 + 0.25 = 1.75 (a=1, r=0.5, n=3)
-        self.assertEqual(MathUtils.geometric_sum(1, 0.5, 3), 1.75)
+        self.assertEqual(geometric_sum(1, 0.5, 3), 1.75)
 
     def test_geometric_sum_single_term(self) -> None:
         """Test geometric_sum with single term."""
-        self.assertEqual(MathUtils.geometric_sum(7, 2, 1), 7)
+        self.assertEqual(geometric_sum(7, 2, 1), 7)
 
     def test_geometric_sum_invalid_n(self) -> None:
         """Test geometric_sum raises for n < 1."""
         with self.assertRaises(ValueError):
-            MathUtils.geometric_sum(1, 2, 0)
+            geometric_sum(1, 2, 0)
 
     # ========== geometric_sum_infinite tests ==========
     def test_geometric_sum_infinite_convergent(self) -> None:
         """Test geometric_sum_infinite with convergent series."""
         # a/(1-r) = 1/(1-0.5) = 2
-        self.assertEqual(MathUtils.geometric_sum_infinite(1, 0.5), 2)
+        self.assertEqual(geometric_sum_infinite(1, 0.5), 2)
 
     def test_geometric_sum_infinite_third(self) -> None:
         """Test geometric_sum_infinite with r=1/3."""
         # a/(1-r) = 1/(1-1/3) = 1.5 (up to float rounding)
-        self.assertAlmostEqual(MathUtils.geometric_sum_infinite(1, 1 / 3), 1.5, places=12)
+        self.assertAlmostEqual(geometric_sum_infinite(1, 1 / 3), 1.5, places=12)
 
     def test_geometric_sum_infinite_negative_ratio(self) -> None:
         """Test geometric_sum_infinite with negative ratio."""
         # a/(1-r) = 1/(1-(-0.5)) = 1/1.5 = 2/3
-        result = MathUtils.geometric_sum_infinite(1, -0.5)
+        result = geometric_sum_infinite(1, -0.5)
         self.assertAlmostEqual(result, 2 / 3, places=10)
 
     def test_geometric_sum_infinite_divergent(self) -> None:
         """Test geometric_sum_infinite raises for divergent series."""
         with self.assertRaises(ValueError):
-            MathUtils.geometric_sum_infinite(1, 1)
+            geometric_sum_infinite(1, 1)
         with self.assertRaises(ValueError):
-            MathUtils.geometric_sum_infinite(1, 2)
+            geometric_sum_infinite(1, 2)
         with self.assertRaises(ValueError):
-            MathUtils.geometric_sum_infinite(1, -1)
+            geometric_sum_infinite(1, -1)
 
     # ========== ratio_test tests ==========
     def test_ratio_test_converges(self) -> None:
         """Test ratio_test identifies convergent series."""
         # 1/n! converges (ratio -> 0)
-        result = MathUtils.ratio_test("1/factorial(n)", "n")
+        result = ratio_test("1/factorial(n)", "n")
         self.assertIn("Converges", result)
 
     def test_ratio_test_diverges(self) -> None:
         """Test ratio_test identifies divergent series."""
         # 2^n diverges (ratio = 2 > 1)
-        result = MathUtils.ratio_test("2^n", "n")
+        result = ratio_test("2^n", "n")
         self.assertIn("Diverges", result)
 
     def test_ratio_test_geometric_half(self) -> None:
         """Test ratio_test with (1/2)^n."""
         # (1/2)^n converges (ratio = 0.5)
-        result = MathUtils.ratio_test("(1/2)^n", "n")
+        result = ratio_test("(1/2)^n", "n")
         self.assertIn("Converges", result)
 
     # ========== root_test tests ==========
     def test_root_test_converges(self) -> None:
         """Test root_test identifies convergent series."""
         # (1/2)^n converges (L = 0.5)
-        result = MathUtils.root_test("(1/2)^n", "n")
+        result = root_test("(1/2)^n", "n")
         self.assertIn("Converges", result)
 
     def test_root_test_diverges(self) -> None:
         """Test root_test identifies divergent series."""
         # 2^n diverges (L = 2)
-        result = MathUtils.root_test("2^n", "n")
+        result = root_test("2^n", "n")
         self.assertIn("Diverges", result)
 
     def test_root_test_reports_numeric_limit(self) -> None:
         """Test root_test evaluates a symbolic limit (e.g. e^(-0.69...)) to a number."""
-        result = MathUtils.root_test("(1/2)^n", "n")
+        result = root_test("(1/2)^n", "n")
         self.assertEqual(result, "Converges (L = 0.5)")
 
     def test_ratio_and_root_test_more_series(self) -> None:
         """Test ratio_test/root_test on further series with known limits."""
-        self.assertIn("Converges", MathUtils.ratio_test("n/2^n", "n"))
-        self.assertIn("Converges", MathUtils.root_test("n/2^n", "n"))
-        self.assertIn("Converges", MathUtils.ratio_test("3^n/factorial(n)", "n"))
-        self.assertIn("Converges", MathUtils.ratio_test("(-1)^n/2^n", "n"))
-        self.assertIn("Diverges", MathUtils.ratio_test("(-2)^n", "n"))
-        self.assertIn("Diverges", MathUtils.root_test("3^n/n", "n"))
-        self.assertIn("Inconclusive", MathUtils.ratio_test("1/n^2", "n"))
-        self.assertIn("Inconclusive", MathUtils.root_test("1/n", "n"))
-        self.assertEqual(MathUtils.ratio_test("1/n!", "n"), "Converges (L = 0)")
+        self.assertIn("Converges", ratio_test("n/2^n", "n"))
+        self.assertIn("Converges", root_test("n/2^n", "n"))
+        self.assertIn("Converges", ratio_test("3^n/factorial(n)", "n"))
+        self.assertIn("Converges", ratio_test("(-1)^n/2^n", "n"))
+        self.assertIn("Diverges", ratio_test("(-2)^n", "n"))
+        self.assertIn("Diverges", root_test("3^n/n", "n"))
+        self.assertIn("Inconclusive", ratio_test("1/n^2", "n"))
+        self.assertIn("Inconclusive", root_test("1/n", "n"))
+        self.assertEqual(ratio_test("1/n!", "n"), "Converges (L = 0)")
 
     # ========== p_series_test tests ==========
     def test_p_series_test_converges(self) -> None:
         """Test p_series_test with p > 1 (converges)."""
-        self.assertEqual(MathUtils.p_series_test(2), "Converges")
-        self.assertEqual(MathUtils.p_series_test(1.5), "Converges")
-        self.assertEqual(MathUtils.p_series_test(3), "Converges")
+        self.assertEqual(p_series_test(2), "Converges")
+        self.assertEqual(p_series_test(1.5), "Converges")
+        self.assertEqual(p_series_test(3), "Converges")
 
     def test_p_series_test_diverges(self) -> None:
         """Test p_series_test with p <= 1 (diverges)."""
-        self.assertEqual(MathUtils.p_series_test(1), "Diverges")
-        self.assertEqual(MathUtils.p_series_test(0.5), "Diverges")
-        self.assertEqual(MathUtils.p_series_test(0), "Diverges")
-        self.assertEqual(MathUtils.p_series_test(-1), "Diverges")
+        self.assertEqual(p_series_test(1), "Diverges")
+        self.assertEqual(p_series_test(0.5), "Diverges")
+        self.assertEqual(p_series_test(0), "Diverges")
+        self.assertEqual(p_series_test(-1), "Diverges")
 
 
 class TestSequencesAndSeriesEvaluate(unittest.TestCase):

@@ -18,7 +18,7 @@ Geometric Properties:
 Dependencies:
     - constants: Angle defaults
     - drawables.drawable: Base class interface
-    - utils.math_utils: Angle calculation and geometric validation
+    - utils.geometry.angles: Angle calculation and geometric validation
 """
 
 from __future__ import annotations
@@ -34,7 +34,8 @@ from constants import (
 from drawables.drawable import Drawable
 from drawables.point import Point
 from drawables.segment import Segment
-import utils.math_utils as math_utils
+from utils.geometry.angles import are_points_valid_for_angle_geometry, calculate_angle_degrees
+from utils.geometry.points import EPSILON
 
 
 class Angle(Drawable):
@@ -155,7 +156,7 @@ class Angle(Drawable):
 
         return cast(
             bool,
-            math_utils.MathUtils.are_points_valid_for_angle_geometry(
+            are_points_valid_for_angle_geometry(
                 (common_vertex_point_obj.x, common_vertex_point_obj.y),
                 (arm1_point_obj.x, arm1_point_obj.y),
                 (arm2_point_obj.x, arm2_point_obj.y),
@@ -216,7 +217,7 @@ class Angle(Drawable):
             return cast(Optional[float], cached[1])
         raw = cast(
             Optional[float],
-            math_utils.MathUtils.calculate_angle_degrees(vertex_coords, arm1_coords, arm2_coords),
+            calculate_angle_degrees(vertex_coords, arm1_coords, arm2_coords),
         )
         self._raw_angle_cache: Tuple[Any, Optional[float]] = (key, raw)
         return raw
@@ -224,7 +225,7 @@ class Angle(Drawable):
     @property
     def angle_degrees(self) -> Optional[float]:
         """Display angle (small or reflex, per is_reflex), computed from the current points."""
-        return self._calculate_display_angle(self.raw_angle_degrees, self.is_reflex, math_utils.MathUtils.EPSILON)
+        return self._calculate_display_angle(self.raw_angle_degrees, self.is_reflex, EPSILON)
 
     def get_class_name(self) -> str:
         return "Angle"
@@ -251,7 +252,7 @@ class Angle(Drawable):
         if current_arc_radius <= 0:
             return None
 
-        epsilon: float = math_utils.MathUtils.EPSILON  # Use MathUtils.EPSILON
+        epsilon: float = EPSILON
 
         # Calculate angles in a y-up frame to preserve mathematical CCW orientation
         angle_v_p1_rad: float = math.atan2(vy - p1y, p1x - vx)

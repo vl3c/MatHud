@@ -22,7 +22,6 @@ Dependencies:
     - drawables.drawable: Base class interface
     - drawables.polygon: Rotation capabilities
     - utils.geometry.geometry_utils: Type classification helpers
-    - utils.math_utils: Geometric validation
 """
 
 from __future__ import annotations

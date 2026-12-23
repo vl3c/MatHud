@@ -20,7 +20,6 @@ Dependencies:
     - drawables.drawable: Base class interface
     - drawables.point: Endpoint objects
     - drawables.segment: Underlying line representation
-    - utils.math_utils: Angle and geometric calculations
 """
 
 from __future__ import annotations

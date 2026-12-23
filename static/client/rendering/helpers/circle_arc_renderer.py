@@ -18,7 +18,7 @@ import math
 from drawables.circle_arc import arc_start_and_sweep
 from rendering.helpers.shape_decorator import _manages_shape
 from rendering.primitives import StrokeStyle
-from utils.math_utils import MathUtils
+from utils.geometry.points import EPSILON
 
 
 def _map_circle_arc_to_screen(circle_arc, coordinate_mapper, style):
@@ -79,7 +79,7 @@ def _compute_circle_arc_sweep(circle_arc, center_screen, point1_screen):
         bool(getattr(circle_arc, "use_major_arc", False)),
     )
     sweep_delta = abs(sweep)
-    if min(sweep_delta, 2 * math.pi - sweep_delta) < MathUtils.EPSILON:
+    if min(sweep_delta, 2 * math.pi - sweep_delta) < EPSILON:
         return None
     math_ccw = sweep > 0
 

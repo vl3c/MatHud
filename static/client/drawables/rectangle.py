@@ -21,7 +21,7 @@ Dependencies:
     - constants: Default styling values
     - drawables.drawable: Base class interface
     - drawables.polygon: Rotation capabilities
-    - utils.math_utils: Rectangle validation and geometric calculations
+    - utils.geometry.polygons: Rectangle validation and geometric calculations
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ from constants import default_color
 from drawables.point import Point
 from drawables.quadrilateral import Quadrilateral
 from drawables.segment import Segment
-from utils.math_utils import MathUtils
+from utils.geometry.polygons import is_rectangle
 
 
 class Rectangle(Quadrilateral):
@@ -68,7 +68,7 @@ class Rectangle(Quadrilateral):
         # The quadrilateral checks that the segments close a loop (in any direction) and orders the vertices.
         super().__init__(segment1, segment2, segment3, segment4, color=color)
         corners = [(point.x, point.y) for point in self._points]
-        if not MathUtils.is_rectangle(*[coordinate for corner in corners for coordinate in corner]):
+        if not is_rectangle(*[coordinate for corner in corners for coordinate in corner]):
             raise ValueError("The quadrilateral formed by the segments is not a rectangle")
         # "rectangle" comes from the computed flags, so a sheared rectangle stops listing it.
         self._set_base_type_labels(["quadrilateral"])

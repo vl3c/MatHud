@@ -15,7 +15,8 @@ from types import SimpleNamespace
 from server_tests import client_renderer  # noqa: F401  (browser stub, so the client modules import)
 from drawables.circle_arc import arc_start_and_sweep
 from utils.geometry.geometry_utils import GeometryUtils
-from utils.math_utils import MathUtils
+from utils.geometry.circles import circle_segment_intersections
+from utils.geometry.polygons import circumcenter, incenter_and_inradius
 from utils.geometry.relation_inspector import RelationInspector
 
 
@@ -192,7 +193,7 @@ class TestCircleSegmentIntersections(unittest.TestCase):
                 dx, dy = -math.sin(angle), math.cos(angle)
                 segment = ((px - r * dx, py - r * dy), (px + r * dx, py + r * dy))
 
-                hits = MathUtils.circle_segment_intersections(cx, cy, r, segment)
+                hits = circle_segment_intersections(cx, cy, r, segment)
 
                 self.assertEqual(len(hits), 1, (scale, cx, cy, r, angle))
                 self.assertAlmostEqual(hits[0]["x"], px, delta=1e-9 * scale)
@@ -200,17 +201,17 @@ class TestCircleSegmentIntersections(unittest.TestCase):
 
     def test_chords_of_tiny_circles_land_on_the_circle(self) -> None:
         for r in (1e-3, 1e-5, 1e-6):
-            hits = MathUtils.circle_segment_intersections(0, 0, r, ((-2 * r, 0.3 * r), (2 * r, 0.3 * r)))
+            hits = circle_segment_intersections(0, 0, r, ((-2 * r, 0.3 * r), (2 * r, 0.3 * r)))
             self.assertEqual(len(hits), 2)
             for hit in hits:
                 self.assertAlmostEqual(math.hypot(hit["x"], hit["y"]) / r, 1.0, places=12)
             self.assertLess(hits[0]["x"], hits[1]["x"])
 
     def test_misses_and_degenerate_inputs_give_nothing(self) -> None:
-        self.assertEqual(MathUtils.circle_segment_intersections(0, 0, 1, ((2, 2), (3, 3))), [])
-        self.assertEqual(MathUtils.circle_segment_intersections(0, 0, 0, ((-1, 0), (1, 0))), [])
-        self.assertEqual(MathUtils.circle_segment_intersections(0, 0, 1, ((1, 0), (1, 0))), [])
-        inside = MathUtils.circle_segment_intersections(0, 0, 5, ((0, 0), (1, 1)))
+        self.assertEqual(circle_segment_intersections(0, 0, 1, ((2, 2), (3, 3))), [])
+        self.assertEqual(circle_segment_intersections(0, 0, 0, ((-1, 0), (1, 0))), [])
+        self.assertEqual(circle_segment_intersections(0, 0, 1, ((1, 0), (1, 0))), [])
+        inside = circle_segment_intersections(0, 0, 5, ((0, 0), (1, 1)))
         self.assertEqual(inside, [])
 
 
@@ -237,16 +238,16 @@ class TestIncircleScale(unittest.TestCase):
     def test_small_triangles_have_an_incircle_like_their_circumcircle(self) -> None:
         for scale in (1.0, 1e-4, 1e-6):
             vertices = (0.0, 0.0, 3 * scale, 0.0, 0.0, 4 * scale)
-            MathUtils.circumcenter(*vertices)
-            cx, cy, r = MathUtils.incenter_and_inradius(*vertices)
+            circumcenter(*vertices)
+            cx, cy, r = incenter_and_inradius(*vertices)
             self.assertAlmostEqual(r / scale, 1.0, places=9)
             self.assertAlmostEqual(cx / scale, 1.0, places=9)
 
     def test_collinear_points_have_no_incircle(self) -> None:
         with self.assertRaises(ValueError):
-            MathUtils.incenter_and_inradius(0, 0, 1e-6, 0, 2e-6, 0)
+            incenter_and_inradius(0, 0, 1e-6, 0, 2e-6, 0)
         with self.assertRaises(ValueError):
-            MathUtils.incenter_and_inradius(0, 0, 1e6, 1e6, 3e6, 3e6)
+            incenter_and_inradius(0, 0, 1e6, 1e6, 3e6, 3e6)
 
 
 if __name__ == "__main__":

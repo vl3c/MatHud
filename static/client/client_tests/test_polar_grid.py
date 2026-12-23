@@ -157,42 +157,42 @@ class TestPolarGrid(unittest.TestCase):
 
 class TestPolarGridConversions(unittest.TestCase):
     def test_rectangular_to_polar(self) -> None:
-        from utils.math_utils import MathUtils
+        from utils.geometry.points import rectangular_to_polar
 
-        r, theta = MathUtils.rectangular_to_polar(3, 4)
+        r, theta = rectangular_to_polar(3, 4)
         self.assertAlmostEqual(r, 5, places=10)
 
-        r, theta = MathUtils.rectangular_to_polar(1, 0)
+        r, theta = rectangular_to_polar(1, 0)
         self.assertAlmostEqual(r, 1, places=10)
         self.assertAlmostEqual(theta, 0, places=10)
 
-        r, theta = MathUtils.rectangular_to_polar(0, 1)
+        r, theta = rectangular_to_polar(0, 1)
         self.assertAlmostEqual(r, 1, places=10)
         self.assertAlmostEqual(theta, math.pi / 2, places=10)
 
     def test_polar_to_rectangular(self) -> None:
-        from utils.math_utils import MathUtils
+        from utils.geometry.points import polar_to_rectangular
 
-        x, y = MathUtils.polar_to_rectangular(5, 0)
+        x, y = polar_to_rectangular(5, 0)
         self.assertAlmostEqual(x, 5, places=10)
         self.assertAlmostEqual(y, 0, places=10)
 
-        x, y = MathUtils.polar_to_rectangular(1, math.pi / 2)
+        x, y = polar_to_rectangular(1, math.pi / 2)
         self.assertAlmostEqual(x, 0, places=10)
         self.assertAlmostEqual(y, 1, places=10)
 
-        x, y = MathUtils.polar_to_rectangular(1, math.pi / 4)
+        x, y = polar_to_rectangular(1, math.pi / 4)
         expected = math.sqrt(2) / 2
         self.assertAlmostEqual(x, expected, places=10)
         self.assertAlmostEqual(y, expected, places=10)
 
     def test_roundtrip_conversion(self) -> None:
-        from utils.math_utils import MathUtils
+        from utils.geometry.points import polar_to_rectangular, rectangular_to_polar
 
         test_cases = [(3, 4), (-3, 4), (-3, -4), (3, -4), (1.5, 2.5)]
 
         for orig_x, orig_y in test_cases:
-            r, theta = MathUtils.rectangular_to_polar(orig_x, orig_y)
-            x, y = MathUtils.polar_to_rectangular(r, theta)
+            r, theta = rectangular_to_polar(orig_x, orig_y)
+            x, y = polar_to_rectangular(r, theta)
             self.assertAlmostEqual(x, orig_x, places=10)
             self.assertAlmostEqual(y, orig_y, places=10)

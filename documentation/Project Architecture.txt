@@ -265,6 +265,7 @@ static/client/
 │   ├── expression_evaluator.py       # Mathematical expression evaluation
 │   ├── expression_functions.py       # Function rows the validator and MathUtils derive from
 │   ├── expression_validator.py       # Expression syntax validation
+│   ├── function_implementations.py   # The implementations function rows name as text (they need the browser)
 │   └── parameter_expressions.py      # Coordinates and radii written in parameters
 ├── tools/                            # The AI tools: registry, execution, results
 │   ├── canvas_name_tools.py          # Math tools that read names of drawings
@@ -387,10 +388,11 @@ static/client/
 │   ├── sequence_plot_manager.py       # plot_sequence, plot_cobweb
 │   └── polygon_type.py                # Polygon type enumeration
 ├── utils/                             # Utility modules
-│   ├── math_utils.py                 # Mathematical utility functions (the CAS tools ask the server's SymPy)
+│   ├── math_utils.py                 # Evaluation, CAS answers, equations, limits, integrals, asymptotes
 │   ├── computation_utils.py          # Computational helper functions
 │   ├── style_utils.py                # Style and UI utility functions
 │   ├── algebra/                      # Linear algebra, polynomials, number theory
+│   │   ├── integer_functions.py      # gcd, is_prime, combinations, ... as expressions call them
 │   │   ├── linear_algebra_utils.py   # Matrix and vector expressions
 │   │   ├── linear_systems.py         # Linear systems without SymPy
 │   │   ├── matrix_rref.py            # Row reduction
@@ -402,7 +404,8 @@ static/client/
 │   │   ├── curve_pair_intersections.py # Crossings of two plotted curves
 │   │   ├── function_features.py      # Zeros, extrema, inflections, discontinuities
 │   │   ├── numeric_integration.py    # Adaptive quadrature
-│   │   └── sequences.py              # Sequence terms, orbits of x -> g(x) and their classification
+│   │   ├── sequences.py              # Sequence terms, orbits of x -> g(x) and their classification
+│   │   └── series.py                 # Finite sums and products, standard series, convergence tests
 │   ├── cas/                          # Symbolic tools: SymPy requests and checks
 │   │   ├── cas_numeric.py            # Adaptive quadrature, polynomial roots, tidy number text
 │   │   ├── cas_text.py               # Reading tool input: relations, intervals, products, sums
@@ -417,14 +420,21 @@ static/client/
 │   │   ├── symbolic_checks.py        # Numeric checks of symbolic answers
 │   │   ├── sympy_client.py           # Synchronous POST /api/cas requests to the server's SymPy engine
 │   │   └── taylor.py                 # taylor_polynomial: SymPy's Taylor polynomial, checked numerically
-│   ├── geometry/                     # Polygons, intersections, relations, areas
+│   ├── geometry/                     # Points, segments, circles, polygons, intersections, relations, areas
+│   │   ├── angles.py                 # The angle three points form
+│   │   ├── arcs.py                   # Points sampled on circular and elliptical arcs
 │   │   ├── area_expression_evaluator.py # Area of unions, intersections and differences of regions
 │   │   ├── canonicalizers/           # Rectangle corners from a diagonal or noisy vertices
+│   │   ├── circles.py                # Circle equations, tangent slopes, crossings with segments
+│   │   ├── ellipses.py               # Ellipse equations, tangent slopes, crossings with segments
 │   │   ├── geometry_utils.py         # Geometric utility functions
 │   │   ├── object_intersections.py   # Where two drawn objects meet
+│   │   ├── points.py                 # Distances, products, orientation, polar coordinates, EPSILON
 │   │   ├── polygon_subtype_checks.py # Fit given vertices to a requested subtype (verbatim, adjusted or refused)
 │   │   ├── polygon_subtypes.py       # Triangle/quadrilateral subtype enums
-│   │   └── relation_inspector.py     # Checks parallel, tangent, congruent and similar relations
+│   │   ├── polygons.py               # The rectangle test, circumcentre and incentre
+│   │   ├── relation_inspector.py     # Checks parallel, tangent, congruent and similar relations
+│   │   └── segments.py               # Endpoints of segments, points on them, line equations
 │   ├── graphs/                       # Graph algorithms, layout, analysis
 │   │   ├── graph_analyzer.py         # Graph analysis dispatcher (shortest path, MST, etc.)
 │   │   ├── graph_layout.py           # Graph layout algorithms (tree, radial, circular, grid, force)
@@ -440,6 +450,7 @@ static/client/
 │       ├── distributions.py           # DISTRIBUTIONS table: one DistributionSpec per type
 │       ├── distribution_plot.py       # Drawn range, bars per value, shaded probability
 │       ├── distribution_tool.py       # compute_distribution tool
+│       ├── list_statistics.py         # mean, stdev, pvariance, ... of a list, as expressions call them
 │       ├── inference_samples.py       # Sample, alpha, level and count parsing for the inference tools
 │       ├── inference_setup.py         # Estimate, standard error and df per test or interval type
 │       ├── hypothesis_tests.py        # z, t, two-sample, paired and proportion tests

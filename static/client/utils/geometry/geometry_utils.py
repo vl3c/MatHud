@@ -18,7 +18,7 @@ Use Cases:
 
 Dependencies:
     - itertools.combinations: Graph pair analysis
-    - utils.math_utils: Segment matching operations
+    - utils.geometry.circles, utils.geometry.ellipses: Crossings of circles and ellipses with segments
     - utils.graphs.graph_utils: Graph theory primitives
 """
 
@@ -27,7 +27,9 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING, Callable, Dict, List, Optional, Sequence, Set, Tuple, Union
 
-from utils.math_utils import MathUtils
+from utils.geometry.circles import circle_segment_intersections
+from utils.geometry.ellipses import ellipse_segment_intersections
+from utils.geometry.points import EPSILON
 from utils.graphs.graph_utils import Edge, GraphUtils
 
 if TYPE_CHECKING:
@@ -321,7 +323,7 @@ class GeometryUtils:
     def _comparison_tolerance(reference: float = 1.0, *, override: Optional[float] = None) -> float:
         if override is not None:
             return float(override)
-        tolerance: float = max(abs(reference) * GeometryUtils.SIDE_LENGTH_RELATIVE_TOLERANCE, MathUtils.EPSILON)
+        tolerance: float = max(abs(reference) * GeometryUtils.SIDE_LENGTH_RELATIVE_TOLERANCE, EPSILON)
         return tolerance
 
     @staticmethod
@@ -535,7 +537,7 @@ class GeometryUtils:
     ) -> List[Tuple[float, float]]:
         """
         Find intersection points between a line segment and a circular arc.
-        Delegates to MathUtils for core calculation, then filters by arc range.
+        Takes the whole curve's crossings, then filters by arc range.
         """
 
         class SegmentAdapter:
@@ -544,7 +546,7 @@ class GeometryUtils:
                 self.point2 = type("P", (), {"x": p2[0], "y": p2[1]})()
 
         segment = SegmentAdapter(seg_start, seg_end)
-        raw_intersections = MathUtils.circle_segment_intersections(center[0], center[1], radius, segment)
+        raw_intersections = circle_segment_intersections(center[0], center[1], radius, segment)
 
         results: List[Tuple[float, float]] = []
         for hit in raw_intersections:
@@ -568,7 +570,7 @@ class GeometryUtils:
     ) -> List[Tuple[float, float]]:
         """
         Find intersection points between a line segment and an elliptical arc.
-        Delegates to MathUtils for core calculation, then filters by arc range.
+        Takes the whole curve's crossings, then filters by arc range.
         """
 
         class SegmentAdapter:
@@ -578,7 +580,7 @@ class GeometryUtils:
 
         segment = SegmentAdapter(seg_start, seg_end)
         rotation_degrees = math.degrees(rotation)
-        raw_intersections = MathUtils.ellipse_segment_intersections(
+        raw_intersections = ellipse_segment_intersections(
             center[0], center[1], radius_x, radius_y, rotation_degrees, segment
         )
 

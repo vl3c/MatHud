@@ -30,7 +30,6 @@ State Management:
 
 Dependencies:
     - drawables.ellipse: Ellipse geometric object
-    - utils.math_utils: Mathematical utilities (though MathUtils import is unused)
 """
 
 from __future__ import annotations
