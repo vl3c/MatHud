@@ -64,7 +64,7 @@ _TOOLS: Dict[str, _Texts] = {
     ),
     "integrate": _Texts(
         ("expression", "variable", "lower_bound", "upper_bound"),
-        ("expression",),
+        ("expression", "lower_bound", "upper_bound"),
         "variable",
         parameter_values=True,
     ),

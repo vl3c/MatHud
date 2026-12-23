@@ -69,8 +69,14 @@ CALCULUS_TOOLS: List[Dict[str, Any]] = [
                         "type": "string",
                         "description": "The variable with respect to which the integral is computed. Example: 'x'",
                     },
-                    "lower_bound": {"type": ["number", "null"], "description": "The lower bound of the integral."},
-                    "upper_bound": {"type": ["number", "null"], "description": "The upper bound of the integral."},
+                    "lower_bound": {
+                        "type": ["number", "string", "null"],
+                        "description": "The lower bound of the integral: a number, or text for an exact value, e.g. 'pi/2', 'sqrt(2)', '1/3' or '-Infinity'.",
+                    },
+                    "upper_bound": {
+                        "type": ["number", "string", "null"],
+                        "description": "The upper bound of the integral, a number or text like lower_bound, e.g. 'pi' or 'Infinity'.",
+                    },
                 },
                 "required": ["expression", "variable", "lower_bound", "upper_bound"],
                 "additionalProperties": False,
