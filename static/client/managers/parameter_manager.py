@@ -469,7 +469,7 @@ class ParameterManager:
         return [str(getattr(user, "shown_name", None) or user.name) for user in users]
 
     def _undefined_notes(self, name: str) -> List[str]:
-        users = [user for user in self.users_of([name]) if user.get_class_name() != "Construction"]
+        users = [user for user in self.users_of([name]) if user.get_class_name() not in ("Construction", "LocusCurve")]
         undefined = [str(user.name) for user in users if getattr(user, "undefined", False)]
         if not undefined:
             return []

@@ -210,6 +210,34 @@ class TestLoci(_FollowingCase):
         shapes.append(self.locus().shape)
         self.assertEqual(shapes, ["the line y = 2", "the line y = 2", "the line y = 3"])
 
+    def test_the_way_back_is_on_the_path_too(self) -> None:
+        """An intersection runs on to both sides from where the point is now."""
+        self.ok("create_circle", center_x=0, center_y=0, radius=3, name="c9")
+        self.ok("create_point_on_curve", curve_name="c9", parameter=1, name="P")
+        self.ok("create_point", x=1, y=0, name="K")
+        self.canvas.create_segment(self.point("P").x, self.point("P").y, 1, 0, name="PK", extra_graphics=False)
+        self.ok("draw_function", name="f", function_string="x^2/4 - 3")
+        found = self.run_single("find_intersections", object_names=["PK", "f"], place_points=True, extend_lines=True)
+        hit = self.point(found["point_names"][0])
+        self.trace(hit.name, "P")
+        places = [place for run in self.locus().path.runs for place in run]
+        for angle in (0.9, 0.5, 1.2):
+            self.ok("update_point", point_name="P", new_x=3 * math.cos(angle), new_y=3 * math.sin(angle))
+            away = min(math.hypot(x - hit.x, y - hit.y) for x, y in places)
+            self.assertLess(away, 0.6, f"at {angle}")
+
+    def test_undo_brings_a_path_back_for_the_slider_as_it_was(self) -> None:
+        """What was archived during an animation holds a path that was behind the slider."""
+        self.set("a", 1)
+        self.set("b", 1)
+        self.ok("create_point", x="a", y="b", name="P")
+        self.trace("P", "a")
+        self.managers.locus_manager._next_live_look = float("inf")
+        self.managers.parameter_manager.apply_live_value("b", 2)
+        self.ok("create_point", x=5, y=5, name="Z")
+        self.ok("undo")
+        self.assertEqual((self.locus().shape, self.point("P").y), ("the line y = 2", 2))
+
     def test_drawn_with_gaps_and_its_name(self) -> None:
         self.ok("draw_function", name="f", function_string="1/x")
         self.ok("create_point_on_curve", curve_name="f", parameter=1, name="P")
