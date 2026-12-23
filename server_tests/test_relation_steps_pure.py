@@ -6,6 +6,7 @@ test_relation_steps.py) pins what differs there: math.js's own reading of the st
 
 from __future__ import annotations
 
+import math
 import random
 import unittest
 from typing import Any, Dict, Iterator, List, NamedTuple, Optional, Sequence
@@ -77,6 +78,28 @@ RIGHT: List[Case] = [
     Case(["2x+4=2(x+3)", "4=6", "no solution"]),
     Case(["x^2+2x+5=0", "(x+1)^2=-4", "no real solution"]),
     Case(["2(x+3)=2x+6", "all real numbers"]),
+    # true on a ray, or everywhere but at a hole
+    Case(["|x|=x", "x>=0"]),
+    Case(["|x-3|=3-x", "x<=3"]),
+    Case(["sqrt(x)*sqrt(x)=x", "x>=0"]),
+    Case(["ln(x^2)=2ln(x)", "x>0"]),
+    Case(["(x^2-1)/(x-1)=x+1", "x!=1"]),
+    Case(["1/x-1/(x+1)=1/(x(x+1))", "x!=0 and x!=-1"]),
+    # a rounded step on the way, then the answer worked out without rounding
+    Case(["3x>10", "x>3.33"]),
+    Case(["1/f=1/10+1/15", "1/f=0.167", "f=6"]),
+    Case(["1/R=1/100+1/220", "1/R=0.01+0.0045", "1/R=0.0145", "R=68.75"]),
+    Case(["A=pi*5^2", "A=3.14*25", "A=78.54"]),
+    Case(["x=2/3", "x=0.67", "3x=2"]),
+    Case(["e^x=2", "x=0.693147"]),
+    Case(["cos(x)=x", "x=0.739085"]),
+    # zeros at the end of a number that are rounded places
+    Case(["F=70*9.81", "F≈690"]),
+    Case(["c=299792458", "c=3*10^8"]),
+    Case(["h=10^-7.4", "h=4*10^-8"]),
+    # given values that need each other, in any order
+    Case(["A=b*h", "A=20"], ["h=5", "b=h-1"]),
+    Case(["0x=5", "no solution"]),
 ]
 
 # (steps, given, the first wrong step, its verdict)
@@ -111,6 +134,15 @@ WRONG = [
     (["x^2+3x-7=0", "x≈1.541 or x≈-4.451"], None, 2, "not_equivalent"),
     (["ln(x)=3", "x=3/e"], None, 2, "not_equivalent"),
     (["e^x=3x", "x≈0.619"], None, 2, "loses_solutions"),
+    (["3x>10", "x>3.33", "x>100"], None, 3, "loses_solutions"),
+    (["x^2<2", "x<1.41"], None, 2, "not_equivalent"),
+    (["3x>10", "3.33<x<7"], None, 2, "not_equivalent"),
+    (["1/f=1/10+1/15", "1/f=0.167", "f=7"], None, 3, "not_equivalent"),
+    # a slip of one in the last digit is no rounding
+    (["x+1.5=3.2", "x+2.5=4.3"], None, 2, "not_equivalent"),
+    (["3x=400", "3x+120=521"], None, 2, "not_equivalent"),
+    (["0.15x+0.2x=7", "0.3x=7"], None, 2, "not_equivalent"),
+    (["4x=50", "x=12"], None, 2, "not_equivalent"),
     # numbers far from 1
     (["5*(1-e^(-t/2e-6))=3", "e^(-t/2e-6)=0.6"], None, 2, "not_equivalent"),
     (["6.63e-34*f=3.315e-19", "6.63e-34*f=6.63e-19"], None, 2, "not_equivalent"),
@@ -128,6 +160,11 @@ UNDECIDED = [
     (["sin(x)=1/2", "x=30"], ["0<x<90"], "write 30°"),
     (["h=50*tan(35)", "h=35.0"], None, "write 35°"),
     (["3x=2", "x=0.66"], None, "round to the nearest digit"),
+    (["2x=295", "x=147"], None, "round to the nearest digit"),
+    (["x=6170", "x=6200"], None, "6200 looks like 6170 rounded; if it is, write ≈"),
+    (["x=250/7", "x=36"], None, "if it is, write ≈"),
+    (["x+2.2=4.8", "0.5x+1.1=2.3"], None, "if it is, write ≈"),
+    (["log(x)+log(x-3)=1", "log(x(x-3))=1", "x(x-3)=10", "x=5 or x=-2", "x=5"], None, "write log10(...)"),
     (["sinx=1/2", "x=pi/6"], None, "write sin(x)"),
     (["1/2x=3", "x=1/6"], None, "ambiguous"),
     (["a*x=b", "x=b/a"], None, "pass the values of the others in given"),
@@ -146,6 +183,14 @@ REFUSED = [
     (["x^2-4", "x=2"], None, "step 1 (x^2-4) is an expression"),
     (["x^2-5x+6=0", "D=25-24", "x=(5±1)/2"], None, "leave side computations out of steps"),
     (["x^2-5x+6=0", "x_1=2 or x_2=3"], None, "write x = ... or x = ..."),
+    (["log_2(x)=3", "x=8"], None, "write log(x, 2)"),
+    (["lg(x)=3", "x=1000"], None, "write log10(...)"),
+    (["foo(x)=3", "x=3"], None, "foo is no function known here"),
+    (["[x+1]*2=6", "x=2"], None, "write ( and )"),
+    (["x+20%x=60", "x=50"], None, "write 20% as 0.2"),
+    (["e=1.6e-19", "e=1.6e-19"], None, "e is read as the number e"),
+    (["x=k", "x=2"], ["k=2", "k=3"], "two values for k"),
+    (["x=a", "x=2"], ["a=b+1", "b=a-1"], "by itself"),
     (["x+1", "1+x"], ["x>0"], "given goes with equations"),
     (["x=1", "x=1"], "x>0", "given must be a list"),
     (["x=1", "x=1"], ["x"], "is no fact"),
@@ -248,9 +293,27 @@ class TestText(unittest.TestCase):
         result = _checked(["3x = 2", "x = 0.67"])
         self.assertEqual(result["steps"][0]["note"], "the numbers are rounded (0.666667 is written as 0.67)")
 
+    def test_a_step_back_to_unrounded_numbers_is_noted(self) -> None:
+        result = _checked(["x = 2/3", "x = 0.67", "3x = 2"])
+        self.assertEqual(result["steps"][1]["note"], "it is right with unrounded numbers")
+
+    def test_very_small_and_large_numbers_are_written_out(self) -> None:
+        self.assertIn("W = 3.3e-18 solves", _checked(["W = 6.63e-34*5e14", "W = 3.3e-18"])["summary"])
+        self.assertIn("x = 1.2e23 solves", _checked(["x = 6.02e23*2", "x = 1.2e23"])["summary"])
+
     def test_a_periodic_equation_says_where_it_was_compared(self) -> None:
         result = _checked(["2cos(x) + 1 = 0", "cos(x) = -1/2"])
         self.assertEqual(result["notes"], ["Trig equations were compared on [-2*pi, 2*pi]."])
+
+
+class TestBreakpoints(unittest.TestCase):
+    def test_infinity_is_near_no_number(self) -> None:
+        from utils.cas.relation_readings import same_breakpoint
+
+        self.assertFalse(same_breakpoint(math.inf, 3.33))
+        self.assertFalse(same_breakpoint(-math.inf, math.inf))
+        self.assertTrue(same_breakpoint(math.inf, math.inf))
+        self.assertTrue(same_breakpoint(1.0, 1.0 + 1e-9))
 
 
 def _nonzero(rng: random.Random, low: int, high: int) -> int:

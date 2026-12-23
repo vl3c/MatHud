@@ -61,26 +61,28 @@ def _polynomial_coefficients(expression: str, variable: str) -> Optional[List[fl
     return values
 
 
-def rational_coefficients(expression: str, variable: str) -> Optional[Tuple[List[float], List[float]]]:
-    """(numerator, denominator), each [c0, c1, ...], when the expression is a ratio of polynomials
+def ratio_of_difference(left: str, right: str, variable: str) -> Optional[Tuple[List[float], List[float]]]:
+    """(numerator, denominator), each [c0, c1, ...], when left - right is a ratio of polynomials
     in variable with numeric coefficients, else None; confirmed at sample points like
     _polynomial_coefficients."""
+    expression = f"({left})-({right})"
     try:
         ratio: Optional[Tuple[List[float], List[float]]] = ratio_coefficients(_math_tree(expression, variable))
     except Exception:
         return None
     if ratio is None:
         return None
-    function = SymbolicChecks.real_function(expression, variable)
-    if function is None:
+    function, side = (SymbolicChecks.real_function(text, variable) for text in (expression, left))
+    if function is None or side is None:
         return None
     for point in SAMPLE_POINTS[:3]:
         expected = function(point)
         top, bottom = (sum(c * point**k for k, c in enumerate(values)) for values in ratio)
         if expected is None or not math.isfinite(expected) or bottom == 0:
             return None
-        size = max(abs(expected), sum(abs(c * point**k) for k, c in enumerate(ratio[0])) / abs(bottom))
-        if abs(expected - top / bottom) > 1e-6 * size:
+        terms = sum(abs(c * point**k) for k, c in enumerate(ratio[0])) / abs(bottom)
+        # the sides count too: an identity leaves only their rounding
+        if abs(expected - top / bottom) > 1e-6 * max(abs(expected), abs(side(point) or 0.0), terms):
             return None
     return ratio
 

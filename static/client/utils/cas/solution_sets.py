@@ -324,7 +324,7 @@ def cells_of(breakpoints: Sequence[float], preferred: Sequence[float], window: O
             clusters[-1].append(value)
             continue
         clusters.append([value])
-    points = [_representative(cluster, preferred) for cluster in clusters]
+    points = [_representative(cluster, preferred, ordinary) for cluster in clusters]
     edges = [-math.inf] + points + [math.inf]
     cells: List[Cell] = []
     for index in range(len(edges) - 1):
@@ -338,7 +338,7 @@ def cells_of(breakpoints: Sequence[float], preferred: Sequence[float], window: O
     return cells
 
 
-def _representative(cluster: Sequence[float], preferred: Sequence[float]) -> float:
+def _representative(cluster: Sequence[float], preferred: Sequence[float], ordinary: bool) -> float:
     for value in cluster:
         if value in preferred:
             return value
@@ -346,6 +346,8 @@ def _representative(cluster: Sequence[float], preferred: Sequence[float]) -> flo
         nice = nice_number(value)
         if nice is not None and nice[1] == value:
             return value
+    if ordinary and abs(cluster[0]) < ZERO_BREAKPOINT:
+        return 0.0
     return 0.0 if cluster[0] <= 0 <= cluster[-1] else cluster[len(cluster) // 2]
 
 
@@ -417,6 +419,10 @@ def set_text(pieces: Sequence[Piece], variable: str, notation: Notation = Notati
 def point_text(value: float, notation: Notation = Notation()) -> str:
     """A number as an answer writes it: 2, 1/3, pi/6, the constant's own text (sqrt(2)), or 6 digits."""
     nice = nice_number(value)
+    if nice is not None and nice[1] == 0 and value != 0:
+        nice = None  # 3.3e-19 is not 0
+    if abs(value) >= 1e15:
+        nice = None  # not 1203999999999999991611392
     if nice is not None and not (notation.decimals and "/" in nice[0] and "pi" not in nice[0]):
         return str(nice[0])
     for constant, text in notation.constants:

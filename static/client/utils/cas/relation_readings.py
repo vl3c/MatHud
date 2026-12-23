@@ -46,6 +46,8 @@ ZERO_BREAKPOINT = 1e-12
 SAME_CONSTANT = 1e-9
 # How far beside a point a sign change shows that the point is a root (relative)
 BESIDE = 1e-6
+# Nearer 0 than this, powers of the variable underflow
+UNDERFLOW = 1e-100
 # When no root is found on the usual grid, one is looked for this far out
 FAR_SEED = 1e28
 
@@ -66,6 +68,8 @@ class Clock:
 
 
 def same_breakpoint(first: float, second: float) -> bool:
+    if math.isinf(first) or math.isinf(second):
+        return first == second
     return abs(first - second) <= SAME_BREAKPOINT * max(abs(first), abs(second))
 
 
@@ -168,9 +172,9 @@ class SignReading:
         return False
 
     def _read_rational(self) -> bool:
-        from utils.algebra.polynomial_roots import rational_coefficients, real_roots
+        from utils.algebra.polynomial_roots import ratio_of_difference, real_roots
 
-        ratio = rational_coefficients(f"({self.left})-({self.right})", self.variable)
+        ratio = ratio_of_difference(self.left, self.right, self.variable)
         if ratio is None:
             return False
         top, bottom = ratio
@@ -202,7 +206,7 @@ class SignReading:
         clock.check()
         relation = SignedDifference(self._signed.difference, sign, self._signed.magnitude)
         try:
-            return list(chart([relation], window, seeds)[0])
+            return [_from_zero(piece) for piece in chart([relation], window, seeds)[0]]
         except SignChartFailure as error:
             if "cannot be evaluated" in str(error):
                 return []  # undefined everywhere: ln(x-5) + ln(2-x)
@@ -242,9 +246,12 @@ class SignReading:
                     return wanted
             return readings[0]
         sign = self._sign_at(value)
-        if sign != 0 and self._changes_sign_at(value):
+        if sign != 0 and not self.exact and not self._has_breakpoint_beside(value) and self._changes_sign_at(value):
             return 0
         return sign
+
+    def _has_breakpoint_beside(self, value: float) -> bool:
+        return any(abs(point - value) <= 2 * BESIDE * abs(value) for point in self.breakpoints)
 
     def _sign_of_variable(self) -> int:
         return 1 if self.left.strip("() ") == self.variable else -1
@@ -296,6 +303,16 @@ class SignReading:
         if near == len(samples) and (self.exact or any(p.contains(samples[0]) for p in self._equal)):
             return {0}
         return {UNKNOWN}
+
+
+def _from_zero(piece: Piece) -> Piece:
+    """The piece with an end below UNDERFLOW as 0: ln(x^2) = 2ln(x) is read from x = 9e-157 on
+    only because x^2 is 0 before."""
+    ends = [0.0 if 0 < abs(end) < UNDERFLOW else end for end in (piece.lower, piece.upper)]
+    if ends == [piece.lower, piece.upper] or ends[0] == ends[1]:
+        return piece
+    closed = [piece.lower_closed and ends[0] == piece.lower, piece.upper_closed and ends[1] == piece.upper]
+    return Piece(ends[0], ends[1], closed[0], closed[1])
 
 
 def _common(first: Sequence[Piece], second: Sequence[Piece]) -> List[Piece]:

@@ -17,7 +17,6 @@ from utils.cas.relation_input import Given, RelationStep, prepared_text, solutio
 from utils.cas.relation_readings import Clock, Unreadable
 from utils.cas.rounded_steps import rounding_between
 from utils.cas.solution_sets import (
-    AnySet,
     Comparison,
     Notation,
     Reach,
@@ -27,11 +26,12 @@ from utils.cas.solution_sets import (
     set_text,
     witness,
 )
-from utils.cas.step_relations import relations_of, with_parts
+from utils.cas.step_relations import Statement, relations_of, with_parts
 
 _NATURAL_LOG = re.compile(r"(?<![A-Za-z_0-9])log\s*\(([^(),]|\([^(),]*\))*\)")
 # sin(30), tan(35.5): a plain number as the angle
 _ANGLE_NUMBER = re.compile(r"(?<![A-Za-z_0-9])((?:sin|cos|tan|sec|csc|cot)\s*\(\s*(\d+(?:\.\d+)?))\s*\)")
+_BASE_TEN = "log is the natural logarithm here, and the step is right for base 10; write log10(...)"
 _FRACTION_POWER = re.compile(r"\^\s*\(\s*-?\d+\s*/\s*\d*[13579]\s*\)")
 
 
@@ -56,7 +56,7 @@ class ConventionDoubts:
         self._clock = clock
         self._notation = notation
 
-    def explain(self, previous: RelationStep, step: RelationStep, found: Comparison, reference: AnySet) -> str:
+    def explain(self, previous: RelationStep, step: RelationStep, found: Comparison) -> str:
         """Why the pair is undecided rather than wrong: a spelling or a convention that would
         explain the difference; "" when there is none."""
         glued = glued_names(previous, step)
@@ -99,10 +99,14 @@ class ConventionDoubts:
         return ""
 
     def _base_ten_doubt(self, previous: RelationStep, step: RelationStep) -> str:
-        """log(x) = 2 to x = 100 is right for the logarithm to base 10."""
-        if not self._right_when_read(previous, step, _with_base_ten):
-            return ""
-        return "log is the natural logarithm here, and the step is right for base 10; write log10(...)"
+        """log(x) = 2 to x = 100 is right for the logarithm to base 10; so is
+        log(x) + log(x-3) = 1 to x(x-3) = 10, though that adds a solution."""
+        return _BASE_TEN if self._right_when_read(previous, step, _with_base_ten, may_gain=True) else ""
+
+    def reference_after(self, doubt: str, step: RelationStep) -> Optional[StepSet]:
+        """What the steps after a doubt are compared with: the solutions of step, where the
+        derivation starts, for the logarithm to base 10 when that is the doubt; else None."""
+        return self._read(with_parts(step.written, _with_base_ten)) if doubt == _BASE_TEN else None
 
     def _constant_degrees_doubt(self, previous: RelationStep, step: RelationStep) -> str:
         """h = 50*tan(35) to h = 35.01 is right in degrees."""
@@ -112,25 +116,26 @@ class ConventionDoubts:
         angle = next(match.group(2) for match in map(_ANGLE_NUMBER.search, texts) if match is not None)
         return f"{angle} is read in radians, and the step is right in degrees; write {angle}°"
 
-    def _right_when_read(self, previous: RelationStep, step: RelationStep, change: Callable[[str], str]) -> bool:
-        """Whether change alters the steps as written, and the pair is right as altered."""
+    def _read(self, written: Statement) -> Optional[StepSet]:
+        try:
+            statement = with_parts(with_parts(written, prepared_text), self._given.put_into)
+            return StepSet(statement, self._variable, self._reach, self._clock)
+        except Unreadable:
+            return None
+
+    def _right_when_read(
+        self, previous: RelationStep, step: RelationStep, change: Callable[[str], str], may_gain: bool = False
+    ) -> bool:
+        """Whether change alters the steps as written, and the pair is right as altered (apart
+        from single added solutions with may_gain)."""
         pair = [with_parts(one.written, change) for one in (previous, step)]
         if pair == [previous.written, step.written]:
             return False
-        try:
-            before, after = (
-                StepSet(
-                    with_parts(with_parts(statement, prepared_text), self._given.put_into),
-                    self._variable,
-                    self._reach,
-                    self._clock,
-                )
-                for statement in pair
-            )
-        except Unreadable:
+        before, after = self._read(pair[0]), self._read(pair[1])
+        if before is None or after is None:
             return False
         found = Comparison(before, after, before, self._allowed, before.window or after.window)
-        if not found.new and not found.lost_from_reference:
+        if not found.lost_from_reference and (not found.new or may_gain and all(one.is_point for one in found.new)):
             return True
         exact, written = pieces_of(found.before), pieces_of(found.after)
         return rounding_between(exact, written, pair[0], pair[1], self._variable) is not None

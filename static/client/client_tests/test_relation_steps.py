@@ -34,6 +34,12 @@ class TestRelationSteps(unittest.TestCase):
             (["sin(x) = 1/2", "x = 30°"], ["0 < x < π/2"]),
             (["6.63e-34*f = 3.315e-19", "f = 3.315e-19/6.63e-34"], None),
             (["A = b*h/2", "A = 6*4/2", "A = 12"], ["b = 6", "h = 4"]),
+            (["|x - 3| = x - 3", "x >= 3"], None),
+            (["ln(x^2) = 2ln(x)", "x > 0"], None),
+            (["(x^2-1)/(x-1) = x + 1", "x != 1"], None),
+            (["1/f = 1/10 + 1/15", "1/f = 0.167", "f = 6"], None),
+            (["cos(x) = x", "x = 0.739085"], None),
+            (["c = 299792458", "c = 3*10^8"], None),
         ):
             result = _check(steps, given)
             self.assertEqual(result["verdict"], "equivalent", f"{steps}: {result['summary']}")
@@ -46,6 +52,8 @@ class TestRelationSteps(unittest.TestCase):
             (["-2x > 6", "x > -3"], None, 2, "not_equivalent"),
             (["sin(x)cos(x) = cos(x)", "sin(x) = 1"], ["0 <= x <= 2π"], 2, "loses_solutions"),
             (["2^x = 5", "x = ln(2)/ln(5)"], None, 2, "not_equivalent"),
+            (["3x > 10", "x > 3.33", "x > 100"], None, 3, "loses_solutions"),
+            (["x + 1.5 = 3.2", "x + 2.5 = 4.3"], None, 2, "not_equivalent"),
         ):
             result = _check(steps, given)
             self.assertEqual(result["first_wrong_step"], number, f"{steps}: {result['summary']}")
@@ -56,6 +64,8 @@ class TestRelationSteps(unittest.TestCase):
             (["log(x) = 2", "x = 100"], "write log10(...)"),
             (["x^3 = -8", "x = (-8)^(1/3)"], "write cbrt(...)"),
             (["x^(2/3) = 4", "x = ±8"], "write cbrt(x)"),
+            (["2*log(x) = 4", "log(x^2) = 4", "x^2 = 10^4", "x = ±100", "x = 100"], "write log10(...)"),
+            (["x = 6170", "x = 6200"], "if it is, write ≈"),
             (["1/2x = 3", "x = 1/6"], "ambiguous"),
             (["sinx = 1/2", "x = pi/6"], "write sin(x)"),
             (["x^2 + x + 1 = 0", "x = (-1 ± sqrt(-3))/2"], "is not a real number"),
@@ -69,6 +79,9 @@ class TestRelationSteps(unittest.TestCase):
             (["E = 2*3", "E = 7"], None, "E is read as the number e"),
             (["x^2 = -1", "x = i"], None, "i is the imaginary unit"),
             (["x = 2", "x = 2, x = 3"], None, "not with commas"),
+            (["log_2(x) = 3", "x = 8"], None, "write log(x, 2)"),
+            (["foo(x) = 3", "x = 3"], None, "foo is no function known here"),
+            (["[x+1]*2 = 6", "x = 2"], None, "write ( and )"),
             (["x = 1", "x = 1"], ["x > 0 and x < 0"], "no x satisfies the conditions"),
         ):
             result = StepChecker.check_steps(steps, given)

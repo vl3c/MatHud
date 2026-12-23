@@ -25,6 +25,9 @@ from utils.cas.step_relations import (
 MAX_GIVEN = 8
 
 _INDEXED_NAME = re.compile(r"^([A-Za-z])_?\d+$")
+_CALL = re.compile(r"([A-Za-z_][A-Za-z_0-9]*)\s*\(")
+# 0x is read as the start of a hexadecimal number
+_ZERO_TIMES = re.compile(r"(?<![A-Za-z_0-9.])0([xob])(?![0-9A-Za-z_])")
 # Names math.js reads as constants, which a physics formula uses as letters
 _CONSTANT_NAMES = {
     "E": "E is read as the number e = 2.718...; use another letter (W, or E_0)",
@@ -103,10 +106,24 @@ def parse_given(given: Any) -> Given:
         _refuse_constant_names(statement, f"given {entry.strip()!r}")
         value = isolated(statement, variables_in) if isinstance(statement, Relation) else None
         if value is not None and value[1] == "=":
+            if any(name == value[0] for name, _ in values):
+                raise ValueError(f"given has two values for {value[0]}; pass one.")
             values.append((value[0], value[2]))
         else:
             conditions.append(statement)
-    return Given(values, conditions)
+    return Given(_worked_out(values), conditions)
+
+
+def _worked_out(values: List[Tuple[str, str]]) -> List[Tuple[str, str]]:
+    """The values with each other's names put in (b = h - 1 beside h = 5), whatever their order."""
+    known = Given(values, [])
+    for _ in values:
+        known = Given([(name, known.put_into(value)) for name, value in known.values], [])
+    names = {name for name, _ in values}
+    for name, value in known.values:
+        if names & set(variables_in(value)):
+            raise ValueError(f"given defines {name} by itself; pass its value.")
+    return known.values
 
 
 def solutions_of(step: RelationStep) -> StepSet:
@@ -118,7 +135,7 @@ def solutions_of(step: RelationStep) -> StepSet:
 def prepared_text(text: str) -> str:
     from utils.cas.inequality_solver import InequalitySolver
 
-    return str(InequalitySolver.prepared(text))
+    return str(InequalitySolver.prepared(_ZERO_TIMES.sub(lambda match: "0*" + match.group(1), text)))
 
 
 def names_of(statement: Statement) -> List[str]:
@@ -137,6 +154,31 @@ def _refuse_constant_names(statement: Statement, where: str) -> None:
             for name in _names(part):
                 if name in _CONSTANT_NAMES:
                     raise Refused(f"{where}: {_CONSTANT_NAMES[name]}.")
+        if relation.parts[0].strip() == "e" and not any(variables_in(part) for part in relation.parts):
+            raise Refused(f"{where}: e is read as the number e = 2.718...; use another letter (q).")
+
+
+def _refuse_unread_notation(step: RelationStep) -> None:
+    """A percent sign, brackets and unknown functions, which math.js would read as something else."""
+    from expressions.expression_functions import ENGINE_FUNCTION_NAMES
+
+    for relation in relations_of(step.statement):
+        for part in relation.parts:
+            if "%" in part:
+                raise Refused(f"step {step.number}: % is read as a remainder; write 20% as 0.2 or 20/100.")
+            if "[" in part or "{" in part:
+                raise Refused(f"step {step.number}: write ( and ) instead of other brackets.")
+            for match in _CALL.finditer(part):
+                name = match.group(1)
+                if name in ENGINE_FUNCTION_NAMES:
+                    continue
+                if name.lower() in ("lg", "log_10"):
+                    raise Refused(f"step {step.number}: write log10(...) for {name}(...).")
+                if name.lower().startswith("log_"):
+                    raise Refused(f"step {step.number}: write log(x, {name[4:]}) for {name}(x).")
+                raise Refused(
+                    f"step {step.number}: {name} is no function known here; for a product write {name}*(...)."
+                )
 
 
 def _refuse_indexed_roots(step: RelationStep) -> None:
@@ -175,6 +217,8 @@ def prepare(step: RelationStep, given: Given) -> None:
     try:
         step.statement = with_parts(step.written, prepared_text)
         _refuse_constant_names(step.statement, f"step {step.number}")
+        if not step.glued and not step.bare:
+            _refuse_unread_notation(step)
         _refuse_indexed_roots(step)
         _refuse_roots_joined_by_and(step)
         step.statement = with_parts(step.statement, given.put_into)

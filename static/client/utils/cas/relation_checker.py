@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import math
 import re
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 from utils.cas.convention_doubts import ConventionDoubts
 from utils.cas.equivalence import EQUIVALENT, NOT_EQUIVALENT, UNDECIDED, distinct_value_texts, value_text
@@ -30,7 +30,7 @@ from utils.cas.relation_input import (
     solutions_of,
 )
 from utils.cas.relation_readings import Clock, SignReading, Unreadable
-from utils.cas.rounded_steps import CUT_OFF, Rounding, rounding_between
+from utils.cas.rounded_steps import CUT_OFF, LIKELY, Rounding, rounding_between
 from utils.cas.solution_sets import (
     AnySet,
     Cell,
@@ -66,6 +66,15 @@ TIME_LIMIT_S = 15.0
 _DECIMAL = re.compile(r"\d\.\d")
 _NO_SOLUTION_NOTE = "neither step has a real solution, so this does not check the algebra between them"
 _ALL_SOLUTIONS_NOTE = "both steps hold for every real number, so this does not check the algebra between them"
+
+
+class Reference(NamedTuple):
+    """What the next step may keep: solutions, those of step (step 1, or the last wrong step),
+    and unrounded, the same ones before a step wrote them rounded."""
+
+    solutions: AnySet
+    step: RelationStep
+    unrounded: Optional[AnySet] = None
 
 
 class RelationChecker:
@@ -150,14 +159,14 @@ class RelationChecker:
             return _result(records, UNDECIDED, None, None, "", [])
         records = []
         previous: Optional[RelationStep] = self.steps[0] if self.steps[0].solutions is not None else None
-        reference: Optional[AnySet] = previous.solutions if previous is not None else None
+        reference = Reference(solutions_of(previous), previous) if previous is not None else None
         for index in range(1, len(self.steps)):
             step = self.steps[index]
             unread = misread_pair(self.steps[index - 1], step)
             if previous is None or reference is None or step.solutions is None or unread:
                 records.append(_undecided(step, unread or self._problem_text(self.steps[index - 1], step)))
                 if step.solutions is not None and previous is None:
-                    previous, reference = step, step.solutions
+                    previous, reference = step, Reference(step.solutions, step)
                 continue
             record, reference = self._judge(previous, step, reference)
             records.append(record)
@@ -186,19 +195,18 @@ class RelationChecker:
         preferred = [value for value, _ in self._notation.constants]
         return Comparison(before, after, reference, self._allowed, before.window or after.window, preferred)
 
-    def _judge(self, previous: RelationStep, step: RelationStep, reference: AnySet) -> Tuple[Dict[str, Any], AnySet]:
-        """(the record of a step, the reference set for the next one)."""
+    def _judge(
+        self, previous: RelationStep, step: RelationStep, reference: Reference
+    ) -> Tuple[Dict[str, Any], Reference]:
+        """(the record of a step, the reference for the next one)."""
         before, after = solutions_of(previous), solutions_of(step)
-        found = self._compare(before, after, reference)
+        found = self._compare(before, after, reference.solutions)
         record: Dict[str, Any] = {"step": step.number}
         if not found.lost and not found.gained and not found.unclear:
             return self._same_set(record, previous, step, found), reference
-        rounding = self._rounding(previous, step, found)
-        if rounding is not None:
-            kind, moved = rounding
-            if kind.kind == CUT_OFF:
-                return _undecided(step, self._cut_off_reason(kind)), reference
-            return dict(record, verdict=EQUIVALENT, method=NUMERIC, note=self._rounding_note(kind)), moved
+        rounded = self._judge_rounding(record, previous, step, found, reference)
+        if rounded is not None:
+            return rounded
         if not found.new and not found.lost_from_reference and not found.unclear:
             result = dict(record, verdict=EQUIVALENT, method=NUMERIC)
             if found.lost:
@@ -206,12 +214,43 @@ class RelationChecker:
             return result, reference
         if not found.new and not found.lost_from_reference:
             return _undecided(step, "the solutions are too close to tell apart"), reference
-        doubt = ConventionDoubts(
+        doubts = ConventionDoubts(
             str(self.variable), self._given, self._allowed, self._reach, self._clock, self._notation
-        ).explain(previous, step, found, reference)
+        )
+        doubt = doubts.explain(previous, step, found)
         if doubt:
-            return _undecided(step, doubt), reference
-        return self._wrong(record, previous, step, found), (reference if not found.lost_from_reference else after)
+            meant = doubts.reference_after(doubt, reference.step)
+            return _undecided(step, doubt), Reference(meant, reference.step) if meant is not None else reference
+        wrong = self._wrong(record, previous, step, found)
+        return wrong, (Reference(after, step) if found.lost_from_reference else reference)
+
+    def _judge_rounding(
+        self,
+        record: Dict[str, Any],
+        previous: RelationStep,
+        step: RelationStep,
+        found: Comparison,
+        reference: Reference,
+    ) -> Optional[Tuple[Dict[str, Any], Reference]]:
+        """The verdict on a step that differs only by rounding: from the step before, or, after
+        a rounded step, from the solutions that one rounded (1/f = 0.167 to f = 6). None when
+        rounding does not explain it."""
+        result = dict(record, verdict=EQUIVALENT, method=NUMERIC)
+        attempts = [found]
+        exact = reference.unrounded
+        if exact is not None:
+            attempts.append(self._compare(exact, solutions_of(step), exact))
+            if not (attempts[1].lost or attempts[1].gained or attempts[1].unclear):
+                return dict(result, note="it is right with unrounded numbers"), reference._replace(solutions=exact)
+        roundings = [self._rounding(previous, step, one) for one in attempts]
+        explained = [one for one in roundings if one is not None]
+        for kind, moved in explained:
+            if kind.kind not in (CUT_OFF, LIKELY):
+                unrounded = exact if exact is not None else reference.solutions
+                return dict(result, note=self._rounding_note(kind)), Reference(moved, reference.step, unrounded)
+        if explained:
+            return _undecided(step, self._close_reason(explained[0][0])), reference
+        return None
 
     def _same_set(
         self, record: Dict[str, Any], previous: RelationStep, step: RelationStep, found: Comparison
@@ -252,18 +291,20 @@ class RelationChecker:
         return result
 
     def _overall(
-        self, records: List[Dict[str, Any]], last: Optional[RelationStep], reference: Optional[AnySet]
+        self, records: List[Dict[str, Any]], last: Optional[RelationStep], reference: Optional[Reference]
     ) -> Dict[str, Any]:
         wrong = [record["step"] for record in records if record["verdict"] in (NOT_EQUIVALENT, LOSES)]
         verdicts = [record["verdict"] for record in records]
         ending = ""
         extra: List[Cell] = []
         if last is not None and last.solutions is not None and reference is not None:
-            final = Comparison(last.solutions, last.solutions, reference, self._allowed, last.solutions.window)
+            final = Comparison(
+                last.solutions, last.solutions, reference.solutions, self._allowed, last.solutions.window
+            )
             extra = [cell for cell in final.before if cell not in final.reference]
-        if not wrong and extra and GAINS in verdicts:
-            gains = [record for record in records if record["verdict"] == GAINS]
-            wrong = [gains[-1]["step"]]
+        gained = max([index for index, one in enumerate(verdicts) if one == GAINS], default=len(verdicts))
+        if not wrong and extra and gained < len(verdicts) and UNDECIDED not in verdicts[gained:]:
+            wrong = [records[gained]["step"]]
             ending = (
                 f"The last step still has {self._text(extra)}, which does not solve step 1: "
                 "check the solutions in step 1 and drop the extra ones."
@@ -313,8 +354,10 @@ class RelationChecker:
         exact_text, _ = distinct_value_texts(exact, written)
         return f"the numbers are rounded ({exact_text} is written as {self._point(written)})"
 
-    def _cut_off_reason(self, rounding: Rounding) -> str:
+    def _close_reason(self, rounding: Rounding) -> str:
         exact, written = rounding.ends[0]
+        if rounding.kind == LIKELY:
+            return f"{self._point(written)} looks like {value_text(six_digits(exact))} rounded; if it is, write ≈"
         return (
             f"{self._point(written)} is close to the solution {value_text(six_digits(exact))} but not rounded from it; "
             "round to the nearest digit"
