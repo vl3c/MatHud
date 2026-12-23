@@ -15,8 +15,9 @@ from __future__ import annotations
 
 import random
 from itertools import combinations
-from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Sequence, Tuple
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Sequence, Set, Tuple
 
+from drawables.parameter import snap_to_step
 from drawables.undefined import is_undefined
 from managers.trial_figure import TrialFigure, as_namespace, figure_of
 from utils.geometry.constructions import input_values, parameter_of
@@ -31,6 +32,7 @@ if TYPE_CHECKING:
 # Which of the relations asked for hold for these objects; None where that cannot be said
 Check = Callable[[List[Any]], Optional[Dict[str, bool]]]
 
+# A relation that fails only once is tried at as many places again: that may be rounding
 _TRIALS = 12
 # Fewer than this tell nothing
 _LEAST_TRIALS = 4
@@ -41,6 +43,8 @@ _STEPS = 8
 _SEED = 20
 # Three points whose triangle is less high than this part of its longest side are nearly on a line
 _FLAT = 0.05
+# Points closer than this part of the figure's size are nearly at one place
+_CLOSE = 0.01
 _POINT_ON_CURVE = "point_on_curve"
 # What a polygon only is while its corners are where they are
 _SPECIAL_TYPES = ("equilateral", "isosceles", "right", "square", "rectangle", "rhombus", "regular")
@@ -73,6 +77,18 @@ class _Places:
         )
 
 
+def _close_pairs(points: Sequence[Any]) -> Set[Tuple[int, int]]:
+    """Which points are nearly at one place, by their numbers in the list."""
+    places = [(float(point.x), float(point.y)) for point in points]
+    (left, right), (bottom, top) = extent(places)
+    close = _CLOSE * max(right - left, top - bottom)
+    return {
+        (first, second)
+        for first, second in combinations(range(len(places)), 2)
+        if distance(places[first], places[second]) <= close
+    }
+
+
 def _has_flat_corner(points: Sequence[Tuple[float, float]]) -> bool:
     """Whether three of the points are nearly on a line: rounding decides much of such a figure."""
     for a, b, c in combinations(points, 3):
@@ -95,6 +111,10 @@ class GeneralRelation:
         self._points = self._free_points()
         self._records = [record for record in self._records_in_figure() if self._is_free_on_its_curve(record)]
         self._sliders = self._sliders_read()
+        copies = [self._trial.copy_of(part) for part in self._figure]
+        self._all_points = [copy for copy in copies if copy.get_class_name() == "Point"]
+        self._defined = [copy for copy in copies if not is_undefined(copy)]
+        self._close_now = _close_pairs(self._all_points)
         self._random = random.Random(_SEED)
 
     def check(self, relations: Sequence[str], holds_in: Check) -> Dict[str, Any]:
@@ -111,14 +131,20 @@ class GeneralRelation:
                 "explanation": "Nothing these objects are built on can be moved, so there is no general case to try.",
             }
         tried, failures = self._try_out(relations, holds_in)
+        if any(len(places) == 1 for places in failures.values()):
+            more, later_failures = self._try_out(relations, holds_in)
+            tried += more
+            for relation, places in later_failures.items():
+                failures[relation] = failures.get(relation, []) + places
         if tried < _LEAST_TRIALS:
             return {
                 "result": None,
                 "moved": moved,
-                "explanation": "The objects are undefined at nearly all other places, so this could not be tried.",
+                "explanation": "Hardly any other places were found where the whole figure exists, so this could not be tried.",
             }
+        is_settled = not failures or any(len(places) > 1 for places in failures.values())
         return {
-            "result": not failures,
+            "result": not failures if is_settled else None,
             "moved": moved,
             "trials": tried,
             "explanation": self._explanation(relations, tried, moved, failures),
@@ -209,7 +235,16 @@ class GeneralRelation:
             parameters,
             [self._random.uniform(float(slider.min), float(slider.max)) for slider in self._sliders],
         )
-        return present.towards(anywhere, reach)
+        places = present.towards(anywhere, reach)
+        places.sliders = [self._on_whole_steps(*pair) for pair in zip(self._sliders, places.sliders)]
+        return places
+
+    @staticmethod
+    def _on_whole_steps(slider: Any, value: float) -> float:
+        """The value, for a slider of whole numbers (a number of sides, say) a whole number too."""
+        numbers = [float(number) for number in (slider.value, slider.min, slider.step)]
+        is_whole = all(number == round(number) for number in numbers)
+        return float(snap_to_step(value, slider.min, slider.max, slider.step)) if is_whole else value
 
     def _size(self) -> float:
         """How large the figure is."""
@@ -219,12 +254,18 @@ class GeneralRelation:
         return max([right - left, top - bottom] + radii) or 1.0
 
     def _holds_at(self, places: _Places, present: _Places, start: Any, holds_in: Check) -> Optional[Dict[str, bool]]:
-        """Which relations hold there; None if something is undefined."""
+        """Which relations hold there; None if the figure does not get there whole, or two points nearly meet.
+
+        An intersection that vanished on the way may come back as another one, and between two points
+        that nearly meet rounding decides.
+        """
         self._trial.return_to(start)
         steps = _STEPS if self._trial.remembers else 1
         for step in range(1, steps + 1):
             self._go_to(present.towards(places, step / steps) if step < steps else places)
-        return None if any(is_undefined(drawable) for drawable in self._objects) else holds_in(self._objects)
+            if any(is_undefined(drawable) for drawable in self._defined):
+                return None
+        return None if _close_pairs(self._all_points) - self._close_now else holds_in(self._objects)
 
     def _go_to(self, places: _Places) -> None:
         for point, (x, y) in zip(self._points, places.points):
@@ -260,6 +301,12 @@ class GeneralRelation:
                 "(strong evidence, not a proof)."
             )
         for relation, places in failures.items():
+            if len(places) == 1:
+                texts.append(
+                    f"{relation}: probably holds in general; it fails at only one of {tried} random places, which "
+                    f"may be rounding, with {places[0]}."
+                )
+                continue
             texts.append(
                 f"{relation}: holds for the present places only, not in general; it fails at {len(places)} of "
                 f"{tried} random places, for example with {places[0]}."

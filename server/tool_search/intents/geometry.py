@@ -226,9 +226,9 @@ def boost_constructions(query: SearchQuery, scores: Scores) -> None:
 
 # "is AB parallel to CD", "check whether ...", but not "draw ..." or "how do I ..."
 _A_CHECK_RE = re.compile(
-    r"^\W*(?:(?:please|now|and|so|then|but)\s+)*(?:(?:can|could)\s+you\s+)?"
+    r"(?:^|[.;:!?]\s)\W*(?:(?:please|now|and|so|then|but)\s+)*(?:(?:can|could)\s+you\s+)?"
     r"(?:is|are|do|does|will|would|check|verify|test|prove|confirm|show\s+that|find\s+out|tell\s+me|determine)\b"
-    r"|\b(?:whether|coincidence)\b|,\s*(?:is|are|do|does)\b",
+    r"|\b(?:whether|coincidence)\b|,\s*(?:is|are|do|does|will)\b",
     re.IGNORECASE,
 )
 _A_RELATION_RE = re.compile(
@@ -237,6 +237,10 @@ _A_RELATION_RE = re.compile(
     r"|\b(?:meet|intersect|cross|pass|go)\w*\b.*\b(?:(?:at|in|through)\s+(?:one|a|the)\s+(?:same\s+|single\s+|common\s+)?point|cent(?:er|re))\b"
     r"|\b(?:on|lie\s+on)\s+(?:one|the\s+same|a\s+common|a\s+single)\s+(?:straight\s+)?(?:line|circle)\b",
     re.IGNORECASE,
+)
+# Asked of any figure, these are relations too: "will P stay on the circle whatever I do"
+_ON_OR_UPRIGHT_RE = re.compile(
+    r"\bright\s+angles?\b|\bon\s+(?:the\s+|its\s+)?(?:circle|circumcircle|line|segment|ellipse)\b", re.IGNORECASE
 )
 _WHATEVER_THE_FIGURE = (
     r"(?:always|in\s+general|no\s+matter|regardless|whatever|coincidence|by\s+chance|theorem"
@@ -248,6 +252,7 @@ _IT_HOLDS_RE = re.compile(
 )
 _OTHER_CLAIMS = frozenset(
     {"identity", "step", "equation", "formula", "inequality", "function", "series", "sequence", "mean", "median"}
+    | {"curve", "axis", "slope", "slopes", "graph", "value", "values", "number", "numbers"}
     | {"sin", "cos", "tan", "derivative", "integral", "matrix", "probability", "sum", "test", "limit", "expression"}
 )
 
@@ -259,7 +264,7 @@ def boost_relation_inspection(query: SearchQuery, scores: Scores) -> None:
     if not _A_CHECK_RE.search(query.raw):
         return
     is_general = bool(re.search(rf"\b{_WHATEVER_THE_FIGURE}", query.lower))
-    if _A_RELATION_RE.search(query.raw):
+    if _A_RELATION_RE.search(query.raw) or (is_general and _ON_OR_UPRIGHT_RE.search(query.raw)):
         scores["inspect_relation"] += 18.0 if is_general else 8.0
     elif is_general and _IT_HOLDS_RE.search(query.raw) and not query.words & _OTHER_CLAIMS and "=" not in query.raw:
         scores["inspect_relation"] += 12.0

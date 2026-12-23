@@ -73,6 +73,41 @@ class TestGeneralRelation(_FollowingCase):
         self.assertTrue(answer["result"], answer)
         self.assertIn("The size of c1, c2 was kept.", answer["explanation"])
 
+    def test_an_intersection_that_vanishes_on_the_way(self) -> None:
+        """A line through one common point of two circles meets them in D and E; then FDE is similar to FPQ."""
+        self.ok("create_circle", center_x=-2, center_y=0, radius=3, name="c1")
+        self.ok("create_circle", center_x=4, center_y=0, radius=4, name="c2")
+        common, other = self.intersection("c1", "c2")
+        self.ok("create_point_on_curve", curve_name="c1", parameter=2, name="K")
+        [second] = [name for name in self.intersection(self.segment("K", common), "c2") if name != common]
+        centers = [self.circle(name).center.name for name in ("c1", "c2")]
+        for corners in ((other, "K", second), (other, *centers)):
+            vertices = [{"x": self.point(name).x, "y": self.point(name).y} for name in corners]
+            self.ok("create_polygon", vertices=vertices, polygon_type="triangle")
+        triangles = [triangle.name for triangle in self.canvas.get_drawables_by_class_name("Triangle")][-2:]
+        answer = self.in_general("similar", "triangle", *triangles)
+        self.assertTrue(answer["result"], answer)
+
+    def test_butterfly_theorem(self) -> None:
+        """Points of the circle that nearly meet would leave the answer to rounding."""
+        self.ok("create_circle", center_x=0, center_y=0, radius=5, name="c1")
+        for name, angle in (("P", 0), ("Q", 3), ("K", 1), ("L", 2)):
+            self.ok("create_point_on_curve", curve_name="c1", parameter=angle, name=name)
+        self.ok("construct_midpoint", p1_name="P", p2_name="Q", name="M")
+        [across_k] = [name for name in self.intersection(self.segment("K", "M"), "c1") if name != "K"]
+        [across_l] = [name for name in self.intersection(self.segment("L", "M"), "c1") if name != "L"]
+        chord = self.segment("P", "Q")
+        [first] = self.intersection(self.segment("K", across_l), chord)
+        [second] = self.intersection(self.segment("L", across_k), chord)
+        answer = self.in_general("equal_length", "segment", self.segment("M", first), self.segment("M", second))
+        self.assertTrue(answer["result"], answer)
+
+    def test_a_slider_of_whole_numbers_stays_whole(self) -> None:
+        self.run_single("set_parameter", name="n", value=3, min=1, max=10, step=1)
+        for name, x, y in (("P", "n", "cos(2*pi*n)"), ("Q", "n+1", "cos(2*pi*n)^2"), ("R", "2*n", "1+0*n")):
+            self.ok("create_point", x=x, y=y, name=name)
+        self.assertTrue(self.in_general("collinear", "point", "P", "Q", "R")["result"])
+
     def test_points_on_a_circle_and_sliders_are_moved(self) -> None:
         self.set("a", 1)
         self.ok("create_circle", center_x=1, center_y=1, radius=3, name="c1")
