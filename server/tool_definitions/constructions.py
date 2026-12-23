@@ -97,6 +97,34 @@ CONSTRUCTION_TOOLS: List[Dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "trace_locus",
+            "description": "Draws the locus of a point: the path it traces while something it depends on moves. What moves is a slider, over its whole range, or a point made with create_point_on_curve, over its whole curve. Build the figure first (the slider or the point on a curve, then the points and lines that depend on it), then trace the dependent point. The path is a curve of its own that is drawn again when the figure changes; the point stays where it is. The result says whether the path runs along a line or a circle, and how far it reaches.",
+            "strict": True,
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "point_name": {
+                        "type": "string",
+                        "description": "Name of the point that draws the path, such as M. It depends on what moves",
+                    },
+                    "moving": {
+                        "type": "string",
+                        "description": "Name of what moves: a slider such as a, or a point on a curve such as P",
+                    },
+                    "name": {"type": ["string", "null"], "description": "Optional name for the path, such as L1"},
+                    "color": {
+                        "type": ["string", "null"],
+                        "description": "Optional color for the path (default: the color of the point)",
+                    },
+                },
+                "required": ["point_name", "moving", "name", "color"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "construct_midpoint",
             "description": "Constructs a point at the midpoint of a segment or between two named points. Provide either 'segment_name' or both 'p1_name' and 'p2_name'. The midpoint follows its points when they move.",
             "strict": True,

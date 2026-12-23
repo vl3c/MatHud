@@ -804,6 +804,31 @@ def _render_implicit(scene: _Scene, item: JsonDict) -> str:
     return line + _color_suffix(args) + _extras_suffix(args, {"equation", "color"})
 
 
+def _render_locus(scene: _Scene, item: JsonDict) -> str:
+    """'L1 = path of M as P moves: on the circle with centre (0, 0) and radius 2, x -2..2, y -2..2'."""
+    args = _args(item)
+    line = f"{item.get('name', '?')} = path of {args.get('point')} as {args.get('moving')} moves"
+    path = args.get("path")
+    looks: List[str] = []
+    if isinstance(path, dict):
+        if path.get("on"):
+            looks.append(f"on {path['on']}")
+        looks.extend(f"{axis} in {_range_text(*path[axis])}" for axis in ("x", "y") if _is_range(path.get(axis)))
+        if path.get("goes_to_infinity"):
+            looks.append("goes to infinity")
+        if path.get("pieces"):
+            looks.append(f"{path['pieces']} pieces")
+    if looks:
+        line += f": {', '.join(looks)}"
+    if args.get("undefined"):
+        line += "  (not defined now, so hidden)"
+    return line + _color_suffix(args) + _extras_suffix(args, {"point", "moving", "x_range", "path", "undefined", "color"})
+
+
+def _is_range(value: Any) -> bool:
+    return isinstance(value, list) and len(value) == 2
+
+
 def _area_style(args: Mapping[str, Any]) -> str:
     style = []
     color = args.get("color")
@@ -1313,6 +1338,7 @@ _BUCKET_SPECS: Tuple[_BucketSpec, ...] = (
     _BucketSpec("ParametricFunctions", "functions", _render_parametric),
     _BucketSpec("PolarFunctions", "functions", _render_polar),
     _BucketSpec("ImplicitCurves", "functions", _render_implicit),
+    _BucketSpec("LocusCurves", "functions", _render_locus),
     _BucketSpec("FunctionsBoundedColoredAreas", "shaded areas", _render_functions_area),
     _BucketSpec("FunctionSegmentBoundedColoredAreas", "shaded areas", _render_function_segment_area),
     _BucketSpec("SegmentsBoundedColoredAreas", "shaded areas", _render_segments_area),

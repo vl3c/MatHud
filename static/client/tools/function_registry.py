@@ -369,6 +369,7 @@ class FunctionRegistry:
             "animate_parameter": managers.parameter_manager.animate_parameter,
             # ===== POINTS ON CURVES =====
             "create_point_on_curve": managers.curve_point_manager.create_point_on_curve,
+            "trace_locus": managers.locus_manager.trace_locus,
             # ===== TANGENT AND NORMAL LINES =====
             "draw_tangent_line": managers.tangent_manager.create_tangent_line,
             "draw_normal_line": managers.tangent_manager.create_normal_line,

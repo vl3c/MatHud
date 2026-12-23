@@ -47,7 +47,7 @@ DELETION_TOOLS: List[Dict[str, Any]] = [
                             "parameter",
                             None,
                         ],
-                        "description": "What kind of object it is; null only when you do not know. function is any plotted function or curve (piecewise, parametric, polar, implicit), colored_area any shaded area or region, plot any chart, polygon any polygon.",
+                        "description": "What kind of object it is; null only when you do not know. function is any plotted function or curve (piecewise, parametric, polar, implicit, the path of a point), colored_area any shaded area or region, plot any chart, polygon any polygon.",
                     },
                 },
                 "required": ["name", "object_type"],
