@@ -122,6 +122,10 @@ class ConstructionFollower:
         self._moved: Dict[int, Any] = {}
         # Coordinates a tool call gave a constructed point, by the point's identity, until settled
         self._given: Dict[int, Tuple[float, float]] = {}
+        # The points a call moved by themselves, not with a figure, until settled
+        self._moved_alone: Set[int] = set()
+        # The objects that a change moved and their construction put back where they were
+        self._put_back: Set[int] = set()
         self._standing_points = StandingPoints(drawables)
         self._tracker = IntersectionTracker(parameter_manager, self._standing_points)
         self._nearby: bool = False
@@ -142,6 +146,19 @@ class ConstructionFollower:
         name = self.drawables.unique_name(name or f"construction{len(self.records) + 1}")
         record = Construction(name, op, inputs, outputs, params)
         self.drawables.add(record)
+        return record
+
+    def attach(self, op: str, inputs: Sequence[Any], point: Any, params: Dict[str, Any]) -> Construction:
+        """Let a construction place a free point that is there already.
+
+        What was constructed from the point settles after it from now on. The inputs must not
+        depend on the point.
+        """
+        built_on_it = [
+            record for record in self.records if any(id(point) in self._sources_of(part) for part in record.inputs)
+        ]
+        record = self.add(op, inputs, [point], params)
+        self.drawables.move_last("Construction", built_on_it)
         return record
 
     def remove(self, record: Construction) -> None:
@@ -222,6 +239,10 @@ class ConstructionFollower:
         if self.record_placing(point) is not None:
             self._given[id(point)] = (float(x), float(y))
 
+    def note_moved_alone(self, point: Any) -> None:
+        """A call moves this very point: on a curve it slides, while a figure takes its corners along."""
+        self._moved_alone.add(id(point))
+
     def _free(self, record: Construction, reason: str) -> None:
         """Drop the record; its objects stay where they are, on the canvas and visible."""
         self.drawables.remove(record)
@@ -255,6 +276,7 @@ class ConstructionFollower:
             return False
         records = self.records
         if not records and not self.drawables.CircleArcs:
+            self._moved_alone.clear()
             return False
         self._nearby, self._by_parameter = nearby, by_parameter
         notes_before = len(self._notes)
@@ -271,11 +293,13 @@ class ConstructionFollower:
         if points:
             self.parameter_manager.refresh_segments_on(points)
         self._note_kept_places()
+        self._moved_alone.clear()
         changed = bool(moved) or len(self._notes) > notes_before
         if live:
             del self._notes[notes_before:]
         else:
-            self._moved.update(moved)
+            self._moved.update({key: drawable for key, drawable in moved.items() if key not in self._put_back})
+        self._put_back.clear()
         return changed
 
     def _note_kept_places(self) -> None:
@@ -367,7 +391,7 @@ class ConstructionFollower:
     def _slid(self, record: Construction, inputs: Sequence[Any]) -> bool:
         """Whether a moved output slides along its curve instead of leaving it, to the nearest place."""
         slide = CONSTRUCTIONS[record.op].slide
-        if slide is None:
+        if slide is None or not all(id(output) in self._moved_alone for output in record.live_outputs()):
             return False
         params = slide(inputs, record.output_values(), record.params)
         if params is None:
@@ -380,10 +404,11 @@ class ConstructionFollower:
             self._notes.append(f"{output.name} stays where it was on its curve: {exc}.")
             return True
         record.params = params
-        if same_places(values, record.output_values(), self._tolerance(record)):
-            return True  # moved with its curve, or along it
         self._given.pop(id(output), None)
-        self._notes.append(f"{output.name} slid along its curve and is now {describe_construction(record)}.")
+        if values == record.placed:
+            self._notes.append(f"{output.name} stays where it was on its curve.")
+        else:
+            self._notes.append(f"{output.name} slid along its curve and is now {describe_construction(record)}.")
         return True
 
     def _is_on_tracked(self, record: Construction) -> bool:
@@ -428,6 +453,8 @@ class ConstructionFollower:
             if Construction.values_of(output) != values[index]:
                 self._write(output, values[index])
                 moved[id(output)] = output
+                if values[index] == record.placed[index]:
+                    self._put_back.add(id(output))
             record.placed[index] = Construction.values_of(output)
         if returned:
             self._notes.append(f"{self._subject(record)} {self._are(record)} shown again.")

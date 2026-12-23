@@ -195,7 +195,9 @@ def update_point_tool(canvas: "Canvas", update_point: Callable[..., Any]) -> Cal
             canvas.drawable_manager.point_manager.refuse_taken_place(point, x, y)
         _rename_or_archive(point.name, new_name, new_color)
         point.clear_definition()
-        canvas.drawable_manager.construction_follower.note_given(point, x, y)
+        follower = canvas.drawable_manager.construction_follower
+        follower.note_given(point, x, y)
+        follower.note_moved_alone(point)
         point.update_position(x, y)
         canvas.drawable_manager.parameter_manager.refresh_segments_on({id(point)})
         redraw_if_enabled(canvas)

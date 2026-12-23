@@ -37,6 +37,7 @@ class Construction(Drawable):
             (managers/intersection_tracker.py).
         beside: The name of a point that stands on the other one of two intersections
             (managers/standing_points.py).
+        beside_from: How the two objects were then, to tell their changes from that point's own.
     """
 
     def __init__(
@@ -56,6 +57,7 @@ class Construction(Drawable):
         self.hidden_from: str = ""
         self.tracked: Any = None
         self.beside: str = ""
+        self.beside_from: str = ""
         self.placed: List[Optional[Tuple[float, ...]]] = self.output_values()
 
     def get_class_name(self) -> str:
@@ -120,6 +122,7 @@ class Construction(Drawable):
         copied.hidden_from = self.hidden_from
         copied.tracked = self.tracked
         copied.beside = self.beside
+        copied.beside_from = self.beside_from
         memo[id(self)] = copied
         return copied
 

@@ -40,7 +40,7 @@ Access Patterns:
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Dict, Iterable, List, Optional, Set
+from typing import TYPE_CHECKING, Any, Dict, Iterable, List, Optional, Sequence, Set
 
 from name_generator.base import with_unique_suffix
 
@@ -123,6 +123,12 @@ class DrawablesContainer:
             self._add_to_renderables(drawable)
         else:
             self._remove_from_renderables(drawable)
+
+    def move_last(self, class_name: str, drawables: Sequence["Drawable"]) -> None:
+        """Put some of the objects of a class after its others, in the order they have now."""
+        chosen = {id(drawable) for drawable in drawables}
+        listed = self._drawables.get(class_name, [])
+        listed.sort(key=lambda drawable: id(drawable) in chosen)
 
     def remove(self, drawable: "Drawable") -> bool:
         """

@@ -23,7 +23,7 @@ from utils.geometry.followed_intersections import (
     mirrored_identity,
 )
 from utils.geometry.points import EPSILON, perpendicular_foot
-from utils.geometry.points_on_curves import POINT_CURVES, place_on_curve, slid_parameter
+from utils.geometry.points_on_curves import POINT_CURVES, is_graph, is_round, place_on_curve, slid_parameter
 from utils.geometry.polygons import circumcenter, incenter_and_inradius
 from utils.geometry.tangents import TANGENT_CURVES, parameter_of_contact, tangent_at
 
@@ -262,22 +262,34 @@ def _shifted(params: Params, by: float) -> Dict[str, Any]:
     return {**params, "parameter": f"{params['parameter']} {'-' if shift < 0 else '+'} {abs(shift):.10g}"}
 
 
+def _turned(params: Params, by: float) -> Dict[str, Any]:
+    """The parameters with an angle that is larger by at most half a turn: a becomes a + pi/2."""
+    by = (by + math.pi) % (2 * math.pi) - math.pi
+    twelfths = round(12 * by / math.pi)
+    if twelfths == 0 or abs(by - twelfths * math.pi / 12) > 1e-9:
+        return _shifted(params, by)
+    common = math.gcd(twelfths, 12)
+    times, over = abs(twelfths) // common, 12 // common
+    turn = ("pi" if times == 1 else f"{times}*pi") + ("" if over == 1 else f"/{over}")
+    return {**params, "parameter": f"{params['parameter']} {'-' if twelfths < 0 else '+'} {turn}"}
+
+
 def _point_on_curve(inputs: Sequence[Input], params: Params) -> List[Values]:
     return [place_on_curve(inputs, _parameter(params))]
 
 
 def _refit_point_on_curve(inputs: Sequence[Input], outputs: Sequence[Values], params: Params) -> List[Dict[str, Any]]:
-    """A slider's place moved along the curve, as with a graph moved by 2: x = a becomes x = a + 2."""
-    if not isinstance(params.get("parameter"), str) or len(inputs) != 1:
-        return []
-    if inputs[0].get_class_name() not in ("Function", "PiecewiseFunction", "Circle", "CircleArc"):
-        return []
-    present = _parameter(params)
+    """Another place on the curve, as after a graph moved by 2: x = 1 becomes x = 3, and x = a becomes x = a + 2."""
     x, y = outputs[0]
-    shift = slid_parameter(inputs, (x, y), present) - present
-    if inputs[0].get_class_name() in ("Circle", "CircleArc"):  # by less than half a turn
-        shift = (shift + math.pi) % (2 * math.pi) - math.pi
-    return [_shifted(params, shift)]
+    present = _parameter(params)
+    slid = slid_parameter(inputs, (x, y), present)
+    if not isinstance(params.get("parameter"), str):
+        return [{**params, "parameter": slid}]
+    if is_graph(inputs):
+        return [_shifted(params, slid - present)]
+    if is_round(inputs):
+        return [_turned(params, slid - present)]
+    return []
 
 
 def _slide_point_on_curve(

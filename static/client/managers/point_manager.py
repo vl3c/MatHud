@@ -301,6 +301,10 @@ class PointManager(BaseDrawableManager):
                     pass
             remove_drawable_with_dependencies(self.drawables, self.dependency_manager, polygon)
 
+    def is_used(self, point: Point) -> bool:
+        """Whether other objects are built on the point."""
+        return not self._is_point_solitary(point)
+
     def _is_point_solitary(self, point: Point) -> bool:
         """Return True when the point has no dependency relationships."""
         parents = set()

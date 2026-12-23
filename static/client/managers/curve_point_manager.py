@@ -11,6 +11,7 @@ curve with a slider that gives the parameter, and slides along it when it is mov
 
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Union
 
 from constants import default_color
@@ -22,7 +23,7 @@ from managers.implicit_refusals import implicit_refusal
 from managers.redraw import redraw_if_enabled
 from utils.geometry.constructions import compute_construction, input_values
 from utils.geometry.intersections.drawn_shapes import POLYGON_CLASSES
-from utils.geometry.points_on_curves import GRAPHS, POINT_CURVES
+from utils.geometry.points_on_curves import GRAPHS, POINT_CURVES, place_on_curve, slid_parameter
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
@@ -33,6 +34,8 @@ if TYPE_CHECKING:
     from managers.point_manager import PointManager
 
 POINT_ON_CURVE = "point_on_curve"
+# How far (relative to its coordinates) a point given with a few decimals is off a curve it is on
+_ROUNDED = 1e-2
 
 
 class CurvePointManager:
@@ -61,7 +64,7 @@ class CurvePointManager:
         name: Optional[str] = None,
         color: Optional[str] = None,
     ) -> "Point":
-        """Create a point that stays on a curve, or give one that is on it already another place.
+        """Create a point that stays on a curve, or put a point that is there already on it.
 
         Args:
             curve_name: Name of the function, parametric or polar curve, circle, arc, ellipse,
@@ -70,14 +73,16 @@ class CurvePointManager:
                 curves, the angle in radians for circles, arcs and ellipses, and 0 to 1 from the
                 first end of a segment to the second. A number, or an expression in parameters
                 such as "a"
-            name: Optional name; the name of a point on this curve moves that point
+            name: Optional name. The name of a point that is on this curve moves that point, and
+                the name of a free point attaches it
             color: Optional color
 
         Returns:
             The point
 
         Raises:
-            ValueError: If there is no such curve, or it has no point there
+            ValueError: If there is no such curve, it has no point there, or the point of that name
+                cannot be put on it
         """
         inputs = self._curve_inputs(str(curve_name or "").strip())
         definition = read_definition(parameter, "parameter")
@@ -86,9 +91,12 @@ class CurvePointManager:
             [(x, y)] = compute_construction(POINT_ON_CURVE, input_values(inputs), params)
         except ValueError as exc:
             raise ValueError(f"There is no point of '{curve_name}' there: {exc}.")
-        present = self._present_point(inputs, params, str(name or "").strip())
+        named = self.point_manager.get_point_by_name(str(name or "").strip()) if name else None
+        present = self.follower.find(POINT_ON_CURVE, inputs, params) if not name else self._record_on(named, inputs)
         if present is not None:
-            return self._put(present, params, color)
+            return self._put(present, inputs, params, color)
+        if named is not None:
+            return self._attach(named, curve_name, inputs, params, (x, y), color)
         point = self.point_manager.create_point(
             x, y, name=name or "", color=color or default_color, extra_graphics=False, distinct=True
         )
@@ -113,30 +121,77 @@ class CurvePointManager:
         [place] = compute_construction(POINT_ON_CURVE, [curve], {"parameter": x})
         return place[0], place[1]
 
-    def _present_point(self, inputs: List[Any], params: Dict[str, Any], name: str) -> Optional[Construction]:
-        """The record of the point that the call means, if it is there already.
-
-        The point of that name on this curve; without a name, one at the same parameter.
-        """
-        if not name:
-            return self.follower.find(POINT_ON_CURVE, inputs, params)
-        point = self.point_manager.get_point_by_name(name)
+    def _record_on(self, point: Optional["Point"], inputs: List[Any]) -> Optional[Construction]:
+        """The record that keeps the point on this curve, if there is one."""
         record = None if point is None else self.follower.record_placing(point)
         if record is None or record.op != POINT_ON_CURVE:
             return None
-        same_curve = [id(part) for part in record.inputs] == [id(part) for part in inputs]
+        same_curve = {id(part) for part in record.inputs} == {id(part) for part in inputs}
         return record if same_curve else None
 
-    def _put(self, record: Construction, params: Dict[str, Any], color: Optional[str]) -> "Point":
+    def _put(self, record: Construction, inputs: List[Any], params: Dict[str, Any], color: Optional[str]) -> "Point":
         """Give a point on the curve its new place; nothing is done when it is there already."""
         point: "Point" = record.outputs[0]
-        if record.params != params or (color and color != point.color):
+        turned = [id(part) for part in record.inputs] != [id(part) for part in inputs]
+        if turned or record.params != params or (color and color != point.color):
             self.canvas.undo_redo_manager.archive()
-            record.params = params
+            record.inputs, record.params = inputs, params  # the ends of a segment may be the other way round
+            record.placed = record.output_values()  # an earlier move in the same batch does not count
             if color:
                 point.update_color(color)
             redraw_if_enabled(self.canvas)
         return point
+
+    def _attach(
+        self,
+        point: "Point",
+        curve_name: str,
+        inputs: List[Any],
+        params: Dict[str, Any],
+        place: Tuple[float, float],
+        color: Optional[str],
+    ) -> "Point":
+        """Put a free point on the curve.
+
+        Raises:
+            ValueError: If something else decides where it is, or moving it there would change other
+                objects, which the call may not have meant
+        """
+        self._refuse_to_attach(point, curve_name, inputs)
+        self.canvas.undo_redo_manager.archive()
+        if color:
+            point.update_color(color)
+        point.update_position(*place)
+        record = self.follower.attach(POINT_ON_CURVE, inputs, point, params)
+        self.follower.note(f"{point.name} ({place[0]:.6g}, {place[1]:.6g}) is now {describe_construction(record)}.")
+        self.drawable_manager.parameter_manager.refresh_segments_on({id(point)})
+        redraw_if_enabled(self.canvas)
+        return point
+
+    def _refuse_to_attach(self, point: "Point", curve_name: str, inputs: List[Any]) -> None:
+        other = "Give another name to create a new point."
+        if any(part is point or self.follower.depends_on(part, point) for part in inputs):
+            raise ValueError(f"'{curve_name}' is built on {point.name}, so that point cannot be on it. {other}")
+        if point.has_definition:
+            raise ValueError(f"{point.name} is defined by parameters already. {other}")
+        record = self.follower.record_placing(point)
+        if record is not None:
+            raise ValueError(f"{point.name} is {describe_construction(record)} already. {other}")
+        if not self._is_on(point, inputs) and self.point_manager.is_used(point):
+            raise ValueError(
+                f"{point.name} is there already and other objects are built on it. To put it on '{curve_name}', first "
+                f"move it there with translate_object and then call this again. {other}"
+            )
+
+    @staticmethod
+    def _is_on(point: "Point", inputs: List[Any]) -> bool:
+        """Whether the point is on the curve already, but for rounding."""
+        values, here = input_values(inputs), (point.x, point.y)
+        try:
+            x, y = place_on_curve(values, slid_parameter(values, here, 0.0))
+        except ValueError:
+            return False
+        return bool(math.hypot(x - point.x, y - point.y) <= _ROUNDED * max(1.0, abs(x), abs(y)))
 
     def _curve_inputs(self, name: str) -> List[Any]:
         """The curve of that name as a construction takes it: a drawable, or the ends of a segment.
@@ -155,6 +210,10 @@ class CurvePointManager:
         if segment is not None:
             refuse_undefined(segment, name)
             return [segment.point1, segment.point2]
+        for other in self.drawables.Segments:
+            if name == f"{other.point2.name}{other.point1.name}":  # BA, for the segment AB: from B to A
+                refuse_undefined(other, name)
+                return [other.point2, other.point1]
         raise ValueError(self._refusal(name))
 
     def _refusal(self, name: str) -> str:

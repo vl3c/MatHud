@@ -42,6 +42,16 @@ def is_segment(inputs: Sequence[Any]) -> bool:
     return len(inputs) == 2
 
 
+def is_graph(inputs: Sequence[Any]) -> bool:
+    """Whether the curve is a function's graph, whose parameter is x."""
+    return not is_segment(inputs) and inputs[0].get_class_name() in GRAPHS
+
+
+def is_round(inputs: Sequence[Any]) -> bool:
+    """Whether the curve is a circle, an arc or an ellipse, whose parameter is an angle."""
+    return not is_segment(inputs) and inputs[0].get_class_name() in ("Circle", "CircleArc", "Ellipse")
+
+
 def parameter_name(inputs: Sequence[Any]) -> str:
     """What the place on the curve is called: x, t, θ or angle."""
     return SEGMENT_PARAMETER if is_segment(inputs) else POINT_CURVES[inputs[0].get_class_name()]

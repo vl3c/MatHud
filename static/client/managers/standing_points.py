@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence
 
 from utils.geometry.constructions import input_values
-from utils.geometry.followed_intersections import both_places, is_at, is_told_by_position
+from utils.geometry.followed_intersections import both_places, figure_signature, is_at, is_told_by_position
 from utils.geometry.intersections.tolerances import Point2
 
 if TYPE_CHECKING:
@@ -56,21 +56,24 @@ class StandingPoints:
         """Let the point of an intersection told by position be the one where the point beside it is not.
 
         A line through the point P of a circle meets it in P and in one other place; which of the two
-        comes first along the line changes as the line turns.
+        comes first along the line changes as the line turns. While the two objects stay as they are, P
+        may move on its own, along the circle, and the other point has nothing to do with it.
         """
+        now = _signature(record)
+        changed, record.beside_from = now != record.beside_from, now
         place = self.place_of(record.beside) if record.beside else None
         if place is None:
             record.beside = ""
             return
         places = both_places(input_values(record.inputs), record.params)
         there = [which for which, found in places.items() if is_at(found, place, _size(places))]
-        if len(there) == 1:
+        if len(there) == 1 and changed:
             record.params["which"] = 1 - there[0]
-        elif places and not there:
+        elif places and 1 - int(record.params.get("which") or 0) not in there:
             record.beside = ""
 
     def note_beside(self, record: "Construction", records: Sequence["Construction"]) -> None:
-        """Remember the point that marks the other intersection, unless it follows both objects itself."""
+        """Remember the point that marks the other intersection, unless a point follows that one."""
         if record.beside or len(record.inputs) == 4 or not is_told_by_position(input_values(record.inputs)):
             return
         which = int(record.params.get("which") or 0)
@@ -78,7 +81,11 @@ class StandingPoints:
         size = _size(places)
         if len(places) < 2 or is_at(places[0], places[1], size):
             return
-        following = [output for other in records if is_same_pair(other, record) for output in other.live_outputs()]
+        pair = [other for other in records if is_same_pair(other, record)]
+        if any(other.live_outputs() and int(other.params.get("which") or 0) != which for other in pair):
+            return
+        following = [output for other in pair for output in other.live_outputs()]
+        record.beside_from = _signature(record)
         record.beside = self.name_at(self.visible_except(following), places[1 - which], size)
 
 
@@ -93,6 +100,10 @@ def is_intersection_of(record: "Construction", inputs: Sequence[Any], extended: 
         return False
     same_objects = all(a is b for a, b in zip(record.inputs, inputs))
     return same_objects and list(record.params.get("extended") or ()) == list(extended or ())
+
+
+def _signature(record: "Construction") -> str:
+    return repr([figure_signature(value) for value in input_values(record.inputs)])
 
 
 def _size(places: Dict[int, Point2]) -> float:
