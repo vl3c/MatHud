@@ -27,7 +27,6 @@ Folders and the files to start from; the code names the rest. File and folder na
 
 ## Root
 - `app.py` starts the server; `mathud_desktop.py` opens the same app in a window; `cli/` holds the command line tools (server, tests, scenarios, desktop automation; `cli/README.md`).
-- `diagrams/` holds scripts that draw dependency diagrams (`generate_diagrams_launcher.py`).
 - `scenarios/` is the scenario catalogue, `scripts/` holds benchmarks and maintenance scripts, `server_tests/` the pytest suites (`client_renderer/` and several others import client modules with a stub of `browser`).
 - `logs/` (the newest 50 session logs), `flask_session/` and `workspaces/` (`*.json`, previous versions as `*.json.bak`, deleted ones in `.trash/`) are written at run time, always in the project folder. `MATHUD_WORKSPACES_DIR` moves the workspaces.
 - `.env` holds the provider keys and settings (see the README).
