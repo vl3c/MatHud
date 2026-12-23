@@ -12,21 +12,12 @@ import time
 import unittest
 from typing import Any, Dict, List, Tuple
 
-from utils.calculus.function_features import scan_roots
-from utils.geometry.object_intersections import (
-    CURVE_PAIR_SAMPLING_NOTE,
-    CircleShape,
-    EllipseShape,
-    FunctionShape,
-    LineShape,
-    ParametricShape,
-    PointShape,
-    circle_shape,
-    ellipse_shape,
-    find_object_intersections,
-    line_shape,
-    polygon_shape,
-)
+from utils.calculus.function_features.find_features import scan_roots
+from utils.geometry.intersections.curve_hits import CURVE_PAIR_SAMPLING_NOTE
+from utils.geometry.intersections.curve_shapes import FunctionShape, ParametricShape
+from utils.geometry.intersections.make_shapes import circle_shape, ellipse_shape, line_shape, polygon_shape
+from utils.geometry.intersections.shapes import CircleShape, EllipseShape, LineShape, PointShape
+from utils.geometry.object_intersections import find_object_intersections
 
 
 def _xy(report: Dict[str, Any]) -> List[Tuple[float, float]]:

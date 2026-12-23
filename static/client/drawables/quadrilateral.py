@@ -6,24 +6,24 @@ that segments form a simple quadrilateral and caches classification flags
 indicating whether the shape is a rectangle, square, rhombus, or irregular.
 
 Dependencies:
-    - drawables.polygon: Base polygon behaviors
+    - drawables.segment_polygon: Vertices, segments and state of a polygon made of segments
     - utils.geometry.geometry_utils: Quadrilateral classification
 """
 
 from __future__ import annotations
 
 from copy import deepcopy
-from typing import Any, Dict, List, Set, cast
+from typing import Any, Dict, List, cast
 
 from constants import default_color
 from drawables.drawable import Drawable
 from drawables.point import Point
-from drawables.polygon import Polygon
 from drawables.segment import Segment
+from drawables.segment_polygon import SegmentPolygon
 from utils.geometry.geometry_utils import GeometryUtils
 
 
-class Quadrilateral(Polygon):
+class Quadrilateral(SegmentPolygon):
     """Represents a four-sided polygon with cached type metadata."""
 
     def __init__(
@@ -58,8 +58,8 @@ class Quadrilateral(Polygon):
         self.segment2 = segment2
         self.segment3 = segment3
         self.segment4 = segment4
-        self._segments: List[Segment] = list(segments)
-        self._points: List[Point] = list(ordered_points)
+        self._segments = list(segments)
+        self._points = list(ordered_points)
         self._set_base_type_labels(["quadrilateral"])
 
         super().__init__(name=name, color=color, is_renderable=False)
@@ -91,17 +91,8 @@ class Quadrilateral(Polygon):
     def get_class_name(self) -> str:
         return "Quadrilateral"
 
-    def get_vertices(self) -> Set[Point]:
-        return set(self._points)
-
-    def get_segments(self) -> List[Segment]:
-        return list(self._segments)
-
     def _compute_type_flags(self) -> Dict[str, bool]:
         return GeometryUtils.quadrilateral_type_flags(self._points)
-
-    def get_type_flags(self) -> Dict[str, bool]:
-        return super().get_type_flags()
 
     def is_square(self) -> bool:
         return self.get_type_flags()["square"]
@@ -111,28 +102,6 @@ class Quadrilateral(Polygon):
 
     def is_rhombus(self) -> bool:
         return self.get_type_flags()["rhombus"]
-
-    def is_irregular(self) -> bool:
-        return self.get_type_flags()["irregular"]
-
-    def get_state(self) -> Dict[str, Any]:
-        args = {f"p{index + 1}": point.name for index, point in enumerate(self._points)}
-        state: Dict[str, Any] = {
-            "name": self.name,
-            "args": args,
-            "types": self.get_type_names(),
-        }
-        self._add_color_to_state(state)
-        return state
-
-    def update_color(self, color: str) -> None:
-        sanitized = str(color)
-        self.color = sanitized
-        for segment in self._segments:
-            if hasattr(segment, "update_color") and callable(getattr(segment, "update_color")):
-                segment.update_color(sanitized)
-            else:
-                segment.color = sanitized
 
     def __deepcopy__(self, memo: Dict[int, Any]) -> Quadrilateral:
         if id(self) in memo:

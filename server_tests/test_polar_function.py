@@ -15,13 +15,9 @@ from typing import Any, Dict, List, Tuple
 
 from server_tests import client_renderer  # noqa: F401  (browser stub, so math.js modules import)
 from drawables.polar_function import PolarFunction
-from utils.geometry.object_intersections import (
-    FunctionShape,
-    ParametricShape,
-    circle_shape,
-    find_object_intersections,
-    line_shape,
-)
+from utils.geometry.intersections.curve_shapes import FunctionShape, ParametricShape
+from utils.geometry.intersections.make_shapes import circle_shape, line_shape
+from utils.geometry.object_intersections import find_object_intersections
 
 
 def _shape(curve: PolarFunction) -> ParametricShape:

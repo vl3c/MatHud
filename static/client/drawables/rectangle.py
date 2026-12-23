@@ -26,10 +26,7 @@ Dependencies:
 
 from __future__ import annotations
 
-from typing import Any, Dict, Set
-
 from constants import default_color
-from drawables.point import Point
 from drawables.quadrilateral import Quadrilateral
 from drawables.segment import Segment
 from utils.geometry.polygons import is_rectangle
@@ -75,23 +72,3 @@ class Rectangle(Quadrilateral):
 
     def get_class_name(self) -> str:
         return "Rectangle"
-
-    def get_state(self) -> Dict[str, Any]:
-        # Vertex names in cyclic order around the rectangle (older saves stored them sorted by name).
-        state: Dict[str, Any] = {
-            "name": self.name,
-            "args": {f"p{index + 1}": point.name for index, point in enumerate(self._points)},
-        }
-        state["types"] = self.get_type_names()
-        self._add_color_to_state(state)
-        return state
-
-    def get_vertices(self) -> Set[Point]:
-        """Return the set of unique vertices of the rectangle"""
-        return set(super().get_vertices())
-
-    def update_color(self, color: str) -> None:
-        """Update the rectangle and its edge colors."""
-        sanitized = str(color)
-        self.color = sanitized
-        super().update_color(color)

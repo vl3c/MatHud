@@ -17,19 +17,12 @@ from typing import TYPE_CHECKING, Any, Dict, List, MutableMapping, Optional, Seq
 from managers.dependency_removal import get_polygon_segments
 from managers.implicit_refusals import implicit_refusal
 from managers.point_placement import place_points_at
-from utils.calculus.function_features import round_report_value
+from utils.calculus.function_features.feature_report import round_report_value
 from utils.geometry.geometry_utils import GeometryUtils
-from utils.geometry.object_intersections import (
-    FunctionShape,
-    IntersectionReport,
-    ParametricShape,
-    Shape,
-    circle_shape,
-    ellipse_shape,
-    find_object_intersections,
-    line_shape,
-    polygon_shape,
-)
+from utils.geometry.intersections.curve_shapes import FunctionShape, ParametricShape, Shape
+from utils.geometry.intersections.intersection_types import IntersectionReport
+from utils.geometry.intersections.make_shapes import circle_shape, ellipse_shape, line_shape, polygon_shape
+from utils.geometry.object_intersections import find_object_intersections
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
