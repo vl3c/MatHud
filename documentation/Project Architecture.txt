@@ -325,7 +325,12 @@ static/client/
 │   ├── functions_bounded_colored_area.py        # Function-bounded areas
 │   ├── function_segment_bounded_colored_area.py # Mixed boundary areas
 │   ├── segments_bounded_colored_area.py         # Segment-bounded areas
-│   ├── rotatable_polygon.py           # Rotatable polygon base class
+│   ├── polygon.py                     # Polygon base class: rotation, transforms, type flags, colour
+│   ├── segment_polygon.py             # Base of polygons made of ordered vertices and segments: state
+│   ├── many_sided_polygon.py          # Base of the polygons with five sides or more
+│   ├── quadrilateral.py               # Quadrilateral object
+│   ├── pentagon.py ... decagon.py     # Polygons with five to ten sides
+│   ├── generic_polygon.py             # Polygon with eleven sides or more
 │   ├── position.py                    # Position utility class
 │   ├── plot.py                        # Base plot metadata container (non-renderable)
 │   ├── continuous_plot.py             # Function-based distribution plots

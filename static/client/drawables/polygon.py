@@ -84,6 +84,16 @@ class Polygon(Drawable):
         for point in self.get_vertices():
             point.rotate_around(angle_deg, cx, cy)
 
+    def update_color(self, color: str) -> None:
+        """Update the polygon and its edge colors."""
+        sanitized = str(color)
+        self.color = sanitized
+        for segment in getattr(self, "_segments", []):
+            if hasattr(segment, "update_color") and callable(getattr(segment, "update_color")):
+                segment.update_color(sanitized)
+            else:
+                segment.color = sanitized
+
     # ------------------------------------------------------------------
     # Type metadata
     # ------------------------------------------------------------------
