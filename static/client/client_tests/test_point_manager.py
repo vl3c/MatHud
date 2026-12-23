@@ -45,6 +45,7 @@ class TestPointManagerUpdates(unittest.TestCase):
             ellipse_manager=SimpleMock(delete_ellipse=MagicMock()),
             circle_manager=SimpleMock(delete_circle=MagicMock()),
             vector_manager=SimpleMock(delete_vector=MagicMock()),
+            construction_follower=SimpleMock(depends_on=MagicMock(return_value=False)),
         )
 
         self.point_manager = PointManager(

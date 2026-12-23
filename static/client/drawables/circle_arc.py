@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import math
 from copy import deepcopy
-from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
 from constants import DEFAULT_CIRCLE_ARC_COLOR
 from drawables.drawable import Drawable
@@ -61,6 +61,8 @@ class CircleArc(Drawable):
         radius (float): Circle radius in math space units.
         circle (Optional[Circle]): Optional reference to the parent circle.
         use_major_arc (bool): Whether to draw the longer (major) arc.
+        settled_ends: Where both points were when ConstructionFollower last looked, to tell an
+            end that has to be carried with the circle from one that was moved itself.
     """
 
     def __init__(
@@ -93,6 +95,7 @@ class CircleArc(Drawable):
         self.use_major_arc: bool = bool(use_major_arc)
 
         self._validate_points_on_circle(strict=strict)
+        self.settled_ends: List[Tuple[float, float]] = self.end_places()
 
         chosen_color = str(color) if color is not None else DEFAULT_CIRCLE_ARC_COLOR
         computed_name = (
@@ -101,6 +104,9 @@ class CircleArc(Drawable):
 
         super().__init__(name=computed_name, color=chosen_color)
         self._refresh_angles()
+
+    def end_places(self) -> List[Tuple[float, float]]:
+        return [(point.x, point.y) for point in (self.point1, self.point2)]
 
     def _build_default_name(self, start_name: str, end_name: str) -> str:
         sanitized_start = start_name if start_name else "P1"

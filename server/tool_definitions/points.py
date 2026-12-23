@@ -58,7 +58,7 @@ POINT_TOOLS: List[Dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "update_point",
-            "description": "Updates the name, color, or position of a solitary point without recreating it. Provide at least one property to change.",
+            "description": "Updates the name, color, or position of a solitary point without recreating it. Provide at least one property to change. Objects constructed from the point follow by themselves.",
             "strict": True,
             "parameters": {
                 "type": "object",

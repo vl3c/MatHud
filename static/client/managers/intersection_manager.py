@@ -14,6 +14,7 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING, Any, Dict, List, MutableMapping, Optional, Sequence, Tuple, cast
 
+from drawables.undefined import refuse_undefined
 from managers.dependency_removal import get_polygon_segments
 from managers.implicit_refusals import implicit_refusal
 from managers.point_placement import place_points_at
@@ -134,6 +135,7 @@ class IntersectionManager:
                     f"No segment, vector, circle, arc, ellipse, function, parametric or polar curve or polygon named "
                     f"'{name}'. Points cannot be intersected."
                 )
+            refuse_undefined(match[0])
             found.append(match)
         return found
 

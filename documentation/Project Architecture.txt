@@ -153,6 +153,7 @@ When the AI executes tool calls during a conversation turn, a collapsible "Tool 
   - `FunctionManager`: Manages plotted functions.
   - `ColoredAreaManager`: Manages colored areas.
 - **Supporting Managers**:
+  - `ConstructionFollower`: Keeps constructed objects where their constructions put them (see "Constructions that follow").
   - `UndoRedoManager`: Manages undo and redo operations for canvas actions.
   - `TransformationsManager`: Manages geometric transformations of objects.
   - `CoordinateSystemManager`: Manages coordinate system mode switching between Cartesian and Polar grids.
@@ -167,6 +168,14 @@ When the AI executes tool calls during a conversation turn, a collapsible "Tool 
 - `CoordinateSystemManager` controls the grid (Cartesian or polar); each mode has its own grid class.
 - `Canvas.get_canvas_state()` serializes the drawables and the coordinate system mode, for the model, workspaces and undo.
 - `CanvasEventHandler` handles input and delegates to managers and renderer. `DrawableDependencyManager` knows which drawables are built on which, so deletes and moves reach them.
+
+## Constructions that follow
+- A construction tool places its objects with a formula from `utils/geometry/constructions.py` (`CONSTRUCTIONS`: inputs, outputs, `compute`) and keeps a record, `drawables/construction.py`, of the formula, the input points and the outputs. A record is a drawable that is never drawn, so undo, workspaces and the model's canvas text carry it like any other.
+- `managers/construction_follower.py` settles the records: after every change (`redraw_if_enabled` in `managers/redraw.py`, a parameter change, the end of a tool call and of a restore) it computes each formula again, in the order the records were made, and moves the outputs. Where a formula has no result the outputs get `undefined` and are hidden until it has one; `drawables/undefined.py` tells which objects that hides.
+- An output moved on its own, given numbers of its own or defined by parameters is free from then on, and so are the outputs of a deleted input. A figure moved as a whole goes on following.
+- The model writes a batch of moves knowing the drawing before it, so in a run of moving tools (`MOVING_TOOLS`), and in a batch that moves something constructed, the records are settled after the last move: moving ABC and its midpoint, one call each, moves the midpoint once.
+- Arc ends keep their direction on a circle that moves or changes its radius.
+- Tool results carry a note of what moved along, stopped following, or was hidden or shown (`tools/result_processor.py`).
 
 ## Workspace Management
 - **Client-Side Workspace Interactions (`static/client/workspace/workspace_manager.py`)**:

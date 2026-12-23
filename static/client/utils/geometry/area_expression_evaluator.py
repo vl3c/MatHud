@@ -35,6 +35,7 @@ import math
 import re
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Union
 
+from drawables.undefined import refuse_undefined
 from geometry import CircularArc, CompositePath, LineSegment, Region
 
 if TYPE_CHECKING:
@@ -420,6 +421,7 @@ class AreaExpressionEvaluator:
         drawable = canvas.drawable_manager.get_region_capable_drawable_by_name(name)
         if drawable is None:
             raise ValueError(f"Drawable '{name}' not found or cannot be converted to a region")
+        refuse_undefined(drawable)
         return drawable
 
     @staticmethod

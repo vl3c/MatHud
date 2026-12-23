@@ -206,6 +206,16 @@ from .test_workspace_plots import TestWorkspacePlotsRestore
 from .test_workspace_round_trip import TestWorkspaceRoundTrip
 from .test_saved_workspace_fixtures import TestSavedWorkspaceFixtures
 from .test_auto_triangles import TestAutoTriangles
+from .test_construction_following import (
+    TestArcsOnFollowingCircles,
+    TestCanvasTextOfConstructions,
+    TestConstructingAgain,
+    TestConstructionsFollow,
+    TestDeletedPartsOfConstructions,
+    TestMovedConstructedObjects,
+    TestRunsOfMoves,
+    TestUndefinedConstructions,
+)
 from .test_coincident_points import (
     TestCollapsedFigures,
     TestRoundedCoordinates,
@@ -589,6 +599,14 @@ class Tests:
             TestWorkspaceRoundTrip,
             TestSavedWorkspaceFixtures,
             TestAutoTriangles,
+            TestConstructionsFollow,
+            TestConstructingAgain,
+            TestMovedConstructedObjects,
+            TestRunsOfMoves,
+            TestDeletedPartsOfConstructions,
+            TestUndefinedConstructions,
+            TestArcsOnFollowingCircles,
+            TestCanvasTextOfConstructions,
             TestToolsOnCoincidentPoints,
             TestRoundedCoordinates,
             TestCollapsedFigures,
