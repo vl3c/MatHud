@@ -28,11 +28,13 @@ from drawables.construction import Construction
 from drawables.undefined import is_or_stands_on, is_undefined, note_hidden_by_construction
 from managers.intersection_tracker import IntersectionTracker
 from managers.point_lookup import is_rounded_to
+from managers.standing_points import StandingPoints
 from utils.geometry.constructions import (
     CONSTRUCTIONS,
     Values,
     compute_construction,
     figure_size,
+    input_values,
     same_places,
 )
 from utils.geometry.followed_intersections import FOLLOWED_FIGURES, figure_signature, paired
@@ -65,11 +67,6 @@ _DESCRIPTIONS: Dict[str, str] = {
     "circumcircle": "the circumcircle of {0}, {1} and {2}",
     "incircle": "the incircle of {0}, {1} and {2}",
 }
-
-
-def input_values(inputs: Sequence[Any]) -> List[Any]:
-    """What a formula takes for these objects: a point's (x, y); any other object is read as it is."""
-    return [(part.x, part.y) if part.get_class_name() == "Point" else part for part in inputs]
 
 
 def inputs_signature(inputs: Sequence[Any]) -> str:
@@ -118,7 +115,8 @@ class ConstructionFollower:
         self._moved: Dict[int, Any] = {}
         # Coordinates a tool call gave a constructed point, by the point's identity, until settled
         self._given: Dict[int, Tuple[float, float]] = {}
-        self._tracker = IntersectionTracker(parameter_manager)
+        self._standing_points = StandingPoints(drawables)
+        self._tracker = IntersectionTracker(parameter_manager, self._standing_points)
         self._nearby: bool = False
         self._by_parameter: bool = False
 
@@ -302,6 +300,8 @@ class ConstructionFollower:
             if drawable.get_class_name() == "CircleArc":
                 self._carry_arc(drawable, moved)  # before the record looks where it is
         self._forget_deleted_outputs(record, on_canvas)
+        if record.beside:
+            self._standing_points.take_the_other(record)
         outputs = record.live_outputs()
         gone = [drawable for drawable in record.inputs if id(drawable) not in on_canvas]
         if gone or not outputs:
@@ -312,6 +312,8 @@ class ConstructionFollower:
             self._free(record, "moved on its own" if len(outputs) == 1 else "moved on their own")
         else:
             self._place(record, moved)
+            if record.op == "intersection" and not (record.undefined or self._nearby):
+                self._standing_points.note_beside(record, self.records)
 
     @staticmethod
     def _forget_deleted_outputs(record: Construction, on_canvas: Set[int]) -> None:

@@ -35,6 +35,8 @@ class Construction(Drawable):
             figure from those that somebody moved out of it.
         tracked: The intersections of the same two objects, for a point on one of many
             (managers/intersection_tracker.py).
+        beside: The name of a point that stands on the other one of two intersections
+            (managers/standing_points.py).
     """
 
     def __init__(
@@ -53,6 +55,7 @@ class Construction(Drawable):
         self.undefined: bool = False
         self.hidden_from: str = ""
         self.tracked: Any = None
+        self.beside: str = ""
         self.placed: List[Optional[Tuple[float, ...]]] = self.output_values()
 
     def get_class_name(self) -> str:
@@ -116,6 +119,7 @@ class Construction(Drawable):
         copied.undefined = self.undefined
         copied.hidden_from = self.hidden_from
         copied.tracked = self.tracked
+        copied.beside = self.beside
         memo[id(self)] = copied
         return copied
 

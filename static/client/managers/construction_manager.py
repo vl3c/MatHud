@@ -17,9 +17,8 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Sequence,
 
 from constants import default_color
 from drawables.undefined import refuse_undefined
-from managers.construction_follower import input_values
 from managers.redraw import redraw_if_enabled
-from utils.geometry.constructions import DEFAULT_CONSTRUCTION_LENGTH, Values, compute_construction
+from utils.geometry.constructions import DEFAULT_CONSTRUCTION_LENGTH, Values, compute_construction, input_values
 from utils.geometry.points import EPSILON
 
 if TYPE_CHECKING:

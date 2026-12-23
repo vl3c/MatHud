@@ -65,6 +65,11 @@ class ConstructionRule:
         return list(class_names) == ["Point"] * self.inputs
 
 
+def input_values(inputs: Sequence[Any]) -> List[Input]:
+    """What a formula takes for these objects: a point's (x, y); any other object is read as it is."""
+    return [(part.x, part.y) if part.get_class_name() == "Point" else part for part in inputs]
+
+
 def unit_vector(start: Vec, end: Vec) -> Vec:
     """The direction from start to end.
 

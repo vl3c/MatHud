@@ -44,32 +44,62 @@ _CLEARLY_CHEAPER = 0.5
 _CLEARLY_NEARER = 0.25
 # How far from where the figure's motion takes it an intersection may be, for the figure's size
 _CARRIED_SLACK = 1e-6
+# How near each other two intersections are one, for the size of s: where the objects touch, the
+# quick search from the last places ends beside the place
+_SAME_PLACE = 1e-4
 # What it costs to match a crossing with a vanished intersection, as a part of leaving it over
 _COMING_BACK = 0.5
 
 
 class Track:
-    """An intersection that is followed: where it is, or was last (``alive`` False)."""
+    """An intersection that is followed: where it is, or was last (``alive`` False).
 
-    def __init__(self, s: float, x: float, y: float, sign: int, label: Optional[int] = None, alive: bool = True):
+    ``label`` tells the placed point that marks it; ``holder`` is the name of another point of the
+    drawing that stands there, as one does that was there before the intersections were marked.
+    """
+
+    def __init__(
+        self,
+        s: float,
+        x: float,
+        y: float,
+        sign: int,
+        label: Optional[int] = None,
+        alive: bool = True,
+        holder: str = "",
+    ) -> None:
         self.s = s
         self.x = x
         self.y = y
         self.sign = sign
         self.label = label
         self.alive = alive
+        self.holder = holder
 
     def at(self, crossing: Crossing) -> "Track":
-        return Track(crossing.s, crossing.x, crossing.y, crossing.sign or self.sign, self.label)
+        return Track(crossing.s, crossing.x, crossing.y, crossing.sign or self.sign, self.label, holder=self.holder)
 
     def gone(self) -> "Track":
         return Track(self.s, self.x, self.y, self.sign, self.label, alive=False)
 
     def crossed_from_behind(self) -> "Track":
-        return Track(self.s, self.x, self.y, -self.sign, self.label, self.alive)
+        return Track(self.s, self.x, self.y, -self.sign, self.label, self.alive, self.holder)
 
     def labelled(self, label: Optional[int]) -> "Track":
         return Track(self.s, self.x, self.y, self.sign, label, self.alive)
+
+    def held_by(self, holder: str) -> "Track":
+        return Track(self.s, self.x, self.y, self.sign, self.label, self.alive, holder)
+
+    @property
+    def is_marked(self) -> bool:
+        return self.label is not None or bool(self.holder)
+
+
+def are_one(first: Any, second: Any) -> bool:
+    """Whether two tracks or crossings are at the same place, where the objects touch."""
+    alive = getattr(first, "alive", True) and getattr(second, "alive", True)
+    return bool(alive and abs(first.s - second.s) <= _SAME_PLACE * max(1.0, abs(first.s)))
 
 
 def tracks_of(crossings: Sequence[Crossing]) -> List[Track]:
@@ -81,7 +111,7 @@ def only_near_labels(tracks: Sequence[Track], walk: Walk) -> List[Track]:
     kept = [track for track in tracks if track.alive or track.label is not None]
     if walk.period:
         return kept
-    labelled = [index for index, track in enumerate(kept) if track.label is not None]
+    labelled = [index for index, track in enumerate(kept) if track.is_marked]
     if len([track for track in kept if track.alive]) <= len(labelled):
         return kept
     if not labelled:
@@ -265,7 +295,9 @@ def _turned_to(tracks: Sequence[Track], crossings: Sequence[Crossing], walk: Wal
     return [*crossings[best_turn:], *crossings[:best_turn]]
 
 
-def unmarked_taken(tracks: List[Track], walk: Walk, count: Optional[int] = None) -> List[Track]:
+def unmarked_taken(
+    tracks: List[Track], walk: Walk, count: Optional[int] = None, shown: Optional[Sequence[float]] = None
+) -> List[Track]:
     """No point stays hidden while one of the few places where the objects meet has no mark.
 
     A circle that passes through an ellipse meets it on one side, on both, and then on the other.
@@ -273,19 +305,24 @@ def unmarked_taken(tracks: List[Track], walk: Walk, count: Optional[int] = None)
     can have a point.
 
     Args:
-        count: The number of all the intersections, if known
+        count: The number of all the intersections, one where the objects touch twice, if known
+        shown: The stretch of x in which a graph's intersections can be seen, if it is limited: a
+            point is not sent out of the picture
 
     Returns:
         The same list if nothing changed
     """
-    labels = len([track for track in tracks if track.label is not None])
+    labels = len([track for track in tracks if track.is_marked])
+    touches = len([1 for first, second in zip(tracks, tracks[1:]) if are_one(first, second)])
     result = tracks
-    while walk.period or (count is not None and count <= labels):
+    while walk.period or (count is not None and count - touches <= labels):
         ways = [
             (walk.distance(gone, free), i, j)
             for i, gone in enumerate(result)
             for j, free in enumerate(result)
-            if gone.label is not None and not gone.alive and free.label is None and free.alive
+            if gone.label is not None and not gone.alive and free.alive and not free.is_marked
+            if not any(other.is_marked and are_one(other, free) for other in result)
+            if walk.period or shown is None or shown[0] <= free.x <= shown[1]
             if not walk.period or not gone.sign or not free.sign or gone.sign == free.sign
         ]
         if not ways:
@@ -531,6 +568,8 @@ def moved_a_little(tracks: Sequence[Track], walk: Walk) -> Optional[List[Track]]
     with its neighbour, and when one may have come back. Then ``matched`` has to decide.
     """
     alive = [track for track in tracks if track.alive]
+    if any(are_one(first, second) for first, second in zip(alive, alive[1:])):
+        return None  # where the objects touch they need not cross at all a little later
     found = [walk.crossing_near(track, _reach(alive, index, walk)) for index, track in enumerate(alive)]
     for index, crossing in enumerate(found):
         if crossing is not None and not _fits(alive[index], crossing):
@@ -590,18 +629,20 @@ def _may_have_come_back(tracks: Sequence[Track], walk: Walk) -> bool:
         return changes > sum(1 for track in tracks if track.alive)
     stretches = 1 + sum(1 for a, b in zip(tracks, tracks[1:]) if a.alive and not b.alive)
     looks = max(_FEWEST_EVEN_LOOKS, _EVEN_LOOKS // stretches)
+    # A point that stands on its intersection can be passed: beyond it one may come back as well
+    everywhere = any(track.holder for track in tracks)
     start = walk.low
-    gone: List[Track] = []
+    gone: List[Track] = [track for track in tracks if everywhere and not track.alive]
     for track in [*tracks, None]:
         if track is not None and not track.alive:
-            gone.append(track)
+            gone = gone if everywhere else [*gone, track]
             continue
         end = walk.high if track is None else track.s
         if gone and end > start and _changes_side(walk, start, end, gone, looks):
             return True
         if track is not None:
             start = track.s
-        gone = []
+        gone = gone if everywhere else []
     return False
 
 

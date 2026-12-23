@@ -1,0 +1,95 @@
+"""The points of the drawing that stand on intersections without following them.
+
+``find_intersections`` reuses a point that is already where two objects meet: the origin for
+``x^2`` and ``m*x``, a corner of a triangle on its circumcircle. Such a point marks its intersection,
+so the points that follow the same two objects have to go on marking the others.
+
+No browser imports.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence
+
+from utils.geometry.constructions import input_values
+from utils.geometry.followed_intersections import both_places, is_at, is_told_by_position
+from utils.geometry.intersections.tolerances import Point2
+
+if TYPE_CHECKING:
+    from drawables.construction import Construction
+    from managers.drawables_container import DrawablesContainer
+
+
+class StandingPoints:
+    """Looks up the points that are on the canvas now."""
+
+    def __init__(self, drawables: "DrawablesContainer") -> None:
+        self.drawables = drawables
+
+    def place_of(self, name: str) -> Optional[Point2]:
+        """Where the point of that name is; None if it is hidden or gone."""
+        for point in self.drawables.Points:
+            if point.name == name:
+                return None if getattr(point, "undefined", False) else (float(point.x), float(point.y))
+        return None
+
+    def visible_except(self, following: Sequence[Any]) -> List[Any]:
+        """The points that are shown, without the given ones."""
+        left_out = {id(point) for point in following}
+        return [
+            point
+            for point in self.drawables.Points
+            if id(point) not in left_out and not getattr(point, "undefined", False)
+        ]
+
+    @staticmethod
+    def name_at(points: Sequence[Any], place: Point2, size: float) -> str:
+        """The first of these points that is at the place, by its name; "" without one."""
+        for point in points:
+            if is_at(place, (point.x, point.y), size):
+                return str(point.name)
+        return ""
+
+    # ------------------- The other one of two intersections -------------------
+
+    def take_the_other(self, record: "Construction") -> None:
+        """Let the point of an intersection told by position be the one where the point beside it is not.
+
+        A line through the point P of a circle meets it in P and in one other place; which of the two
+        comes first along the line changes as the line turns.
+        """
+        place = self.place_of(record.beside) if record.beside else None
+        if place is None:
+            record.beside = ""
+            return
+        places = both_places(input_values(record.inputs), record.params)
+        there = [which for which, found in places.items() if is_at(found, place, _size(places))]
+        if len(there) == 1:
+            record.params["which"] = 1 - there[0]
+        elif places and not there:
+            record.beside = ""
+
+    def note_beside(self, record: "Construction", records: Sequence["Construction"]) -> None:
+        """Remember the point that marks the other intersection, unless it follows both objects itself."""
+        if record.beside or len(record.inputs) == 4 or not is_told_by_position(input_values(record.inputs)):
+            return
+        which = int(record.params.get("which") or 0)
+        places = both_places(input_values(record.inputs), record.params)
+        size = _size(places)
+        if len(places) < 2 or is_at(places[0], places[1], size):
+            return
+        following = [output for other in records if is_same_pair(other, record) for output in other.live_outputs()]
+        record.beside = self.name_at(self.visible_except(following), places[1 - which], size)
+
+
+def is_same_pair(first: "Construction", second: "Construction") -> bool:
+    """Whether two records are intersections of the same two objects."""
+    if first.op != second.op or len(first.inputs) != len(second.inputs):
+        return False
+    if any(a is not b for a, b in zip(first.inputs, second.inputs)):
+        return False
+    return all(first.params.get(key) == second.params.get(key) for key in ("extended", "x_range"))
+
+
+def _size(places: Dict[int, Point2]) -> float:
+    return max((abs(value) for place in places.values() for value in place), default=0.0)

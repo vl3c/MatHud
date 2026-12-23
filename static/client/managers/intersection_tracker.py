@@ -21,6 +21,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, Tuple
 
 from drawables.construction import Construction
+from expressions.compiled_expression import parameter_values, set_parameter_values
+from managers.standing_points import is_same_pair
+from utils.geometry.constructions import input_values
 from utils.geometry.figure_motions import Pose, motion_between, pose_of
 from utils.geometry.followed_intersections import (
     crossings_now,
@@ -34,6 +37,7 @@ from utils.geometry.followed_intersections import (
 from utils.geometry.intersections.curve_shapes import pair_size
 from utils.geometry.intersections.tolerances import Point2, distance_between, round_pair
 from utils.geometry.intersections.walks import Crossing, Walk
+from utils.geometry.intersections_that_stay import Others, has_two_in_one, is_doubled, the_touch
 from utils.geometry.tracked_intersections import (
     Track,
     carried,
@@ -48,6 +52,7 @@ from utils.geometry.tracked_intersections import (
 
 if TYPE_CHECKING:
     from managers.parameter_manager import ParameterManager
+    from managers.standing_points import StandingPoints
 
 # Values of a slider's range for which places are remembered
 _REMEMBERED_STEPS = 1000
@@ -55,6 +60,9 @@ _REMEMBERED_STEPS = 1000
 _MISSED_REACH = 0.025
 # How many earlier states of a pair are kept, for a figure that comes back to one of them
 _EARLIER_KEPT = 6
+# Where between two values of a slider it is looked whether an intersection stays, and how exactly
+_PARTS_OF_THE_WAY = (0.381966, 0.723607)
+_SAME_HEIGHT = 1e-6
 # Instead of the label of the point before, for the first one of the walk
 _FIRST = -1
 
@@ -129,14 +137,19 @@ class TrackedPair:
 
     def lost_track(self) -> bool:
         """Whether the places alone no longer tell where every point belongs."""
-        return self.jumped or self.has_hidden()
+        return self.jumped or self.has_hidden() or self.has_two_in_one()
+
+    def has_two_in_one(self) -> bool:
+        """Whether two points are where the objects touch, and may go on either way."""
+        return bool(has_two_in_one(self.tracks))
 
 
 class IntersectionTracker:
     """Finds the places of the constructed points whose intersections are tracked."""
 
-    def __init__(self, parameter_manager: "ParameterManager") -> None:
+    def __init__(self, parameter_manager: "ParameterManager", standing_points: "StandingPoints") -> None:
         self.parameter_manager = parameter_manager
+        self.standing_points = standing_points
         self._records: List[Construction] = []
         self._nearby = False
         self._by_parameter = False
@@ -147,7 +160,7 @@ class IntersectionTracker:
     def tracks(record: Construction) -> bool:
         if record.op != "intersection":
             return False
-        return record.tracked is not None or not is_told_by_position(_values(record))
+        return record.tracked is not None or not is_told_by_position(input_values(record.inputs))
 
     def begin(self, records: Sequence[Construction], nearby: bool, by_parameter: bool) -> None:
         """A pass over the records begins, in which the objects of a pair change no more.
@@ -172,7 +185,7 @@ class IntersectionTracker:
         if track is None or not track.alive:
             if any(other.alive for other in pair.tracks):
                 raise ValueError("they no longer cross there")
-            overlap = pair.searched and overlap_now(_values(record), record.params, walk)
+            overlap = pair.searched and overlap_now(input_values(record.inputs), record.params, walk)
             raise ValueError("they lie on each other" if overlap else "they do not meet")
         x, y = round_pair((track.x, track.y), pair_size(walk.walked, walk.other))
         return x, y
@@ -186,7 +199,7 @@ class IntersectionTracker:
             return False
         near = [
             crossing
-            for crossing in crossings_now(_values(record), record.params, walk)
+            for crossing in crossings_now(input_values(record.inputs), record.params, walk)
             if distance_between((crossing.x, crossing.y), (place[0], place[1])) <= tolerance
         ]
         if not near:
@@ -261,7 +274,7 @@ class IntersectionTracker:
         for known, known_walk in self._up_to_date:
             if known is pair:
                 return known, known_walk
-        values = _values(record)
+        values = input_values(record.inputs)
         walk = walk_now(values, record.params)
         signature = repr([figure_signature(value) for value in values])
         if pair is None:
@@ -287,16 +300,15 @@ class IntersectionTracker:
         starts = [] if pair.signature == signature else [pair]
         if pair.lost_track() or not pair.is_sure:
             starts += pair.earlier
-        crossings = crossings_now(_values(record), record.params, walk)
+        crossings = crossings_now(input_values(record.inputs), record.params, walk)
         for start in starts:
             motion = motion_between(start.poses, poses)
-            # A graph can change where it is, and bring points back
-            may_differ = any(pose.only_shifts for pose in poses) and motion is not None and motion.is_none()
-            if motion is None or (may_differ and start.has_hidden()):
+            if motion is None:
                 continue
             tracks = carried(start.tracks, motion, crossings, walk)
             if tracks is None:
                 continue
+            tracks = self._with_holders(tracks, record, walk)
             values = self._slider_values(record)
             keeps_memory = self._by_parameter or pair.signature == signature
             memory = pair.memory if keeps_memory else _Memory()
@@ -307,7 +319,10 @@ class IntersectionTracker:
 
     def _remembered(self, moved: TrackedPair, before: TrackedPair) -> TrackedPair:
         """The new pair, noted in the memories."""
-        moved.memory.pairs.setdefault(self._memory_key(moved.values), moved)
+        key = self._memory_key(moved.values)
+        if before.signature == moved.signature and moved.memory.pairs.get(key) is before:
+            moved.memory.pairs[key] = moved  # looked at again, more exactly
+        moved.memory.pairs.setdefault(key, moved)
         moved.earlier = before.earlier
         if before.is_sure and before.searched and not before.lost_track():
             # The first one is where the points were placed: it is never forgotten
@@ -321,29 +336,34 @@ class IntersectionTracker:
         key = self._memory_key(values)
         tracks: Optional[List[Track]] = None
         start = pair
-        if self._nearby and not (pair.jumped and key in memory.pairs):
+        if self._nearby and not (pair.jumped and key in memory.pairs) and not pair.has_two_in_one():
             tracks = moved_a_little(seen_from_line(pair.tracks, pair.direction, walk.direction)[0], walk)
+            if tracks is not None and self._passed_a_holder(tracks, walk):
+                tracks = None
         searched = tracks is None
         count = pair.count if self._nearby else 0
         if tracks is None:
             if pair.lost_track() or not (self._nearby or same_state):
                 # Several places may look as near: a point is where it was for this value of the slider
-                start = self._nearest_remembered(pair, values, memory)
+                start = self._nearest_remembered(
+                    pair, values, memory, crossings_now(input_values(record.inputs), record.params, walk)
+                )
             tracks, count = self._matched(start, record, walk)
-        settled = unmarked_taken(tracks, walk, count if searched else None)
+            tracks = self._with_holders(tracks, record, walk)
+        settled = unmarked_taken(tracks, walk, count if searched else None, _shown(record))
         poses = _poses(record)
         moved = TrackedPair(signature, values, poses, settled, walk.direction, memory, count, searched)
         moved.jumped = start.jumped or settled is not tracks
         moved.is_sure = start.is_sure and moved_surely(start.tracks, settled, walk)
         return self._remembered(moved, pair)
 
-    @staticmethod
-    def _matched(start: TrackedPair, record: Construction, walk: Walk) -> Tuple[List[Track], int]:
+    def _matched(self, start: TrackedPair, record: Construction, walk: Walk) -> Tuple[List[Track], int]:
         """The pair's tracks among all the intersections there are now, and how many these are."""
-        crossings = crossings_now(_values(record), record.params, walk)
+        crossings = self._crossings(start, record, walk)
         tracks, is_sure = seen_from_line(start.tracks, start.direction, walk.direction)
         were_all = 0 < start.count == len(tracks)
-        found: List[Track] = matched(tracks, crossings, walk, is_sure, were_all)
+        others = Others(tracks, crossings, self._staying(start, tracks, crossings, record, walk), walk)
+        found: List[Track] = matched(others.tracks, others.crossings, walk, is_sure, were_all)
         missed = [track for track in found if track.label is not None and not track.alive]
         # Right beside an asymptote the search can step over a place
         added = [
@@ -352,18 +372,136 @@ class IntersectionTracker:
             if crossing is not None and walk.crosses_at(crossing.s) and not _is_among(crossing, crossings, walk)
         ]
         if added:
-            crossings = sorted([*crossings, *added], key=lambda crossing: crossing.s)
-            found = matched(tracks, crossings, walk, is_sure, were_all)
-        return found, len(crossings)
+            others.add(added)
+            found = matched(others.tracks, others.crossings, walk, is_sure, were_all)
+        return others.with_stayed(found), len(crossings) + len(added)
+
+    def _crossings(self, start: TrackedPair, record: Construction, walk: Walk) -> List[Crossing]:
+        """All the intersections there are now, with those where a point stands, which the search may
+        step over when another one is close by.
+        """
+        found = crossings_now(input_values(record.inputs), record.params, walk)
+        for track in start.tracks:
+            place = self.standing_points.place_of(track.holder) if track.holder else None
+            here = self._crossing_at(place, walk) if place is not None else None
+            if here is not None and walk.crosses_at(here.s) and not _is_among(here, found, walk):
+                found.append(here)
+        return sorted(found, key=lambda crossing: crossing.s)
+
+    @staticmethod
+    def _crossing_at(place: Point2, walk: Walk) -> Optional[Crossing]:
+        """The crossing at this very place, if there is one."""
+        size = pair_size(walk.walked, walk.other)
+        here = walk.crossing_near(Track(walk.parameter_of(*place), place[0], place[1], 0), size)
+        return here if here is not None and is_at((here.x, here.y), place, size) else None
+
+    # ------------------- Points that stay on their intersections -------------------
+
+    def _staying(
+        self,
+        start: TrackedPair,
+        tracks: Sequence[Track],
+        crossings: Sequence[Crossing],
+        record: Construction,
+        walk: Walk,
+    ) -> List[Tuple[int, int]]:
+        """The tracks that surely go to a certain crossing, each with it, by their positions.
+
+        They are those where a point that does not follow stands, now as before; where a graph
+        always passes a place, whatever the slider's value; and the one place where the objects
+        touch, before and now.
+        """
+        size = pair_size(walk.walked, walk.other)
+        has_graph = _has_graph(start.poses)
+        staying: List[Tuple[int, int]] = []
+        for i, track in enumerate(tracks):
+            place: Optional[Point2] = None
+            if track.alive and track.holder:
+                place = self.standing_points.place_of(track.holder)
+            elif track.alive and track.label is not None and has_graph and not is_doubled(tracks, i):
+                place = track.x, track.y
+            if place is None:
+                continue
+            taken = [j for _, j in staying]
+            there = [
+                j
+                for j, crossing in enumerate(crossings)
+                if j not in taken and is_at((crossing.x, crossing.y), place, size)
+            ]
+            if there and self._always_meet_at(place, start, record, not track.holder):
+                staying.append((i, min(there, key=lambda j: crossings[j].sign != track.sign)))
+        if staying:
+            in_order = all(first[1] < second[1] for first, second in zip(staying, staying[1:]))
+            return staying if in_order or walk.period else staying[:1]
+        before, now = the_touch(tracks), the_touch(crossings)
+        return [] if before is None or now is None else [(before, now), (before + 1, now + 1)]
+
+    def _always_meet_at(self, place: Point2, start: TrackedPair, record: Construction, is_followed: bool) -> bool:
+        """Whether the graphs pass the place on the whole way from the start to now, so that this
+        intersection stays while others move; a wave comes back to its places only now and then.
+
+        Args:
+            is_followed: The point there follows, and does not show by itself that the place stays
+        """
+        now = parameter_values()
+        changed = {name: value for name, value in start.values.items() if name in now and now[name] != value}
+        graphs = [
+            (figure, pose.points[0] - before.points[0])
+            for figure, pose, before in zip(paired(input_values(record.inputs)), _poses(record), start.poses)
+            if pose.only_shifts and before.only_shifts
+        ]
+        if not (self._by_parameter and changed) and not any(shift for _, shift in graphs):
+            return not is_followed  # a graph was drawn anew: there is nothing between before and now
+        x, y = place
+        try:
+            for part in _PARTS_OF_THE_WAY:
+                left = 1 - part
+                between = {name: value + part * (now[name] - value) for name, value in changed.items()}
+                set_parameter_values({**now, **between})
+                for graph, shift in graphs:
+                    height = graph.function(x + left * shift.real) - left * shift.imag
+                    if not abs(height - y) <= _SAME_HEIGHT * max(1.0, abs(x), abs(y)):
+                        return False
+        except (ValueError, TypeError, ArithmeticError, NameError):
+            return False
+        finally:
+            set_parameter_values(now)
+        return True
+
+    def _with_holders(self, tracks: Sequence[Track], record: Construction, walk: Walk) -> List[Track]:
+        """The tracks, with the points that stand on the ones that no point follows."""
+        following = [output for other in self._records if is_same_pair(other, record) for output in other.outputs]
+        points = self.standing_points.visible_except([output for output in following if output is not None])
+        size = pair_size(walk.walked, walk.other)
+        result: List[Track] = []
+        for track in tracks:
+            holder = ""
+            if track.alive and track.label is None:
+                holder = self.standing_points.name_at(points, (track.x, track.y), size)
+            if holder:
+                points = [point for point in points if point.name != holder]
+            result.append(track.held_by(holder) if holder != track.holder else track)
+        return result
+
+    def _passed_a_holder(self, tracks: Sequence[Track], walk: Walk) -> bool:
+        """Whether a small change took a track away from the point that stands there, which is on both objects still."""
+        size = pair_size(walk.walked, walk.other)
+        for track in tracks:
+            place = self.standing_points.place_of(track.holder) if track.holder else None
+            if place is None or is_at((track.x, track.y), place, size):
+                continue
+            if self._crossing_at(place, walk) is not None:
+                return True
+        return False
 
     def _new_pair(self, record: Construction, walk: Walk, signature: str) -> TrackedPair:
         """The pair of points that were just placed, or restored from a saved drawing."""
         together: List[Construction] = []
         for other in self._records:
-            is_new = other.op == record.op and other.tracked is None and _same_objects(other, record)
+            is_new = other.op == record.op and other.tracked is None and is_same_pair(other, record)
             if is_new and _label(other) not in [_label(taken) for taken in together]:
                 together.append(other)
-        tracks = tracks_of(crossings_now(_values(record), record.params, walk))
+        tracks = tracks_of(crossings_now(input_values(record.inputs), record.params, walk))
         count = len(tracks)
         hidden = [other for other in together if "sign" in other.params]
         for other in together:
@@ -373,7 +511,7 @@ class IntersectionTracker:
             _put_hidden(tracks, other, walk)
         values = self._slider_values(record)
         poses = _poses(record)
-        tracks = only_near_labels(tracks, walk)
+        tracks = only_near_labels(self._with_holders(tracks, record, walk), walk)
         pair = TrackedPair(signature, values, poses, tracks, walk.direction, _Memory(), count)
         pair.memory.pairs[self._memory_key(values)] = pair
         for other in together:
@@ -400,39 +538,50 @@ class IntersectionTracker:
         ranges = sorted(self._ranges(values).items())
         return ",".join(f"{name}:{round(values[name] / size * _REMEMBERED_STEPS)}" for name, size in ranges)
 
-    def _nearest_remembered(self, pair: TrackedPair, values: Dict[str, float], memory: _Memory) -> TrackedPair:
-        """The pair for the slider values nearest to these: the last one, unless one is as near."""
+    def _nearest_remembered(
+        self, pair: TrackedPair, values: Dict[str, float], memory: _Memory, crossings: Sequence[Crossing]
+    ) -> TrackedPair:
+        """The pair for the slider values nearest to these: the last one, unless one is as near.
+
+        Where the objects touch and cross close together (the tangent at x = 0.01 of ``x^3``), points
+        lose their places for a moment. When the objects touch in one place again, as they did in the
+        nearest pair with all points shown, that pair tells which point is there.
+        """
         ranges = self._ranges(values)
 
         def distance(other: TrackedPair) -> float:
             then = other.values
             return sum(abs(values[name] - then.get(name, values[name])) / size for name, size in ranges.items())
 
-        nearest, least = pair, distance(pair)
-        for other in memory.pairs.values():
-            way = distance(other)
-            if way <= least:
-                nearest, least = other, way
-        return nearest
-
-
-def _values(record: Construction) -> List[Any]:
-    """The two objects: a point by its place, any other object as it is."""
-    return [(part.x, part.y) if part.get_class_name() == "Point" else part for part in record.inputs]
+        # The one noted last of those that are as near
+        remembered = [other for other in reversed(list(memory.pairs.values())) if not other.has_two_in_one()]
+        if the_touch(crossings) is not None:
+            complete = min((other for other in remembered if not other.has_hidden()), key=distance, default=None)
+            if complete is not None and the_touch(complete.tracks) is not None:
+                return complete
+        nearest = min(remembered, key=distance, default=pair)
+        return nearest if pair.has_two_in_one() or distance(nearest) <= distance(pair) else pair
 
 
 def _poses(record: Construction) -> List[Pose]:
-    return [pose_of(figure) for figure in paired(_values(record))]
+    return [pose_of(figure) for figure in paired(input_values(record.inputs))]
+
+
+def _has_graph(poses: Sequence[Pose]) -> bool:
+    return any(pose.only_shifts for pose in poses)
 
 
 def _label(record: Construction) -> int:
     return int(record.params.get("which") or 0)
 
 
-def _same_objects(first: Construction, second: Construction) -> bool:
-    if len(first.inputs) != len(second.inputs) or any(a is not b for a, b in zip(first.inputs, second.inputs)):
-        return False
-    return all(first.params.get(key) == second.params.get(key) for key in ("extended", "x_range"))
+def _shown(record: Construction) -> Optional[Sequence[float]]:
+    """The stretch of x that was visible when the point was placed, the middle of the one searched."""
+    x_range = record.params.get("x_range")
+    if x_range is None:
+        return None
+    part = (x_range[1] - x_range[0]) / 3
+    return x_range[0] + part, x_range[1] - part
 
 
 def _is_among(crossing: Crossing, crossings: Sequence[Crossing], walk: Walk) -> bool:

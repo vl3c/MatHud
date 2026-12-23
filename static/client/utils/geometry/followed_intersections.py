@@ -132,6 +132,14 @@ def intersection_identity(inputs: Sequence[Any], params: Mapping[str, Any], plac
     return {**params, "which": min(near, key=lambda which: distance_between(places[which], place))}
 
 
+def both_places(inputs: Sequence[Any], params: Mapping[str, Any]) -> Dict[int, Point2]:
+    """Where both intersections are, for two objects whose intersections are told by position, as far as they exist."""
+    try:
+        return _places_by_position(*_shapes(inputs, params))
+    except ValueError:
+        return {}
+
+
 def _places_by_position(first: Shape, second: Shape) -> Dict[int, Point2]:
     places: Dict[int, Point2] = {}
     for which in (0, 1):
