@@ -12,7 +12,7 @@ import time
 import unittest
 from typing import Any, Dict, List, Tuple
 
-from utils.calculus.function_features import scan_roots
+from utils.calculus.function_features.find_features import scan_roots
 from utils.geometry.object_intersections import (
     CURVE_PAIR_SAMPLING_NOTE,
     CircleShape,

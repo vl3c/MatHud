@@ -51,15 +51,10 @@ from managers.edit_policy import DrawableEditPolicy, EditRule, get_drawable_edit
 from managers.plotted_curves import resolve_plotted_curve
 from managers.point_placement import place_points_at
 from utils.calculus.arc_length_tool import arc_length_tool
-from utils.calculus.function_features import (
-    DEFAULT_FEATURES,
-    FeatureReport,
-    FunctionFeature,
-    find_function_features,
-    find_intersections,
-    round_report_value,
-    sample_count,
-)
+from utils.calculus.function_features.feature_report import round_report_value
+from utils.calculus.function_features.feature_types import DEFAULT_FEATURES, FeatureReport, FunctionFeature
+from utils.calculus.function_features.find_features import find_function_features, find_intersections
+from utils.calculus.function_features.sampling import sample_count
 
 if TYPE_CHECKING:
     from view.canvas import Canvas

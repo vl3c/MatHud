@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, MutableMapping, Optional, Seq
 from managers.dependency_removal import get_polygon_segments
 from managers.implicit_refusals import implicit_refusal
 from managers.point_placement import place_points_at
-from utils.calculus.function_features import round_report_value
+from utils.calculus.function_features.feature_report import round_report_value
 from utils.geometry.geometry_utils import GeometryUtils
 from utils.geometry.object_intersections import (
     FunctionShape,

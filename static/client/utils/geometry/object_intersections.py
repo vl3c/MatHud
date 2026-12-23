@@ -49,7 +49,8 @@ import math
 from typing import Callable, Dict, List, Optional, Sequence, Tuple, TypedDict, Union
 
 from utils.calculus.curve_pair_intersections import intersect_curves
-from utils.calculus.function_features import MAX_SAMPLES, scan_roots, sample_count
+from utils.calculus.function_features.find_features import scan_roots
+from utils.calculus.function_features.sampling import MAX_SAMPLES, sample_count
 
 DEFAULT_MAX_RESULTS = 50
 # A hit closer than this share of the pair's size to a curve's pole is the pole

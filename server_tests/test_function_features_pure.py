@@ -10,7 +10,7 @@ import math
 import random
 import unittest
 
-from utils.calculus.function_features import find_function_features, find_intersections
+from utils.calculus.function_features.find_features import find_function_features, find_intersections
 
 
 def _summary(report: dict) -> list:
