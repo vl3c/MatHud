@@ -128,8 +128,15 @@ def intersection_identity(inputs: Sequence[Any], params: Mapping[str, Any], plac
     size = pair_size(first, second)
     near = [which for which, found in places.items() if is_at(found, place, size)]
     if not near:
-        return None
+        # Right beside a pole or the edge of a logarithm the wider search can step over a place
+        missed = not is_told_by_position(inputs) and _meet_near(walk_of(first, second), place, size)
+        return {**params, "which": len(places)} if missed else None
     return {**params, "which": min(near, key=lambda which: distance_between(places[which], place))}
+
+
+def _meet_near(walk: Walk, place: Point2, size: float) -> bool:
+    here = walk.crossing_near(Crossing(walk.parameter_of(*place), place[0], place[1], 0), size)
+    return here is not None and is_at((here.x, here.y), place, size)
 
 
 def both_places(inputs: Sequence[Any], params: Mapping[str, Any]) -> Dict[int, Point2]:

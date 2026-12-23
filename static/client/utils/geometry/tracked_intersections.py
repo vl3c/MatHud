@@ -338,6 +338,8 @@ def unmarked_taken(
     touches = len([1 for first, second in zip(tracks, tracks[1:]) if are_one(first, second)])
     result = tracks
     while walk.period or (count is not None and count - touches <= labels):
+        # Where every intersection can have a point, the way it is crossed is no reason against it
+        any_way = not walk.period or len([track for track in result if track.alive]) <= labels
         ways = [
             (walk.distance(gone, free), i, j)
             for i, gone in enumerate(result)
@@ -345,32 +347,47 @@ def unmarked_taken(
             if gone.label is not None and not gone.alive and free.alive and not free.is_marked
             if not any(other.is_marked and are_one(other, free) for other in result)
             if walk.period or shown is None or shown[0] <= free.x <= shown[1]
-            if not walk.period or not gone.sign or not free.sign or gone.sign == free.sign
+            if any_way or not gone.sign or not free.sign or gone.sign == free.sign
         ]
         if not ways:
             return result
-        _, i, j = min(ways)
+        _, i, j = min(ways, key=lambda way: (result[way[1]].sign != result[way[2]].sign, way))
         result = list(result)
         result[j] = result[j].labelled(result[i].label)
         del result[i]
     return result
 
 
-def parted(before: Sequence[Track], tracks: List[Track], walk: Walk) -> List[Track]:
-    """No point comes back to where the objects touch, and another point is, while they cross elsewhere."""
+def parted(before: Sequence[Track], tracks: List[Track]) -> List[Track]:
+    """No point goes to where the objects touch, and another point is, while they cross elsewhere.
+
+    Where they touch there are two intersections in one place, so two points can be matched with it.
+    One that comes back takes the only other place instead, and when they are all the points there
+    are, both take the only two others.
+    """
     gone = [track.label for track in before if track.label is not None and not track.alive]
     free = [
         j
         for j, track in enumerate(tracks)
         if track.alive and not any(other.is_marked and are_one(other, track) for other in tracks)
     ]
-    for i, track in enumerate(tracks):
-        shares = any(other is not track and other.is_marked and are_one(other, track) for other in tracks)
-        if track.alive and track.label in gone and shares and len(free) == 1:
-            result = list(tracks)
-            result[i], result[free[0]] = track.labelled(None), tracks[free[0]].labelled(track.label)
-            return result
-    return tracks
+    sharing = [
+        i
+        for i, track in enumerate(tracks)
+        if track.alive
+        and track.label is not None
+        and any(other is not track and other.is_marked and are_one(other, track) for other in tracks)
+    ]
+    points = [track for track in tracks if track.label is not None]
+    leaving = [i for i in sharing if tracks[i].label in gone]
+    if not gone and len(sharing) == len(points) == 2:
+        leaving = sharing
+    if not leaving or len(leaving) != len(free):
+        return tracks
+    result = list(tracks)
+    for i, j in zip(leaving, free):
+        result[i], result[j] = tracks[i].labelled(None), tracks[j].labelled(tracks[i].label)
+    return result
 
 
 def _points_go_on(tracks: Sequence[Track], pairs: Sequence[Tuple[int, int]]) -> List[Track]:

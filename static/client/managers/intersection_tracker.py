@@ -356,8 +356,8 @@ class IntersectionTracker:
                 )
             tracks, count = self._matched(start, record, walk)
             tracks = self._with_holders(tracks, record, walk)
-        if searched:
-            tracks = parted(start.tracks, tracks, walk)
+        if searched and not self._nearby and not same_state:
+            tracks = parted(start.tracks, tracks)
         settled = unmarked_taken(tracks, walk, count if searched else None, _shown(record))
         poses = _poses(record)
         moved = TrackedPair(signature, values, poses, settled, walk.direction, memory, count, searched)
