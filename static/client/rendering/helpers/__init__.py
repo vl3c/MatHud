@@ -36,6 +36,7 @@ from rendering.helpers.polar_renderer import render_polar_helper
 from rendering.helpers.function_renderer import render_function_helper
 from rendering.helpers.parametric_function_renderer import render_parametric_function_helper
 from rendering.helpers.implicit_renderer import render_implicit_curve_helper, render_inequality_area_helper
+from rendering.helpers.locus_renderer import render_locus_helper
 from rendering.helpers.bar_renderer import render_bar_helper
 from rendering.helpers.data_plot_renderer import (
     render_box_plot_helper,
@@ -81,6 +82,7 @@ __all__ = [
     "render_function_helper",
     "render_parametric_function_helper",
     "render_implicit_curve_helper",
+    "render_locus_helper",
     "render_inequality_area_helper",
     "render_bar_helper",
     "render_box_plot_helper",

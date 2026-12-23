@@ -23,6 +23,9 @@ def signature_state(drawable: Any) -> Optional[Any]:
         state = get_state()
     except Exception:
         return None
+    drawn_state = getattr(drawable, "drawn_state", None)
+    if callable(drawn_state) and isinstance(state, dict):
+        state = {**state, "_drawn": drawn_state()}  # a path samples anew without any change of its state
     if not compiled_expression.has_parameters() or not isinstance(state, dict):
         return state
     names_of = getattr(drawable, "parameter_names", None)
