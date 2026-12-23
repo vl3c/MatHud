@@ -114,7 +114,7 @@ def _definite_integral(
         if symbolic is not None and (
             estimate is None or abs(symbolic - estimate["value"]) <= 1e-3 * max(1.0, abs(symbolic))
         ):
-            return str(symbolic_text)
+            return _with_decimal_value(str(symbolic_text), symbolic)
         if symbolic_text is not None and (
             a is None or b is None or SymbolicChecks.free_variables(expression) not in ([], [variable])
         ):
@@ -138,8 +138,8 @@ def _definite_integral(
 
 
 def _with_decimal_value(exact_text: str, value: float) -> str:
-    """The exact value, with its decimal value unless it is a plain number or a short fraction."""
-    if _PLAIN_VALUE.match(exact_text):
+    """The exact value, with its decimal value unless it is infinite, a plain number or a short fraction."""
+    if not math.isfinite(value) or _PLAIN_VALUE.match(exact_text):
         return exact_text
     return f"{exact_text} (about {value:.12g})"
 
