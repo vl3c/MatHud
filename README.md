@@ -354,18 +354,7 @@ llama-server passes the variable to the template, and templates that do not use 
 2. Canvas2D rendering (`canvas2d_renderer.py`) draws every shape and label. Its bitmap is sized by `devicePixelRatio`, so output stays sharp on HiDPI screens, and long polylines are traced by the JavaScript helpers in `static/canvas2d_paths.js` (with a pure-Python fallback). It supports optional offscreen compositing: toggle it with `window.MatHudCanvas2DOffscreen = true` or `localStorage["mathud.canvas2d.offscreen"] = "1"`.
 3. SVG rendering (`svg_renderer.py`) is the frozen fallback (kept working, no new features). It mirrors the same offscreen staging controls through `window.MatHudSvgOffscreen` or `localStorage["mathud.svg.offscreen"]`.
 
-## 8. Diagram Generation
-
-1. Generate the full suite of diagrams from the project root:
-   ```sh
-   python generate_diagrams_launcher.py
-   ```
-2. Output directories:
-   1. `diagrams/generated_png/` – raster versions for quick sharing.
-   2. `diagrams/generated_svg/` – scalable diagrams for documentation.
-3. Additional guidance lives in `diagrams/README.md` and `diagrams/WORKFLOW_SUMMARY.md`.
-
-## 9. Repository Guide
+## 8. Repository Guide
 
 1. `app.py` – entry point with graceful shutdown and threaded dev server.
 2. `server/` – Flask backend.
@@ -378,7 +367,7 @@ llama-server passes the variable to the template, and templates that do not use 
 7. `documentation/` – extended reference material.
 8. `logs/` – session-specific server logs (the newest 50 are kept).
 
-## 10. Additional Documentation
+## 9. Additional Documentation
 
 1. `documentation/Project Architecture.txt` – where things are and how they work.
 2. `documentation/Example Prompts.txt` – curated prompts for common workflows.

@@ -22,8 +22,6 @@ flask_session/
 
 # Workspaces
 workspaces/
-diagrams/generated_png/
-diagrams/generated_svg/
 server/_client_constants_runtime.py
 server/_polygon_subtypes_runtime.py
 package-lock.json
