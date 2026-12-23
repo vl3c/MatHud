@@ -332,6 +332,7 @@ class TestTangentAtCornersAndJumps(TestTangentManager):
             ("abs(sin(theta))", 0, 0.0),
             ("abs(cos(2*theta))", math.pi / 4, 1.0),
             ("max(0, sin(theta))", math.pi, 0.0),
+            ("sqrt(max(0, cos(2*theta)))", math.pi / 4, 1.0),
         ):
             curve = self.canvas.drawable_manager.polar_function_manager.draw_polar_function(expression)
             segment = manager.create_tangent_line(curve.name, theta)

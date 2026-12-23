@@ -369,6 +369,8 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 
 ## Drawings built on other drawings
 
+- A tangent within 2e-7·max(1, |x|) of a corner is refused as if it were at the corner, so that π or 1/3 written with eight digits works: `abs(x - 1000)` at 999.9999 (`utils/calculus/local_shape.py`).
+- **Wrong answer:** where x is so large that the curve bends or repeats within 2e-5·|x|, a tangent can miss a corner or a jump (`floor(x)` at 1000000) or be vertical at a smooth peak (`cos(2*pi*440*x)` at 1000).
 - `draw_tangent_line` and `draw_normal_line` do not find piecewise functions ("Curve 'g' not found").
 - Renaming a circle's centre leaves its arcs with the circle's old name, so deleting the circle leaves the arc behind and saving and reloading drops it.
 - Renaming an endpoint of a vector leaves the vector's own name unchanged.

@@ -156,6 +156,9 @@ class TestCurves(unittest.TestCase):
     def test_stopping_at_a_point_is_no_jump(self) -> None:
         """sin(π) is 1.2e-16, so max(0, sin(θ)) ends a rounding error away from the pole."""
         self.assertEqual(_polar_shape(lambda t: max(0.0, math.sin(t)), math.pi).kind, SMOOTH)
+        self.assertEqual(_polar_shape(lambda t: math.sqrt(max(0.0, math.sin(t))), math.pi).kind, SMOOTH)
+        lemniscate = _polar_shape(lambda t: math.sqrt(max(0.0, math.cos(2 * t))), math.pi / 4)
+        self.assertEqual(lemniscate.kind, SMOOTH)
 
     def test_corner_where_the_velocity_vanishes(self) -> None:
         def square(t: float) -> Tuple[float, float]:

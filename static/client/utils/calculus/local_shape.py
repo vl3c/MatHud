@@ -53,9 +53,9 @@ _JUMP_FACTOR = 1.25
 # Halvings of the shortest step that a jump must survive; a fast oscillation does not
 _JUMP_HALVINGS = 20
 
-# Distances below these parts of the step and of the coordinates are rounding, not a jump
-_ROUNDING_PER_STEP = 1e-6
-_ROUNDING_PER_COORDINATE = 1e-12
+# A jump smaller than this part of the longest move seen is rounding: cos(π/2) is 6e-17, so
+# r = sqrt(max(0, cos(2θ))) is 8e-9 instead of 0 at π/4, where the curve stops
+_MIN_JUMP_RATIO = 0.01
 
 # A side slower than this part of the other side's speed is at rest up to rounding
 _RESTING_SPEED_RATIO = 1e-8
@@ -175,9 +175,12 @@ def _is_jump(position: Callable[[float], Any], t: float, secants: List[_Secants]
     step = _STEPS[0] * max(1.0, abs(t))
     before = [pair.distance_before for pair in secants]
     after = [pair.distance_after for pair in secants]
-    return (_is_steady(before, _JUMP_FACTOR) and _jumps_between(position, t - step, t)) or (
-        _is_steady(after, _JUMP_FACTOR) and _jumps_between(position, t, t + step)
-    )
+    smallest_jump = _MIN_JUMP_RATIO * max(before + after)
+    for distances, start in ((before, t - step), (after, t)):
+        if min(distances) >= smallest_jump and _is_steady(distances, _JUMP_FACTOR):
+            if _jumps_between(position, start, start + step):
+                return True
+    return False
 
 
 def _jumps_between(position: Callable[[float], Any], start: float, end: float) -> bool:
@@ -185,9 +188,6 @@ def _jumps_between(position: Callable[[float], Any], start: float, end: float) -
     try:
         first, last = position(start), position(end)
         distance = math.hypot(last[0] - first[0], last[1] - first[1])
-        size = max(abs(first[0]), abs(first[1]), abs(last[0]), abs(last[1]))
-        if distance <= _ROUNDING_PER_STEP * (end - start) + _ROUNDING_PER_COORDINATE * size:
-            return False
         remaining = distance
         for _ in range(_JUMP_HALVINGS):
             middle_t = (start + end) / 2

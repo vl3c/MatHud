@@ -102,13 +102,15 @@ def _slope_of(direction: Vec) -> Optional[float]:
     return None if direction[0] == 0.0 else direction[1] / direction[0]
 
 
-def _slope_text(direction: Vec) -> str:
-    """The slope along this direction as messages give it."""
-    slope = _slope_of(direction)
-    return "vertical" if slope is None else f"{round(slope, 4) + 0.0:g}"
+def _side_slopes(shape: LocalShape) -> str:
+    """The slopes to both sides of a graph's corner as messages give them."""
+    slopes = [None if direction is None else _slope_of(direction) for direction in (shape.before, shape.after)]
+    if slopes[0] is None or slopes[1] is None:
+        return ""
+    return f" (slope {round(slopes[0], 4) + 0.0:g} before it, {round(slopes[1], 4) + 0.0:g} after it)"
 
 
-def _refuse_corner_or_jump(what: str, where: str, shape: LocalShape) -> None:
+def _refuse_corner_or_jump(what: str, where: str, shape: LocalShape, details: str = "") -> None:
     """Raise when the curve has no tangent because it turns or breaks at the point.
 
     Raises:
@@ -116,11 +118,8 @@ def _refuse_corner_or_jump(what: str, where: str, shape: LocalShape) -> None:
     """
     if shape.kind == JUMP:
         raise ValueError(f"{what} breaks at {where} (a jump or a pole); there is no tangent or normal there")
-    if shape.kind == CORNER and shape.before is not None and shape.after is not None:
-        raise ValueError(
-            f"{what} has a corner at {where} (slope {_slope_text(shape.before)} before it, "
-            f"{_slope_text(shape.after)} after it); there is no tangent or normal there"
-        )
+    if shape.kind == CORNER:
+        raise ValueError(f"{what} has a corner at {where}{details}; there is no tangent or normal there")
 
 
 def _line_data(point: Vec, direction: Vec, length: float) -> Dict[str, Any]:
@@ -299,7 +298,7 @@ class TangentManager:
             )
 
         shape = graph_shape(func.function, x)
-        _refuse_corner_or_jump(f"Function '{func.name}'", f"x={x}", shape)
+        _refuse_corner_or_jump(f"Function '{func.name}'", f"x={x}", shape, _side_slopes(shape))
         return _line_data((x, y), shape.cusp_direction or _direction_from_slope(slope), length)
 
     @staticmethod
