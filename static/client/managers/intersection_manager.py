@@ -19,7 +19,12 @@ from managers.dependency_removal import get_polygon_segments
 from managers.implicit_refusals import implicit_refusal
 from managers.point_placement import place_points_at
 from utils.calculus.function_features.feature_report import round_report_value
-from utils.geometry.followed_intersections import FOLLOWED_FIGURES, intersection_identity, intersection_place
+from utils.geometry.followed_intersections import (
+    FOLLOWED_FIGURES,
+    intersection_identity,
+    intersection_place,
+    is_told_by_position,
+)
 from utils.geometry.geometry_utils import GeometryUtils
 from utils.geometry.intersections.curve_shapes import FunctionShape, ParametricShape, Shape
 from utils.geometry.intersections.drawn_shapes import (
@@ -150,7 +155,7 @@ class IntersectionManager:
         inputs: List[Any] = []
         params: Dict[str, Any] = {}
         for position, (figure, kind) in enumerate(found):
-            parts = self._construction_inputs(figure, kind, point)
+            parts = self._construction_inputs(figure, kind)
             if parts is None:
                 return False
             inputs.extend(parts)
@@ -162,24 +167,18 @@ class IntersectionManager:
         identity = intersection_identity(values, params, (point["x"], point["y"]))
         if identity is None:
             return False
-        here = {"placed_together": [(identity["which"], (point["x"], point["y"]))]}
-        drawable.update_position(*intersection_place(values, {**identity, **here}))
+        if is_told_by_position(values):
+            drawable.update_position(*intersection_place(values, identity))
         self.canvas.drawable_manager.construction_follower.add("intersection", inputs, [drawable], identity)
         return True
 
     @staticmethod
-    def _construction_inputs(figure: Any, kind: str, point: IntersectionPoint) -> Optional[List[Any]]:
-        """An object as a construction takes it: a line, or the polygon's edge the point is on, by its points."""
+    def _construction_inputs(figure: Any, kind: str) -> Optional[List[Any]]:
+        """An object as a construction takes it: a line by its points; None for a curve that no point follows."""
         if kind == "segment":
             return [figure.point1, figure.point2]
         if kind == "vector":
             return [figure.origin, figure.tip]
-        if kind in _POLYGON_KINDS.values():
-            edge_names = point.get("edges", {}).get(str(figure.name), [])
-            for segment in get_polygon_segments(figure):
-                if segment is not None and segment.name in edge_names:
-                    return [segment.point1, segment.point2]
-            return None
         return [figure] if figure.get_class_name() in FOLLOWED_FIGURES else None
 
     def _followed_range(self) -> List[float]:

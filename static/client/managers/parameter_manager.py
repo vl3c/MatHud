@@ -267,6 +267,7 @@ class ParameterManager:
         for user in self.users_of(wanted):
             if id(user) in self._stale_analysis:
                 self._reanalyse(user, None)
+        settle_constructions(self.canvas, by_parameter=True)
         self._redraw()
 
     def animation_finished(self, name: str) -> None:
@@ -386,7 +387,7 @@ class ParameterManager:
         for user in users:
             if hasattr(user, "reanalyze"):
                 self._refresh_analysis(user, live)
-        settle_constructions(self.canvas, live=live, nearby=nearby)
+        settle_constructions(self.canvas, live=live, nearby=nearby, by_parameter=True)
         if not live:
             self._notify_change()
 

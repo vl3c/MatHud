@@ -595,7 +595,7 @@ _CONSTRUCTION_KEYS = {
     "undefined",
     "parameter",
     "which",
-    "of",
+    "sign",
     "extended",
     "x_range",
 }

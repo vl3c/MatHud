@@ -61,7 +61,7 @@ def _params(args: Dict[str, Any]) -> Dict[str, Any]:
     parameter = args.get("parameter")
     if parameter is not None:
         params["parameter"] = parameter if isinstance(parameter, str) else float(parameter)
-    for key in ("which", "of"):
+    for key in ("which", "sign"):
         if args.get(key) is not None:
             params[key] = int(args[key])
     if args.get("x_range") is not None:

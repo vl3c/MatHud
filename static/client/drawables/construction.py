@@ -33,6 +33,8 @@ class Construction(Drawable):
             outputs are hidden at their last places.
         hidden_from: Where the inputs were then, to tell hidden objects that moved with their
             figure from those that somebody moved out of it.
+        tracked: The intersections of the same two objects, for a point on one of many
+            (managers/intersection_tracker.py).
     """
 
     def __init__(
@@ -50,6 +52,7 @@ class Construction(Drawable):
         self.params: Dict[str, Any] = dict(params or {})
         self.undefined: bool = False
         self.hidden_from: str = ""
+        self.tracked: Any = None
         self.placed: List[Optional[Tuple[float, ...]]] = self.output_values()
 
     def get_class_name(self) -> str:
@@ -112,6 +115,7 @@ class Construction(Drawable):
         copied.placed = list(self.placed)
         copied.undefined = self.undefined
         copied.hidden_from = self.hidden_from
+        copied.tracked = self.tracked
         memo[id(self)] = copied
         return copied
 

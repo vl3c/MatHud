@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, Set, Tupl
 
 from drawables.construction import Construction
 from drawables.undefined import is_or_stands_on, is_undefined, note_hidden_by_construction
+from managers.intersection_tracker import IntersectionTracker
 from managers.point_lookup import is_rounded_to
 from utils.geometry.constructions import (
     CONSTRUCTIONS,
@@ -35,6 +36,7 @@ from utils.geometry.constructions import (
     same_places,
 )
 from utils.geometry.followed_intersections import FOLLOWED_FIGURES, figure_signature, paired
+from utils.geometry.intersections.drawn_shapes import POLYGON_CLASSES
 from utils.geometry.tangents import TANGENT_CURVES
 
 if TYPE_CHECKING:
@@ -50,9 +52,6 @@ _SAME_PLACE = 1e-6
 _COORDINATE_ROUNDING = 1e-12
 # The classes of what constructions are computed from and of what they place
 _PARTS = tuple(dict.fromkeys(("Point", "Circle", *FOLLOWED_FIGURES, *TANGENT_CURVES)))
-# While a slider moves, a hidden intersection is looked for in one frame out of this many: the
-# search takes long, and most of the time there still is none.
-_FRAMES_HIDDEN = 10
 # How many moved objects a note lists before it only counts them.
 _OBJECTS_LISTED = 6
 
@@ -119,8 +118,9 @@ class ConstructionFollower:
         self._moved: Dict[int, Any] = {}
         # Coordinates a tool call gave a constructed point, by the point's identity, until settled
         self._given: Dict[int, Tuple[float, float]] = {}
+        self._tracker = IntersectionTracker(parameter_manager)
         self._nearby: bool = False
-        self._frames: int = 0
+        self._by_parameter: bool = False
 
     @property
     def records(self) -> List[Construction]:
@@ -234,13 +234,14 @@ class ConstructionFollower:
     # Settling
     # ------------------------------------------------------------------
 
-    def settle(self, live: bool = False, nearby: bool = False) -> bool:
+    def settle(self, live: bool = False, nearby: bool = False, by_parameter: bool = False) -> bool:
         """Put every constructed object where its construction says; never raises.
 
         Args:
             live: A slider drag or an animation frame, whose changes nobody has to be told
             nearby: The change is a small one of a live run, so that intersections of curves may be
                 looked for near their last places, which is quick
+            by_parameter: Nothing but the value of parameters changed since the last time
 
         Returns:
             Whether anything moved, was hidden, shown or freed
@@ -250,13 +251,13 @@ class ConstructionFollower:
         records = self.records
         if not records and not self.drawables.CircleArcs:
             return False
-        self._nearby = nearby
-        self._frames += 1
+        self._nearby, self._by_parameter = nearby, by_parameter
         notes_before = len(self._notes)
         moved: Dict[int, Any] = {}
         # One pass is enough unless an arc's end, carried with its circle, is an input of an
         # earlier record; no chain is longer than the records are many.
-        for _ in range(len(records) + 1):
+        passes = len(records) + 1 if self.drawables.CircleArcs else 1
+        for _ in range(passes):
             moved_now = self._settle_once()
             moved.update(moved_now)
             if not moved_now:
@@ -285,6 +286,7 @@ class ConstructionFollower:
     def _settle_once(self) -> Dict[int, Any]:
         """One pass over the records and the arcs; the objects it moved, by identity."""
         moved: Dict[int, Any] = {}
+        self._tracker.begin(self.records, self._nearby, self._by_parameter)
         on_canvas = {id(drawable) for name in _PARTS for drawable in self.drawables.get_by_class_name(name)}
         for record in self.records:
             try:
@@ -325,12 +327,16 @@ class ConstructionFollower:
         other parameters (a bisector made longer about its middle), which the record then keeps.
         """
         if record.undefined and record.hidden_from != inputs_signature(record.inputs):
+            if self._tracker.tracks(record):
+                self._tracker.carry_hidden(record)
             return True  # moved with its figure while it was hidden
         if any(is_undefined(drawable) for drawable in record.inputs):
             return False
         inputs, now = input_values(record.inputs), record.output_values()
         if self._is_given_its_place(record):
             return True
+        if self._tracker.tracks(record):
+            return self._is_on_tracked(record)
         candidates = [record.params]
         refit = CONSTRUCTIONS[record.op].refit
         tolerance = self._tolerance(record)
@@ -348,6 +354,12 @@ class ConstructionFollower:
                 record.params = dict(params)
                 return True
         return False
+
+    def _is_on_tracked(self, record: Construction) -> bool:
+        try:
+            return bool(self._tracker.accept_moved(record, self._tolerance(record)))
+        except ValueError:
+            return False
 
     def _is_given_its_place(self, record: Construction) -> bool:
         """Whether every output that was moved was given, rounded, the place it has here anyway."""
@@ -377,6 +389,7 @@ class ConstructionFollower:
             return
         returned = record.undefined
         record.undefined = False
+        record.params.pop("sign", None)
         for index, output in enumerate(record.outputs):
             if output is None:
                 continue
@@ -396,6 +409,10 @@ class ConstructionFollower:
                 f"{self._subject(record)} {self._are(record)} hidden now, because {reason}; "
                 f"changing the figure so that it exists again brings it back."
             )
+            if record.tracked is not None:
+                # Which way the curve crosses there, for a saved drawing
+                track = record.tracked.track(int(record.params.get("which") or 0))
+                record.params["sign"] = track.sign if track is not None else 0
         record.undefined = True
         record.hidden_from = inputs_signature(record.inputs)
         for output in record.live_outputs():
@@ -414,27 +431,9 @@ class ConstructionFollower:
         Raises:
             ValueError: If it does not exist there
         """
-        if record.op == "intersection":
-            if self._nearby and record.undefined and self._frames % _FRAMES_HIDDEN:
-                raise ValueError("it has no place yet")
-            together = self._placed_together(record, params)
-            params = {**params, "placed_together": together, "nearby": self._nearby, "hidden": record.undefined}
+        if self._tracker.tracks(record):
+            return [self._tracker.place(record)]
         return list(compute_construction(record.op, input_values(record.inputs), params))
-
-    def _placed_together(self, record: Construction, params: Dict[str, Any]) -> List[Tuple[int, Tuple[float, ...]]]:
-        """Which intersection each point on the record's two objects is, and where it is now."""
-        inputs = self._input_key(record.op, record.inputs)
-        together = [(int(params.get("which") or 0), record.output_values()[0])]
-        for other in self.records:
-            if (
-                other is not record
-                and other.op == record.op
-                and other.params.get("which") != params.get("which")
-                and all(other.params.get(key) == params.get(key) for key in ("of", "extended", "x_range"))
-                and self._input_key(other.op, other.inputs) == inputs
-            ):
-                together.append((int(other.params.get("which") or 0), other.output_values()[0]))
-        return [(which, place) for which, place in together if place is not None]
 
     def _tolerance(self, record: Construction) -> float:
         places = [values for values in record.output_values() if values is not None]
@@ -455,6 +454,8 @@ class ConstructionFollower:
         if class_name in ("Circle", "Ellipse"):
             radius = part.radius if class_name == "Circle" else max(part.radius_x, part.radius_y)
             return [(part.center.x - radius, part.center.y), (part.center.x + radius, part.center.y)]
+        if class_name in POLYGON_CLASSES:
+            return [(point.x, point.y) for point in part.get_vertices()]
         return [(0.0, 0.0), (1.0, 1.0)]  # a curve given by functions has no size: one unit
 
     # ------------------------------------------------------------------
@@ -505,8 +506,10 @@ class ConstructionFollower:
         return sources
 
     def _parts_of(self, drawable: Any) -> Set[int]:
-        """An object with a circle's centre, and an arc's ends and circle, by identity."""
+        """An object with a circle's centre, an arc's ends and circle, or a polygon's corners, by identity."""
         parts = {id(drawable)}
+        if drawable.get_class_name() in POLYGON_CLASSES:
+            parts.update(id(point) for point in drawable.get_vertices())
         for attribute in ("center", "point1", "point2"):
             parts.add(id(getattr(drawable, attribute, drawable)))
         circle = getattr(drawable, "circle", None)
