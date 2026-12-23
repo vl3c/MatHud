@@ -23,7 +23,7 @@ from cachelib.file import FileSystemCache
 from flask import Flask, Response, jsonify
 from flask_session import Session as FlaskSession
 
-from server.config import MAX_CONTENT_LENGTH_BYTES
+from server.config import MAX_CONTENT_LENGTH_BYTES, SESSIONS_DIR
 from server.env_config import load_env_files
 from server.log_manager import LogManager
 from server.conversation.tool_set import get_configured_tool_mode
@@ -212,12 +212,11 @@ class AppManager:
             return jsonify({"error": "Request payload too large"}), 413
 
         # Create session directory if it doesn't exist
-        session_dir = os.path.join(os.getcwd(), "flask_session")
-        os.makedirs(session_dir, exist_ok=True)
+        os.makedirs(SESSIONS_DIR, exist_ok=True)
 
         # Modern Flask-Session configuration using CacheLib
         app.config["SESSION_TYPE"] = "cachelib"
-        app.config["SESSION_CACHELIB"] = FileSystemCache(cache_dir=session_dir)
+        app.config["SESSION_CACHELIB"] = FileSystemCache(cache_dir=SESSIONS_DIR)
         app.config["SESSION_PERMANENT"] = False
         app.config["SESSION_KEY_PREFIX"] = "mathud:"
 
