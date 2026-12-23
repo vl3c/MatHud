@@ -23,6 +23,7 @@ are never rewritten. Then, for each pair of neighbouring steps:
 5. The numeric check (utils.cas.equivalence.compare, every variable varied) decides most
    pairs. "equivalent" is the answer, with a note when one step is undefined where the
    other is defined (log(x^2) and 2*log(x)), and SymPy is not asked.
+   A pair that differs, but agrees with log read as the natural logarithm, is undecided.
 6. Otherwise the server's SymPy engine is asked (operation "equivalent"), within a budget of
    SYMPY_BUDGET_S seconds for the whole derivation, and the two verdicts combine:
 
@@ -44,6 +45,7 @@ from __future__ import annotations
 import time
 from typing import Any, Dict, List, Optional, Sequence, cast
 
+from expressions.expression_functions import with_natural_log
 from utils.cas.cas_text import NAME_HINT, split_top_level_terms
 from utils.cas.equivalence import (
     EQUIVALENT,
@@ -67,6 +69,7 @@ from utils.cas.misread_names import (
     with_name_note,
 )
 from utils.cas.relation_checker import check_relations
+from utils.cas.step_records import NATURAL_LOG_DOUBT
 from utils.cas.step_relations import Statement, parse_step
 
 MIN_STEPS = 2
@@ -258,7 +261,27 @@ class StepChecker:
             return dict(
                 record, verdict=UNDECIDED, method=NEITHER, reason=f"{lone} is read as one variable; {NAME_HINT}"
             )
+        if result.get("verdict") == NOT_EQUIVALENT and StepChecker._right_for_natural_log(previous, step):
+            return dict(record, verdict=UNDECIDED, method=NUMERIC, reason=NATURAL_LOG_DOUBT)
         return result
+
+    @staticmethod
+    def _right_for_natural_log(previous: PreparedStep, step: PreparedStep) -> bool:
+        """log(e^2) to 2: whether the pair agrees when log is read as ln."""
+        texts = [with_natural_log(one.text) for one in (previous, step)]
+        if texts == [previous.text, step.text]:
+            return False
+        first, second = (StepChecker._prepare(one.number, text) for one, text in zip((previous, step), texts))
+        if first.evaluator is None or second.evaluator is None:
+            return False
+        report = StepChecker._compared(first, second, first.evaluator, second.evaluator)
+        return bool(report.verdict == EQUIVALENT)
+
+    @staticmethod
+    def _compared(previous: PreparedStep, step: PreparedStep, first: Evaluator, second: Evaluator) -> EquivalenceReport:
+        # a function name is never bound as a variable (it would hide the function)
+        variables = sorted((set(previous.variables) | set(step.variables)) - calculator_spellings())
+        return compare(first, second, variables, previous.scale, step.scale)
 
     @staticmethod
     def _verdict(
@@ -268,9 +291,7 @@ class StepChecker:
         the numeric check cannot run."""
         numeric: Optional[EquivalenceReport] = None
         if previous.evaluator is not None and step.evaluator is not None:
-            # a function name is never bound as a variable (it would hide the function)
-            variables = sorted((set(previous.variables) | set(step.variables)) - calculator_spellings())
-            numeric = compare(previous.evaluator, step.evaluator, variables, previous.scale, step.scale)
+            numeric = StepChecker._compared(previous, step, previous.evaluator, step.evaluator)
             if numeric.verdict == EQUIVALENT:
                 return StepChecker._equivalent(record, previous, step, numeric, NUMERIC)
             if numeric_only:
