@@ -12,8 +12,8 @@ Key Features:
 
 Supported Color Formats:
     - Named colors: Standard CSS color names (red, blue, etc.)
-    - Hex colors: #RGB and #RRGGBB formats
-    - Functional colors: rgb(), rgba(), hsl(), hsla() formats
+    - Hex colors: #RGB and #RRGGBB formats, with an optional alpha (#RGBA, #RRGGBBAA)
+    - Functional colors: rgb(), rgba(), hsl(), hsla(), hwb(), lab(), lch(), oklab(), oklch()
 
 Validation Features:
     - Type safety for opacity values
@@ -68,6 +68,7 @@ class StyleUtils:
             "darkcyan",
             "darkgoldenrod",
             "darkgray",
+            "darkgrey",
             "darkgreen",
             "darkkhaki",
             "darkmagenta",
@@ -79,11 +80,13 @@ class StyleUtils:
             "darkseagreen",
             "darkslateblue",
             "darkslategray",
+            "darkslategrey",
             "darkturquoise",
             "darkviolet",
             "deeppink",
             "deepskyblue",
             "dimgray",
+            "dimgrey",
             "dodgerblue",
             "firebrick",
             "floralwhite",
@@ -94,6 +97,7 @@ class StyleUtils:
             "gold",
             "goldenrod",
             "gray",
+            "grey",
             "green",
             "greenyellow",
             "honeydew",
@@ -111,12 +115,14 @@ class StyleUtils:
             "lightcyan",
             "lightgoldenrodyellow",
             "lightgray",
+            "lightgrey",
             "lightgreen",
             "lightpink",
             "lightsalmon",
             "lightseagreen",
             "lightskyblue",
             "lightslategray",
+            "lightslategrey",
             "lightsteelblue",
             "lightyellow",
             "lime",
@@ -170,6 +176,7 @@ class StyleUtils:
             "skyblue",
             "slateblue",
             "slategray",
+            "slategrey",
             "snow",
             "springgreen",
             "steelblue",
@@ -177,6 +184,7 @@ class StyleUtils:
             "teal",
             "thistle",
             "tomato",
+            "transparent",
             "turquoise",
             "violet",
             "wheat",
@@ -188,18 +196,23 @@ class StyleUtils:
             return True
 
         # Hex colors
-        if color.startswith("#") and len(color) in [4, 7]:  # #RGB or #RRGGBB
+        if color.startswith("#") and len(color) in [4, 5, 7, 9]:  # #RGB or #RRGGBB, each with an optional alpha
             try:
                 int(color[1:], 16)
                 return True
             except ValueError:
                 return False
 
-        # rgb(), rgba(), hsl(), hsla()
-        if color.startswith(("rgb(", "rgba(", "hsl(", "hsla(")):
+        if color.lower().startswith(("rgb(", "rgba(", "hsl(", "hsla(", "hwb(", "lab(", "lch(", "oklab(", "oklch(")):
             return True
 
         return False
+
+    @staticmethod
+    def refuse_unknown_color(color: Optional[str]) -> None:
+        """Raise ValueError for text that names no CSS color; None and "" mean the default color."""
+        if color and not StyleUtils.is_valid_css_color(color.strip()):
+            raise ValueError(f"Invalid CSS color: {color}")
 
     @staticmethod
     def validate_opacity(opacity: float) -> bool:

@@ -248,6 +248,7 @@ static/client/
 │   ├── command_autocomplete.py       # Slash command popup
 │   ├── image_attachment_manager.py   # Image attachment handling
 │   ├── markdown_parser.py            # Comprehensive markdown parser with LaTeX support
+│   ├── protected_spans.py            # Code and formulas, kept from being read as markdown
 │   ├── math_symbol_input.py          # Symbol insertion in the chat box
 │   ├── math_symbol_palette.py        # Symbol palette popover
 │   ├── math_symbols.py               # The symbol table
@@ -268,9 +269,12 @@ static/client/
 │   ├── function_implementations.py   # The implementations function rows name as text 
 │   ├── mathjs_evaluation.py          # evaluate: math.js, or Python for the functions it lacks
 │   ├── mathjs_functions.py           # sqrt, pow, det, round, ... computed by math.js
+│   ├── syntax_hints.py               # What to change in an expression that does not parse
+│   ├── unit_conversion.py            # The convert tool, with unit names math.js lacks
 │   └── parameter_expressions.py      # Coordinates and radii written in parameters
 ├── tools/                            # The AI tools: registry, execution, results
 │   ├── canvas_name_tools.py          # Math tools that read names of drawings
+│   ├── flat_shapes.py                # Refuses zero-length vectors and polygons without area
 │   ├── creation_report.py            # Results that name the created objects
 │   ├── function_registry.py          # Available function mapping and registration
 │   ├── json_safe.py                  # Tool results as plain JSON data

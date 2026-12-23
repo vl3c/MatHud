@@ -78,7 +78,7 @@ EVALUATION_TOOLS: List[Dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "convert",
-            "description": "Converts a numeric value between units (e.g., degrees to radians, km to m, Fahrenheit to Celsius), given as math.js unit names: deg, rad, km, m, degF, degC (plain F and C are farad and coulomb). For Cartesian/polar coordinate conversion, use convert_coordinates instead.",
+            "description": "Converts a numeric value between units (e.g., degrees to radians, km to m, Fahrenheit to Celsius), given as math.js unit names: deg, rad, km, m, mile/hour, kcal, degF, degC. For Cartesian/polar coordinate conversion, use convert_coordinates instead.",
             "strict": True,
             "parameters": {
                 "type": "object",

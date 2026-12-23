@@ -153,7 +153,7 @@ class PolygonManager(BaseDrawableManager):
         # against them: exact vertices are used verbatim, near ones are adjusted as little as
         # possible (never an existing point), and anything else is refused.
         self.last_adjustment_notes = []
-        normalized_vertices = self._sanitize_vertices(vertices)
+        normalized_vertices = self.vertex_coordinates(vertices)
         normalized_type, constraints = self._resolve_polygon_type(normalized_vertices, polygon_type)
         triangle_subtype, quad_subtype = self._normalize_polygon_subtype(subtype, normalized_type)
         # Explicit None checks: truth-testing an Enum member fails under Brython.
@@ -233,7 +233,7 @@ class PolygonManager(BaseDrawableManager):
         if name:
             target = self.get_polygon_by_name(name, polygon_type)
         if target is None and vertices is not None:
-            normalized_vertices = self._sanitize_vertices(vertices)
+            normalized_vertices = self.vertex_coordinates(vertices)
             target = self.get_polygon_by_vertices(normalized_vertices, polygon_type)
 
         if target is None:
@@ -303,7 +303,9 @@ class PolygonManager(BaseDrawableManager):
     # Helpers
     # ------------------------------------------------------------------ #
 
-    def _sanitize_vertices(self, vertices: Sequence[Any]) -> List[Coordinate]:
+    @staticmethod
+    def vertex_coordinates(vertices: Optional[Sequence[Any]]) -> List[Coordinate]:
+        """The vertices, given as {"x", "y"} objects or pairs, as pairs of floats; at least three."""
         if not vertices:
             raise ValueError("Provide at least three vertices.")
 

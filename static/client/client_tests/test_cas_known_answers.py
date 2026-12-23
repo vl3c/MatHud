@@ -120,6 +120,21 @@ class TestCasKnownAnswers(unittest.TestCase):
         result = integral("x", "x", 0, None)
         self.assertTrue(result.startswith("Error"), result)
 
+    def test_exact_bounds_given_as_text(self) -> None:
+        self.assertEqual(integral("sin(x)", "x", "0", "pi"), "2")
+        self.assertEqual(integral("x", "x", 0, "1/3"), "1/18")
+        self.assertIn("(about 1.77245385091)", integral("exp(-x^2)", "x", "-Infinity", "Infinity"))
+
+    def test_infinite_bounds_in_any_spelling(self) -> None:
+        for upper in ("Infinity", "infinity", "INF", "+oo", "∞"):
+            with self.subTest(upper=upper):
+                self.assertEqual(integral("1/x^2", "x", 1, upper), "1")
+        self.assertIn("sqrt(pi)", integral("exp(-x^2)", "x", "- infinity", "infty"))
+
+    def test_exact_value_comes_with_its_decimal_value(self) -> None:
+        self.assertIn("(about 0.69314718056)", integral("1/x", "x", 1, 2))
+        self.assertEqual(integral("x^2", "x", 0, 3), "9")
+
     def test_symbolic_bound(self) -> None:
         self.assert_same_function(integral("x^2", "x", 0, "x"), "x^3/3", [0.5, 2.0])
 
@@ -311,7 +326,7 @@ class TestCasSympyAnswers(unittest.TestCase):
         self.assertEqual(limit("sqrt(x^2+x)-x", "x", "inf"), "1/2")
         self.assertEqual(limit("(e^x-e^(-x)-2*x)/x^3", "x", "0"), "1/3")
         self.assertEqual(integral("1/(x^2+2*x+5)", "x"), "atan(x/2+1/2)/2")
-        self.assertEqual(integral("sqrt(1-x^2)", "x", -1, 1), "pi/2")
+        self.assertEqual(integral("sqrt(1-x^2)", "x", -1, 1), "pi/2 (about 1.57079632679)")
         self.assertEqual(simplify("(x^3-8)/(x-2)"), "x^2+2*x+4")
         self.assertEqual(solve("ln(x)=2", "x"), "[exp(2)]")
         self.assertEqual(derivative("atan2(y,x)", "x"), "-y/(x^2+y^2)")

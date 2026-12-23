@@ -42,13 +42,6 @@ def det(matrix: Sequence[Sequence[Number]]) -> Any:
         return f"Error: {e} {getattr(e, 'message', str(e))}"
 
 
-def convert(value: Number, from_unit: str, to_unit: str) -> Any:
-    try:
-        return window.math.format(window.math.evaluate(f"{value} {from_unit} to {to_unit}"))
-    except Exception as e:
-        return f"Error: {e} {getattr(e, 'message', str(e))}"
-
-
 def random(min_value: Number = 0, max_value: Number = 1) -> float:
     return uniform(min_value, max_value)
 

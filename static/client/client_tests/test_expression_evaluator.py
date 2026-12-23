@@ -33,6 +33,14 @@ class TestExpressionEvaluatorZeroResults(unittest.TestCase):
         self.assertNotIn("No function found", result)
         self.assertIn("Result is infinite", result)
 
+    def test_undefined_results_say_so(self) -> None:
+        hole = SimpleMock(name="h", function=lambda x: float("nan"))
+        canvas = SimpleMock(get_drawables_by_class_name=SimpleMock(return_value=[hole]))
+        for expression in ("0/0", "h(0)"):
+            with self.subTest(expression=expression):
+                result = ExpressionEvaluator.evaluate_expression(expression, canvas=canvas)
+                self.assertIn("Result is undefined", str(result))
+
     def test_numeric_error_reported_for_non_call_with_canvas(self) -> None:
         canvas = SimpleMock(get_drawables_by_class_name=SimpleMock(return_value=[]))
         result = ExpressionEvaluator.evaluate_expression("1/0", canvas=canvas)

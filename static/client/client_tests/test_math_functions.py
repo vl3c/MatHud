@@ -53,7 +53,8 @@ from utils.geometry.segments import (
 )
 from expressions.mathjs_evaluation import evaluate
 import expressions.mathjs_functions as mathjs_functions
-from expressions.mathjs_functions import convert, det, random, sqrt
+from expressions.unit_conversion import convert
+from expressions.mathjs_functions import det, random, sqrt
 from utils.calculus.asymptotes import (
     calculate_asymptotes_and_discontinuities,
     calculate_corner_points,
@@ -743,6 +744,31 @@ class TestMathFunctions(unittest.TestCase):
     def test_evaluate_conversion(self) -> None:
         result = convert(12.7, "cm", "inch")
         self.assertEqual(result, "5 inch")
+
+    def test_conversion_results_have_no_float_noise(self) -> None:
+        self.assertEqual(convert(3, "ft", "m"), "0.9144 m")
+        self.assertEqual(convert(0.1, "m", "cm"), "10 cm")
+
+    def test_conversion_knows_common_unit_names(self) -> None:
+        for value, source, target, expected in (
+            (100, "C", "F", "212 degF"),
+            (-40, "°F", "celsius", "-40 degC"),
+            (0, "C", "K", "273.15 K"),
+            (60, "mph", "kph", "96.56064 kph"),
+            (100, "kmh", "m/s", "27.777777777778 m / s"),
+            (2000, "kcal", "kJ", "8368 kJ"),
+            (90, "min", "hours", "1.5 hours"),
+            (10, "nautical miles", "km", "18.52 km"),
+            (1, "light year", "m", "9.4607304725808e+15 m"),
+            (2, "pounds", "kg", "0.90718474 kg"),
+        ):
+            with self.subTest(source=source, target=target):
+                self.assertEqual(convert(value, source, target), expected)
+                self.assertEqual(convert(value, source, target), expected)  # the units are added once
+
+    def test_coulomb_and_farad_still_convert_among_their_own_kind(self) -> None:
+        self.assertEqual(convert(2, "F", "microfarad"), "2e+6 microfarad")
+        self.assertTrue(convert(1, "C", "m").startswith("Error"))
 
     def test_evaluate_addition(self) -> None:
         result = evaluate("7 + 3")

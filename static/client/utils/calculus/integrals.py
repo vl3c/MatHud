@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 from typing import Any, Callable, Dict, Optional, Union, cast
 
 from browser import window
@@ -12,7 +13,7 @@ from expressions.expression_validator import ExpressionValidator
 from utils.calculus.mathjs_probes import compiled_evaluator
 from utils.calculus.numeric_integration import integrate as integrate_numeric
 from utils.cas.symbolic_checks import AGREEMENT, SymbolicChecks
-from utils.cas.tool_input import normalize_symbols, normalize_variable, symbolic_input
+from utils.cas.tool_input import normalize_bound, normalize_symbols, normalize_variable, symbolic_input
 from utils.cas.sympy_answers import (
     error_text,
     missing_answer_reason,
@@ -25,12 +26,15 @@ Number = Union[int, float]
 
 MAX_NUMERIC_INTEGRATION_STEPS = 10000
 
+# An integer, a decimal number or a fraction of small integers
+_PLAIN_VALUE = re.compile(r"^-?[0-9]+(\.[0-9]+|/[0-9]{1,4})?$")
+
 
 def integral(
     expression: str,
     variable: str,
-    lower_bound: Optional[Number] = None,
-    upper_bound: Optional[Number] = None,
+    lower_bound: Optional[Union[Number, str]] = None,
+    upper_bound: Optional[Union[Number, str]] = None,
 ) -> str:
     """Calculate the integral of a mathematical expression.
 
@@ -42,8 +46,8 @@ def integral(
     Args:
         expression (str): Mathematical expression to integrate
         variable (str): Variable of integration (e.g., "x")
-        lower_bound (float): Optional lower bound for definite integral
-        upper_bound (float): Optional upper bound for definite integral
+        lower_bound: Optional lower bound for definite integral, a number or text ("pi/2", "-Infinity")
+        upper_bound: Optional upper bound for definite integral, likewise
 
     Returns:
         str: Integral result as string or error message
@@ -53,8 +57,8 @@ def integral(
     try:
         expression, variable = symbolic_input(expression), normalize_variable(variable)
         lower_bound, upper_bound = (
-            normalize_symbols(lower_bound),
-            normalize_symbols(upper_bound),
+            normalize_bound(lower_bound),
+            normalize_bound(upper_bound),
         )
     except Exception as e:
         return str(error_text(e))
@@ -110,7 +114,7 @@ def _definite_integral(
         if symbolic is not None and (
             estimate is None or abs(symbolic - estimate["value"]) <= 1e-3 * max(1.0, abs(symbolic))
         ):
-            return str(symbolic_text)
+            return _with_decimal_value(str(symbolic_text), symbolic)
         if symbolic_text is not None and (
             a is None or b is None or SymbolicChecks.free_variables(expression) not in ([], [variable])
         ):
@@ -124,13 +128,20 @@ def _definite_integral(
         )
     value = estimate["value"]
     if symbolic is not None and abs(symbolic - value) <= AGREEMENT * max(1.0, abs(value)):
-        return str(symbolic_text)
+        return _with_decimal_value(str(symbolic_text), symbolic)
     if symbolic_text is not None and _mathjs_fails(symbolic_text):
         # An exact value math.js cannot evaluate (Si(1), fresnels(...)): give both
         return f"{symbolic_text} (about {value:.12g} numerically)"
     if symbolic_text is not None:
         reason = f"the symbolic result {symbolic_text} does not match it"
     return f"{value:.12g} (computed numerically; {reason})"
+
+
+def _with_decimal_value(exact_text: str, value: float) -> str:
+    """The exact value, with its decimal value unless it is infinite, a plain number or a short fraction."""
+    if not math.isfinite(value) or _PLAIN_VALUE.match(exact_text):
+        return exact_text
+    return f"{exact_text} (about {value:.12g})"
 
 
 def _mathjs_fails(text: str) -> bool:

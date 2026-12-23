@@ -6,6 +6,9 @@ from typing import Any
 
 from expressions.expression_validator import ExpressionValidator
 
+# Bounds read as Infinity, in any case and after an optional sign
+_INFINITY_SPELLINGS = ("infinity", "inf", "infty", "infinite", "oo", "∞")
+
 
 def normalize_symbols(value: Any) -> Any:
     """Rewrite Unicode math notation (π, x², ×, −, ≤, ∞, ...) in a raw expression for SymPy or math.js.
@@ -16,6 +19,17 @@ def normalize_symbols(value: Any) -> Any:
     if not isinstance(value, str):
         return value
     return ExpressionValidator.normalize_unicode_math(value)
+
+
+def normalize_bound(value: Any) -> Any:
+    """An integral, sum or limit bound: like normalize_symbols, with every spelling of infinity as Infinity."""
+    if not isinstance(value, str):
+        return value
+    text = str(normalize_symbols(value)).strip()
+    sign, body = (text[0], text[1:].strip()) if text[:1] in ("+", "-") else ("", text)
+    if body.lower() in _INFINITY_SPELLINGS:
+        return "-Infinity" if sign == "-" else "Infinity"
+    return text
 
 
 def normalize_variable(value: Any) -> Any:

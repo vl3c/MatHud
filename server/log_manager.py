@@ -21,6 +21,8 @@ import re
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Sequence, Union
 
+from server.config import LOGS_DIR
+
 
 JsonValue = Union[str, int, float, bool, None, Dict[str, "JsonValue"], List["JsonValue"]]
 JsonObject = Dict[str, JsonValue]
@@ -84,11 +86,11 @@ class LogManager:
     Supports optional forwarding of logs to the browser console.
     """
 
-    def __init__(self, logs_dir: str = "./logs/") -> None:
+    def __init__(self, logs_dir: str = LOGS_DIR) -> None:
         """Initialize LogManager with specified logs directory.
 
         Args:
-            logs_dir: Directory path for log files (default: './logs/')
+            logs_dir: Directory path for log files (default: ``logs`` in the project folder)
         """
         self.logs_dir = logs_dir
         self._logger: logging.Logger = logging.getLogger("mathud")

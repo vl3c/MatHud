@@ -25,6 +25,7 @@ from drawables.bar import Bar
 from drawables.discrete_plot import DiscretePlot
 from drawables.plot import Plot
 from managers.plot_kinds import PLOT_CLASS_NAMES, derived_bar_name, plot_kind
+from managers.redraw import redraw_if_enabled
 from utils.statistics.distribution_plot import (
     clip_to_support,
     drawn_range,
@@ -129,6 +130,40 @@ def _reused_bounds(
         else:
             ends.append(pick(data_end, float(current)))
     return ends[0], ends[1]
+
+
+def _fixed_model_fields(model: str, result: RegressionResult, y_data: List[float]) -> Dict[str, Any]:
+    """What a fit of a fixed model reports about itself."""
+    fields: Dict[str, Any] = {
+        "expression": result["expression"],
+        "coefficients": result["coefficients"],
+        "r_squared": result["r_squared"],
+        "model_type": model,
+    }
+    if model == "linear":
+        # Pearson's r keeps the slope's sign, which the square root of R-squared loses
+        fields["r"] = result.get("r")
+    fields.update(residual_report([float(y) for y in y_data], result["predictions"]))
+    return fields
+
+
+def _point_fields(point_names: List[str], reused_point_names: List[str]) -> Dict[str, Any]:
+    """What a fit reports about its data points.
+
+    Existing points at data coordinates are reused, not created: say so, so they are not
+    mistaken for (and deleted as) this fit's own points.
+    """
+    fields: Dict[str, Any] = {}
+    if point_names:
+        fields["point_names"] = point_names
+    if reused_point_names:
+        fields["created_point_names"] = [n for n in dict.fromkeys(point_names) if n not in reused_point_names]
+        fields["reused_point_names"] = reused_point_names
+        fields["note"] = (
+            f"Points {', '.join(reused_point_names)} already existed and were reused as data points "
+            "(point_color not applied); they are not part of this fit, so do not delete them when removing it."
+        )
+    return fields
 
 
 class StatisticsManager:
@@ -354,11 +389,7 @@ class StatisticsManager:
                 self.drawables.remove(plot)
                 raise
 
-            if getattr(self.canvas, "draw_enabled", False):
-                try:
-                    self.canvas.draw()
-                except Exception:
-                    pass
+            self._redraw()
 
             result_payload = {
                 "plot_name": plot_name,
@@ -503,79 +534,25 @@ class StatisticsManager:
                 result = self._fixed_regression(model, x_data, y_data, degree)
                 expression = result["expression"]
             left_bound, right_bound = _regression_bounds(x_data, plot_bounds)
+            bounds: Dict[str, Optional[float]] = {"left": left_bound, "right": right_bound}
 
             # Everything is checked: change the canvas (parameters first, as the curve reads them)
             parameter_notes = custom.apply(plan) if plan is not None else []
-            bounds: Dict[str, Optional[float]] = {"left": left_bound, "right": right_bound}
             if plan is not None and plan.own_function is not None:
                 function_name = str(plan.own_function.name)
-                left, right = _reused_bounds(plan.own_function, left_bound, right_bound, plot_bounds)
-                if curve_color is not None or left is not None or right is not None:
-                    self.function_manager.update_function(
-                        function_name, new_color=curve_color, new_left_bound=left, new_right_bound=right
-                    )
-                bounds = {"left": left, "right": right}
+                bounds = self._extend_own_function(plan.own_function, bounds, plot_bounds, curve_color)
             else:
-                base_name = self.name_generator.filter_string(name or "") or f"{model}_fit"
-                function_name = self.name_generator.generate_function_name(base_name)
-                function_obj = self.function_manager.draw_function(
-                    expression,
-                    name=function_name,
-                    left_bound=left_bound,
-                    right_bound=right_bound,
-                    color=curve_color,
-                )
-                function_name = getattr(function_obj, "name", function_name)
+                function_name = self._draw_fitted_curve(name, model, expression, bounds, curve_color)
+            point_fields: Dict[str, Any] = {}
+            if show_points is None or show_points:
+                point_fields = _point_fields(*self._plot_regression_points(x_data, y_data, point_color))
+            self._redraw()
 
-            # Optionally plot the data points
-            point_names: List[str] = []
-            reused_point_names: List[str] = []
-            should_show_points = show_points if show_points is not None else True
-
-            if should_show_points:
-                point_names, reused_point_names = self._plot_regression_points(x_data, y_data, point_color)
-
-            # Trigger redraw
-            if getattr(self.canvas, "draw_enabled", False):
-                try:
-                    self.canvas.draw()
-                except Exception:
-                    pass
-
-            result_dict = {"function_name": function_name}
             if plan is not None:
-                result_dict.update(CustomRegression.result_fields(plan, parameter_notes))
+                fit_fields = CustomRegression.result_fields(plan, parameter_notes)
             else:
-                result_dict.update(
-                    {
-                        "expression": expression,
-                        "coefficients": result["coefficients"],
-                        "r_squared": result["r_squared"],
-                        "model_type": model,
-                    }
-                )
-                if model == "linear":
-                    # Pearson's r keeps the slope's sign, which the square root of R-squared loses
-                    result_dict["r"] = result.get("r")
-                result_dict.update(residual_report([float(y) for y in y_data], result["predictions"]))
-            result_dict["bounds"] = bounds
-
-            if point_names:
-                result_dict["point_names"] = point_names
-            if reused_point_names:
-                # Existing points at data coordinates are reused, not created: say so, so they
-                # are not mistaken for (and deleted as) this fit's own points.
-                result_dict["created_point_names"] = [
-                    n for n in dict.fromkeys(point_names) if n not in reused_point_names
-                ]
-                result_dict["reused_point_names"] = reused_point_names
-                result_dict["note"] = (
-                    "Points "
-                    + ", ".join(reused_point_names)
-                    + " already existed and were reused as data points (point_color not applied); "
-                    "they are not part of this fit, so do not delete them when removing it."
-                )
-
+                fit_fields = _fixed_model_fields(model, result, y_data)
+            result_dict = {"function_name": function_name, **fit_fields, "bounds": bounds, **point_fields}
             return result_dict
         except Exception as exc:
             self._log_operation_debug(
@@ -597,6 +574,48 @@ class StatisticsManager:
                         "point_count": len(cast(List[str], result_dict.get("point_names", []))),
                     },
                 )
+
+    def _extend_own_function(
+        self,
+        function: Any,
+        fit_bounds: Dict[str, Optional[float]],
+        plot_bounds: Optional[Dict[str, Any]],
+        color: Optional[str],
+    ) -> Dict[str, Optional[float]]:
+        """Reuse the function that already draws a custom model: extend it, color it, return its bounds."""
+        left, right = _reused_bounds(function, fit_bounds["left"], fit_bounds["right"], plot_bounds)
+        if color is not None or left is not None or right is not None:
+            self.function_manager.update_function(
+                str(function.name), new_color=color, new_left_bound=left, new_right_bound=right
+            )
+        return {"left": left, "right": right}
+
+    def _draw_fitted_curve(
+        self,
+        name: Optional[str],
+        model: str,
+        expression: str,
+        bounds: Dict[str, Optional[float]],
+        color: Optional[str],
+    ) -> str:
+        """Plot the fitted expression as a function and return the function's name."""
+        base_name = self.name_generator.filter_string(name or "") or f"{model}_fit"
+        function_name = self.name_generator.generate_function_name(base_name)
+        function = self.function_manager.draw_function(
+            expression,
+            name=function_name,
+            left_bound=bounds["left"],
+            right_bound=bounds["right"],
+            color=color,
+        )
+        return str(getattr(function, "name", function_name))
+
+    def _redraw(self) -> None:
+        """Show the new plot; a drawing error does not undo a plot that is already made."""
+        try:
+            redraw_if_enabled(self.canvas)
+        except Exception:
+            pass
 
     def _custom_regression(self) -> CustomRegression:
         drawable_manager = getattr(self.canvas, "drawable_manager", None)
@@ -689,11 +708,7 @@ class StatisticsManager:
             except Exception:
                 pass
 
-            if getattr(self.canvas, "draw_enabled", False):
-                try:
-                    self.canvas.draw()
-                except Exception:
-                    pass
+            self._redraw()
 
             deleted = True
             return True

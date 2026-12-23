@@ -109,7 +109,7 @@ def hello():
     def test_javascript_link_is_neutralized(self) -> None:
         """javascript: links must not produce a live href."""
         result = self.parser.parse("[x](javascript:alert(1))")
-        self.assertNotIn("href=\"javascript", result)
+        self.assertNotIn('href="javascript', result)
         self.assertNotIn("javascript:alert", result)
         # Link text is preserved as plain text.
         self.assertIn("x", result)
@@ -798,6 +798,56 @@ More text | with | pipes""",
                     self.assertIn("<td", result, f"Should have cells: {content}")
                 else:
                     self.assertNotIn("<table>", result, f"Should NOT be table: {content}")
+
+
+class TestCodeMathAndStars(unittest.TestCase):
+    """Code and formulas are not read as markdown, and a star between numbers is a star."""
+
+    def setUp(self) -> None:
+        self.parser = MarkdownParser()
+
+    def test_unclosed_code_block_keeps_its_text(self) -> None:
+        html = self.parser.parse("before\n```python\nx = 1 * 2 * 3\nprint(x)")
+        self.assertEqual(html, "before<br><pre><code>x = 1 * 2 * 3\nprint(x)</code></pre>")
+
+    def test_table_in_a_code_block_stays_text(self) -> None:
+        html = self.parser.parse("```\n| a | b |\n|---|---|\n| 1 | 2 |\n```")
+        self.assertEqual(html, "<pre><code>| a | b |\n|---|---|\n| 1 | 2 |</code></pre>")
+
+    def test_stars_and_underscores_in_formulas_stay(self) -> None:
+        for source, expected in (
+            (r"\(a*b*c\)", r'<span class="math-inline">\(a*b*c\)</span>'),
+            ("$$\nx_1*y*z_2\n$$", '<div class="math-block">$$\nx_1*y*z_2\n$$</div>'),
+            ("\\[\nf_1 * f_2 * 3\n\\]", '<div class="math-block">$$f_1 * f_2 * 3$$</div>'),
+        ):
+            with self.subTest(source=source):
+                self.assertEqual(self.parser.parse(source), expected)
+
+    def test_formatting_in_inline_code_stays(self) -> None:
+        self.assertEqual(self.parser.parse("`a*b*c` and ``x`y``"), "<code>a*b*c</code> and <code>x`y</code>")
+
+    def test_products_and_powers_keep_their_stars(self) -> None:
+        for text in ("2 * 3 * 4 = 24", "5*x + 3*y", "x**2 + y**2", "x ** 2 + y ** 2", "a*b*c"):
+            with self.subTest(text=text):
+                self.assertEqual(self.parser.parse(text), text)
+
+    def test_emphasis_beside_words_and_punctuation(self) -> None:
+        self.assertEqual(
+            self.parser.parse("(*so*) the**bold** *a* *b*"),
+            "(<em>so</em>) the<strong>bold</strong> <em>a</em> <em>b</em>",
+        )
+
+    def test_emphasized_letter_with_an_ending(self) -> None:
+        self.assertEqual(self.parser.parse("the *n*th term and *a*"), "the <em>n</em>th term and <em>a</em>")
+
+    def test_emphasis_in_text_without_spaces(self) -> None:
+        self.assertEqual(self.parser.parse("这是**重要**的*结论*。"), "这是<strong>重要</strong>的<em>结论</em>。")
+
+    def test_a_number_sign_is_no_heading(self) -> None:
+        self.assertEqual(self.parser.parse("#5 is best"), "#5 is best")
+        self.assertEqual(self.parser.parse("##Title"), "<h2>Title</h2>")
+        self.assertEqual(self.parser.parse("##Título"), "<h2>Título</h2>")
+        self.assertEqual(self.parser.parse("###1. Title"), "<h3>1. Title</h3>")
 
 
 if __name__ == "__main__":

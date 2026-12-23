@@ -37,7 +37,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Dict, List, Optional, cast
 
 from drawables.point import Point
-from drawables.segment import Segment
 from managers.redraw import redraw_if_enabled
 from utils.geometry.points import point_matches_coordinates
 from utils.geometry.segments import segment_has_end_point
@@ -233,107 +232,53 @@ class PointManager(BaseDrawableManager):
         return self.delete_point(point.x, point.y)
 
     def _delete_point_dependencies(self, x: float, y: float) -> None:
-        """
-        Delete all geometric objects that depend on the specified point.
-
-        Handles cascading deletion of dependent objects including segments, vectors,
-        circles, ellipses, triangles, and rectangles that contain the point as an endpoint
-        or center. Uses dependency manager to handle angle deletion properly.
-
-        Args:
-            x (float): x-coordinate of the point
-            y (float): y-coordinate of the point
-        """
-        # Get the point to be deleted for dependency checking
-        point_to_delete = self.get_point(x, y)
-
-        # Handle deletion of dependent objects using the dependency manager
-        if point_to_delete:
-            # Get all children (including angles and circle arcs) that depend on this point
-            dependent_children = self.dependency_manager.get_children(point_to_delete)
-            for child in cast(List["Drawable"], list(dependent_children)):
-                if hasattr(child, "get_class_name"):
-                    class_name = child.get_class_name()
-                else:
-                    class_name = child.__class__.__name__
-
-                if class_name == "Angle":
-                    print(
-                        f"PointManager: Point at ({x}, {y}) is being deleted. Removing dependent angle '{child.name}'."
-                    )
-                    if hasattr(self.drawable_manager, "angle_manager") and self.drawable_manager.angle_manager:
-                        # The point's segments go with it; leave the angle's arms to that cascade.
-                        self.drawable_manager.angle_manager.delete_angle(child.name, delete_unused_arms=False)
-                if class_name == "CircleArc":
-                    print(
-                        f"PointManager: Point at ({x}, {y}) is being deleted. Removing dependent circle arc '{child.name}'."
-                    )
-                    if hasattr(self.drawable_manager, "arc_manager") and self.drawable_manager.arc_manager:
-                        self.drawable_manager.arc_manager.delete_circle_arc(child.name)
-
-        # Delete all polygons that contain the point
-        for polygon in list(self.drawables.iter_polygons()):
-            polygon_segments = get_polygon_segments(polygon)
-            if any(segment_has_end_point(seg, x, y) for seg in polygon_segments if seg is not None):
-                polygon_name = getattr(polygon, "name", "")
-                if polygon_name:
-                    try:
-                        self.drawable_manager.colored_area_manager.delete_region_expression_colored_areas_referencing_name(
-                            polygon_name,
-                            archive=False,
-                        )
-                    except Exception:
-                        pass
-                remove_drawable_with_dependencies(self.drawables, self.dependency_manager, polygon)
-
-        # Collect all segments that contain the point
-        segments_to_delete: List[Segment] = []
-        segments = self.drawables.Segments
-        for segment in segments.copy():
-            if segment_has_end_point(segment, x, y):
-                segments_to_delete.append(segment)
-
-        # Create a set of all parent segments that should be preserved
-        segments_to_preserve: set[Segment] = set()
-        for segment in segments_to_delete:
-            # Get all parents of this segment using the manager's public method
-            parents = self.dependency_manager.get_parents(segment)
-            for parent in parents:
-                if isinstance(parent, Segment) and not segment_has_end_point(parent, x, y):
-                    segments_to_preserve.add(parent)
-
-        # Delete segments that contain the point, but not if they're in the preserve list
-        for segment in segments_to_delete:
-            if segment not in segments_to_preserve:
-                p1x = segment.point1.x
-                p1y = segment.point1.y
-                p2x = segment.point2.x
-                p2y = segment.point2.y
-                self.drawable_manager.segment_manager.delete_segment(
-                    p1x, p1y, p2x, p2y, delete_children=True, delete_parents=False
-                )
-
-        # Delete the vectors that contain the point
-        vectors = self.drawables.Vectors
-        for vector in vectors.copy():
+        """Delete everything built on the point at (x, y), dependents before what they stand on."""
+        point = self.get_point(x, y)
+        if point:
+            self._delete_angles_and_arcs_on(point)
+        self._delete_polygons_with_vertex(x, y)
+        self._delete_segments_ending_at(x, y)
+        for vector in self.drawables.Vectors.copy():
             if segment_has_end_point(vector.segment, x, y):
-                origin_x = vector.segment.point1.x
-                origin_y = vector.segment.point1.y
-                tip_x = vector.segment.point2.x
-                tip_y = vector.segment.point2.y
-                self.drawable_manager.vector_manager.delete_vector(origin_x, origin_y, tip_x, tip_y)
-
-        # Delete the circles that contain the point
-        circles = self.drawables.Circles
-        for circle in circles.copy():
+                origin, tip = vector.segment.point1, vector.segment.point2
+                self.drawable_manager.vector_manager.delete_vector(origin.x, origin.y, tip.x, tip.y)
+        for circle in self.drawables.Circles.copy():
             if point_matches_coordinates(circle.center, x, y):
                 self.drawable_manager.circle_manager.delete_circle(circle.name)
-
-        # Delete the ellipses that contain the point
-        ellipses = self.drawables.Ellipses
-        for ellipse in ellipses.copy():
+        for ellipse in self.drawables.Ellipses.copy():
             if point_matches_coordinates(ellipse.center, x, y):
                 self.drawable_manager.ellipse_manager.delete_ellipse(ellipse.name)
+
+    def _delete_angles_and_arcs_on(self, point: Point) -> None:
+        for child in cast(List["Drawable"], list(self.dependency_manager.get_children(point))):
+            class_name = child.get_class_name()
+            if class_name == "Angle":
+                # The point's segments go with it; leave the angle's arms to that cascade.
+                self.drawable_manager.angle_manager.delete_angle(child.name, delete_unused_arms=False)
+            elif class_name == "CircleArc":
+                self.drawable_manager.arc_manager.delete_circle_arc(child.name)
+
+    def _delete_polygons_with_vertex(self, x: float, y: float) -> None:
+        for polygon in list(self.drawables.iter_polygons()):
+            segments = get_polygon_segments(polygon)
+            if not any(segment_has_end_point(segment, x, y) for segment in segments if segment is not None):
+                continue
+            if polygon.name:
+                try:
+                    self.drawable_manager.colored_area_manager.delete_region_expression_colored_areas_referencing_name(
+                        polygon.name,
+                        archive=False,
+                    )
+                except Exception:
+                    pass
+            remove_drawable_with_dependencies(self.drawables, self.dependency_manager, polygon)
+
+    def _delete_segments_ending_at(self, x: float, y: float) -> None:
+        for segment in [s for s in self.drawables.Segments if segment_has_end_point(s, x, y)]:
+            p1, p2 = segment.point1, segment.point2
+            self.drawable_manager.segment_manager.delete_segment(
+                p1.x, p1.y, p2.x, p2.y, delete_children=True, delete_parents=False
+            )
 
     def _is_point_solitary(self, point: Point) -> bool:
         """Return True when the point has no dependency relationships."""

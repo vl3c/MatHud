@@ -9,6 +9,8 @@ from unittest import mock
 
 from server.config import (
     CURRENT_WORKSPACE_SCHEMA_VERSION,
+    LOGS_DIR,
+    SESSIONS_DIR,
     WORKSPACES_DIR,
     WORKSPACES_DIR_ENV,
     get_workspaces_dir,
@@ -31,8 +33,11 @@ class TestConfigConstants(unittest.TestCase):
 
     # -- Consistency with usage --
 
-    def test_workspaces_dir_matches_expected_name(self) -> None:
-        self.assertEqual(WORKSPACES_DIR, "workspaces")
+    def test_files_stay_in_the_project_folder(self) -> None:
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        self.assertEqual(WORKSPACES_DIR, os.path.join(root, "workspaces"))
+        self.assertEqual(LOGS_DIR, os.path.join(root, "logs"))
+        self.assertEqual(SESSIONS_DIR, os.path.join(root, "flask_session"))
 
 
 class TestWorkspacesDirOverride(unittest.TestCase):

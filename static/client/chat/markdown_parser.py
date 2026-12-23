@@ -21,6 +21,64 @@ from __future__ import annotations
 import re
 from typing import Optional, Tuple
 
+from chat.protected_spans import ProtectedSpans
+
+
+# The Thai block; the letters before it belong to scripts that put spaces between words
+_FIRST_UNSPACED_LETTER = "\u0e00"
+
+
+def _wrapped(text: str, start: int, end: int, mark: str, tag: str) -> str:
+    """``text`` with the marks at ``start`` and ``end`` replaced by a ``tag`` element."""
+    size = len(mark)
+    return f"{text[:start]}<{tag}>{text[start + size : end]}</{tag}>{text[end + size :]}"
+
+
+def _is_boundary(neighbour: str) -> bool:
+    """Whether the character beside a mark is a space, punctuation, or the start or end of the text ("")."""
+    return neighbour in " .,!?:;()[]{}\"'-"
+
+
+def _continues_word(neighbour: str, mark: str) -> bool:
+    """Whether the character beside a mark is a letter or digit, or part of a longer run such as "**".
+
+    A Chinese, Japanese or Thai letter says nothing: those are written without spaces between words.
+    """
+    return neighbour == mark or (neighbour.isalnum() and neighbour < _FIRST_UNSPACED_LETTER)
+
+
+def _find_opening(text: str, mark: str, position: int, whole_words: bool) -> int:
+    """Where the next mark that can open a pair stands, or -1: text follows it at once."""
+    start = text.find(mark, position)
+    while start != -1:
+        follower = text[start + len(mark) : start + len(mark) + 1]
+        inside_word = _continues_word(text[start - 1 : start], mark) or follower == mark
+        if follower.strip() and not (whole_words and inside_word):
+            return start
+        start = text.find(mark, start + len(mark))
+    return -1
+
+
+def _find_closing(text: str, mark: str, start: int, ends_word: bool) -> int:
+    """Where the mark that closes the pair opened at ``start`` stands, or -1.
+
+    Text comes right before it and, with ``ends_word``, no letter or digit right after it.
+    """
+    end = text.find(mark, start + len(mark) + 1)
+    while end != -1:
+        follower = text[end + len(mark) : end + len(mark) + 1]
+        inside_word = _continues_word(follower, mark) or text[end - 1] == mark
+        if text[end - 1].strip() and not (ends_word and inside_word):
+            return end
+        end = text.find(mark, end + len(mark))
+    return -1
+
+
+def _word_end(text: str, mark: str, start: int) -> int:
+    """Where the mark stands that closes the pair at ``start`` around one word or letter ("*n*th"), or -1."""
+    end = text.find(mark, start + len(mark))
+    return end if end != -1 and text[start + len(mark) : end].isalnum() else -1
+
 
 class MarkdownParser:
     """Custom markdown parser optimized for chat interface display."""
@@ -83,6 +141,8 @@ class MarkdownParser:
             # backticks) are ASCII that escaping leaves intact; the only
             # collision is the blockquote ">", handled as "&gt;" in the loop.
             text = self._escape_html(text)
+            spans = ProtectedSpans()
+            text = spans.protect(text)
 
             # First handle tables
             text = self._process_tables(text)
@@ -90,30 +150,11 @@ class MarkdownParser:
             # Split text into lines for processing
             lines = text.split("\n")
             html_lines: list[str] = []
-            in_code_block = False
-            code_block_content: list[str] = []
 
             for line in lines:
                 # Skip table processing if already processed
                 if "<table>" in line or "</table>" in line or "<tr>" in line or "<td>" in line or "<th>" in line:
                     html_lines.append(line)
-                    continue
-
-                # Handle code blocks
-                if line.strip().startswith("```"):
-                    if in_code_block:
-                        # End code block
-                        code_content = "\n".join(code_block_content)
-                        html_lines.append(f"<pre><code>{code_content}</code></pre>")
-                        code_block_content = []
-                        in_code_block = False
-                    else:
-                        # Start code block
-                        in_code_block = True
-                    continue
-
-                if in_code_block:
-                    code_block_content.append(line)
                     continue
 
                 # Process other markdown elements
@@ -128,7 +169,7 @@ class MarkdownParser:
                     processed_line = self._process_list_item(processed_line)
                 # Blockquotes (the ">" marker is escaped to "&gt;" up-front)
                 elif processed_line.startswith("&gt; "):
-                    processed_line = f"<blockquote>{processed_line[len('&gt; '):]}</blockquote>"
+                    processed_line = f"<blockquote>{processed_line[len('&gt; ') :]}</blockquote>"
                 # Horizontal rules
                 elif processed_line.strip() == "---":
                     processed_line = "<hr>"
@@ -142,10 +183,7 @@ class MarkdownParser:
             html = self._join_lines_with_smart_breaks(html_lines)
             html = self._wrap_list_items_improved(html)
 
-            # Process mathematical expressions after everything else
-            html = self._process_math_expressions(html)
-
-            return html
+            return str(spans.restore(html))
 
         except Exception as e:
             print(f"Error in simple markdown parsing: {e}")
@@ -157,18 +195,15 @@ class MarkdownParser:
         if not line:
             return None
 
-        match = re.match(r"^(#{1,6})(?:\s+|\b)(.*)$", line)
-        if not match:
+        content = line.lstrip("#")
+        level = len(line) - len(content)
+        if not 1 <= level <= 6 or not content:
             return None
-
-        hashes, content = match.groups()
-        level = len(hashes)
-
-        content = content.lstrip()
-        if not content:
-            return (level, "")
-
-        return (level, content)
+        # "##Title" and "##1. Title" without a space are read as headings too, but not "#5 is best"
+        first = content[0]
+        if first.isspace() or first.isalpha() or (level > 1 and first.isalnum()):
+            return (level, content.strip())
+        return None
 
     def _process_tables(self, text: str) -> str:
         """Process markdown tables using proper GFM table parsing algorithm."""
@@ -552,219 +587,62 @@ class MarkdownParser:
     def _process_inline_markdown(self, text: str) -> str:
         """Process inline markdown elements like bold, italic, code."""
         try:
-            # Bold text (**text** and __text__)
-            while "**" in text:
-                start = text.find("**")
-                if start == -1:
-                    break
-                end = text.find("**", start + 2)
-                if end == -1:
-                    break
-                before = text[:start]
-                content = text[start + 2 : end]
-                after = text[end + 2 :]
-                text = before + f"<strong>{content}</strong>" + after
-
-            # Process double underscores for bold - restart search after each replacement
-            while "__" in text:
-                found_match = False
-                pos = 0
-                while pos < len(text):
-                    start = text.find("__", pos)
-                    if start == -1:
-                        break
-                    end = text.find("__", start + 2)
-                    if end == -1:
-                        break
-
-                    # Check if double underscore is surrounded by proper word boundaries
-                    char_before = text[start - 1] if start > 0 else " "
-                    char_after = text[end + 2] if end + 2 < len(text) else " "
-
-                    # Only apply bold formatting if both double underscores are at proper word boundaries
-                    # Must be preceded and followed by space, punctuation, or start/end of text
-                    before_is_boundary = char_before == " " or char_before in ".,!?:;()[]{}\"'-" or start == 0
-                    after_is_boundary = char_after == " " or char_after in ".,!?:;()[]{}\"'-" or end + 2 >= len(text)
-
-                    if before_is_boundary and after_is_boundary:
-                        before = text[:start]
-                        content = text[start + 2 : end]
-                        after = text[end + 2 :]
-                        text = before + f"<strong>{content}</strong>" + after
-                        found_match = True
-                        break  # Break inner loop to restart search from beginning
-                    else:
-                        # Skip this pair and continue searching
-                        pos = start + 2
-
-                # If no match found in this pass, exit the outer loop
-                if not found_match:
-                    break
-
-            # Italic text (*text* and _text_)
-            while "*" in text:  # Process asterisks regardless of bold tags
-                start = text.find("*")
-                if start == -1:
-                    break
-                end = text.find("*", start + 1)
-                if end == -1:
-                    break
-                before = text[:start]
-                content = text[start + 1 : end]
-                after = text[end + 1 :]
-                text = before + f"<em>{content}</em>" + after
-
-            # Enhanced underscore italic processing - only format when surrounded by spaces or at word boundaries
-            while "_" in text:  # Process single underscores regardless of bold tags
-                found_match = False
-                pos = 0
-                while pos < len(text):
-                    start = text.find("_", pos)
-                    if start == -1:
-                        break
-                    end = text.find("_", start + 1)
-                    if end == -1:
-                        break
-
-                    # Check if underscore is surrounded by proper word boundaries
-                    char_before = text[start - 1] if start > 0 else " "
-                    char_after = text[end + 1] if end + 1 < len(text) else " "
-
-                    # Only apply italic formatting if both underscores are at proper word boundaries
-                    # Must be preceded and followed by space, punctuation, or start/end of text
-                    before_is_boundary = char_before == " " or char_before in ".,!?:;()[]{}\"'-" or start == 0
-                    after_is_boundary = char_after == " " or char_after in ".,!?:;()[]{}\"'-" or end + 1 >= len(text)
-
-                    if before_is_boundary and after_is_boundary:
-                        before = text[:start]
-                        content = text[start + 1 : end]
-                        after = text[end + 1 :]
-                        text = before + f"<em>{content}</em>" + after
-                        found_match = True
-                        break  # Break inner loop to restart search from beginning
-                    else:
-                        # Skip this pair and continue searching
-                        pos = start + 1
-
-                # If no match found in this pass, exit the outer loop
-                if not found_match:
-                    break
-
-            # Strikethrough (~~text~~)
-            while "~~" in text:
-                start = text.find("~~")
-                if start == -1:
-                    break
-                end = text.find("~~", start + 2)
-                if end == -1:
-                    break
-                before = text[:start]
-                content = text[start + 2 : end]
-                after = text[end + 2 :]
-                text = before + f"<del>{content}</del>" + after
-
-            # Inline code (`text`)
-            while "`" in text:
-                start = text.find("`")
-                if start == -1:
-                    break
-                end = text.find("`", start + 1)
-                if end == -1:
-                    break
-                before = text[:start]
-                content = text[start + 1 : end]
-                after = text[end + 1 :]
-                text = before + f"<code>{content}</code>" + after
-
-            # Links [text](url)
-            while "[" in text and "](" in text and ")" in text:
-                start = text.find("[")
-                if start == -1:
-                    break
-                middle = text.find("](", start)
-                if middle == -1:
-                    break
-                end = text.find(")", middle)
-                if end == -1:
-                    break
-                before = text[:start]
-                link_text = text[start + 1 : middle]
-                link_url = text[middle + 2 : end]
-                after = text[end + 1 :]
-                safe_url = self._sanitize_url(link_url)
-                if safe_url is None:
-                    # Unsafe scheme (e.g. javascript:) — drop the link, keep text.
-                    replacement = link_text
-                else:
-                    replacement = f'<a href="{safe_url}">{link_text}</a>'
-                text = before + replacement + after
-
-            return text
-
+            text = self._wrap_pairs(text, "**", "strong")
+            text = self._wrap_word_pairs(text, "__", "strong")
+            text = self._wrap_pairs(text, "*", "em", whole_words=True)
+            text = self._wrap_word_pairs(text, "_", "em")
+            text = self._wrap_pairs(text, "~~", "del")
+            return self._process_links(text)
         except Exception as e:
             print(f"Error processing inline markdown: {e}")
             return text
 
-    def _process_math_expressions(self, text: str) -> str:
-        """Process LaTeX mathematical expressions."""
-        try:
-            # Process block math expressions ($$...$$) first
-            # Find all matches and replace from end to beginning to preserve positions
-            block_matches = []
-            pos = 0
-            while True:
-                start = text.find("$$", pos)
-                if start == -1:
-                    break
-                end = text.find("$$", start + 2)
-                if end == -1:
-                    break
-                block_matches.append((start, end + 2, text[start + 2 : end]))
-                pos = end + 2
+    @staticmethod
+    def _wrap_pairs(text: str, mark: str, tag: str, *, whole_words: bool = False) -> str:
+        """Put what stands between two ``mark``s in a ``tag`` element, pair by pair from the left.
 
-            # Replace from end to beginning
-            for start, end, content in reversed(block_matches):
-                replacement = f'<div class="math-block">$${content}$$</div>'
-                text = text[:start] + replacement + text[end:]
+        The marks touch what they enclose, so "2 * 3 * 4" keeps its stars, and they do not
+        both stand inside a word ("x**2 + y**2"); with ``whole_words`` neither may ("5*x + 3*y").
+        """
+        start = _find_opening(text, mark, 0, whole_words)
+        while start != -1:
+            inside_word = _continues_word(text[start - 1 : start], mark)
+            end = _word_end(text, mark, start) if whole_words else -1
+            if end == -1:
+                end = _find_closing(text, mark, start, whole_words or inside_word)
+            if end == -1:
+                start = _find_opening(text, mark, start + len(mark), whole_words)
+            else:
+                text = _wrapped(text, start, end, mark, tag)
+                start = _find_opening(text, mark, start, whole_words)
+        return text
 
-            # Process display math expressions (\[...\]) and preserve multiline content
-            bracket_matches = []
-            pos = 0
-            while True:
-                start = text.find("\\[", pos)
-                if start == -1:
-                    break
-                end = text.find("\\]", start + 2)
-                if end == -1:
-                    break
-                bracket_matches.append((start, end + 2, text[start + 2 : end]))
-                pos = end + 2
+    @staticmethod
+    def _wrap_word_pairs(text: str, mark: str, tag: str) -> str:
+        """Like ``_wrap_pairs``, but only where the pair stands at word boundaries, so snake_case stays."""
+        start = text.find(mark)
+        while start != -1:
+            end = text.find(mark, start + len(mark))
+            if end == -1:
+                return text
+            after = end + len(mark)
+            if _is_boundary(text[start - 1 : start]) and _is_boundary(text[after : after + 1]):
+                text = _wrapped(text, start, end, mark, tag)
+                start = text.find(mark)
+            else:
+                start = text.find(mark, start + len(mark))
+        return text
 
-            for start, end, content in reversed(bracket_matches):
-                cleaned = content.replace("<br>", "\n").strip()
-                replacement = f'<div class="math-block">$${cleaned}$$</div>'
-                text = text[:start] + replacement + text[end:]
-
-            # Process inline math expressions (\(...\))
-            inline_matches = []
-            pos = 0
-            while True:
-                start = text.find("\\(", pos)
-                if start == -1:
-                    break
-                end = text.find("\\)", start + 2)
-                if end == -1:
-                    break
-                inline_matches.append((start, end + 2, text[start + 2 : end]))
-                pos = end + 2
-
-            # Replace from end to beginning
-            for start, end, content in reversed(inline_matches):
-                replacement = f'<span class="math-inline">\\({content}\\)</span>'
-                text = text[:start] + replacement + text[end:]
-
-            return text
-
-        except Exception as e:
-            print(f"Error processing math expressions: {e}")
-            return text
+    def _process_links(self, text: str) -> str:
+        """Turn [text](url) into a link, or into its text alone when the URL is unsafe."""
+        while True:
+            start = text.find("[")
+            middle = text.find("](", start) if start != -1 else -1
+            end = text.find(")", middle) if middle != -1 else -1
+            if end == -1:
+                return text
+            replacement = text[start + 1 : middle]
+            safe_url = self._sanitize_url(text[middle + 2 : end])
+            if safe_url is not None:  # an unsafe scheme (e.g. javascript:) drops the link
+                replacement = f'<a href="{safe_url}">{replacement}</a>'
+            text = text[:start] + replacement + text[end + 1 :]

@@ -276,7 +276,7 @@ class WorkspaceManager:
                 file_path = self.get_workspace_path(name, test_dir)
 
             if not os.path.exists(file_path):
-                raise FileNotFoundError(f"No workspace found at {file_path}")
+                raise FileNotFoundError(f"No workspace named '{name}' found" if name else "No saved workspace found")
 
             with open(file_path, "r", encoding="utf-8") as f:
                 workspace_data_raw: JsonValue = json.load(f)

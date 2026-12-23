@@ -14,9 +14,14 @@ from __future__ import annotations
 
 import os
 
+# The app's own files stay in the project folder, whatever folder it is started from
+PROJECT_ROOT: str = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LOGS_DIR: str = os.path.join(PROJECT_ROOT, "logs")
+SESSIONS_DIR: str = os.path.join(PROJECT_ROOT, "flask_session")
+
 # ===== WORKSPACE MANAGEMENT CONSTANTS =====
 # Directory and versioning for workspace persistence
-WORKSPACES_DIR: str = "workspaces"
+WORKSPACES_DIR: str = os.path.join(PROJECT_ROOT, "workspaces")
 # Version history:
 #   1: {"metadata": {...}, "state": {...}}
 #   2: adds an optional "chat" record next to "state" (see server/workspace_chat.py)

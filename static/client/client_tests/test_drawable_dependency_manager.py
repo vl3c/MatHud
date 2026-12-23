@@ -647,47 +647,25 @@ class TestDrawableDependencyManager(unittest.TestCase):
         self.manager.register_dependency(child=self.segment1, parent=bad_parent)
         self.assertEqual(len(self.manager.get_parents(self.segment1)), 0)
 
-    def test_append_attr_dependency_if_present_respects_get_class_requirement(self) -> None:
-        """Helper should skip attrs lacking get_class_name when requested."""
-        drawable = self._create_mock_drawable("Carrier", "FunctionSegmentBoundedColoredArea")
-        function_like = self._create_mock_drawable("F1", "Function")
-        drawable.func = function_like
-        dependencies: list = []
+    def test_a_constant_in_place_of_a_function_is_no_dependency(self) -> None:
+        area = self._create_mock_drawable("Area", "FunctionsBoundedColoredArea")
+        area.func1 = self._create_mock_drawable("F1", "Function")
+        area.func2 = 3
+        self.assertEqual(self.manager.analyze_drawable_for_dependencies(area), [area.func1])
+        self.assertEqual(self.manager.get_parents(area), {area.func1})
 
-        self.manager._append_attr_dependency_if_present(
-            drawable,
-            "func",
-            dependencies,
-            require_truthy=True,
-            require_get_class_name=True,
-        )
-        self.assertEqual(len(dependencies), 1)
-        self.assertIn(function_like, dependencies)
-
-        drawable.func = SimpleMock(name="NoClassName")
-        dependencies2: list = []
-        self.manager._append_attr_dependency_if_present(
-            drawable,
-            "func",
-            dependencies2,
-            require_truthy=True,
-            require_get_class_name=True,
-        )
-        self.assertEqual(len(dependencies2), 0)
-
-    def test_append_segment_attrs_collects_expected_count(self) -> None:
-        """Helper should collect segment1..segmentN attributes that exist."""
+    def test_triangle_depends_on_its_three_segments(self) -> None:
         triangle = self._create_mock_drawable("Tri", "Triangle")
-        triangle.segment1 = self.segment1
-        triangle.segment2 = self.segment2
-        triangle.segment3 = self.segment3
-        dependencies: list = []
+        triangle.segment1, triangle.segment2, triangle.segment3 = self.segment1, self.segment2, self.segment3
+        dependencies = self.manager.analyze_drawable_for_dependencies(triangle)
+        self.assertEqual(dependencies, [self.segment1, self.segment2, self.segment3])
 
-        self.manager._append_segment_attrs(triangle, dependencies, count=3)
-        self.assertEqual(len(dependencies), 3)
-        self.assertIn(self.segment1, dependencies)
-        self.assertIn(self.segment2, dependencies)
-        self.assertIn(self.segment3, dependencies)
+    def test_other_colored_areas_depend_on_their_function_and_segments(self) -> None:
+        area = self._create_mock_drawable("Area", "SomeOtherColoredArea")
+        area.function = self._create_mock_drawable("F1", "Function")
+        area.segments = [self.segment1, None]
+        dependencies = self.manager.analyze_drawable_for_dependencies(area)
+        self.assertEqual(dependencies, [area.function, self.segment1])
 
     def test_analyze_drawable_for_dependencies_comprehensive(self) -> None:
         """Test analyzing dependencies for all supported drawable types"""

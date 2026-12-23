@@ -254,100 +254,19 @@ def _check_nan_inf(value: Any) -> bool:
 # ---------------------------------------------------------------------------
 
 
-def _validate_value(
-    value: Any,
-    schema: Dict[str, Any],
-    path: str,
-    tool_name: str,
-    errors: List[str],
-    canonical: Dict[str, Any] | None,
-    canonical_key: str | int | None,
-    canonical_container: Any | None,
-) -> Any:
-    """Validate *value* against *schema* and return the (possibly canonicalized) value.
+def _validate_value(value: Any, schema: Dict[str, Any], path: str, tool_name: str, errors: List[str]) -> Any:
+    """Validate *value* against *schema* and return it in its canonical form.
 
-    Errors are appended to *errors*.  When canonicalization is applied, the
-    canonical value is written back to *canonical_container[canonical_key]* if
-    those are provided, and also returned.
+    Errors are appended to *errors*. Lists and dicts are canonicalized in place.
     """
-    schema_type = schema.get("type")
-
-    # --- anyOf handling ---
     any_of = schema.get("anyOf")
     if any_of is not None:
-        for alt in any_of:
-            test_errors: List[str] = []
-            test_value = copy.deepcopy(value)
-            # Create a temporary container for canonical writes
-            tmp: Dict[str, Any] = {"v": test_value}
-            _validate_value(test_value, alt, path, tool_name, test_errors, None, "v", tmp)
-            if not test_errors:
-                # This alternative matched; use its canonical form.
-                result = tmp["v"]
-                if canonical_container is not None and canonical_key is not None:
-                    canonical_container[canonical_key] = result
-                return result
-        # None of the alternatives matched.
-        alt_descriptions = []
-        for alt in any_of:
-            alt_type = alt.get("type", "unknown")
-            alt_descriptions.append(_type_label(alt_type))
-        errors.append(
-            f"Tool '{tool_name}': argument '{path}' did not match any allowed type "
-            f"({', '.join(alt_descriptions)}), got {_python_type_name(value)} "
-            f"({_truncate(value)})."
-        )
-        return value
+        return _validate_any_of(value, any_of, path, tool_name, errors)
 
-    # --- Canonicalization: string-to-number / string-to-integer coercion ---
-    if isinstance(value, str) and schema_type is not None:
-        if _is_numeric_type(schema_type) and not _matches_type(value, schema_type):
-            try:
-                coerced = float(value)
-                if not (math.isnan(coerced) or math.isinf(coerced)):
-                    logger.warning(
-                        "Tool '%s': argument '%s' coerced from string %s to number %s.",
-                        tool_name,
-                        path,
-                        _truncate(value),
-                        coerced,
-                    )
-                    value = coerced
-                    if canonical_container is not None and canonical_key is not None:
-                        canonical_container[canonical_key] = value
-            except (ValueError, OverflowError):
-                pass
-        elif _is_integer_type(schema_type) and not _matches_type(value, schema_type):
-            try:
-                coerced_int = int(value)
-                # Only coerce if the string is exactly an integer representation.
-                if str(coerced_int) == value.strip():
-                    logger.warning(
-                        "Tool '%s': argument '%s' coerced from string %s to integer %d.",
-                        tool_name,
-                        path,
-                        _truncate(value),
-                        coerced_int,
-                    )
-                    value = coerced_int
-                    if canonical_container is not None and canonical_key is not None:
-                        canonical_container[canonical_key] = value
-            except (ValueError, OverflowError):
-                pass
+    schema_type = schema.get("type")
+    value = _coerce_numeric_text(value, schema_type, path, tool_name)
+    value = _empty_text_to_null(value, schema_type, path, tool_name)
 
-    # --- Canonicalization: empty-string-to-null for nullable strings ---
-    keeps_empty_text = path in EMPTY_TEXT_ARGUMENTS.get(tool_name, ())
-    if isinstance(value, str) and value == "" and _is_nullable(schema_type) and not keeps_empty_text:
-        logger.warning(
-            "Tool '%s': argument '%s' canonicalized from empty string to null.",
-            tool_name,
-            path,
-        )
-        value = None
-        if canonical_container is not None and canonical_key is not None:
-            canonical_container[canonical_key] = value
-
-    # --- Type validation ---
     if schema_type is not None and not _matches_type(value, schema_type):
         errors.append(
             f"Tool '{tool_name}': argument '{path}' expected type "
@@ -355,97 +274,110 @@ def _validate_value(
             f"({_truncate(value)})."
         )
         return value
-
-    # --- NaN / Infinity rejection for numeric values ---
-    if isinstance(value, (int, float)) and not isinstance(value, bool):
-        if _check_nan_inf(value):
-            errors.append(f"Tool '{tool_name}': argument '{path}' must be a finite number, got {_truncate(value)}.")
-            return value
-
-    # --- Enum validation ---
+    if _check_nan_inf(value):
+        errors.append(f"Tool '{tool_name}': argument '{path}' must be a finite number, got {_truncate(value)}.")
+        return value
     enum_values = schema.get("enum")
     if enum_values is not None and value not in enum_values:
         errors.append(f"Tool '{tool_name}': argument '{path}' must be one of {enum_values}, got {_truncate(value)}.")
         return value
 
-    # --- maxLength validation (strings) ---
-    max_length = schema.get("maxLength")
-    if max_length is not None and isinstance(value, str):
-        if len(value) > max_length:
-            errors.append(
-                f"Tool '{tool_name}': argument '{path}' must be at most {max_length} characters, got {len(value)}."
-            )
-
-    # --- Array validation ---
-    if isinstance(value, list):
-        # minItems check
-        min_items = schema.get("minItems")
-        if min_items is not None and len(value) < min_items:
-            errors.append(
-                f"Tool '{tool_name}': argument '{path}' must have at least {min_items} items, got {len(value)}."
-            )
-
-        # Validate each element against items schema
-        items_schema = schema.get("items")
-        if items_schema is not None:
-            for i, item in enumerate(value):
-                value[i] = _validate_value(
-                    item,
-                    items_schema,
-                    f"{path}[{i}]",
-                    tool_name,
-                    errors,
-                    canonical,
-                    i,
-                    value,
-                )
-
-    # --- Object validation ---
-    if isinstance(value, dict):
-        properties = schema.get("properties")
-        required = schema.get("required", [])
-        additional = schema.get("additionalProperties", True)
-
-        if properties is not None:
-            # An omitted nullable key of a nested object means null, as at the top level
-            _fill_omitted_nested(tool_name, path, value, properties, required)
-
-            # Check for required fields
-            for req_key in required:
-                if req_key not in value:
-                    errors.append(
-                        f"Tool '{tool_name}': missing required argument '{path}.{req_key}'."
-                        if path
-                        else f"Tool '{tool_name}': missing required argument '{req_key}'."
-                    )
-
-            # Check for unknown keys
-            if additional is False:
-                allowed_keys = set(properties.keys())
-                for key in value:
-                    if key not in allowed_keys:
-                        allowed_list = sorted(allowed_keys)
-                        errors.append(
-                            f"Tool '{tool_name}': unknown argument '{path}.{key}' (allowed: {', '.join(allowed_list)})."
-                            if path
-                            else f"Tool '{tool_name}': unknown argument '{key}' (allowed: {', '.join(allowed_list)})."
-                        )
-
-            # Recurse into each property
-            for key, prop_schema in properties.items():
-                if key in value:
-                    value[key] = _validate_value(
-                        value[key],
-                        prop_schema,
-                        f"{path}.{key}" if path else key,
-                        tool_name,
-                        errors,
-                        canonical,
-                        key,
-                        value,
-                    )
-
+    if isinstance(value, str):
+        _check_text_length(value, schema, path, tool_name, errors)
+    elif isinstance(value, list):
+        _validate_items(value, schema, path, tool_name, errors)
+    elif isinstance(value, dict) and schema.get("properties") is not None:
+        _validate_properties(value, schema, path, tool_name, errors)
     return value
+
+
+def _validate_any_of(value: Any, any_of: List[Dict[str, Any]], path: str, tool_name: str, errors: List[str]) -> Any:
+    """The canonical form under the first alternative that accepts *value*."""
+    for alternative in any_of:
+        alternative_errors: List[str] = []
+        result = _validate_value(copy.deepcopy(value), alternative, path, tool_name, alternative_errors)
+        if not alternative_errors:
+            return result
+    allowed = ", ".join(_type_label(alternative.get("type", "unknown")) for alternative in any_of)
+    errors.append(
+        f"Tool '{tool_name}': argument '{path}' did not match any allowed type "
+        f"({allowed}), got {_python_type_name(value)} "
+        f"({_truncate(value)})."
+    )
+    return value
+
+
+def _coerce_numeric_text(value: Any, schema_type: Any, path: str, tool_name: str) -> Any:
+    """A number sent as text, where *schema_type* wants a number; any other value unchanged."""
+    if not isinstance(value, str) or _matches_type(value, schema_type):
+        return value
+    number: float | int
+    kind: str
+    try:
+        if _is_numeric_type(schema_type):
+            number, kind = float(value), "number"
+            if math.isnan(number) or math.isinf(number):
+                return value
+        elif _is_integer_type(schema_type):
+            number, kind = int(value), "integer"
+            # Only coerce if the string is exactly an integer representation.
+            if str(number) != value.strip():
+                return value
+        else:
+            return value
+    except (ValueError, OverflowError):
+        return value
+    logger.warning(
+        "Tool '%s': argument '%s' coerced from string %s to %s %s.", tool_name, path, _truncate(value), kind, number
+    )
+    return number
+
+
+def _empty_text_to_null(value: Any, schema_type: Any, path: str, tool_name: str) -> Any:
+    """An empty string means "not given" where null is allowed, except for text that may be cleared."""
+    if value != "" or not _is_nullable(schema_type) or path in EMPTY_TEXT_ARGUMENTS.get(tool_name, ()):
+        return value
+    logger.warning("Tool '%s': argument '%s' canonicalized from empty string to null.", tool_name, path)
+    return None
+
+
+def _check_text_length(value: str, schema: Dict[str, Any], path: str, tool_name: str, errors: List[str]) -> None:
+    max_length = schema.get("maxLength")
+    if max_length is not None and len(value) > max_length:
+        errors.append(
+            f"Tool '{tool_name}': argument '{path}' must be at most {max_length} characters, got {len(value)}."
+        )
+
+
+def _validate_items(value: List[Any], schema: Dict[str, Any], path: str, tool_name: str, errors: List[str]) -> None:
+    min_items = schema.get("minItems")
+    if min_items is not None and len(value) < min_items:
+        errors.append(f"Tool '{tool_name}': argument '{path}' must have at least {min_items} items, got {len(value)}.")
+    items_schema = schema.get("items")
+    if items_schema is not None:
+        for i, item in enumerate(value):
+            value[i] = _validate_value(item, items_schema, f"{path}[{i}]", tool_name, errors)
+
+
+def _validate_properties(
+    value: Dict[str, Any], schema: Dict[str, Any], path: str, tool_name: str, errors: List[str]
+) -> None:
+    properties, required = schema["properties"], schema.get("required", [])
+    prefix = f"{path}." if path else ""
+    # An omitted nullable key of a nested object means null, as at the top level
+    _fill_omitted_nested(tool_name, path, value, properties, required)
+
+    for key in required:
+        if key not in value:
+            errors.append(f"Tool '{tool_name}': missing required argument '{prefix}{key}'.")
+    if schema.get("additionalProperties", True) is False:
+        allowed = ", ".join(sorted(properties))
+        for key in value:
+            if key not in properties:
+                errors.append(f"Tool '{tool_name}': unknown argument '{prefix}{key}' (allowed: {allowed}).")
+    for key, property_schema in properties.items():
+        if key in value:
+            value[key] = _validate_value(value[key], property_schema, f"{prefix}{key}", tool_name, errors)
 
 
 def _fill_omitted_nullable(
@@ -570,16 +502,7 @@ class ToolArgumentValidator:
         for key, prop_schema in properties.items():
             if key not in canonical_args:
                 continue
-            canonical_args[key] = _validate_value(
-                canonical_args[key],
-                prop_schema,
-                key,
-                function_name,
-                errors,
-                canonical_args,
-                key,
-                canonical_args,
-            )
+            canonical_args[key] = _validate_value(canonical_args[key], prop_schema, key, function_name, errors)
 
         if errors:
             return ValidationResult(

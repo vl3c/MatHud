@@ -55,6 +55,7 @@ import re
 from typing import Any, Callable, Dict, NoReturn, Optional, Set, Tuple, Type, cast
 
 import expressions.expression_functions as ef
+from expressions.syntax_hints import not_a_function_hint, syntax_hint
 
 
 # The ExpressionValidator class is used to validate and evaluate mathematical expressions
@@ -275,7 +276,8 @@ class ExpressionValidator(ast.NodeVisitor):
             for keyword in node.keywords:
                 self.visit(keyword)
         else:
-            raise ValueError(f"Disallowed function: {ast.dump(node)}")
+            name = node.func.id if isinstance(node.func, ast.Name) else ""
+            raise ValueError(f"Disallowed function: {not_a_function_hint(name)}")
 
     # math.js reads a string second argument of std and variance as the normalization, and its
     # names mislead: "biased" divides by n + 1, "uncorrected" by n. The aliases std and var are
@@ -385,7 +387,9 @@ class ExpressionValidator(ast.NodeVisitor):
     def _handle_syntax_error(expression: str, error: SyntaxError) -> NoReturn:
         """Handle syntax errors during expression validation"""
         print(f"Syntax error in expression: {expression}")
-        raise ValueError(f"Syntax error in expression '{expression}': {str(error)}") from error
+        hint = syntax_hint(expression)
+        detail = f"{error.msg.rstrip('.?')}. {hint}" if hint else error.msg
+        raise ValueError(f"Syntax error in expression '{expression}': {detail}") from error
 
     @staticmethod
     def _handle_validation_error(expression: str, error: Exception) -> NoReturn:
