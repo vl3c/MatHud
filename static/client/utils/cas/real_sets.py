@@ -93,6 +93,8 @@ NICE_DENOMINATOR = 12
 NICE_TOLERANCE = 1e-10
 # and never farther than this: every number near 10^9 is within 1e-10 (relative) of some p/q
 NICE_DISTANCE = 1e-5
+# A decimal end is found to its last bits
+DECIMAL_TOLERANCE = 1e-15
 ZERO_SIZE = 1e-13
 # Numeric ends are written with this many significant digits.
 DIGITS = 12
@@ -1061,7 +1063,9 @@ def _snapped(relations: Sequence[Relation], value: float, low: float, high: floa
 def _snap_candidates(value: float, seeds: Sequence[float], tolerance: float) -> List[float]:
     """The nearest nice number (p/q or p*pi/q in lowest terms, 0 included; none beyond
     NICE_LIMIT) and the nearest seed (a numeric root, off by rounding at a multiple root)
-    within tolerance (relative to max(1, |value|)) of value, in that order."""
+    within tolerance (relative to max(1, |value|)) of value, in that order; after them a
+    decimal of twelve digits that only rounding tells from value: sqrt(x - 0.41) is defined
+    at 0.41, not at 0.40999999999999998."""
     allowed = tolerance * max(1.0, abs(value))
     nice: Optional[float] = None
     if abs(value) < NICE_LIMIT:
@@ -1076,7 +1080,11 @@ def _snap_candidates(value: float, seeds: Sequence[float], tolerance: float) -> 
     seed = min(near, key=lambda item: abs(item - value)) if near else None
     candidates = [nice] if nice is not None else []
     if seed is not None and (nice is None or not _same_point(seed, nice)):
-        candidates.append(seed)
+        # Far out some p/q is near everything
+        candidates.insert(0 if abs(value) > GRID_LIMIT**2 else 1, seed)
+    decimal = float(format(value, ".12g"))
+    if decimal != value and abs(decimal - value) <= DECIMAL_TOLERANCE * abs(value):
+        candidates.append(decimal)
     return candidates
 
 

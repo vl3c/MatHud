@@ -48,9 +48,11 @@ SAME_CONSTANT = 1e-9
 BESIDE = 1e-6
 # Nearer 0 than this, powers of the variable underflow
 UNDERFLOW = 1e-100
-# A single sign change on each side is looked for from FAR_START to FAR_END, two points to a power of ten
+# Sign changes are looked for from FAR_START to FAR_END, two points to a power of ten; more than
+# FAR_ROOTS on a side are those of a periodic function
 FAR_START = 1e4
 FAR_END = 1e28
+FAR_ROOTS = 4
 
 
 class Unreadable(ValueError):
@@ -201,6 +203,8 @@ class SignReading:
             above = self._charted(">=", window, self._seeds, clock)
             self._equal = _common(below, above)
             ends = self._chart_ends(below) + self._chart_ends(above)
+            if window is None and not self._equal and not any(self._reads_zero(end) for end in ends):
+                ends += self._far_ends(clock)
         self.breakpoints = sorted(set(ends + self._undefined))
 
     def _charted(self, sign: str, window: Optional[Window], seeds: Sequence[float], clock: Clock) -> List[Piece]:
@@ -218,8 +222,7 @@ class SignReading:
         return [end for piece in pieces for end in (piece.lower, piece.upper) if math.isfinite(end)]
 
     def _far_roots(self) -> List[float]:
-        """Roots near and beyond the end of the usual grid, as of ln(x) = 20: one on each side,
-        where lhs - rhs changes sign once."""
+        """Roots near and beyond the end of the usual grid, as of ln(x) = 20."""
         roots: List[float] = []
         points = [FAR_START]
         while points[-1] < FAR_END:
@@ -230,9 +233,17 @@ class SignReading:
             changes = [
                 (before[0], after[0]) for before, after in zip(known, known[1:]) if (before[1] > 0) != (after[1] > 0)
             ]
-            if len(changes) == 1:
-                roots.append(self._bisected(*changes[0]))
+            if len(changes) <= FAR_ROOTS:
+                roots += [self._bisected(first, second) for first, second in changes]
         return [root for root in roots if self._changes_sign_at(root)]
+
+    def _far_ends(self, clock: Clock) -> List[float]:
+        """Roots found on a grid out to FAR_END, for two that _far_roots steps over: |x - 1e8| = 5e4."""
+        try:
+            ends = self._chart_ends(self._charted("<=", None, self._seeds + [FAR_END], clock))
+        except SignChartFailure:
+            return []
+        return [end for end in ends if self._changes_sign_at(end)]
 
     def _bisected(self, first: float, second: float) -> float:
         """Where lhs - rhs changes sign between two points at which it differs in sign."""
@@ -259,7 +270,7 @@ class SignReading:
         if self.constant is not None:
             return 1 if (value > self.constant) == (self._sign_of_variable() > 0) else -1
         if own:
-            readings = [self._sign_at(point) for point in own]
+            readings = [self._sign_beside_gap(point, self._sign_at(point)) for point in own]
             for wanted in (0, None):
                 if wanted in readings:
                     return wanted
@@ -267,6 +278,23 @@ class SignReading:
         sign = self._sign_at(value)
         if sign != 0 and not self.exact and not self._has_breakpoint_beside(value) and self._changes_sign_at(value):
             return 0
+        return sign
+
+    def _sign_beside_gap(self, point: float, sign: Sign) -> Sign:
+        """sign, or the one that lhs - rhs tends to when point is the end of its domain but for
+        rounding: sqrt(3x - 0.7) is 0 at 0.7/3, and undefined or 1e-8 at the float beside it."""
+        if self.exact or point == 0 or sign == 0:
+            return sign
+        step = 1e-12 * abs(point)
+        for side in (-1, 1):
+            if _value(self.difference, point - side * step) is not None:
+                continue
+            far, near = (_value(self.difference, point + side * step * size) for size in (1.0, 1e-3))
+            if far is None or near is None or not abs(far - near) < 1e-3 * (1 + abs(far)):  # ln(x) and 1/x go on
+                return sign
+            if abs(near) < 1e-6 and abs(near) < abs(far) / 10:
+                return 0
+            return 1 if near > 0 else -1
         return sign
 
     def _has_breakpoint_beside(self, value: float) -> bool:
