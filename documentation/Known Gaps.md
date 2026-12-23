@@ -141,6 +141,9 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - A constructed object is an ordinary object: moved by itself it stops following (the tool's result says so), and only undo or constructing it again brings that back.
 - The bisector of an angle keeps its side: when the points move so that the angle passes 180 degrees, it jumps to the smaller angle's side.
 - An arc's end that was not on its circle does not move with it.
+- A point on a curve whose place a slider gives (`create_point_on_curve` with `a`) stops following when it is moved off the curve by itself; one with a number slides. There are no points on implicit curves or on the whole outline of a polygon (only on one of its sides).
+- A point on a function keeps its x when the function moves; moved together with the function it keeps its place on the graph.
+- Moved by itself, a point on a parametric or polar curve goes to the nearest place, which can be on another branch of a curve that crosses itself.
 - A segment drawn, in the same reply that moves A, to the place its midpoint M had before gets a new point there, even when its name (CM) spells M.
 - Where a midpoint and a height's foot are one spot, an angle drawn there without a name that spells the foot stands on the older of the two.
 - A constructed point moved by an offset rounded to a few decimals stops following (coordinates given with `update_point` may be rounded).
