@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass
 from typing import FrozenSet, List, Tuple
 
+from server.retired_tools import RETIRED_DELETE_TOOLS
 from server.tool_search.destructive_tools import fold_destructive_verbs
 
 _STOPWORDS = frozenset(
@@ -13,11 +14,18 @@ _STOPWORDS = frozenset(
     | {"is", "it", "me", "of", "on", "or", "please", "the", "to", "up", "with", "you"}
 )
 
+# "delete_circle", a tool that delete_object replaced, asks to delete a circle
+_RETIRED_TOOL_RE = re.compile(rf"\b(?:{'|'.join(RETIRED_DELETE_TOOLS)})\b")
+
+
+def _as_words(name: re.Match[str]) -> str:
+    return name.group().replace("_", " ")
+
 
 def tokenize(text: str) -> List[str]:
     """The lowercase words of a text, without stopwords and single letters."""
     # "limaçon" is one word, as "limacon"
-    tokens = re.findall(r"[a-z0-9_]+", text.lower().replace("ç", "c"))
+    tokens = re.findall(r"[a-z0-9_]+", _RETIRED_TOOL_RE.sub(_as_words, text.lower().replace("ç", "c")))
     return [token for token in tokens if token not in _STOPWORDS and len(token) > 1]
 
 
