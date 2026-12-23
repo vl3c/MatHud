@@ -210,6 +210,7 @@ from .test_auto_triangles import TestAutoTriangles
 from .test_curve_constructions_following import (
     TestIntersectionsBesidePointsThatStay,
     TestIntersectionsFollow,
+    TestIntersectionsMarkedAgain,
     TestTangentsFollow,
 )
 from .test_construction_following import (
@@ -616,6 +617,7 @@ class Tests:
             TestUndefinedConstructions,
             TestIntersectionsFollow,
             TestIntersectionsBesidePointsThatStay,
+            TestIntersectionsMarkedAgain,
             TestTangentsFollow,
             TestArcsOnFollowingCircles,
             TestCanvasTextOfConstructions,

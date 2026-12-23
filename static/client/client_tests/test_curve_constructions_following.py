@@ -261,6 +261,35 @@ class TestIntersectionsFollow(_CurveCase):
         self.assertEqual(self.places(names), [(1, 0), (5, 0)])
         self.assertIn("they lie on each other", str(self.set("a", 0)))
 
+    def test_a_slider_let_go_where_a_point_comes_back(self) -> None:
+        self.set("a", 2)
+        self.draw("f", "x^2 + a*x + 1", None, None)
+        self.draw("g", "0", None, None)
+        [name] = self.meet("f", "g")
+        self.slide("a", 1.5, 5)
+        self.assert_hidden(name)
+        self.slide("a", 2, 5)
+        self.assert_at(name, -1, 0)
+        self.set("a", -1)
+        self.draw("h", "a*x^2 - 4*x", None, None)
+        self.draw("k", "x", None, None)
+        left = self.meet("h", "k")[0]
+        self.slide("a", 3)
+        self.assert_at(left, 5 / 3, 5 / 3)
+
+    def test_dragged_beside_a_pole(self) -> None:
+        self.set("a", 3)
+        self.draw("f", "1/(x-a)", None, None)
+        self.draw("g", "a*x + 1", None, None)
+        [left, right] = self.meet("f", "g")
+        parameters = self.managers.parameter_manager
+        parameters.begin_live_change("a")
+        for step in range(1, 11):
+            parameters.apply_live_value("a", 3 + step / 10)
+            self.assertLess(self.point(left).x, 0)
+            self.assertGreater(self.point(right).x, 3 + step / 10)
+        parameters.settle(["a"])
+
     def test_a_cubic_shifted_past_its_roots(self) -> None:
         self.draw("f", "x^3 - x", None, None)
         self.canvas.create_segment(-9, -5, 9, -5, name="DE", extra_graphics=False)
@@ -472,6 +501,17 @@ class TestIntersectionsBesidePointsThatStay(_CurveCase):
         self.assert_at(contact, 1, 1)
         self.assert_at(again, -2, -8)
 
+    def test_a_tangent_set_through_the_point_of_inflection(self) -> None:
+        self.set("a", 1)
+        self.draw("f", "x^3")
+        self.ok("draw_tangent_line", curve_name="f", parameter="a", length=60)
+        line = self.canvas.drawable_manager.drawables.Segments[-1].name
+        [again, contact] = self.meet("f", line, extend_lines=True)
+        for value in (0, -2):
+            self.set("a", value)
+        self.assert_at(contact, -2, -8)
+        self.assert_at(again, 4, 64)
+
     def test_a_wave_that_was_flat_for_a_moment(self) -> None:
         self.set("a", 3)
         self.draw("f", "a*x*sin(x)", None, None)
@@ -481,6 +521,57 @@ class TestIntersectionsBesidePointsThatStay(_CurveCase):
         self.slide("a", -3)
         self.slide("a", 3)
         self.assertEqual(self.places(names), before)
+
+
+class TestIntersectionsMarkedAgain(_CurveCase):
+    """find_intersections called again for the same two objects."""
+
+    def test_new_points_join_the_earlier_ones(self) -> None:
+        self.set("a", -1)
+        self.draw("f", "x^3 - a*x", None, None)
+        self.draw("g", "0", None, None)
+        [origin] = self.meet("f", "g")
+        self.set("a", 4)
+        left, middle, right = self.meet("g", "f")  # the objects named the other way round
+        self.assertEqual(middle, origin)
+        for value in (-1, 1, -2, 4):
+            self.set("a", value)
+            self.assert_at(origin, 0, 0)
+            if value < 0:
+                self.assert_hidden(left, right)
+            else:
+                self.assert_at(left, -math.sqrt(value), 0)
+                self.assert_at(right, math.sqrt(value), 0)
+
+    def test_after_zooming_out(self) -> None:
+        self.draw("f", "sin(x)", None, None)
+        self.draw("g", "0.5", None, None)
+        few = self.meet("f", "g")
+        self.ok("zoom", center_x=0, center_y=0, range_val=30, range_axis="x")
+        many = self.meet("f", "g")
+        self.assertGreater(len(many), len(few))
+        self.assertTrue(set(few) < set(many))
+        before = [self.point(name).x for name in many]
+        self.move("g", 0, 0.2)
+        shifts = [abs(self.point(name).x - x) for name, x in zip(many, before)]
+        self.assertLess(max(shifts), 0.3)
+
+    def test_nothing_new_on_steep_curves(self) -> None:
+        self.draw("f", "10*x", None, None)
+        self.draw("g", "x^3", None, None)
+        names = self.meet("f", "g")
+        self.assertEqual(self.meet("f", "g"), names)
+        self.assertEqual(self.meet("g", "f"), names)
+
+    def test_a_deleted_point_marked_again(self) -> None:
+        self.draw("f", "x^2 - 4")
+        self.draw("g", "0")
+        [left, right] = self.meet("f", "g")
+        self.ok("delete_object", name=right, object_type="point")
+        again = [name for name in self.meet("f", "g") if name != left]
+        self.move("f", 0, 3)
+        self.assert_at(left, -1, 0)
+        self.assert_at(again[0], 1, 0)
 
 
 class TestTangentsFollow(_CurveCase):
