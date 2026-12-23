@@ -54,6 +54,7 @@ def _build_canvas(
     drawable_manager = SimpleMock(
         get_drawables=SimpleMock(return_value=all_drawables),
         drawables=drawables_container,
+        construction_follower=SimpleMock(note_moved_alone=SimpleMock(), settle=SimpleMock()),
     )
     canvas = SimpleMock(
         renderer=renderer,

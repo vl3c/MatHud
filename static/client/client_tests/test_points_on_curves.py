@@ -212,6 +212,35 @@ class TestPointsOnCurves(_FollowingCase):
             self.assertGreater(math.hypot(self.point(other).x - place.x, self.point(other).y - place.y), 1)
             self.assertAlmostEqual(math.hypot(self.point(other).x, self.point(other).y), 5)
 
+    def test_a_secant_that_becomes_upright_keeps_its_other_point_off_it(self) -> None:
+        self.set("a", -0.5)
+        self.ok("draw_function", name="f", function_string="x^2")
+        self.put("f", "a")
+        self.canvas.create_segment(-0.5, 0.25, 0.13, 3.65, name="PK", extra_graphics=False)
+        result = self.run_single("find_intersections", object_names=["f", "PK"], place_points=True, extend_lines=True)
+        [other] = [name for name in result["point_names"] if name != "P"]
+        for value in (-0.3, -0.07, 0.03, 0.08, 0.13, 0.18, 0.33):
+            self.managers.parameter_manager.apply_live_value("a", value)
+        self.assert_at("P", 0.33, 0.33**2)
+        self.assertAlmostEqual(self.point(other).x, (0.33 * 0.13 - 3.65) / (0.33 - 0.13), 6)
+
+    def test_on_a_vector_and_a_piecewise_function(self) -> None:
+        self.ok("create_vector", origin_x=20, origin_y=20, tip_x=24, tip_y=22, name="UV")
+        self.put("UV", 0.25)
+        self.assert_at("P", 21, 20.5)
+        self.move("V", 0, 2)
+        self.assert_at("P", 21, 21)
+        pieces = [
+            {"expression": "-x", "left": None, "right": 0, "left_inclusive": False, "right_inclusive": False},
+            {"expression": "x^2", "left": 0, "right": None, "left_inclusive": True, "right_inclusive": False},
+        ]
+        self.ok("draw_piecewise_function", pieces=pieces, name="g")
+        self.put("g", 2, name="Q")
+        self.assert_at("Q", 2, 4)
+        self.ok("update_point", point_name="Q", new_x=-3)
+        self.assert_at("Q", -3, 3)
+        self.assertIn("give new_x, which decides where it goes", self.refused("update_point", point_name="Q", new_y=8))
+
     def test_a_free_point_is_attached(self) -> None:
         self.add_circle()
         self.canvas.create_point(1, 1, name="P", extra_graphics=False)
