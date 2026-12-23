@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from typing import Set
 
 from server.tool_search.intents.vocabulary import NOT_STEP_WORDS
 from server.tool_search.query import SearchQuery
@@ -86,15 +87,19 @@ _REARRANGED_RE = re.compile(
     r"(?:rearrang(?:e|ed|ing|ements?)|transpos(?:e|ed|ing|itions?)|isolated?|made\s+\w+\s+the\s+subject)\b"
     r"|\bformula\s+(?:rearrangement|transposition)\b"
 )
-# What stands between two formulas in a sentence
-_FORMULA_BREAK_RE = re.compile(
-    _STATEMENT_BREAK_RE.pattern + r"|\b(?:to|into|from|gets?|got|have|is|if|and|correct|right)\b|[?:]"
+# Between a formula and what was made of it: "A = b*h/2 to h = 2A/b", "v = u + at, so t = ..."
+_LEADS_TO_RE = re.compile(
+    r"\b(?:to|into|so|then|therefore|hence|gets?|got|gives?|implies|means|becomes|follows?\s+from|from)\b|->|=>|→|⇒"
 )
+_FORMULA_BREAK_RE = re.compile(r",|;|\b(?:have|is|if|and|does|correct|right)\b|[?:]")
 _FORMULA_WORDS_RE = re.compile(r"\b(?:sqrt|cbrt|sin|cos|tan|exp|log|ln|abs|pi)\b")
 _SHORT_NAME_RE = re.compile(r"(?<![a-z])[a-z]{1,3}(?![a-z])")
-_CURVE_WORDS = frozenset(
+# What two equations with the same letters may be beside a rearrangement
+_OTHER_EQUATION_WORDS = frozenset(
     {"line", "lines", "curve", "curves", "function", "functions", "parabola", "parabolas", "plane", "planes"}
+    | {"ellipse", "ellipses", "hyperbola", "hyperbolas", "asymptote", "asymptotes", "sphere", "spheres"}
     | {"parallel", "perpendicular", "intersect", "intersects", "intersection", "cross", "meet"}
+    | {"slider", "sliders", "fit", "data", "matrix", "matrices", "simultaneous", "consistent", "integers"}
 )
 _FROM_TO_RE = re.compile(r"\bfrom\b.+\bto\b")
 _MATH_NOTATION_RE = re.compile(r"[\^*/(]")
@@ -108,10 +113,11 @@ def checks_a_solution(query: SearchQuery) -> bool:
         return True
     if _BOTH_SIDES_RE.search(query.lower) is not None:
         return True
-    if query.words & (_WORK_CHECK_WORDS | {"find"}) and _REARRANGED_RE.search(query.lower) is not None:
-        return True
-    if query.words & _WORK_CHECK_WORDS and not query.words & _CURVE_WORDS and _shows_rearrangement(query.lower):
-        return True
+    if not query.words & _OTHER_EQUATION_WORDS:
+        if query.words & (_WORK_CHECK_WORDS | {"find"}) and _REARRANGED_RE.search(query.lower) is not None:
+            return True
+        if query.words & _WORK_CHECK_WORDS and _shows_rearrangement(query.lower):
+            return True
     if _OWN_ANSWER_RE.search(query.lower) is not None and _names_an_equation(query.lower):
         return bool(query.words & _WORK_CHECK_WORDS)
     if _SOLVED_WORK_RE.search(query.lower) is not None:
@@ -135,13 +141,21 @@ def _shows_derivation(text: str) -> bool:
 
 
 def _shows_rearrangement(text: str) -> bool:
-    """Whether a text has two formulas that share three letters: "v = u + at, so t = (v - u)/a"."""
-    letters = [
-        {letter for name in _SHORT_NAME_RE.findall(_FORMULA_WORDS_RE.sub(" ", part)) for letter in name}
-        for part in _FORMULA_BREAK_RE.split(text)
-        if "=" in part
-    ]
-    return any(len(before & after) >= 3 for before, after in zip(letters, letters[1:]))
+    """Whether a text leads from one formula to another that shares three letters: "v = u + at,
+    so t = (v - u)/a". Two formulas side by side are a system or two curves."""
+    for link in _LEADS_TO_RE.finditer(text):
+        before = [part for part in _FORMULA_BREAK_RE.split(_LEADS_TO_RE.sub(",", text[: link.start()])) if "=" in part]
+        after = [part for part in _FORMULA_BREAK_RE.split(_LEADS_TO_RE.sub(",", text[link.end() :])) if "=" in part]
+        if link.group(0) == "from" and not before and len(after) >= 2:
+            before, after = after[:1], after[1:]  # from F = m*a we get a = F/m
+        if before and after and len(_letters_of(before[-1]) & _letters_of(after[0])) >= 3:
+            return True
+    return False
+
+
+def _letters_of(formula: str) -> Set[str]:
+    names = _SHORT_NAME_RE.findall(_FORMULA_WORDS_RE.sub(" ", formula))
+    return {letter for name in names for letter in name}
 
 
 def _lists_values(text: str) -> bool:

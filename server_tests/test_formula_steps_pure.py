@@ -6,6 +6,7 @@ these in the browser.
 
 from __future__ import annotations
 
+import re
 import unittest
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -26,6 +27,7 @@ RIGHT: List[Tuple[Steps, Given]] = [
     (["x^2 + y^2 - 4x = 0", "(x-2)^2 + y^2 = 4"], None),
     (["x*y = 0", "x = 0 or y = 0"], None),
     (["F = 9/5*C + 32", "C = 5/9*(F - 32)", "C = 0.556*(F - 32)"], None),
+    (["f(x) = x^2 - 4x + 3", "f(x) = (x-2)^2 - 1", "f(x) = (x-1)*(x-3)"], None),
     # right for a length, a time or a speed
     (["A = pi*r^2", "r^2 = A/pi", "r = sqrt(A/pi)"], ["r > 0"]),
     (["T = 2*pi*sqrt(L/g)", "T^2 = 4*pi^2*L/g", "g = 4*pi^2*L/T^2"], ["T > 0"]),
@@ -48,6 +50,10 @@ WRONG: List[Tuple[Steps, Given, int, str]] = [
     (["N = M*e^(-k*t)", "ln(N/M) = -k*t", "k = ln(N/M)/t"], ["N > 0", "M > 0"], 3, "not_equivalent"),
     (["y = x^2 - 4x + 3", "y = (x-2)^2 + 1"], None, 2, "not_equivalent"),
     (["a*x > b", "x < b/a"], ["a > 0"], 2, "not_equivalent"),
+    (["c^2 = a^2 + b^2", "b^2 = a^2 - c^2", "b = sqrt(a^2 - c^2)"], None, 2, "loses_solutions"),
+    # the letter left out cancels, so no value put in for it explains the difference
+    (["m*g*h = m*v^2/2", "v = sqrt(g*h/2)"], None, 2, "not_equivalent"),
+    (["x^2 + b*x + c = 0", "x = (-b + sqrt(b^2 - 4*c))/2"], None, 2, "loses_solutions"),
     # dividing by the unknown, and by one of two unknowns
     (["a*x^2 = b*x", "a*x = b", "x = b/a"], None, 2, "loses_solutions"),
     (["x*y = 2*y", "x = 2"], None, 2, "loses_solutions"),
@@ -58,9 +64,24 @@ UNDECIDED: List[Tuple[Steps, Given, str]] = [
     (["A = pi*r^2", "r = sqrt(A/pi)"], None, "pass ['r > 0'] in given"),
     (["a*x > b", "x > b/a"], None, "pass ['a > 0'] in given"),
     (["a*x > b", "x < b/a"], None, "pass the signs of the letters in given"),
-    (["v = u + a*t", "v = 2 + 3*4", "v = 14"], None, "pass what was put in"),
+    (["v = u + a*t", "v = 2 + 3*4", "v = 14"], None, "if a value was put in, pass it in given"),
     (["y = m*x + b", "x = (y - q)/m"], None, "q is not in the steps before"),
+    # the value put in is a number of the formula already
+    (["A = pi*r^2", "A = pi*2^2", "A = 4*pi"], None, "pass it in given, such as ['r = ...']"),
+    (["y = 2x + 1", "1 = 2x + 1", "x = 0"], None, "pass it in given, such as ['y = ...']"),
+    (["V = I*R", "I = V/R", "I = 12/4", "I = 3"], None, "pass it in given, such as ['R = ...', 'V = ...']"),
     (["x + y = 5", "x - y = 1", "2x = 6", "x = 3"], None, "another equation of a system"),
+    (["y = x^2", "y = x + 2", "x^2 = x + 2", "x = 2 or x = -1"], None, "another equation of a system"),
+    (["2x + y = 7", "y = 7 - 2x", "x - (7 - 2x) = 2", "3x = 9", "x = 3"], None, "it has no y any more"),
+    (["F = k*x", "W = k*x^2/2", "W = F*x/2"], None, "W is not in the steps before"),
+    (["y = 2x + 3", "x = 2y + 3", "y = (x - 3)/2"], None, "start at step 2"),
+    (["f(x) = 2x + 1", "f(x) = 7", "x = 3"], None, "write y for the value of the function"),
+    (["f(x) = x^2", "f(-x) = -x^2"], None, "write y for the value of the function"),
+    (["A + B = 90", "sin(A) = cos(B)"], None, "angles are in radians"),
+    # the last step is a real number only where step 1 has no solution
+    (["c^2 = a^2 + b^2", "b = sqrt(a^2 - c^2)"], ["b > 0"], "is not a real number"),
+    (["P*V = n*R*T", "T = PV/(n*R)"], None, "write P*V"),
+    (["PV = nRT", "T = PV/(nR)"], None, "write n*R*T"),
     (["y = mx + b", "x = (y - b)/m"], None, "write m*x"),
 ]
 
@@ -93,6 +114,21 @@ class TestFormulaSteps(unittest.TestCase):
                 self.assertEqual(result["verdict"], "undecided", result["summary"])
                 self.assertIn(reason, result["summary"])
 
+    def test_the_condition_to_pass_settles_the_step(self) -> None:
+        for steps, given in (
+            (["n = (z*s/d)^2", "sqrt(n) = z*s/d", "d = z*s/sqrt(n)"], ["d > 0"]),
+            (["F1/F2 = (r2/r1)^2", "r2 = r1*sqrt(F1/F2)"], None),
+            (["a^2 = b^2", "a = b"], ["a > 0"]),
+            (["x^2/a^2 + y^2/b^2 = 1", "y = b*sqrt(1 - x^2/a^2)"], ["y > 0"]),
+        ):
+            with self.subTest(steps=steps):
+                summary = _judged(steps, given)["summary"]
+                proposed = re.search(r"if that is meant, pass \[(.*?)\]", summary)
+                self.assertIsNotNone(proposed, summary)
+                conditions = re.findall(r"'(.*?)'", proposed.group(1) if proposed else "")
+                result = _judged(steps, (given or []) + conditions)
+                self.assertEqual(result["verdict"], "equivalent", result["summary"])
+
     def test_a_reason_names_the_sample_values(self) -> None:
         reason = _judged(["v = u + a*t", "t = v - u/a"], None)["steps"][0]["reason"]
         self.assertEqual(
@@ -113,6 +149,11 @@ class TestFormulaSteps(unittest.TestCase):
                 _judged(["v = u + a*t", "t = (v - u)/a"], [condition])["notes"],
                 ["Checked for t, with sample values for a, u and v."],
             )
+
+    def test_an_equation_in_given_is_solved_for_a_letter(self) -> None:
+        steps = ["A = x*y", "A = x*(10 - x)"]
+        self.assertIn("solve it for one of them", str(check(steps, ["x + y = 10"])))
+        self.assertEqual(_judged(steps, ["y = 10 - x"])["verdict"], "equivalent")
 
     def test_a_glued_product_with_a_given_value_is_refused(self) -> None:
         self.assertIn(

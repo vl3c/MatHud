@@ -532,6 +532,20 @@ def test_other_operations_do_not_rank_check_steps_first(service: ToolSearchServi
     assert "check_steps" not in names[:3], names
 
 
+@pytest.mark.parametrize(
+    "query",
+    [
+        "is the transposed matrix right",
+        "check the ellipse x^2/a^2 + y^2/b^2 = 1 and the hyperbola x^2/a^2 - y^2/b^2 = 1",
+        "create a slider for a in y = a*x + b and check y = a*x - b",
+        "fit y = a*x + b to the data and verify y = a*x + b is right",
+        "use v = u + at and s = ut + at^2/2 to find the right t",
+    ],
+)
+def test_what_only_looks_like_a_rearrangement_keeps_its_tool(service: ToolSearchService, query: str) -> None:
+    assert _names(service, query)[0] != "check_steps"
+
+
 # A request that names another operation keeps its tool, though it says step, check or working
 @pytest.mark.parametrize(
     "query, expected",
