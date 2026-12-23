@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 import pytest
 
@@ -47,12 +47,18 @@ def _names(canvas: Canvas, *class_names: str) -> List[str]:
     )
 
 
-def _graph(canvas: Canvas, name: str, names: List[str], directed: bool = False) -> None:
+def _graph(
+    canvas: Canvas,
+    name: str,
+    names: List[str],
+    directed: bool = False,
+    edges: Sequence[Tuple[int, int]] = ((0, 1),),
+) -> None:
     canvas.drawable_manager.graph_manager.generate_graph(
         name=name,
         graph_type="dag" if directed else "graph",
         vertices=[{"name": vertex, "x": 20 + 5 * i, "y": i} for i, vertex in enumerate(names)],
-        edges=[{"source": 0, "target": 1}],
+        edges=[{"source": source, "target": target} for source, target in edges],
         adjacency_matrix=None,
         directed=directed,
         root=None,
@@ -179,6 +185,38 @@ class TestNames:
             _delete(canvas, "B->A")
         assert _delete(canvas, "A->B") == "Deleted the vector AB."
 
+    @pytest.mark.parametrize("directed", [False, True])
+    def test_two_edges_whose_ends_spell_one_name(self, canvas: Canvas, directed: bool) -> None:
+        # Edges 11-2 and 1-12
+        _graph(canvas, "G", ["11", "2", "1", "12"], directed=directed, edges=[(0, 1), (2, 3)])
+        kind, sign, object_type = ("Vector", "->", "vector") if directed else ("Segment", "-", "segment")
+        assert _names(canvas, kind) == ["112", "112"]
+        with pytest.raises(ValueError, match=f"give 11{sign}2 or 1{sign}12 as the name"):
+            _delete(canvas, "112", object_type)
+        assert _names(canvas, kind) == ["112", "112"]
+        assert _delete(canvas, f"1{sign}12", object_type) == (
+            f"Deleted the {object_type} 112 (1{sign}12). "
+            f"Another object with this name is still there: the {object_type} 112 (11{sign}2)."
+        )
+        assert _delete(canvas, "112", object_type) == f"Deleted the {object_type} 112."
+
+    def test_a_four_sided_polygon_by_its_corners_in_turn(self, canvas: Canvas) -> None:
+        canvas.drawable_manager.polygon_manager.create_polygon(
+            [(0, 0), (3, 0), (3, 3), (0, 3)], polygon_type="rectangle", name="ABCD"
+        )
+        with pytest.raises(ValueError, match="nothing on the canvas is named 'ACBD'"):
+            _delete(canvas, "ACBD")
+        for wrong in ("triangle", "hexagon"):
+            with pytest.raises(ValueError, match=f"no {wrong} is named 'ABCD', but the rectangle ABCD is"):
+                _delete(canvas, "ABCD", wrong)
+        assert _delete(canvas, "CBAD", "quadrilateral") == "Deleted the rectangle ABCD."
+
+    def test_a_word_for_one_kind_of_function_fits_only_that_kind(self, canvas: Canvas) -> None:
+        canvas.drawable_manager.function_manager.draw_function("x", name="f")
+        with pytest.raises(ValueError, match="no polar function is named 'f', but the function f is"):
+            _delete(canvas, "f", "polar function")
+        assert _delete(canvas, "f", "curve") == "Deleted the function f."
+
     def test_polygon_corners_in_another_order(self, canvas: Canvas) -> None:
         canvas.drawable_manager.polygon_manager.create_polygon(
             [(0, 0), (3, 0), (3, 3)], polygon_type="triangle", name="ABC"
@@ -206,7 +244,9 @@ class TestNames:
         managers.vector_manager.create_vector(0, 0, 5, 5, name="AB")
         assert _names(canvas, "Vector") == ["AB", "AB"]
         answer = _delete(canvas, "AB", "vector")
-        assert answer == "Deleted the vector AB. Another object with this name is still there: the vector AB."
+        assert answer == (
+            "Deleted the vector AB (A->B). Another object with this name is still there: the vector AB (A->C)."
+        )
         # The one whose points spell AB now went first.
         left = managers.drawables.get_by_class_name("Vector")[0]
         assert (left.tip.x, left.tip.y) == (3, 0)
@@ -312,10 +352,27 @@ class TestToolSearch:
             ("delete the workspace homework", "delete_workspace"),
             ("remove the grid", "set_grid_visible"),
             ("undo deleting the circle", "undo"),
+            ("remove everything inside the circle", "delete_object"),
+            ("delete everything built on point A", "delete_object"),
+            ("is it clear that the triangle is right", "create_polygon"),
+            ("area of the square with the circle removed", "calculate_area"),
         ],
     )
     def test_other_removals(self, service: ToolSearchService, query: str, tool: str) -> None:
         assert self._top(service, query) == tool
+
+    @pytest.mark.parametrize(
+        "query",
+        [
+            "clear the canvas and draw f(x) = x^2",
+            "Clear the canvas. Then draw f(x) = x^2 and g(x) = 2x.",
+            "delete everything and plot sin(x)",
+            "remove point A and plot sin(x)",
+        ],
+    )
+    def test_the_rest_of_the_request_keeps_its_tool(self, service: ToolSearchService, query: str) -> None:
+        names = [tool["function"]["name"] for tool in service.search_tools_local(query=query, max_results=5)]
+        assert "draw_function" in names
 
     def test_the_word_match_used_when_the_api_search_finds_nothing(self) -> None:
         for query in ("delete the circle", "remove point A", "erase the function f"):

@@ -196,7 +196,7 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - `e` is always Euler's number, so a polar conic written with eccentricity e must use a number.
 - No saved-workspace fixture pins the `PolarFunctions` format (the round-trip tests cover it).
 - Tool search: area questions about polar curves ("the area of one petal of r = 2sin(3θ)") do not find `numeric_integrate`, `update_polar_function` appears low in some polar-grid queries, "the polar equation of the circle x² + y² = 4" ranks `draw_polar_function` first (no tool converts equations), and the long `draw_polar_function` description puts it low in some unrelated top-5 lists.
-- Edits naming only "the rose" or "the spiral" ("make the rose red", "extend the spiral to 6π") do not find `update_polar_function`, r(θ) written with t ("r = 2sin(3t)") gets no polar boost, plurals without an article or count ("make cardioids") go to `update_polar_function`, "create two cardioids" and "make 3 roses" find no polar tool, a compound request ("make the cardioid red and draw a circle") offers no update tool, "show the polar plot grid" ranks `draw_polar_function` above `set_grid_visible`, "remove the grid and plot a cardioid" puts `delete_polar_function` first, and "use theta from 0 to 4π on the cardioid" offers no update tool.
+- Edits naming only "the rose" or "the spiral" ("make the rose red", "extend the spiral to 6π") do not find `update_polar_function`, r(θ) written with t ("r = 2sin(3t)") gets no polar boost, plurals without an article or count ("make cardioids") go to `update_polar_function`, "create two cardioids" and "make 3 roses" find no polar tool, a compound request ("make the cardioid red and draw a circle") offers no update tool, "show the polar plot grid" ranks `draw_polar_function` above `set_grid_visible`, and "use theta from 0 to 4π on the cardioid" offers no update tool.
 - The pole search bisects every domain edge, so a curve with many gaps (2 + sqrt(sin(20θ)) over 50π) takes 65k evaluations per intersection query.
 - A tangent at the pole where a lemniscate's domain ends (θ = π/4 for sqrt(cos(2θ))) is refused, because the derivative steps outside the domain.
 - Two curves where one is unbounded (r = 3sec θ and r = 5) can give extra points from the long chords next to the asymptote, as parametric curves do on main.
@@ -393,6 +393,7 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 
 - Tool search does not find `delete_object` for "take away the circle", and ranks the tool that draws the thing first for "drop the normal line" and "drop the perpendicular bisector" ("remove" and "delete" work). "remove the roots" ranks `solve` first, "clear a" `clear_canvas`.
 - "erase the old curve then draw x^2 + y^2 = 4" leaves `draw_implicit_curve` out of the top 5.
+- Two edges of a graph whose names are spelled the same (1-12 and 11-2 are both `112`) are shown in the canvas text as the same edge twice, because it looks an edge up by its name.
 
 ## Chat, history and login
 

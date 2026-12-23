@@ -23,7 +23,7 @@ DELETION_TOOLS: List[Dict[str, Any]] = [
                 "properties": {
                     "name": {
                         "type": "string",
-                        "description": "The object's name as the canvas shows it, e.g. A, AB, ABC, f, A(5) or angle_ABC. The edge P-Q of a graph is PQ.",
+                        "description": "The object's name as the canvas shows it, e.g. A, AB, ABC, f, A(5) or angle_ABC. Name an edge of a graph by its ends, P-Q, or P->Q when it is directed.",
                     },
                     "object_type": {
                         "type": ["string", "null"],

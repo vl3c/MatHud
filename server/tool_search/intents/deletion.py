@@ -33,8 +33,16 @@ _NAMED_OBJECT_RE = re.compile(
 # "clear the canvas", "remove everything": clear_canvas
 _WHOLE_CANVAS_RE = re.compile(
     r"\b(?:delete|remove|erase|clear|wipe|destroy|rid\s+of)\s+(?:(?:the|my|this|whole|entire|out|off|of)\s+)*"
-    r"(?:canvas|board|screen|everything"
+    r"(?:canvas|board|screen"
+    # not "everything inside the circle", "everything built on A"
+    r"|everything\s*(?:$|[.,;!?]|(?:and|then|please|so|now|clean|(?:from|on|off)\s+(?:the|my|this)\s+"
+    r"(?:canvas|board|screen|page|drawing|graph))\b)"
     r"|all(?:\s+(?:the\s+)?(?:objects|drawings|shapes|figures|things))?\s*(?:$|[.!?]|from\b|on\b|off\b))"
+)
+# "is it clear that ...", "a line that clears the circle", "the square with the circle removed"
+_NOT_A_REQUEST_RE = re.compile(
+    r"\b(?:is|it's|isn't|not|make|very|become)\s+(?:it\s+)?clear\b|\bclear\s+(?:that|why|how|what|to)\b"
+    r"|\bthat\s+clears\b|\bwith\b[^.,;]*\b(?:removed|erased|deleted)\b"
 )
 _EXCEPT_RE = re.compile(r"\b(?:except|but|besides|other\s+than|apart\s+from)\b")
 # "delete the workspace", "undo deleting the circle": another tool's job
@@ -52,8 +60,10 @@ def boost_deletion(query: SearchQuery, scores: Scores) -> None:
     clears = bool(query.words & _CLEARING_WORDS)
     if query.words & _OTHER_TOOL_WORDS or not (query.words & _DELETE_WORDS or clears):
         return
+    if _NOT_A_REQUEST_RE.search(query.lower):
+        return
     if _WHOLE_CANVAS_RE.search(query.lower) and not _EXCEPT_RE.search(query.lower):
-        scores["clear_canvas"] = max(scores["clear_canvas"], scores["delete_object"]) + _MARGIN
+        _lift_above(scores, "clear_canvas", scores["delete_object"])
         return
     named = query.words & _OBJECT_WORDS
     if not query.words & _DELETE_WORDS and not named:
@@ -61,7 +71,14 @@ def boost_deletion(query: SearchQuery, scores: Scores) -> None:
     whole_picture = clears and named <= _WHOLE_PICTURE_WORDS
     leads_all = not whole_picture and _NAMED_OBJECT_RE.search(query.lower) is not None
     rivals = [score for name, score in scores.items() if leads_all or _handles_objects(name)]
-    scores["delete_object"] = max(scores["delete_object"], max(rivals, default=0.0)) + _MARGIN
+    _lift_above(scores, "delete_object", max(rivals, default=0.0))
+
+
+def _lift_above(scores: Scores, tool_name: str, rival_score: float) -> None:
+    """Put a tool just ahead of a rival. One already ahead keeps its score: the search drops tools
+    far below the best score, so a higher one would hide the tools of the rest of the request
+    ("clear the canvas and draw f(x) = x^2")."""
+    scores[tool_name] = max(scores[tool_name], rival_score + _MARGIN)
 
 
 def _handles_objects(tool_name: str) -> bool:
