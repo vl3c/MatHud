@@ -496,6 +496,11 @@ def test_measurements_and_named_relations_do_not_rank_solve_first(
         "find the mistake: sqrt(x+2) = x, x+2 = x^2, x = 2 or x = -1",
         "I solved 3(x-2) = 4x+1, please check my work",
         "are x^2 = 4 and x = 2 equivalent?",
+        "can I divide both sides of x^2 = 3x by x?",
+        "I squared both sides, did I add a false root?",
+        "is it right that x^2=9 means x=3",
+        "which line is wrong? 2x-3=7 / 2x=4 / x=2",
+        "check my answer: 2x + 1 = 7, x = 4",
     ],
 )
 def test_derivations_to_check_rank_check_steps_first(service: ToolSearchService, query: str) -> None:
@@ -512,6 +517,8 @@ def test_derivations_to_check_rank_check_steps_first(service: ToolSearchService,
         ("solve x+2 = sqrt(x) and verify the roots", "solve"),
         ("check that y = 2x, y = -x/2 are perpendicular", "inspect_relation"),
         ("save my homework workspace", "save_workspace"),
+        ("is my answer for the probability of rolling two sixes correct", "compute_distribution"),
+        ("is my answer for sin(30) right", "evaluate_expression"),
     ],
 )
 def test_other_operations_do_not_rank_check_steps_first(service: ToolSearchService, query: str, expected: str) -> None:
