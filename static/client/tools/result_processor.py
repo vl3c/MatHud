@@ -37,6 +37,7 @@ from constants import (
     nothing_to_undo_message,
     successful_call_message,
 )
+from expressions.expression_functions import uses_base_ten_log
 from tools.creation_report import CreationReport, CreationSnapshot
 from tools.json_safe import ensure_json_safe, is_json_plain, to_json_safe
 from tools.no_change_result import NoChangeResult
@@ -46,11 +47,25 @@ from tools.tool_kinds import DRAWING_VALUE_TOOLS, META_TOOLS
 # larger values are replaced by the success message to keep token usage bounded.
 MAX_PASSTHROUGH_RESULT_CHARS = 2000
 
+# Sent with the result of a call that reads or returns log(...), so the answer names the base
+LOG_BASE_NOTE = "log(x) is the logarithm to base 10 here and ln(x) the natural one; say so in the answer."
+
 if TYPE_CHECKING:
     from view.canvas import Canvas
 
     TracedCall = Dict[str, Any]
     """Per-call trace record: seq, function_name, arguments, result_key, result, is_error, duration_ms."""
+
+
+def _texts(value: Any) -> List[str]:
+    """Every text in nested lists and dicts, keys excepted."""
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        value = list(value.values())
+    if isinstance(value, (list, tuple)):
+        return [text for one in value for text in _texts(one)]
+    return []
 
 
 class ResultProcessor:
@@ -282,13 +297,25 @@ class ResultProcessor:
         Each entry is ``{"tool_call_id": id_or_None, "result": {result_key: value}}`` so the
         provider can answer every parallel tool call with its own result. Results were made
         plain data when they were recorded; one that is not is converted (see ``json_safe``).
+        A call with a base 10 logarithm in it gets a "note" beside its result.
         """
         entries: List[Dict[str, Any]] = []
         for call, traced in zip(calls, traced_calls):
             tool_call_id = ensure_json_safe(call.get("id")) if isinstance(call, dict) else None
             result = {str(traced["result_key"]): ensure_json_safe(traced["result"])}
+            if ResultProcessor._uses_base_ten_log(traced):
+                result["note"] = LOG_BASE_NOTE
             entries.append({"tool_call_id": tool_call_id, "result": result})
         return entries
+
+    @staticmethod
+    def _uses_base_ten_log(traced: "TracedCall") -> bool:
+        """Whether a successful call has log(...) without a base in its arguments or result (not
+        the text of a label, nor the tool descriptions search_tools returns)."""
+        name = str(traced.get("function_name", ""))
+        if traced.get("is_error") or name in META_TOOLS or name == "search_tools" or "label" in name:
+            return False
+        return any(uses_base_ten_log(text) for text in _texts([traced.get("arguments"), traced.get("result")]))
 
     @staticmethod
     def serialize_tool_call_results(calls: List[Dict[str, Any]], traced_calls: List["TracedCall"]) -> str:

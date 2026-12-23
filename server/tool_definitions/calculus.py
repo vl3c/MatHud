@@ -16,7 +16,7 @@ CALCULUS_TOOLS: List[Dict[str, Any]] = [
                 "properties": {
                     "expression": {
                         "type": "string",
-                        "description": "The mathematical expression represented as a string. Example: 'log(x)^2'. A plotted function is read by name, as f(x) or f(x+h), and a point's coordinates as A.x and A.y.",
+                        "description": "The mathematical expression represented as a string. Example: 'ln(x)^2' (ln is the natural logarithm, log is base 10). A plotted function is read by name, as f(x) or f(x+h), and a point's coordinates as A.x and A.y.",
                     },
                     "variable": {
                         "type": "string",

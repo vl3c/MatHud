@@ -161,7 +161,7 @@ CURVE_TOOLS: List[Dict[str, Any]] = [
                 "properties": {
                     "equation": {
                         "type": "string",
-                        "description": "One equation in x and y with a single '=': 'x^2 + y^2 = 25', 'x^2/9 + y^2/4 = 1', 'y^2 = x^3 - x', 'x = 3', 'sin(x) = cos(y)'. Only x, y and parameters (set_parameter) may appear, with functions such as sin, cos, tan, exp, ln, log, sqrt, abs, cbrt. Write products with *: x*y, not xy.",
+                        "description": "One equation in x and y with a single '=': 'x^2 + y^2 = 25', 'x^2/9 + y^2/4 = 1', 'y^2 = x^3 - x', 'x = 3', 'sin(x) = cos(y)'. Only x, y and parameters (set_parameter) may appear, with functions such as sin, cos, tan, exp, ln, log (base 10), sqrt, abs, cbrt. Write products with *: x*y, not xy.",
                     },
                     "name": {
                         "type": ["string", "null"],
