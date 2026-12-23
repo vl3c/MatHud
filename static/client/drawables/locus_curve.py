@@ -14,12 +14,13 @@ Key Features:
 
 from __future__ import annotations
 
+import math
 from copy import deepcopy
 from typing import Any, Dict, List, Optional, Tuple, cast
 
 from constants import default_color
 from drawables.drawable import Drawable
-from utils.geometry.path_sampling import SampledPath, describe_path
+from utils.geometry.path_sampling import SampledPath
 
 # Counts the paths that were sampled, so that renderers notice a new one
 _paths_sampled = 0
@@ -67,7 +68,7 @@ class LocusCurve(Drawable):
         self.path = path
         self.figure_text = figure_text
         self.undefined = path is None
-        self.shape = describe_path(path) if path is not None else ""
+        self.shape = path.shape if path is not None else ""
 
     @property
     def moves_a_slider(self) -> bool:
@@ -131,4 +132,11 @@ class LocusCurve(Drawable):
 def _rounded(ends: Tuple[float, float], size: float) -> List[float]:
     """Both ends with 4 digits: a turning point of the path lies between two sampled places."""
     own_size = max(abs(ends[0]), abs(ends[1]))
-    return [0.0 if abs(end) < max(1e-4 * own_size, 1e-9 * size) else float(f"{end:.4g}") for end in ends]
+    digits = 3 - math.floor(math.log10(ends[1] - ends[0])) if ends[1] - ends[0] > 1e-9 * size else -400
+    return [0.0 if abs(end) < max(1e-4 * own_size, 1e-9 * size) else _to_digits(end, digits) for end in ends]
+
+
+def _to_digits(number: float, decimals: int) -> float:
+    """4 digits, and as many more as it takes to tell the ends apart."""
+    own = 3 - math.floor(math.log10(abs(number)))
+    return round(number, max(own, decimals))

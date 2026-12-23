@@ -7,7 +7,7 @@ from typing import Any, Callable, Optional, Tuple
 
 import pytest
 
-from static.client.utils.geometry.path_sampling import SampledPath, describe_path, sample_path
+from static.client.utils.geometry.path_sampling import SampledPath, sample_path
 
 Vec = Tuple[float, float]
 
@@ -51,7 +51,7 @@ def _path(place_at: Callable[[float], Vec], start: float, low: float, high: floa
     ],
 )
 def test_lines_and_circles_are_recognized(place_at: Callable[[float], Vec], shape: str) -> None:
-    assert describe_path(_path(place_at, 1, 0, 7)) == shape
+    assert _path(place_at, 1, 0, 7).shape == shape
 
 
 def test_the_path_is_in_order_through_the_present_value() -> None:
@@ -77,6 +77,46 @@ def test_a_pole_leads_to_infinity_on_both_sides() -> None:
     path = _path(lambda t: (t, 1 / (t - 0.013)), 1, -10, 10)
     assert path.is_endless and len(path.runs) == 2
     assert path.runs[0][-1][1] < -100 and path.runs[1][0][1] > 100
+
+
+_TURN = 6.283185307179586
+
+
+@pytest.mark.parametrize(
+    "height_at, low, high, pieces",
+    [
+        (lambda t: 1 / t**2, -10, 10, 2),
+        (lambda t: 1 / (t - 0.3) ** 2, -10, 10, 2),  # no even step meets this one
+        (lambda t: 1 / abs(t), -10, 10, 2),
+        (lambda t: 1 / math.cos(t) ** 2, -10, 10, 7),
+        (math.tan, 0, _TURN, 3),  # an even step meets pi/2 but for rounding: 1.6e16
+        (lambda t: 1 / (t - 0.3), -1, 1, 2),
+        (math.log, -10, 10, 1),
+        (lambda t: math.log(t - 0.7), 0, 10, 1),
+    ],
+)
+def test_paths_to_infinity(height_at: Callable[[float], float], low: float, high: float, pieces: int) -> None:
+    path = _path(lambda t: (t, height_at(t)), 1, low, high)
+    assert (path.is_endless, len(path.runs), path.shape) == (True, pieces, "")
+
+
+def test_a_hyperbola_with_its_parameter_over_a_full_turn() -> None:
+    path = _path(lambda t: (2 / math.cos(t), 2 * math.tan(t)), 1, 0, _TURN)
+    assert (path.is_endless, len(path.runs), path.shape) == (True, 2, "")
+
+
+@pytest.mark.parametrize(
+    "height_at",
+    [
+        lambda t: math.sqrt(t - 0.7),
+        lambda t: 1 / (t * t + 0.01),
+        lambda t: math.sin(1 / t),
+        lambda t: t * math.log(t),
+        lambda t: t**8,
+    ],
+)
+def test_paths_that_only_seem_endless(height_at: Callable[[float], float]) -> None:
+    assert not _path(lambda t: (t, height_at(t)), 1, -10, 10).is_endless
 
 
 def test_bends_are_drawn_smoothly() -> None:
@@ -134,7 +174,7 @@ def test_small_jumps_are_gaps(place_at: Callable[[float], Vec], pieces: int) -> 
 def test_the_highest_and_the_lowest_place(height_at: Callable[[float], float], lowest: float, highest: float) -> None:
     path = _path(lambda t: (t, height_at(t)), 1, -10, 10)
     assert path.y_range == pytest.approx((lowest, highest), rel=1e-4, abs=1e-4)
-    assert not path.is_endless and describe_path(path) == ""
+    assert not path.is_endless and path.shape == ""
 
 
 @pytest.mark.parametrize(
