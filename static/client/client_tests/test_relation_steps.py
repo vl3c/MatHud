@@ -40,6 +40,7 @@ class TestRelationSteps(unittest.TestCase):
             (["1/f = 1/10 + 1/15", "1/f = 0.167", "f = 6"], None),
             (["cos(x) = x", "x = 0.739085"], None),
             (["c = 299792458", "c = 3*10^8"], None),
+            (["tan(A) = 3/4", "A = 36.87°"], ["0 < A < 90°"]),
         ):
             result = _check(steps, given)
             self.assertEqual(result["verdict"], "equivalent", f"{steps}: {result['summary']}")
@@ -54,6 +55,7 @@ class TestRelationSteps(unittest.TestCase):
             (["2^x = 5", "x = ln(2)/ln(5)"], None, 2, "not_equivalent"),
             (["3x > 10", "x > 3.33", "x > 100"], None, 3, "loses_solutions"),
             (["x + 1.5 = 3.2", "x + 2.5 = 4.3"], None, 2, "not_equivalent"),
+            (["tan(A) = 3/4", "A = 36.78°"], ["0 < A < 90°"], 2, "not_equivalent"),
         ):
             result = _check(steps, given)
             self.assertEqual(result["first_wrong_step"], number, f"{steps}: {result['summary']}")

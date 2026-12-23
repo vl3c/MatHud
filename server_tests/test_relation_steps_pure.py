@@ -97,6 +97,12 @@ RIGHT: List[Case] = [
     Case(["F=70*9.81", "F≈690"]),
     Case(["c=299792458", "c=3*10^8"]),
     Case(["h=10^-7.4", "h=4*10^-8"]),
+    Case(["x=37.4", "x≈40"]),
+    Case(["3x=8", "x≈3"]),
+    Case(["1.5x=2.2", "x=1.5"]),
+    # angles in degrees
+    Case(["tan(A)=3/4", "A=36.87°"], ["0<A<90°"]),
+    Case(["cos(x)=0.6", "x≈53° or x≈307°"], ["0<=x<=360°"]),
     # given values that need each other, in any order
     Case(["A=b*h", "A=20"], ["h=5", "b=h-1"]),
     Case(["0x=5", "no solution"]),
@@ -143,6 +149,9 @@ WRONG = [
     (["3x=400", "3x+120=521"], None, 2, "not_equivalent"),
     (["0.15x+0.2x=7", "0.3x=7"], None, 2, "not_equivalent"),
     (["4x=50", "x=12"], None, 2, "not_equivalent"),
+    (["tan(A)=3/4", "A=36.78°"], ["0<A<90°"], 2, "not_equivalent"),
+    (["tan(A)=3/4", "A≈38°"], ["0<A<90°"], 2, "not_equivalent"),
+    (["x=12^2+13^2+14^2", "x=144+169+197"], None, 2, "not_equivalent"),
     # numbers far from 1
     (["5*(1-e^(-t/2e-6))=3", "e^(-t/2e-6)=0.6"], None, 2, "not_equivalent"),
     (["6.63e-34*f=3.315e-19", "6.63e-34*f=6.63e-19"], None, 2, "not_equivalent"),
@@ -163,6 +172,9 @@ UNDECIDED = [
     (["2x=295", "x=147"], None, "round to the nearest digit"),
     (["x=6170", "x=6200"], None, "6200 looks like 6170 rounded; if it is, write ≈"),
     (["x=250/7", "x=36"], None, "if it is, write ≈"),
+    (["sin(A)=0.6", "A=37°"], ["0<A<90°"], "if it is, write ≈"),
+    (["x=6.8*1.6+3.4/2", "x=10.87+1.7"], None, "if it is, write ≈"),
+    (["x=(4.7*1.9+7*3.1)/2", "x=(8.92+21.7)/2"], None, "if it is, write ≈"),
     (["x+2.2=4.8", "0.5x+1.1=2.3"], None, "if it is, write ≈"),
     (["log(x)+log(x-3)=1", "log(x(x-3))=1", "x(x-3)=10", "x=5 or x=-2", "x=5"], None, "write log10(...)"),
     (["sinx=1/2", "x=pi/6"], None, "write sin(x)"),

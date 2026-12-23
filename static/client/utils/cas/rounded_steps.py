@@ -25,6 +25,12 @@ LIKELY = "likely"
 # The power of ten after the 3 of 3*10^8 or 3*(10)^(-8)
 _TIMES_POWER_OF_TEN = re.compile(r"\s*\*\s*\(?\s*10\s*\)?\s*\^")
 
+# What a degree sign becomes: 37° is 37*pi/180
+_DEGREES = re.compile(r"\*?\s*\(?\s*pi\s*/\s*180\s*\)?")
+# Two numbers with the operation between them, read with the text after them
+_OPERATION = re.compile(r"(?=(?<![\w.])(\d+\.?\d*|\.\d+)\s*([*/^])\s*(\d+\.?\d*|\.\d+)(?![\w.]))")
+_WHOLE_POWER = re.compile(r"\^\s*\(?\s*\d+(?![\d.])\s*(?:\)|(?!/))")
+
 
 class Rounding(NamedTuple):
     """kind: ROUNDED, CUT_OFF for 0.66 written for 2/3, or LIKELY for 99800 written with = for
@@ -89,10 +95,12 @@ def _explained(point: float, written: float, step: Statement, previous: Statemen
             if not pair.holds(written, point):
                 continue
             distance = pair.distance(point, relation.rounded)
+            if pair.moved > 1 and pair.whole and not relation.rounded:
+                continue  # 12^2 + 13^2 as 144 + 170 is a slip
             if distance is not None and distance < 2.0 - 1e-6:
                 if distance > 1.0 + 1e-6:
                     found.append(CUT_OFF)
-                elif relation.rounded or pair.moved == 1 or _needs_rounding(previous, pair.longest):
+                elif relation.rounded or pair.moved == 1 or _needs_rounding(previous, step, pair.longest):
                     return ROUNDED
                 else:
                     found.append(LIKELY)
@@ -103,17 +111,37 @@ def _explained(point: float, written: float, step: Statement, previous: Statemen
     return found[0] if found else None
 
 
-def _needs_rounding(previous: Statement, digits: int) -> bool:
+def _needs_rounding(previous: Statement, step: Statement, digits: int) -> bool:
     """Whether the numbers of a step can only be written rounded in the next one: it has a
-    division, a function, pi or e, or a number of more significant digits than that."""
+    function, pi or e, a number or a product, quotient or power of numbers with more
+    significant digits than that (1/220, not 12^2), or a division the step works out."""
+    from utils.cas.equivalence import value_text
+
+    kept = sum(_DEGREES.sub("", part).count("/") for relation in relations_of(step) for part in relation.parts)
+    divisions = 0
     for relation in relations_of(previous):
         for part in relation.parts:
-            names = [match.group(0) for match in _NUMBER_OR_NAME.finditer(part) if not match.group(1)]
-            if "/" in part or "^" in part or any(len(name) > 1 or name == "e" for name in names):
+            text = _DEGREES.sub("", part)
+            names = [match.group(0) for match in _NUMBER_OR_NAME.finditer(text) if not match.group(1)]
+            if any(len(name) > 1 or name == "e" for name in names):
                 return True
-            if any(_significant(number) > digits for number in _numbers(part)):
+            if any(_significant(number) > digits for number in _numbers(text)):
                 return True
-    return False
+            if text.count("^") > len(_WHOLE_POWER.findall(text)):
+                return True
+            divisions += text.count("/")
+            for match in _OPERATION.finditer(text):
+                first, operation, second = float(match.group(1)), match.group(2), float(match.group(3))
+                divisions -= operation == "/"
+                if operation == "*":
+                    value = first * second
+                elif operation == "/":
+                    value = first / second if second else 0.0
+                else:
+                    value = first**second if abs(second) <= 20 else 0.0
+                if _significant(value_text(value)) > digits:
+                    return True
+    return divisions > kept
 
 
 def _significant(number: str) -> int:
@@ -124,17 +152,24 @@ class _Pair:
     """Two neighbouring sides of a relation, as lhs - rhs, whose new numbers may be rounded.
 
     Attributes:
-        moved: how many numbers the last distance() moved.
+        moved: how many numbers the last distance() moved; whole: they are all whole numbers.
         longest: the most significant digits among them.
     """
 
     def __init__(self, relation: Relation, index: int, old: Set[str], variable: str) -> None:
         self._sides = relation.parts[index : index + 2]
+        # the one number of x = 36 or x = 36°
+        self._alone = ""
+        if variable in [side.strip("() ") for side in self._sides]:
+            self._alone = "".join(
+                _DEGREES.sub("", side).strip("() ") for side in self._sides if side.strip("() ") != variable
+            )
         self._text = f"({self._sides[0]})-({self._sides[1]})"
         self._old = old
         self._variable = variable
         self._rounded = relation.rounded
         self.moved = 0
+        self.whole = True
         self.longest = 0
 
     def _difference(self, text: str, at: float) -> Optional[float]:
@@ -155,12 +190,15 @@ class _Pair:
         may be rounded more coarsely."""
         centre = self._difference(self._text, point) or 0.0
         total = 0.0
-        self.moved, self.longest = 0, 0
+        self.moved, self.whole, self.longest = 0, True, 0
         rounded_down = False
+        degrees = [found.span() for found in _DEGREES.finditer(self._text)]
         for match in _NUMBER_OR_NAME.finditer(self._text):
+            if any(low <= match.start() < high for low, high in degrees):
+                continue
             after = self._text[match.end() :]
             half = 0.0
-            if match.group(1) and match.group(0) not in self._old:
+            if match.group(1) and (match.group(0) not in self._old or match.group(0) == self._alone):
                 half = self._half_unit(match, after, zeros)
             if not half:
                 continue
@@ -174,6 +212,7 @@ class _Pair:
             rounded_down = changed[1] is not None and abs(changed[1]) <= 1e-6 * abs(centre)
             self.longest = max(self.longest, _significant(match.group(0)))
             self.moved += 1
+            self.whole = self.whole and match.group(0).isdigit()
         if total <= 0:
             return None
         distance = abs(centre) / total
@@ -191,9 +230,11 @@ class _Pair:
         if "." in match.group(1) or exponent or _TIMES_POWER_OF_TEN.match(following):
             return float(0.5 * 10.0 ** (-len(digits)) * scale)
         if len(whole) < 3:
-            alone = len(whole) == 2 and self._variable in [side.strip("() ") for side in self._sides]
-            return 0.5 if self._rounded or (zeros and alone) else 0.0
+            if self._rounded and zeros and match.group(0) == self._alone and whole.endswith("0") and whole != "0":
+                return 5.0
+            return 0.5 if self._rounded or (zeros and len(whole) == 2 and match.group(0) == self._alone) else 0.0
         kept = whole.rstrip("0")
-        if not zeros or not kept or (len(kept) == 1 and not self._rounded):
+        alone = match.group(0) in [_DEGREES.sub("", side).strip("() ") for side in self._sides]
+        if not (zeros and alone) or not kept or (len(kept) == 1 and not self._rounded):
             return 0.5
         return float(0.5 * 10.0 ** (len(whole) - len(kept)))
