@@ -8,6 +8,7 @@ from typing import Any, Dict, List, Tuple
 
 from drawables.undefined import is_undefined
 from expressions import compiled_expression
+from managers.construction_follower import describe_construction
 
 from .test_tool_batch_results import _ToolBatchTestCase
 
@@ -227,6 +228,17 @@ class TestConstructingAgain(_FollowingCase):
             self.canvas.undo()
             self.assertEqual(self.state(), before)
 
+    def test_a_deleted_circle_is_drawn_again_on_its_centre(self) -> None:
+        self.ok("construct_circumcircle", triangle_name="ABC", name="O")
+        self.ok("delete_circle", name="circumcircle_ABC")
+        self.assertIn("centre of the circumcircle", describe_construction(self.follower.records[0]))
+        self.ok("construct_circumcircle", triangle_name="ABC", name="O")
+        self.assertIs(self.circle("circumcircle_ABC").center, self.point("O"))
+        self.assertEqual(len(self.follower.records), 1)
+        self.move("C", 1, 0)
+        self.assert_at("O", 3, 7 / 8)
+        self.assertAlmostEqual(self.circle("circumcircle_ABC").radius, 25 / 8)
+
 
 class TestMovedConstructedObjects(_FollowingCase):
     def test_moved_by_itself_it_is_free(self) -> None:
@@ -421,6 +433,16 @@ class TestRunsOfMoves(_FollowingCase):
         )
         self.assert_at("N", 5, 0)
 
+    def test_a_new_color_is_no_move(self) -> None:
+        results = self.results_of(
+            ("translate_object", {"name": "A", "x_offset": 2, "y_offset": 0}),
+            ("evaluate_expression", {"expression": "M.x"}),
+            ("update_point", {"point_name": "M", "new_color": "red"}),
+            ("update_circle", {"name": "c1", "new_color": "red"}),
+        )
+        self.assertEqual(self.follower.held, False)
+        self.assertIn("M (4, 0)", results[0])
+
     def test_a_run_whose_last_call_fails(self) -> None:
         results = self.run_all("translate_object", ["A", "nothing"], x_offset=2, y_offset=0)
         self.assertTrue(results[1].startswith("Error"), results[1])
@@ -586,6 +608,37 @@ class TestArcsOnFollowingCircles(_FollowingCase):
         self.set("r", 5)
         self.assertEqual((arc.point1.x, arc.point1.y), (15, 0))
         self.assert_on(self.circle("k1"), arc.point2)
+
+    def _square_with_an_arc_to_its_fourth_corner(self) -> None:
+        self.canvas.clear()
+        vertices = [{"x": 0, "y": 0}, {"x": 4, "y": 0}, {"x": 4, "y": 4}, {"x": 0, "y": 4}]
+        self.ok("create_polygon", vertices=vertices, polygon_type="square", name="ABCD")
+        self.ok("construct_circumcircle", p1_name="A", p2_name="B", p3_name="C", name="c1")
+        self.managers.arc_manager.create_circle_arc(point1_name="C", point2_name="D", circle_name="c1")
+
+    def test_a_corner_that_moved_with_its_figure_is_not_carried_as_well(self) -> None:
+        for dx, dy in ((4, 0), (-4, 0), (0, -4), (4, 4), (1, 2)):
+            with self.subTest(offset=(dx, dy)):
+                self._square_with_an_arc_to_its_fourth_corner()
+                self.move("ABCD", dx, dy)
+                self.assert_at("D", dx, 4 + dy)
+        self._square_with_an_arc_to_its_fourth_corner()
+        self.ok("reflect_object", name="ABCD", axis="y_axis")
+        self.assert_at("D", 0, 4)
+
+    def test_an_end_moved_in_the_same_batch(self) -> None:
+        for names in (("A", "B", "C", "D"), ("D", "C", "B", "A")):
+            self._square_with_an_arc_to_its_fourth_corner()
+            self.ok("delete_polygon", name="ABCD")
+            self.run_batch(*(("translate_object", {"name": name, "x_offset": 4, "y_offset": 0}) for name in names))
+            self.assert_at("D", 4, 4)
+
+    def test_an_end_that_two_arcs_share_is_carried_once(self) -> None:
+        self._square_with_an_arc_to_its_fourth_corner()
+        self.ok("delete_polygon", name="ABCD")
+        self.managers.arc_manager.create_circle_arc(point1_name="D", point2_name="A", circle_name="c1")
+        self.run_batch(*(("translate_object", {"name": name, "x_offset": 4, "y_offset": 0}) for name in "ABC"))
+        self.assert_at("D", 4, 4)
 
 
 class TestCanvasTextOfConstructions(_FollowingCase):

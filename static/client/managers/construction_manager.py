@@ -516,8 +516,8 @@ class ConstructionManager:
         Its radius changes, so it is never called after it as D(2.5) would be: without a name of
         its own it is ``circumcircle_ABC``. A name such as D goes to the centre, as in create_circle.
         """
-        existing = self.follower.find(op, corners, {})
-        if existing is not None:
+        existing = self.follower.find(op, corners, {}, circle_may_be_gone=True)
+        if existing is not None and existing.outputs[1] is not None:
             return existing.outputs[1]
         center_place, (radius,) = self._compute(op, corners, {})
         circle_manager = self.drawable_manager.circle_manager
@@ -525,7 +525,7 @@ class ConstructionManager:
         center_name = "" if circle_name else self.name_generator.split_point_names(name, 1)[0]
 
         def build() -> "Circle":
-            center = self._new_point(center_place, center_name)
+            center = existing.outputs[0] if existing is not None else self._new_point(center_place, center_name)
             circle = circle_manager.create_circle(
                 center.x,
                 center.y,
@@ -536,6 +536,8 @@ class ConstructionManager:
                 reuse_existing=False,
                 center=center,
             )
+            if existing is not None:
+                self.follower.remove(existing)
             self.follower.add(op, corners, [center, circle], {})
             return circle
 

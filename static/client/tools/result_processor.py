@@ -150,7 +150,7 @@ class ResultProcessor:
         follower = ResultProcessor._follower(canvas)
         if follower is None or not follower.records:
             return False
-        moves = [call.get("function_name") in MOVING_TOOLS for call in calls]
+        moves = [ResultProcessor._is_move(call) for call in calls]
         changes = [moved or call.get("function_name") == "set_parameter" for call, moved in zip(calls, moves)]
         if True not in changes[index + 1 :]:
             return False
@@ -158,6 +158,15 @@ class ResultProcessor:
             return True
         return any(
             follower.places_any_part_of(ResultProcessor._moved_name(call)) for call, moved in zip(calls, moves) if moved
+        )
+
+    @staticmethod
+    def _is_move(call: Dict[str, Any]) -> bool:
+        tool, args = call.get("function_name", ""), call.get("arguments")
+        if tool not in MOVING_TOOLS or not isinstance(args, dict):
+            return False
+        return not tool.startswith("update_") or any(
+            args.get(key) is not None for key in ("new_x", "new_y", "new_center_x", "new_center_y")
         )
 
     @staticmethod

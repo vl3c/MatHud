@@ -132,7 +132,7 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - The bisector of an angle keeps its side: when the points move so that the angle passes 180 degrees, it jumps to the smaller angle's side.
 - An arc's end that was not on its circle does not move with it.
 - Shading made from an expression (`create_region_colored_area` with `circumcircle_ABC - ABC`) stays where it was when its shapes move, constructed or not, until the workspace is loaded again; shading with `circle_name` or `triangle_name` follows.
-- In one batch of tool calls that moves objects and then reads positions, a constructed object that the batch also moves itself is read where it was before the batch.
+- When a batch of tool calls also moves a constructed object itself, constructed objects follow after its last move, so a call before that one reads them where they were before the batch, and a constructed segment scaled in it stops following when its points move too.
 - Many constructions in one turn are slow to place (about 0.6 s each with 20 on the canvas).
 
 ## Parameters and sliders

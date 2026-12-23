@@ -63,7 +63,10 @@ _DESCRIPTIONS: Dict[str, str] = {
 
 def describe_construction(record: Construction) -> str:
     """'the midpoint of A and B', 'the circumcircle of A, B and C'."""
-    return _DESCRIPTIONS[record.op].format(*(drawable.name for drawable in record.inputs))
+    text = _DESCRIPTIONS[record.op].format(*(drawable.name for drawable in record.inputs))
+    if "Circle" in CONSTRUCTIONS[record.op].outputs and record.outputs[1] is None:
+        return f"the centre of {text}"  # its circle was deleted
+    return text
 
 
 class ConstructionFollower:
@@ -99,15 +102,26 @@ class ConstructionFollower:
         self.drawables.add(record)
         return record
 
-    def find(self, op: str, inputs: Sequence[Any], params: Dict[str, Any]) -> Optional[Construction]:
-        """The record of this very construction, with all it placed still there, or None."""
+    def remove(self, record: Construction) -> None:
+        """Forget a record that another one replaces; its objects stay."""
+        self.drawables.remove(record)
+
+    def find(
+        self, op: str, inputs: Sequence[Any], params: Dict[str, Any], circle_may_be_gone: bool = False
+    ) -> Optional[Construction]:
+        """The record of this very construction, with all it placed still there, or None.
+
+        Args:
+            circle_may_be_gone: Also accept a record of a circle that was deleted since, whose
+                centre is still there
+        """
         wanted = self._input_key(op, inputs)
         for record in self.records:
             if (
                 record.op == op
                 and self._input_key(op, record.inputs) == wanted
                 and self._same_params(record.params, params)
-                and None not in record.outputs
+                and None not in (record.outputs[:1] if circle_may_be_gone else record.outputs)
                 and not record.undefined
                 and self._would_be_at(record, inputs)
             ):
@@ -365,7 +379,8 @@ class ConstructionFollower:
         """Keep an arc's ends on its circle when the circle moved or its radius changed.
 
         Each end keeps its direction from the centre. An end stays where it is when something
-        else places it (its own construction or parameters), and when the circle depends on it.
+        else placed it: the change itself (a corner of the figure that was moved), its own
+        construction or parameters; and when the circle depends on it.
         """
         circle = arc.circle
         if circle is None or is_undefined(circle):
@@ -373,9 +388,13 @@ class ConstructionFollower:
         center, radius = circle.center, circle.radius
         old_x, old_y, old_radius = arc.center_x, arc.center_y, arc.radius
         if (center.x, center.y, radius) == (old_x, old_y, old_radius):
+            arc.settled_ends = arc.end_places()
             return
-        ends = [point for point in (arc.point1, arc.point2) if self._is_carried(point, circle)]
-        for point in ends:
+        for point, settled in zip((arc.point1, arc.point2), arc.settled_ends):
+            if (point.x, point.y) != settled or not self._is_carried(point, circle):
+                continue
+            if abs(math.hypot(point.x - center.x, point.y - center.y) - radius) <= _SAME_PLACE * radius:
+                continue  # on the circle already, as a corner on the axis of a reflection is
             dx, dy = point.x - old_x, point.y - old_y
             distance = math.hypot(dx, dy)
             if distance == 0 or abs(distance - old_radius) > _SAME_PLACE * old_radius:
@@ -383,6 +402,7 @@ class ConstructionFollower:
             point.update_position(center.x + dx * (radius / distance), center.y + dy * (radius / distance))
             moved[id(point)] = point
         arc.sync_with_circle()
+        arc.settled_ends = arc.end_places()
 
     def _is_carried(self, point: "Point", circle: Any) -> bool:
         if point.has_definition or self.record_placing(point) is not None:

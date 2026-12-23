@@ -337,6 +337,7 @@ class TestRenderTextBuckets(unittest.TestCase):
                 record("parallel_line", "CAB", [("Point", "H"), ("Point", "I")], length=2.5, mirrored=True),
                 record("circumcircle", "ABC", [("Point", "O"), ("Circle", "k")], undefined=True),
                 record("incircle", "ABC", [("Point", None), ("Circle", "c")]),
+                record("incircle", "ABC", [("Point", "I"), ("Circle", None)]),
                 record("nine_point_circle", "ABC", [("Circle", "n")]),
             ],
         )
@@ -348,6 +349,7 @@ class TestRenderTextBuckets(unittest.TestCase):
             "H, I = ends of the parallel to AB through C, length 2.5",
             "k (centre O) = circumcircle of A, B, C  (not defined now, so hidden)",
             "c = incircle of A, B, C",
+            "I = centre of the incircle of A, B, C",
             "n = nine_point_circle of A, B, C",
         ):
             self.assertIn(line + "\n", text + "\n")

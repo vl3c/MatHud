@@ -17,7 +17,8 @@ from __future__ import annotations
 from typing import Tuple
 
 # Tools that put existing objects elsewhere. The model writes a batch of them knowing the drawing
-# before it, so constructed objects follow after the last move (ResultProcessor).
+# before it, so constructed objects follow after the last move (ResultProcessor). The update
+# tools count only when the call gives coordinates.
 MOVING_TOOLS: Tuple[str, ...] = (
     "translate_object",
     "rotate_object",

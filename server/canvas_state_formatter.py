@@ -569,6 +569,8 @@ def _render_construction(scene: _Scene, item: JsonDict) -> str:
     outputs = [str(reference[1]) for reference in _as_list(args.get("outputs")) if isinstance(reference, list)]
     if len(outputs) == 2 and op in ("circumcircle", "incircle"):
         outputs = [f"{outputs[1]} (centre {outputs[0]})"]
+    elif _as_list(args.get("outputs"))[1:] == [None] and op in ("circumcircle", "incircle"):
+        text = f"centre of the {text}"  # its circle was deleted
     line = f"{', '.join(outputs)} = {text}"
     if args.get("length") is not None:
         line += f", length {format_number(args.get('length'))}"
