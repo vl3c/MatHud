@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Optional
 from constants import default_color
 from drawables.parametric_function import ParametricFunction
 from managers.dependency_removal import remove_drawable_with_dependencies
+from managers.redraw import redraw_if_enabled
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
@@ -126,11 +127,7 @@ class ParametricFunctionManager:
         self.drawables.add(func)
 
         # Trigger render if enabled
-        if getattr(self.canvas, "draw_enabled", False):
-            try:
-                self.canvas.draw()
-            except Exception:
-                pass
+        redraw_if_enabled(self.canvas)
 
         return func
 
@@ -173,11 +170,8 @@ class ParametricFunctionManager:
         result = remove_drawable_with_dependencies(self.drawables, self.dependency_manager, func)
 
         # Trigger render if enabled
-        if result and getattr(self.canvas, "draw_enabled", False):
-            try:
-                self.canvas.draw()
-            except Exception:
-                pass
+        if result:
+            redraw_if_enabled(self.canvas)
 
         return result
 
@@ -237,10 +231,6 @@ class ParametricFunctionManager:
                 renderable.invalidate_cache()
 
         # Trigger render if enabled
-        if getattr(self.canvas, "draw_enabled", False):
-            try:
-                self.canvas.draw()
-            except Exception:
-                pass
+        redraw_if_enabled(self.canvas)
 
         return True

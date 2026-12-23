@@ -33,6 +33,9 @@ if TYPE_CHECKING:
 # During a live change (slider drag, animation frame) a function's analysis runs at most
 # this often, over the visible x range; the full analysis runs when the change settles.
 LIVE_ANALYSIS_INTERVAL_MS = 100.0
+# Part of the range by which a value moves at most in one frame, unless an animation starts over
+# or somebody clicks far along the slider
+_SMALL_LIVE_STEP = 0.1
 DEFAULT_ANIMATION_SECONDS = 4.0
 MAX_ANIMATION_SECONDS = 600.0
 
@@ -155,7 +158,7 @@ class ParameterManager:
         parameter = self._require(name)
         users = self.users_of([parameter.name])
         if users:
-            listed = ", ".join(str(user.name) for user in users)
+            listed = ", ".join(self._shown_names(users))
             raise ValueError(f"Parameter '{parameter.name}' is used by {listed}; delete or redefine them first.")
         self._archive()
         self.stop_animation(parameter.name)
@@ -225,7 +228,7 @@ class ParameterManager:
             "to": high,
             "duration_seconds": seconds,
         }
-        users = [str(user.name) for user in self.users_of([parameter.name])]
+        users = self._shown_names(self.users_of([parameter.name]))
         if users:
             report["used_by"] = users
         if notes:
@@ -251,8 +254,10 @@ class ParameterManager:
         parameter = self.get_parameter(name)
         if parameter is None or not math.isfinite(float(value)):
             return False
+        before = parameter.value
         parameter.set_value(value)
-        self.after_change([parameter.name], live=True)
+        small = abs(parameter.value - before) <= _SMALL_LIVE_STEP * (parameter.max - parameter.min)
+        self.after_change([parameter.name], live=True, nearby=small)
         return True
 
     def settle(self, names: Optional[Sequence[str]] = None) -> None:
@@ -362,8 +367,13 @@ class ParameterManager:
         self._stale_analysis.clear()
         self._notify_change()
 
-    def after_change(self, names: Sequence[str], live: bool) -> None:
-        """Sync the namespace and refresh the objects that read the parameters."""
+    def after_change(self, names: Sequence[str], live: bool, nearby: bool = False) -> None:
+        """Sync the namespace and refresh the objects that read the parameters.
+
+        Args:
+            live: One frame of a slider drag or an animation: light analysis, no notes
+            nearby: The values changed only a little (see ConstructionFollower.settle)
+        """
         self.sync_namespace()
         users = self.users_of(names)
         # Points first (circles centred on them, and functions, may read them next)
@@ -373,10 +383,10 @@ class ParameterManager:
         for user in users:
             if user.get_class_name() == "Circle":
                 user.refresh_definition()
-        settle_constructions(self.canvas, live=live)
         for user in users:
             if hasattr(user, "reanalyze"):
                 self._refresh_analysis(user, live)
+        settle_constructions(self.canvas, live=live, nearby=nearby)
         if not live:
             self._notify_change()
 
@@ -447,13 +457,19 @@ class ParameterManager:
             "max": parameter.max,
             "step": parameter.step,
         }
-        users = [str(user.name) for user in self.users_of([parameter.name])]
+        users = self._shown_names(self.users_of([parameter.name]))
         if users:
             report["used_by"] = users
         return report
 
+    @staticmethod
+    def _shown_names(users: Sequence[Any]) -> List[str]:
+        """What to call the objects: a construction has no name of its own that anybody knows."""
+        return [str(getattr(user, "shown_name", None) or user.name) for user in users]
+
     def _undefined_notes(self, name: str) -> List[str]:
-        undefined = [str(user.name) for user in self.users_of([name]) if getattr(user, "undefined", False)]
+        users = [user for user in self.users_of([name]) if user.get_class_name() != "Construction"]
+        undefined = [str(user.name) for user in users if getattr(user, "undefined", False)]
         if not undefined:
             return []
         return [

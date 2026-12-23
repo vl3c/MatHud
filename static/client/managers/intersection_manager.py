@@ -11,21 +11,29 @@ as shapes, words the result for the AI and optionally places a point at each int
 
 from __future__ import annotations
 
-import math
 from typing import TYPE_CHECKING, Any, Dict, List, MutableMapping, Optional, Sequence, Tuple, cast
 
 from drawables.undefined import refuse_undefined
+from managers.construction_follower import input_values
 from managers.dependency_removal import get_polygon_segments
 from managers.implicit_refusals import implicit_refusal
 from managers.point_placement import place_points_at
 from utils.calculus.function_features.feature_report import round_report_value
+from utils.geometry.followed_intersections import FOLLOWED_FIGURES, intersection_identity, intersection_place
 from utils.geometry.geometry_utils import GeometryUtils
 from utils.geometry.intersections.curve_shapes import FunctionShape, ParametricShape, Shape
-from utils.geometry.intersections.intersection_types import IntersectionReport
-from utils.geometry.intersections.make_shapes import circle_shape, ellipse_shape, line_shape, polygon_shape
+from utils.geometry.intersections.drawn_shapes import (
+    drawn_arc_shape,
+    drawn_circle_shape,
+    drawn_ellipse_shape,
+    drawn_function_shape,
+)
+from utils.geometry.intersections.intersection_types import IntersectionPoint, IntersectionReport
+from utils.geometry.intersections.make_shapes import line_shape, polygon_shape
 from utils.geometry.object_intersections import find_object_intersections
 
 if TYPE_CHECKING:
+    from drawables.point import Point
     from view.canvas import Canvas
     from managers.drawables_container import DrawablesContainer
     from managers.point_manager import PointManager
@@ -86,6 +94,7 @@ class IntersectionManager:
         makes them whole lines; a polygon is its edges (never extended). A function is searched where it is plotted: its own bounds,
         else the visible x range. With ``place_points`` a point is created at every
         intersection (an existing point there is reused); together they are one undo step.
+        The created points follow both objects, except on parametric and polar curves.
 
         Returns:
             Dict with the object names and types, the intersections (x, y, params per
@@ -107,6 +116,9 @@ class IntersectionManager:
             )
             reuse_note = placed.pop("note", None)
             result.update(placed)
+            created = [point for point in report["points"] if point["point_name"] in placed["created_point_names"]]
+            if created:
+                notes.append(self._let_points_follow(found, created, bool(extend_lines)))
             if reuse_note:
                 notes.append(str(reuse_note))
             if report["overlaps"]:
@@ -114,6 +126,67 @@ class IntersectionManager:
         if notes:
             result["note"] = " ".join(notes)
         return result
+
+    # ------------------- Points that follow -------------------
+
+    def _let_points_follow(
+        self, found: Sequence[Tuple[Any, str]], placed: Sequence[IntersectionPoint], extend_lines: bool
+    ) -> str:
+        """Record what the new points are the intersections of; the note that says which follow."""
+        staying = []
+        for point in placed:
+            drawable = self.point_manager.get_point_by_name(point["point_name"])
+            if drawable is None or not self._let_point_follow(drawable, point, found, extend_lines):
+                staying.append(point["point_name"])
+        both = " and ".join(str(drawable.name) for drawable, _ in found)
+        if not staying:
+            return f"The created points follow {both} from now on."
+        return f"{', '.join(staying)} will not follow when {both} change; find the intersections again then."
+
+    def _let_point_follow(
+        self, drawable: "Point", point: IntersectionPoint, found: Sequence[Tuple[Any, str]], extend_lines: bool
+    ) -> bool:
+        """Whether the point follows: it does not on a parametric or polar curve."""
+        inputs: List[Any] = []
+        params: Dict[str, Any] = {}
+        for position, (figure, kind) in enumerate(found):
+            parts = self._construction_inputs(figure, kind, point)
+            if parts is None:
+                return False
+            inputs.extend(parts)
+            if extend_lines and kind in _LINE_KINDS:
+                params["extended"] = [*params.get("extended", []), position]
+            if kind in _FUNCTION_KINDS:
+                params["x_range"] = self._followed_range()
+        values = input_values(inputs)
+        identity = intersection_identity(values, params, (point["x"], point["y"]))
+        if identity is None:
+            return False
+        here = {"placed_together": [(identity["which"], (point["x"], point["y"]))]}
+        drawable.update_position(*intersection_place(values, {**identity, **here}))
+        self.canvas.drawable_manager.construction_follower.add("intersection", inputs, [drawable], identity)
+        return True
+
+    @staticmethod
+    def _construction_inputs(figure: Any, kind: str, point: IntersectionPoint) -> Optional[List[Any]]:
+        """An object as a construction takes it: a line, or the polygon's edge the point is on, by its points."""
+        if kind == "segment":
+            return [figure.point1, figure.point2]
+        if kind == "vector":
+            return [figure.origin, figure.tip]
+        if kind in _POLYGON_KINDS.values():
+            edge_names = point.get("edges", {}).get(str(figure.name), [])
+            for segment in get_polygon_segments(figure):
+                if segment is not None and segment.name in edge_names:
+                    return [segment.point1, segment.point2]
+            return None
+        return [figure] if figure.get_class_name() in FOLLOWED_FIGURES else None
+
+    def _followed_range(self) -> List[float]:
+        """Where a function without bounds is searched for a followed point: a view wider to both sides."""
+        mapper = self.canvas.coordinate_mapper
+        left, right = float(mapper.get_visible_left_bound()), float(mapper.get_visible_right_bound())
+        return [2 * left - right, 2 * right - left]
 
     # ------------------- Lookup -------------------
 
@@ -158,15 +231,14 @@ class IntersectionManager:
         if kind == "vector":
             return line_shape(name, _xy(drawable.origin), _xy(drawable.tip), bounded=not extend_lines)
         if kind == "circle":
-            return circle_shape(name, _xy(drawable.center), float(drawable.radius))
+            return drawn_circle_shape(drawable)
         if kind == "circle_arc":
-            return self._arc_shape(drawable)
+            return drawn_arc_shape(drawable)
         if kind == "ellipse":
-            rotation = math.radians(float(getattr(drawable, "rotation_angle", 0.0) or 0.0))
-            radii = float(drawable.radius_x), float(drawable.radius_y)
-            return ellipse_shape(name, _xy(drawable.center), radii[0], radii[1], rotation)
+            return drawn_ellipse_shape(drawable)
         if kind in _FUNCTION_KINDS:
-            return self._function_shape(drawable)
+            left, right = self._function_range(drawable)
+            return drawn_function_shape(drawable, left, right, self._pixels_per_unit())
         if kind in _POLYGON_KINDS.values():
             return self._polygon_shape(drawable)
         return ParametricShape(
@@ -179,19 +251,6 @@ class IntersectionManager:
             parameter_name="theta" if kind == "polar_function" else "t",
             pole=(0.0, 0.0) if kind == "polar_function" else None,
         )
-
-    @staticmethod
-    def _arc_shape(arc: Any) -> Shape:
-        """The arc from its end points: the shorter way round, or the longer for a major arc."""
-        # Follow a parent circle that moved, as the renderer does
-        arc.sync_with_circle()
-        center = (float(arc.center_x), float(arc.center_y))
-        start, sweep = arc.start_and_sweep()
-        if sweep < 0:
-            # The same arc traced counter-clockwise, from point2
-            start = math.atan2(float(arc.point2.y) - center[1], float(arc.point2.x) - center[0])
-            sweep = -sweep
-        return circle_shape(str(arc.name), center, float(arc.radius), arc_start=start, arc_sweep=sweep)
 
     @staticmethod
     def _polygon_shape(polygon: Any) -> Shape:
@@ -212,25 +271,6 @@ class IntersectionManager:
             [(float(point.x), float(point.y)) for point in points],
             [str(point.name) for point in points],
             edge_names,
-        )
-
-    def _function_shape(self, curve: Any) -> FunctionShape:
-        """The function where it is plotted: its own bounds, else the visible x range."""
-        left, right = self._function_range(curve)
-        breakpoints: List[float] = []
-        for attribute in ("vertical_asymptotes", "point_discontinuities", "undefined_at", "corner_points"):
-            breakpoints.extend(float(x) for x in (getattr(curve, attribute, None) or []))
-        period = None
-        if getattr(curve, "is_periodic", False) and getattr(curve, "estimated_period", None):
-            period = float(curve.estimated_period)
-        return FunctionShape(
-            str(curve.name),
-            curve.function,
-            left,
-            right,
-            breakpoints=breakpoints,
-            pixels_per_unit=self._pixels_per_unit(),
-            period=period,
         )
 
     def _function_range(self, curve: Any) -> Tuple[float, float]:

@@ -18,8 +18,8 @@ def redraw_if_enabled(canvas: "Canvas") -> None:
         canvas.draw()
 
 
-def settle_constructions(canvas: "Canvas", live: bool = False) -> None:
+def settle_constructions(canvas: "Canvas", live: bool = False, nearby: bool = False) -> None:
     """Put the constructed objects of the canvas where their constructions say (ConstructionFollower)."""
     follower = getattr(getattr(canvas, "drawable_manager", None), "construction_follower", None)
     if follower is not None:
-        follower.settle(live=live)
+        follower.settle(live=live, nearby=nearby)
