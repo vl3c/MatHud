@@ -941,12 +941,20 @@ class TestCreativePrompts:
             "put a point P on the parabola and draw the tangent there",
             "mark the point on the parabola where x = 2",
             "draw a triangle ABP where P is a point on the circle",
+            "put a point P at angle a on the circle",
+            "put a point at angle 60 degrees on the circle",
+            "point at 30 degrees on the circle",
+            "create point at t=0.5 on segment AB",
+            "draw a point at x = 2 on the graph",
+            "the triangle ABP where P moves on the circle",
+            "show a point tracing out the cardioid",
         ):
             assert "create_point_on_curve" in _top_n(self.service, query)[:2], query
 
     def test_points_on_curves_leave_other_points_alone(self) -> None:
         for query in (
             "plot the point (1,2) on the graph",
+            "draw an angle at point B on the line",
             "draw a tangent to the circle at point P on the circle",
             "find the highest point on the curve",
             "place points where the line meets the circle",

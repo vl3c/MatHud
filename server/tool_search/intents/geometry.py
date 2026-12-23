@@ -18,6 +18,8 @@ _ARTICLE = r"(?:(?:the|a|an|its|this|that|my|our|one|each)\s+)?"
 _ON_CURVE = (
     r"\b(?:on|onto|along|around|round|over)\s+" + _ARTICLE + r"(?:(?!and\b|or\b|at\b|with\b)[\w'-]+\s+){0,2}?"
 ) + _POINT_CURVE
+# "at angle a", "at t = 0.5", "at 30 degrees", said between the point and its curve
+_AT_A_PLACE = r"\s+(?:at|with)\s+(?:(?!at\b|on\b)[^\s;?,]+\s+){1,5}?(?=on\b)"
 _POINT_NAME = r"(?-i:[A-Z])\d?"
 _A_POINT = rf"\b(?:points?|dots?|gliders?|{_POINT_NAME})\b"
 _POINT_NAMES = rf"(?:\s+{_POINT_NAME}(?:\s*(?:,|and|,\s*and)\s*{_POINT_NAME})*\b)?"
@@ -34,15 +36,18 @@ _POINT_ON_CURVE_RE = re.compile(
             r"(?:\s+(?!from\b|through\b|with\b|between\b|to\b|at\b|angle\b)[\w'-]+){0,4}?\s+"
             + _A_POINT
             + _POINT_NAMES
-            + r"[^.;?,()]*?"
+            + rf"(?:[^.;?,()]*?|{_AT_A_PLACE})"
             + _ON_CURVE,
+            # "draw a point at x = 2 on the graph"
+            _A_POINT + r"\s+(?:at|with)\s+(?:x|t)\s*=\s*[^\s,;?]+\s+on\s+the\s+graph\b",
             # "a point P on the circle", "P is a point on the circle", "Q lies on c1"
             r"^\s*"
             + _ARTICLE
             + r"(?:\w+\s+)?"
             + _A_POINT
             + _POINT_NAMES
-            + r"\s+(?:(?:is|be|lies|lie|sits|stays|should\s+(?:be|lie|stay)|must\s+(?:be|lie|stay)|constrained|fixed)\s+(?:always\s+)?)?"
+            + rf"(?:{_AT_A_PLACE}|\s+)"
+            + r"(?:(?:is|be|lies|lie|sits|stays|should\s+(?:be|lie|stay)|must\s+(?:be|lie|stay)|constrained|fixed)\s+(?:always\s+)?)?"
             r"(?:(?:a|some|any)\s+(?:\w+\s+)?point\s+)?(?:" + _ON_CURVE + r"|to\s+" + _ARTICLE + _POINT_CURVE + ")",
             # "a triangle ABP where P is a point on the circle"
             r"\b" + _POINT_NAME + r"\s+(?:is|be|being)\s+(?:a|some|any)\s+(?:\w+\s+)?point\s+" + _ON_CURVE,
@@ -51,6 +56,8 @@ _POINT_ON_CURVE_RE = re.compile(
             r"[^.;?]*?\bto\s+" + _ARTICLE + r"(?:\w+\s+)?" + _POINT_CURVE,
             # "P moves along the parabola", "a point running around the circle"
             _A_POINT + r"[^.;?]*?\b" + _MOVING + r"\s+" + _ON_CURVE,
+            # "a point tracing out the cardioid"
+            _A_POINT + r"\s+(?:that\s+|which\s+)?trac(?:es|ing)\s+(?:out\s+)?" + _ARTICLE + _POINT_CURVE,
             # "slide P along AB", "animate a point around the circle"
             r"\b(?:"
             + _MOVING
@@ -88,9 +95,10 @@ _FOUND_POINT_WORDS = frozenset(
     | {"closest", "nearest", "label", "features", "roots", "zeros", "data", "scatter", "best", "translate", "angle"}
     | {"delete", "remove", "distance", "length", "velocity", "speed", "work", "colour", "color", "rename", "reflect"}
 )
-# "the points on f where it is steepest", but not "the point on f where x = 2"
+# "the points on f where it is steepest", but not "the point on f where x = 2" or "where P moves"
 _CONDITION_RE = re.compile(
-    r"\bwhere\s+(?!(?:x|t|θ|theta|the\s+angle)\s*(?:=|is\b|equals\b)|(?-i:[A-Z])\s+is\b)", re.IGNORECASE
+    r"\bwhere\s+(?!(?:x|t|θ|theta|the\s+angle)\s*(?:=|is\b|equals\b)|(?-i:[A-Z])\s+(?:is|moves|slides|runs|travels)\b)",
+    re.IGNORECASE,
 )
 # "A, B and C on a line": collinear, on no line that is there
 _COLLINEAR_RE = re.compile(
@@ -106,7 +114,8 @@ def boost_points_on_curves(query: SearchQuery, scores: Scores) -> None:
     asked = _POINT_ON_CURVE_RE.search(query.raw)
     others = (_QUESTION_RE, _CONDITION_RE, _COLLINEAR_RE)
     if asked is not None and not any(pattern.search(query.raw) for pattern in others):
-        before = set(re.findall(r"[a-z]+", query.lower[: asked.end()]))
+        said = re.sub(r"\b(?:at|with)\s+(?:an\s+|the\s+)?angle\b", "", query.lower[: asked.end()])
+        before = set(re.findall(r"[a-z]+", said))
         if not before & _FOUND_POINT_WORDS:
             scores["create_point_on_curve"] += 14.0
             return
