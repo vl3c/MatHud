@@ -177,6 +177,10 @@ Create points A(0,0), B(3,0), C(6,0) and check if they are collinear.
 Create four points on a circle and verify they are concyclic.
 Check if triangles T1 and T2 are similar.
 Draw a tangent line to a circle and verify the tangency with inspect_relation.
+Construct the medians of triangle ABC. Do they meet in one point in every triangle, or only in this one?
+Construct the centroid, the orthocentre and the circumcentre of ABC. Is it a coincidence that they are on one line?
+Put four points on a circle, and tell me whether they stay concyclic no matter where I move them.
+Is the median from A always perpendicular to BC? (No: only while the triangle is isosceles.)
 
 # Geometric Transformations
 Reflect triangle ABC across the x-axis.

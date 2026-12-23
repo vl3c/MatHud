@@ -502,6 +502,189 @@
           ]
         }
       ]
+    },
+    {
+      "id": "CON-10",
+      "title": "A relation in general or only here",
+      "tags": [
+        "constructions",
+        "triangles",
+        "relations"
+      ],
+      "smoke": false,
+      "targets": "telling a theorem from a coincidence: the relation is checked at random places of the free points",
+      "steps": [
+        {
+          "user": "Draw the triangle A(0,0), B(6,0), C(2,4) and construct the midpoints D of BC, E of CA and F of AB.",
+          "reference": [
+            {
+              "tool": "create_polygon",
+              "args": {
+                "vertices": [
+                  {
+                    "x": 0,
+                    "y": 0
+                  },
+                  {
+                    "x": 6,
+                    "y": 0
+                  },
+                  {
+                    "x": 2,
+                    "y": 4
+                  }
+                ],
+                "polygon_type": "triangle",
+                "name": "ABC",
+                "color": null,
+                "subtype": null
+              }
+            },
+            {
+              "tool": "construct_midpoint",
+              "args": {
+                "p1_name": "B",
+                "p2_name": "C",
+                "segment_name": null,
+                "name": "D",
+                "color": null
+              }
+            },
+            {
+              "tool": "construct_midpoint",
+              "args": {
+                "p1_name": "C",
+                "p2_name": "A",
+                "segment_name": null,
+                "name": "E",
+                "color": null
+              }
+            },
+            {
+              "tool": "construct_midpoint",
+              "args": {
+                "p1_name": "A",
+                "p2_name": "B",
+                "segment_name": null,
+                "name": "F",
+                "color": null
+              }
+            }
+          ],
+          "checks": [
+            {
+              "check": "exists",
+              "select": {
+                "type": "Point",
+                "name": "D",
+                "at": [
+                  4,
+                  2
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "user": "Is DE parallel to AB in every triangle?",
+          "reference": [
+            {
+              "tool": "create_segment",
+              "args": {
+                "x1": 4,
+                "y1": 2,
+                "x2": 1,
+                "y2": 2,
+                "color": null,
+                "name": "DE",
+                "label_text": null,
+                "label_visible": null
+              }
+            },
+            {
+              "tool": "inspect_relation",
+              "args": {
+                "operation": "parallel",
+                "objects": [
+                  "DE",
+                  "AB"
+                ],
+                "object_types": [
+                  "segment",
+                  "segment"
+                ],
+                "in_general": true
+              }
+            }
+          ],
+          "checks": [
+            {
+              "check": "tool_result",
+              "tool": "inspect_relation",
+              "path": "in_general.result",
+              "eq": true
+            }
+          ]
+        },
+        {
+          "user": "Move C to (3, 4). The median CF is perpendicular to AB now; is that always so?",
+          "reference": [
+            {
+              "tool": "translate_object",
+              "args": {
+                "name": "C",
+                "x_offset": 1,
+                "y_offset": 0
+              }
+            },
+            {
+              "tool": "create_segment",
+              "args": {
+                "x1": 3,
+                "y1": 4,
+                "x2": 3,
+                "y2": 0,
+                "color": null,
+                "name": "CF",
+                "label_text": null,
+                "label_visible": null
+              }
+            },
+            {
+              "tool": "inspect_relation",
+              "args": {
+                "operation": "perpendicular",
+                "objects": [
+                  "CF",
+                  "AB"
+                ],
+                "object_types": [
+                  "segment",
+                  "segment"
+                ],
+                "in_general": true
+              }
+            }
+          ],
+          "checks": [
+            {
+              "check": "tool_result",
+              "tool": "inspect_relation",
+              "path": "result",
+              "eq": true
+            },
+            {
+              "check": "tool_result",
+              "tool": "inspect_relation",
+              "path": "in_general.result",
+              "eq": false
+            },
+            {
+              "check": "no_tool_errors"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

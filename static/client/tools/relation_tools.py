@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, cast
 
 from drawables.undefined import refuse_undefined
+from managers.general_relation import GeneralRelation
 from utils.geometry.relation_inspector import RelationInspector
 
 if TYPE_CHECKING:
@@ -14,16 +15,19 @@ if TYPE_CHECKING:
 def inspect_relation_tool(canvas: "Canvas") -> Callable[..., Any]:
     """Build the inspect_relation tool for the objects of ``canvas``."""
 
-    def inspect_relation(*, operation: str, objects: List[str], object_types: List[str]) -> Dict[str, Any]:
+    def inspect_relation(
+        *, operation: str, objects: List[str], object_types: List[str], in_general: Optional[bool] = None
+    ) -> Dict[str, Any]:
         """Check a geometric relation among named canvas objects.
 
         Args:
             operation: Relation to check (e.g. ``"parallel"``, ``"auto"``).
             objects: Names of drawables to inspect.
             object_types: Parallel list of type tags for each name.
+            in_general: Also try the relation at random places of what the objects are built on.
 
         Returns:
-            Result dict from :class:`RelationInspector`.
+            Result dict from :class:`RelationInspector`; with ``in_general`` one more entry of that name.
 
         Raises:
             ValueError: If one of them is hidden because it is undefined at the moment
@@ -39,9 +43,35 @@ def inspect_relation_tool(canvas: "Canvas") -> Callable[..., Any]:
             refuse_undefined(drawable)
             resolved.append(drawable)
 
-        return cast(Dict[str, Any], RelationInspector.inspect(operation, resolved, object_types))
+        found = cast(Dict[str, Any], RelationInspector.inspect(operation, resolved, object_types))
+        if in_general and "error" not in found:
+            found["in_general"] = _in_general(canvas, found, resolved, object_types)
+        return found
 
     return inspect_relation
+
+
+def _in_general(canvas: "Canvas", found: Dict[str, Any], objects: List[Any], object_types: List[str]) -> Dict[str, Any]:
+    """Whether what was found holds wherever the objects are."""
+    checked = _by_relation(found)
+    if not checked:
+        return {"result": None, "explanation": "No relation could be checked for the present places."}
+    holds_now = [relation for relation, holds in checked.items() if holds]
+    if not holds_now:
+        return {"result": False, "explanation": "It does not hold for the present places either."}
+
+    def holds_in(copies: List[Any]) -> Optional[Dict[str, bool]]:
+        there = RelationInspector.inspect(found["operation"], copies, object_types)
+        relations = _by_relation(there)
+        return relations if all(relation in relations for relation in holds_now) else None
+
+    return dict(GeneralRelation(canvas.drawable_manager, objects).check(holds_now, holds_in))
+
+
+def _by_relation(found: Dict[str, Any]) -> Dict[str, bool]:
+    """Whether each relation holds that an inspection checked, without those that could not be checked."""
+    results = found["details"]["results"] if "results" in found.get("details", {}) else [found]
+    return {each["operation"]: each["result"] for each in results if each.get("result") is not None}
 
 
 def _drawable_by_type(canvas: "Canvas", name: str, object_type: str) -> Optional[Any]:

@@ -9,7 +9,7 @@ RELATION_TOOLS: List[Dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "inspect_relation",
-            "description": "Check and explain geometric relations between objects on the canvas. Supported: parallel, perpendicular, collinear, concyclic, equal_length, similar and congruent (two triangles or two rectangles), tangent, concurrent, point_on_line, point_on_circle, point_on_ellipse. Lengths compare relative to their size; directions within 0.01 degrees, the tolerance of the shape type flags. Use 'auto' to check all applicable relations.",
+            "description": "Check and explain geometric relations between objects on the canvas. Supported: parallel, perpendicular, collinear, concyclic, equal_length, similar and congruent (two triangles or two rectangles), tangent, concurrent, point_on_line, point_on_circle, point_on_ellipse. Lengths compare relative to their size; directions within 0.01 degrees, the tolerance of the shape type flags. Use 'auto' to check all applicable relations. With in_general it also tells whether they always hold, wherever the points are moved, or only for this drawing.",
             "strict": True,
             "parameters": {
                 "type": "object",
@@ -45,8 +45,12 @@ RELATION_TOOLS: List[Dict[str, Any]] = [
                         },
                         "description": "Type of each object in same order as objects",
                     },
+                    "in_general": {
+                        "type": ["boolean", "null"],
+                        "description": "true: also find out whether the relation always holds or only for the present positions ('is it true for any triangle?', 'does this hold in general?', 'is this a coincidence?'). The free points, points on curves and sliders that the objects are built on are moved to a dozen random places on a copy (the drawing does not change), and the relation is checked there. So build the figure with the construct_* tools, find_intersections and create_point_on_curve first: a midpoint typed as coordinates does not follow its segment. The answer is in in_general: result, moved, trials and explanation, with a place where it fails. result is true (holds in general), false (does not), null (not settled; or the relations differ: see results, one for each) or 'only while fixed' (holds for every value of the sliders and every place of the points on curves, as long as the points in fixed, whose coordinates are plain numbers, stay). A tangent placed by a number stays there: to move it with a point, give both the same slider. Null or false: the present positions only.",
+                    },
                 },
-                "required": ["operation", "objects", "object_types"],
+                "required": ["operation", "objects", "object_types", "in_general"],
                 "additionalProperties": False,
             },
         },

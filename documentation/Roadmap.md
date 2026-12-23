@@ -30,11 +30,11 @@ A HUD that explains real problems needs the abilities below. MatHud builds them 
 |---|---|---|---|
 | Understand intent from speech | On glasses, conversation is the main input | AI-first chat and tool layer, `search_tools`, providers (done); speech input (A3.6) | chat done, speech open |
 | Correct, checked math | A wrong answer laid over the real world misleads | A0 audits, CAS reliability (A1), the math set (A2, done), the step checker (A1) | mostly done |
-| A scene the AI can reason over | The model must know exactly what is there and how it relates | canvas text state and change reports (done), named datasets (A2.20), dynamic geometry (A2.11, A2.12, A2.16) | partly done |
+| A scene the AI can reason over | The model must know exactly what is there and how it relates | canvas text state and change reports (done), named datasets (A2.20), dynamic geometry (A2.11, A2.12, A2.16; done) | partly done |
 | Explain visually and aloud | The HUD's job is understanding, not only answers | explanation layer (A3), Kokoro read-aloud (done) | next direction |
 | Model real situations | Problems come from the world, not typed equations | photo to math (A4): underlay, calibration, AI-assisted extraction | planned |
 | Run on small, local models | Glasses need low latency, privacy and offline use | LocalAgent and the model workbench (A1) | in progress |
-| Follow live, changing input | The world moves, and the drawings must follow it | parameters and sliders (A2.1, done), dynamic geometry (A2.11), then a live camera (Part B) | started |
+| Follow live, changing input | The world moves, and the drawings must follow it | parameters and sliders (A2.1, done), dynamic geometry (A2.11, done), then a live camera (Part B) | started |
 | 3D as well as 2D | The world is three-dimensional; a HUD or VR scene needs 3D objects and views | Part B: 3D models, graphing and camera, as another renderer over math-only models | after 2D dynamic geometry |
 | Other platforms | The HUD runs on a phone first, then glasses and VR | desktop shell (done), Android (Part B), then the wearable HUD; possibly in another stack | later |
 | A wearable display | The last step | Part B: AR overlay, world anchoring, gaze, voice-first; VR | long term |
@@ -104,7 +104,7 @@ Done: a workspace carries its chat, and switching providers hands the conversati
 
 ## A2. Exploration features
 
-Numbered by topic. The math feature set of October 2026 is complete. Next is dynamic geometry (11, 12, 16). Optional, as wanted: adaptive plotting beyond the correctness pass, calculus visuals, slope fields, conic analysis, tangent constructions, a table of values, more distributions (gamma, beta, log-normal, hypergeometric, negative binomial), more tests (two-sample F, ANOVA, regression t, exact binomial, Wilson intervals, sample size), self-intersections of one curve. Parked by the scope rule (V, 2026-10-16): 5-point conics, pole/polar, circle inversion, phase portraits, vector fields, curvature and point sets.
+Numbered by topic. The math feature set of October 2026 is complete. Dynamic geometry (11, 12, 16) is done too, apart from dragging points with the mouse. Optional, as wanted: adaptive plotting beyond the correctness pass, calculus visuals, slope fields, conic analysis, tangent constructions, a table of values, more distributions (gamma, beta, log-normal, hypergeometric, negative binomial), more tests (two-sample F, ANOVA, regression t, exact binomial, Wilson intervals, sample size), self-intersections of one curve. Parked by the scope rule (V, 2026-10-16): 5-point conics, pole/polar, circle inversion, phase portraits, vector fields, curvature and point sets.
 
 1. ~~**Parameters and sliders**~~ Done (#138, #141).
 2. ~~**Roots, extrema, inflection points, intersections of plotted functions**~~ Done. Open: self-intersections of one curve, and intersections with implicit curves.
@@ -121,7 +121,7 @@ Numbered by topic. The math feature set of October 2026 is complete. Next is dyn
 13. ~~**Probability distributions, hypothesis tests and confidence intervals**~~ Done (#134, #135).
 14. ~~**Sequences, iteration, cobweb diagrams**~~ Done (#137).
 15. ~~**Linear algebra hardening**~~ Done.
-16. **Relation checks "in general"** *(GeoGebra-inspired)* — after dependent constructions exist: randomly perturb free objects, recompute, re-check the relation (randomized identity testing).
+16. ~~**Relation checks "in general"**~~ *(GeoGebra-inspired)*: done. `inspect_relation` with `in_general` moves what the objects are built on to random places and checks the relation there. Open: polygons that keep their type (any rectangle, any isosceles triangle).
 17. **Point-set geometry** *(GeoGebra-inspired; parked: scope)* — Delaunay (Bowyer–Watson), Voronoi as its dual, TSP tour (nearest neighbour + 2-opt).
 18. ~~**Scatter plot, histogram with binning and box plot**~~ Done (#133).
 19. ~~**Custom-model regression**~~ Done (#142).
@@ -223,7 +223,7 @@ Stage 5 of [the path to the HUD](#the-path-to-the-hud): the tools, scene state a
 | **4 — Math complete** ✓ | The math feature set (A2), then the project review and refactor pass ✓ | 1, 3 |
 | **5 — Data** | Named datasets (A2.20) | 1 |
 | **6 — Explain** | Explanation layer: style and visibility, highlight, walkthrough, turn replay, visible checks, export, click to reference (A3); speech input (A3.6, already on the Roadmap) fits here | 2 |
-| **7 — Dynamic geometry** | Dependent constructions, loci, relations "in general" | 3 |
+| **7 — Dynamic geometry** ✓ | Dependent constructions, loci, relations "in general" | 3 |
 | **8 — Photo to math** | Image underlay, calibration, AI-assisted extraction | 4 |
 | **9 — 3D, live camera and HUD** | Part B: 3D in this app (can start any time after dynamic geometry, independent of Android), Android with a live camera, then the wearable HUD and VR | 4, 5 |
 
