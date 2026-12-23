@@ -51,6 +51,7 @@ _MOST_SECONDS = 4.0
 _POINT_ON_CURVE = "point_on_curve"
 # The result of a relation that holds for every slider and point on a curve, but not for other typed points
 _WHILE_FIXED = "only while fixed"
+_GRAPHS = ("Function", "PiecewiseFunction", "ParametricFunction", "PolarFunction", "ImplicitCurve")
 _LINES_AT_A_PLACE = ("tangent_line", "normal_line")
 # What a polygon only is while its corners are where they are
 _SPECIAL_TYPES = ("equilateral", "isosceles", "right", "square", "rectangle", "rhombus", "regular")
@@ -224,7 +225,7 @@ class GeneralRelation:
                     results[relation] = _WHILE_FIXED
                     texts[relation] = _conditional_text(relation, fixed, movers, along, everywhere)
         notes = self._kept_sizes()
-        if any(results[relation] is False for relation in relations):
+        if not all(result is True for result in results.values()):
             notes = self._special_types() + self._tangents_at_numbers() + notes
         answer = {**_combined(results), "moved": fixed + movers}
         if _WHILE_FIXED in results.values():
@@ -408,4 +409,11 @@ class GeneralRelation:
         circles = [part for part in self._figure if part.get_class_name() == "Circle" and not part.radius_expression]
         ellipses = [part for part in self._figure if part.get_class_name() == "Ellipse"]
         kept = [part.name for part in circles + ellipses if id(part) not in placed]
-        return [f"The size of {', '.join(kept)} was kept."] if kept else []
+        texts = [f"The size of {', '.join(kept)} was kept."] if kept else []
+        sliders = {slider.name for slider in self._sliders}
+        graphs = [
+            part.name
+            for part in self._figure
+            if part.get_class_name() in _GRAPHS and not sliders & set(part.parameter_names())
+        ]
+        return texts + ([f"The formula of {', '.join(graphs)} was kept."] if graphs else [])

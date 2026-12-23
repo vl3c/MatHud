@@ -165,6 +165,19 @@ class TestGeneralRelation(_FollowingCase):
         self.assertTrue(answer["explanation"].startswith("parallel: holds in general"), answer)
         self.assertEqual(answer["results"], {"parallel": True, "equal_length": True})
 
+    def test_typed_formulas_are_named_and_nothing_checked_is_no_answer(self) -> None:
+        for name, formula in (("f", "2*x+4"), ("g", "-x/2+1")):
+            self.ok("draw_function", function_string=formula, name=name)
+        for name, curve, place in (("P", "f", 1), ("Q", "f", 2), ("R", "g", 3), ("T", "g", 5)):
+            self.ok("create_point_on_curve", curve_name=curve, parameter=place, name=name)
+        answer = self.in_general("perpendicular", "segment", self.segment("P", "Q"), self.segment("R", "T"))
+        self.assertTrue(answer["result"], answer)
+        self.assertIn("The formula of f, g was kept.", answer["explanation"])
+        found = self.run_single(
+            "inspect_relation", operation="auto", objects=["P"], object_types=["point"], in_general=True
+        )
+        self.assertIsNone(found["in_general"]["result"], found)
+
     def test_nothing_to_move_and_nothing_found(self) -> None:
         self.ok("draw_function", function_string="x^2", name="f")
         self.ok("draw_tangent_line", curve_name="f", parameter=1)

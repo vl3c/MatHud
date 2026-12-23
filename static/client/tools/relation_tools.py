@@ -53,7 +53,10 @@ def inspect_relation_tool(canvas: "Canvas") -> Callable[..., Any]:
 
 def _in_general(canvas: "Canvas", found: Dict[str, Any], objects: List[Any], object_types: List[str]) -> Dict[str, Any]:
     """Whether what was found holds wherever the objects are."""
-    holds_now = [relation for relation, holds in _by_relation(found).items() if holds]
+    checked = _by_relation(found)
+    if not checked:
+        return {"result": None, "explanation": "No relation could be checked for the present places."}
+    holds_now = [relation for relation, holds in checked.items() if holds]
     if not holds_now:
         return {"result": False, "explanation": "It does not hold for the present places either."}
 
