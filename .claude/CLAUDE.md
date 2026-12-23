@@ -177,7 +177,8 @@ Then navigate to `http://127.0.0.1:5004/` in the browser.
 1. `from browser import document, window, html, svg` pulls Brython DOM helpers.
 2. Client-side Python lives in `static/client/` and executes in the browser.
 3. Brython-only modules are unavailable to plain CPython tests.
-4. Brython transpiles Python to JavaScript at runtime. It is served from `static/vendor/` (with math.js, MathJax and the Inter font), not from a CDN, so the app works offline; versions and SHA-256 hashes are pinned in `scripts/vendor_js_libs.py` (`--check` verifies the files, `server_tests/test_vendored_libs.py` enforces no external URLs in `templates/`).
+4. A bare annotation (no value) whose type runs over several lines breaks Brython: the module fails with "Invalid string length" and the app does not load. Name the type with an alias instead. Brython also keeps bound methods on the instance: a method assigned over one that was already read is never called.
+5. Brython transpiles Python to JavaScript at runtime. It is served from `static/vendor/` (with math.js, MathJax and the Inter font), not from a CDN, so the app works offline; versions and SHA-256 hashes are pinned in `scripts/vendor_js_libs.py` (`--check` verifies the files, `server_tests/test_vendored_libs.py` enforces no external URLs in `templates/`).
 
 ---
 
@@ -303,6 +304,7 @@ Never pass `static/client/` paths to pytest — it will fail on every Brython im
 
 ## Common Issues & Solutions
 1. If a test raises `ModuleNotFoundError: No module named 'browser'`, move it to the Brython runner.
+   A module that only imports `browser` at the top can still run under pytest after `from server_tests import client_renderer`, which installs a browser stub; `Canvas` and `FunctionRegistry` load this way.
 2. Remember everything under `static/client/` requires the browser runtime; CPython cannot import `browser`.
 3. Use the Brython DOM helpers (`document`, `window`, `html`, `svg`) for any canvas interaction.
 
@@ -324,7 +326,7 @@ When implementing features, structure commits to isolate concerns:
 1. **Core model/algorithm** - Standalone, testable implementation
 2. **Manager integration** - CRUD operations with undo/redo archiving
 3. **Rendering support** - Renderable class and renderer registration (if visual)
-4. **Canvas/API wiring** - Canvas methods, FunctionRegistry, WorkspaceManager
+4. **Tool wiring** - FunctionRegistry, WorkspaceManager
 5. **AI tool definitions** - JSON schema in `server/tool_definitions/`
 6. **Tests** - Validation, manager, and rendering tests
 7. **Documentation** - Example Prompts, update `documentation/Roadmap.md`
@@ -349,14 +351,14 @@ Follow this checklist when introducing a new drawable type:
 ### 3. Extend Managers and Containers
 - Update `DrawablesContainer` with a convenience property for the new class.
 - Implement a dedicated manager in `static/client/managers/`.
-- Register the manager within `DrawableManager` and expose delegating methods.
-- Add undo/redo archiving in manager methods before mutating state.
+- Create the manager in `DrawableManager.__init__`. Callers reach it directly (`canvas.drawable_manager.circle_manager.delete_circle(...)`); `DrawableManager` has no pass-through methods.
+- Add undo/redo archiving in manager methods before mutating state, and end them with `redraw_if_enabled(self.canvas)` (`managers/redraw.py`).
 - Update `workspace/workspace_manager.py` to handle serialization/deserialization, and add the saved bucket to `WorkspaceManager.RESTORED_BUCKETS`.
 - A new plot kind is one `PLOT_KINDS` row in `static/client/managers/plot_kinds.py` (builder, materialize and delete method names on `StatisticsManager`), plus its bucket in `RESTORED_BUCKETS`, a formatter spec in `server/canvas_state_formatter.py` and `cli/scenarios/geometry.PLOT_TYPES` (`server_tests/test_drawable_wiring.py`, `test_plot_kinds.py` and `test_plot_table_guards.py` check them). A new distribution is one `DISTRIBUTIONS` entry plus its name in `DISTRIBUTION_TYPES` (`server/tool_definitions/distribution_schema.py`, the enum of both distribution tools); a new parameter joins `SHARED_PARAM_NAMES` and the shared `distribution_params` schema (`test_plot_table_guards.py` checks both against the table). A kind deriving drawables other than Bars also needs the save-time Bar drop and Canvas pruning changed.
 
-### 4. Wire the Canvas API
-- Add convenience methods on `Canvas` (create/get/delete) that delegate to the manager.
-- Expose new methods in `FunctionRegistry`.
+### 4. Register the Tools
+- Bind each tool to its manager method in `FunctionRegistry`, with parameters named as in the tool's schema (`server_tests/test_tool_signatures.py` checks it). A null argument means "not given", so the method must accept `None` where the schema allows null.
+- `Canvas` gets no pass-through method. The ones it still has (`create_point`, `get_segment_by_name`, ...) are there because other app code uses them.
 
 ### 5. Update AI Function Definitions
 - Add JSON schema entries for create/delete commands to the category's file in `server/tool_definitions/` (a new category also joins `server/functions_definitions.py`), and the tools to `server/tool_search/categories.py`.
@@ -381,7 +383,7 @@ For features that extend existing managers (e.g., `fit_regression` in `Statistic
 
 1. **Core algorithm** - Implement in a new module or within the manager
 2. **Manager method** - Add method with undo/redo archiving if it mutates state
-3. **Canvas/API wiring** - Add delegation through `DrawableManager` → `Canvas` → `FunctionRegistry`
+3. **Tool wiring** - Bind the tool to the manager method in `FunctionRegistry`
 4. **AI tool definition** - JSON schema in `server/tool_definitions/`
 5. **Tests** - Pure Python tests for algorithm, Brython tests for Canvas integration
 6. **Documentation** - Example Prompts

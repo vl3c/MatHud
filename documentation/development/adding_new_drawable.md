@@ -22,13 +22,13 @@ Before implementation, define how the drawable is created/updated/deleted throug
 ## 3. Extend Managers and Containers
 1. Update `DrawablesContainer` with a convenience property returning instances of the new class.
 2. Implement a dedicated manager in `static/client/managers/` for create/delete/retrieve operations.
-3. Register the manager within `DrawableManager` and expose delegating methods.
+3. Create the manager in `DrawableManager.__init__`; callers reach it directly, without pass-through methods.
 4. Add undo/redo archiving in manager methods before mutating state.
 5. When a drawable depends optionally on a parent (for example, circle arcs that can reference an existing circle or stand alone), update dependency cleanup paths so removing either the parent shape or a shared point also removes the child drawable.
 6. Update `workspace_manager.py` to handle serialization/deserialization of the new drawable type, including any nested sub-components that need reconstruction, and add its saved bucket to `WorkspaceManager.RESTORED_BUCKETS`.
 
-## 4. Wire the Canvas API
-1. Add convenience methods on `Canvas` (create/get/delete) that delegate to the manager.
+## 4. Register the Tools
+1. Name the manager method's parameters as in the tool's schema; `Canvas` gets no pass-through method.
 2. Expose the new methods in `FunctionRegistry`.
 
 ## 5. Update AI Function Definitions

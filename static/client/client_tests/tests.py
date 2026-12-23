@@ -13,10 +13,7 @@ from .test_circle_arc import TestCircleArc
 from .test_custom_drawable_names import TestCustomDrawableNames
 from .test_delete_cascades import TestDeleteCascades
 from .test_drawable_dependency_manager import TestDrawableDependencyManager
-from .test_drawable_manager import (
-    TestDrawableManagerRegionLookup,
-    TestDrawableManagerColoredAreaDelegation,
-)
+from .test_drawable_manager import TestDrawableManagerRegionLookup
 from .test_drawable_name_generator import TestDrawableNameGenerator
 from .test_drawables_container import TestDrawablesContainer
 from .test_ellipse import TestEllipse
@@ -767,7 +764,6 @@ class Tests:
             TestCanvasEventHandlerTouch,
             TestDrawableDependencyManager,
             TestDrawableManagerRegionLookup,
-            TestDrawableManagerColoredAreaDelegation,
             TestDrawablesContainer,
             TestFunctionBoundedColoredAreaIntegration,
             TestLinearAlgebraUtils,

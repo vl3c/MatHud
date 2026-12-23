@@ -11,6 +11,7 @@ import unittest
 from typing import Any, Dict, List, Tuple
 
 from view.canvas import Canvas
+from .simple_mock import SimpleMock
 from constants import successful_call_message
 from tools.function_registry import FunctionRegistry
 from tools.json_safe import to_json_safe
@@ -293,13 +294,15 @@ class TestToolBatchUndo(_ToolBatchTestCase):
 
     def test_distribution_that_fails_after_drawing_its_curve_stays_undoable(self) -> None:
         before = self.snapshot()
-        # A bad shade is refused before anything is drawn, so fail the area itself.
-        areas = self.canvas.drawable_manager.statistics_manager.colored_area_manager
 
+        # A bad shade is refused before anything is drawn, so fail the area itself.
+        # Replace the whole manager: Brython keeps the method the tool registry already bound,
+        # so a function assigned over it on the instance would never be called.
         def fail_area(**_: Any) -> None:
             raise ValueError("area failed")
 
-        areas.create_colored_area = fail_area  # type: ignore[method-assign]
+        statistics_manager = self.canvas.drawable_manager.statistics_manager
+        statistics_manager.colored_area_manager = SimpleMock(create_colored_area=fail_area)
 
         _, traced = self.run_batch(
             (

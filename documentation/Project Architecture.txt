@@ -277,6 +277,7 @@ static/client/
 │   ├── no_change_result.py           # Result of a call that changed nothing
 │   ├── no_op_tools.py                # Tools that report a change already in effect
 │   ├── parameter_tools.py            # Tools that create objects reading parameters
+│   ├── relation_tools.py             # inspect_relation: finds the named objects and checks the relation
 │   ├── process_function_calls.py     # Function call facade pattern implementation
 │   ├── result_processor.py           # Function call execution engine
 │   ├── result_validator.py           # Result validation utilities
@@ -369,6 +370,7 @@ static/client/
 │       └── screen_offset_label_layout.py   # Label overlap resolution
 ├── managers/                          # Specialized object managers
 │   ├── base_drawable_manager.py       # Base class for drawable managers
+│   ├── redraw.py                      # redraw_if_enabled, called at the end of each change
 │   ├── drawable_manager.py            # Central drawable orchestrator
 │   ├── drawables_container.py         # Drawable storage and organization
 │   ├── drawable_dependency_manager.py # Object dependency tracking
@@ -595,7 +597,7 @@ server_tests/
 ## Client-Side Brython Managers (in `static/client/managers/`)
 - A suite of manager classes, running in the Brython environment, handle the detailed logic for canvas objects and operations.
 - **`BaseDrawableManager`**: Base class providing shared infrastructure (container access, undo archiving, name generation) for all specialized drawable managers.
-- **`DrawableManager`**: Central orchestrator for all drawable objects. It coordinates the specialized managers listed below. Instantiated by `Canvas`.
+- **`DrawableManager`**: Central orchestrator for all drawable objects. It creates the specialized managers listed below, which are called directly (`canvas.drawable_manager.point_manager.create_point(...)`), and each of them reaches the others through it. Instantiated by `Canvas`.
 - **Specialized Drawable Managers** (inherit from `BaseDrawableManager`):
   - `PointManager`: Manages point objects.
   - `SegmentManager`: Manages line segment objects.
@@ -715,7 +717,7 @@ server_tests/
    b. If `finish_reason` is "tool_calls":
       i. `ProcessFunctionCalls.get_results` is called with `ai_tool_calls`, `available_functions` (from `FunctionRegistry`), `undoable_functions`, and `canvas`.
       ii. `ProcessFunctionCalls` delegates to `ResultProcessor`, which executes each function. Functions can be:
-          - Canvas operations (e.g., `create_point`) that call methods on `DrawableManager` or specific drawable managers.
+          - Canvas operations (e.g., `create_point`), bound to the methods of the specific drawable managers.
           - Math evaluations (`ExpressionEvaluator`).
           - Client-side workspace operations (e.g., `save_workspace`) that call methods on the client `WorkspaceManager`, which then makes further AJAX calls.
       iii. Results from `ProcessFunctionCalls.get_results` are collected.
