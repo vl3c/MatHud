@@ -553,17 +553,81 @@ _CONSTRUCTION_TEXTS: Dict[str, str] = {
     "parallel_line": "ends of the parallel to {1}{2} through {0}",
     "circumcircle": "circumcircle of {0}, {1}, {2}",
     "incircle": "incircle of {0}, {1}, {2}",
+    "tangent_line": "ends of the tangent to {0} at {parameter}",
+    "normal_line": "ends of the normal of {0} at {parameter}",
+}
+# What the parameter of a tangent is called, by the class of its curve
+_TANGENT_PARAMETERS: Dict[str, str] = {"Function": "x", "ParametricFunction": "t", "PolarFunction": "θ"}
+
+
+def _construction_words(args: Mapping[str, Any]) -> Dict[str, str]:
+    """What the texts name besides single inputs: a tangent's place, and the two objects that meet."""
+    parameter = args.get("parameter")
+    extended = _as_list(args.get("extended"))
+    figures: List[str] = []
+    points: List[str] = []
+    letter = "angle"
+    for reference in _as_list(args.get("inputs")):
+        if not isinstance(reference, list) or len(reference) != 2:
+            continue
+        class_name, name = str(reference[0]), str(reference[1])
+        letter = _TANGENT_PARAMETERS.get(class_name, letter)
+        if class_name != "Point":
+            figures.append(name)
+            continue
+        points.append(name)
+        if len(points) == 2:  # the line through two points
+            figures.append(("line " if len(figures) in extended else "") + points[0] + points[1])
+            points = []
+    figures += ["?"] * (2 - len(figures))
+    place = parameter if isinstance(parameter, str) else format_number(parameter)
+    return {"parameter": f"{letter} = {place}", "first": figures[0], "second": figures[1]}
+
+
+# What the text of a construction says already, or only the app has to know
+_CONSTRUCTION_KEYS = {
+    "op",
+    "inputs",
+    "outputs",
+    "length",
+    "reflex",
+    "mirrored",
+    "undefined",
+    "parameter",
+    "which",
+    "of",
+    "extended",
+    "x_range",
 }
 
 
-def _render_construction(scene: _Scene, item: JsonDict) -> str:
+def _render_intersections(scene: _Scene, item: JsonDict) -> Optional[str]:
+    """'P, Q = intersections of AB and c1', at the first of the points that two objects share."""
+    pair = _args(item).get("inputs"), _args(item).get("extended")
+    points: List[str] = []
+    for other in _items(scene.state, "Constructions"):
+        args = _args(other)
+        if args.get("op") != "intersection" or (args.get("inputs"), args.get("extended")) != pair:
+            continue
+        if not points and other is not item:
+            return None  # told already
+        names = [str(output[1]) for output in _as_list(args.get("outputs")) if isinstance(output, list)]
+        points += [f"{name} (not defined now, so hidden)" if args.get("undefined") else name for name in names]
+    words = _construction_words(_args(item))
+    noun = "intersection" if len(points) == 1 else "intersections"
+    return f"{', '.join(points)} = {noun} of {words['first']} and {words['second']}"
+
+
+def _render_construction(scene: _Scene, item: JsonDict) -> Optional[str]:
     """'M = midpoint of A and B': the objects that follow the points they were constructed from."""
     args = _args(item)
     op = str(args.get("op", "?"))
+    if op == "intersection":
+        return _render_intersections(scene, item)
     inputs = [str(reference[1]) for reference in _as_list(args.get("inputs")) if isinstance(reference, list)]
     template = _CONSTRUCTION_TEXTS.get(op)
     try:
-        text = template.format(*inputs) if template else f"{op} of {', '.join(inputs)}"
+        text = template.format(*inputs, **_construction_words(args)) if template else f"{op} of {', '.join(inputs)}"
     except IndexError:
         text = f"{op} of {', '.join(inputs)}"
     outputs = [str(reference[1]) for reference in _as_list(args.get("outputs")) if isinstance(reference, list)]
@@ -578,7 +642,7 @@ def _render_construction(scene: _Scene, item: JsonDict) -> str:
         line += ", on the reflex side"
     if args.get("undefined"):
         line += "  (not defined now, so hidden)"
-    return line + _extras_suffix(args, {"op", "inputs", "outputs", "length", "reflex", "mirrored", "undefined"})
+    return line + _extras_suffix(args, _CONSTRUCTION_KEYS)
 
 
 def _render_ellipse(scene: _Scene, item: JsonDict) -> str:

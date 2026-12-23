@@ -71,7 +71,7 @@ RELATION_TOOLS: List[Dict[str, Any]] = [
                     },
                     "place_points": {
                         "type": ["boolean", "null"],
-                        "description": "If true, place a point at each intersection (reusing a point already there) and report its name. Null or false only reports the values.",
+                        "description": "If true, place a point at each intersection (reusing a point already there) and report its name. The new points follow both objects when these move or change, except on parametric and polar curves. Null or false only reports the values.",
                     },
                 },
                 "required": ["object_names", "extend_lines", "place_points"],
