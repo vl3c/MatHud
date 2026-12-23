@@ -65,6 +65,7 @@ from managers.sequence_plot_manager import SequencePlotManager
 from managers.statistics_manager import StatisticsManager
 from managers.bar_manager import BarManager
 from managers.tangent_manager import TangentManager
+from managers.construction_follower import ConstructionFollower
 from managers.construction_manager import ConstructionManager
 from managers.intersection_manager import IntersectionManager
 from managers.parameter_manager import ParameterManager
@@ -237,6 +238,10 @@ class DrawableManager:
         )
 
         self.parameter_manager: ParameterManager = ParameterManager(canvas, self.drawables)
+
+        self.construction_follower: ConstructionFollower = ConstructionFollower(
+            canvas, self.drawables, self.parameter_manager
+        )
 
     # ------------------- General Drawable Methods -------------------
 

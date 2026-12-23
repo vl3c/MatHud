@@ -13,10 +13,11 @@ from typing import Any, Callable, Dict, List, Optional
 
 from expressions import compiled_expression
 from browser import html
+from drawables.undefined import is_undefined
 from managers.parameter_manager import ParameterManager
 from view.parameter_animation import ParameterAnimator, _Run
 from view.parameter_panel import ParameterPanel
-from rendering.signature_state import is_undefined, signature_state
+from rendering.signature_state import signature_state
 
 from .test_tool_batch_results import _ToolBatchTestCase
 

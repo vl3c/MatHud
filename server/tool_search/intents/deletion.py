@@ -39,14 +39,27 @@ _WHOLE_CANVAS_RE = re.compile(
     r"(?:canvas|board|screen|page|drawing|graph))\b)"
     r"|all(?:\s+(?:the\s+)?(?:objects|drawings|shapes|figures|things))?\s*(?:$|[.!?]|from\b|on\b|off\b))"
 )
-# "is it clear that ...", "a line that clears the circle", "the square with the circle removed"
-_NOT_A_REQUEST_RE = re.compile(
-    r"\b(?:is|it's|isn't|not|make|very|become)\s+(?:it\s+)?clear\b|\bclear\s+(?:that|why|how|what|to)\b"
-    r"|\bthat\s+clears\b|\bwith\b[^.,;]*\b(?:removed|erased|deleted)\b"
+# "a clear graph", "make it clear", "is it clear that ...", "a line that clears the circle"
+_CLEAR_IS_NO_VERB_RE = re.compile(
+    r"\b(?:an?|the\s+most|more|very|not|is|it's|isn't|become)\s+(?:it\s+)?clear\b|\bmake\b[^.,;]*\bclear\b"
+    r"|\bclear\s+(?:that|why|how|what|to|steps?|explanations?|instructions?|solutions?|proofs?)\b"
+    r"|\bdoes\b[^.,;]*\bclear\b|\bthat\s+clears\b"
 )
+# "the square with the circle removed", "a ball dropped from a tower" describe a figure; "I want the circle removed" asks
+_DESCRIBED_AS_REMOVED_RE = re.compile(r"\b(?:removed|erased|deleted|dropped|destroyed)\b")
+_ASKS_TO_DELETE_RE = re.compile(
+    r"\b(?:delet(?:e|es|ing)|remov(?:e|es|ing)|eras(?:e|es|ing)|destroy(?:s|ing)?|rid|drop(?:ping)?|want|need|like"
+    r"|please|should|get)\b"
+)
+# "remove the outliers": from the data
+_OUTLIERS_RE = re.compile(r"\b(?:remov|delet|eras|drop)\w*\s+(?:(?:the|any|all)\s+)*outliers?\b")
 _EXCEPT_RE = re.compile(r"\b(?:except|but|besides|other\s+than|apart\s+from)\b")
 # "delete the workspace", "undo deleting the circle": another tool's job
 _OTHER_TOOL_WORDS = frozenset({"workspace", "workspaces", "undo", "redo"})
+# "remove the triangle from the workspace": here the workspace is the canvas
+_ON_THE_WORKSPACE_RE = re.compile(
+    r"\b(?:from|in|on|off)\s+(?:the|my|this)\s+(?:current\s+)?workspace\s*(?:$|[.,;!?]|and\b|then\b)"
+)
 # Tools that make, change or show objects: a request to delete an object shares its words with
 # them. A tool that leads for another reason (factor, set_grid_visible) stays first, unless the
 # query names an object right after the verb.
@@ -57,21 +70,38 @@ _MARGIN = 2.0
 
 def boost_deletion(query: SearchQuery, scores: Scores) -> None:
     """delete_object, just above the tools whose words a request to delete an object shares."""
-    clears = bool(query.words & _CLEARING_WORDS)
-    if query.words & _OTHER_TOOL_WORDS or not (query.words & _DELETE_WORDS or clears):
+    lower = query.lower
+    clears = bool(query.words & _CLEARING_WORDS) and _CLEAR_IS_NO_VERB_RE.search(lower) is None
+    if not clears and not _asks_to_delete(query):
         return
-    if _NOT_A_REQUEST_RE.search(query.lower):
-        return
-    if _WHOLE_CANVAS_RE.search(query.lower) and not _EXCEPT_RE.search(query.lower):
+    lead = max(scores.values(), default=0.0)
+    if _WHOLE_CANVAS_RE.search(lower) and not _EXCEPT_RE.search(lower):
         _lift_above(scores, "clear_canvas", scores["delete_object"])
+        _keep_beside(scores, "clear_canvas", lead)
+        return
+    names_object = _NAMED_OBJECT_RE.search(lower) is not None
+    if query.words & _OTHER_TOOL_WORDS and not _ON_THE_WORKSPACE_RE.search(lower):
+        if names_object:
+            _keep_beside(scores, "delete_object", lead)
         return
     named = query.words & _OBJECT_WORDS
-    if not query.words & _DELETE_WORDS and not named:
+    if not named and not _asks_to_delete(query):
         return
     whole_picture = clears and named <= _WHOLE_PICTURE_WORDS
-    leads_all = not whole_picture and _NAMED_OBJECT_RE.search(query.lower) is not None
+    leads_all = not whole_picture and names_object
     rivals = [score for name, score in scores.items() if leads_all or _handles_objects(name)]
     _lift_above(scores, "delete_object", max(rivals, default=0.0))
+
+
+def _asks_to_delete(query: SearchQuery) -> bool:
+    if not query.words & _DELETE_WORDS or _OUTLIERS_RE.search(query.lower):
+        return False
+    return not _DESCRIBED_AS_REMOVED_RE.search(query.lower) or bool(_ASKS_TO_DELETE_RE.search(query.lower))
+
+
+def _keep_beside(scores: Scores, tool_name: str, lead: float) -> None:
+    """Keep a tool just behind the leader: the other half of a request for two things."""
+    scores[tool_name] = max(scores[tool_name], lead - 1.0)
 
 
 def _lift_above(scores: Scores, tool_name: str, rival_score: float) -> None:

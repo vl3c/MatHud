@@ -252,6 +252,11 @@ def _inline_list(values: Sequence[Any]) -> str:
 
 # --------------------------------------------------------------------------- scene index
 
+# The args that name one point, or one segment, an object is built on.
+_POINT_REFERENCES = frozenset({"origin", "tip", "center", "point1_name", "point2_name"})
+_SEGMENT_REFERENCES = frozenset({"segment", "segment1", "segment2", "segment1_name", "segment2_name", "chord_segment"})
+_VERTEX_KEY = re.compile(r"^p(\d+)$")
+
 
 class _Scene:
     """Name lookups over a raw state so renderers can compute facts from coordinates."""
@@ -261,8 +266,12 @@ class _Scene:
         # Facts are never computed from ambiguous (duplicated) point names.
         duplicate_points = _duplicate_names(state).get("Points", set())
         self.points: Dict[str, Point2D] = {}
+        # Objects that are hidden because they are not defined now: no facts are given about them.
+        self.hidden_points = {str(item.get("name")) for item in _items(state, "Points") if _is_hidden(item)}
         for item in _items(state, "Points"):
             name = str(item.get("name", ""))
+            if name in self.hidden_points:
+                continue
             position = _args(item).get("position")
             if name in duplicate_points or not isinstance(position, dict):
                 continue
@@ -276,6 +285,12 @@ class _Scene:
             name = str(item.get("name", ""))
             self.segments[name] = (str(args.get("p1", "")), str(args.get("p2", "")))
             self.segment_items[name] = item
+        self.hidden_segments = {name for name, ends in self.segments.items() if self.hidden_points & set(ends)}
+        self.hidden_circles = {
+            str(item.get("name"))
+            for item in _items(state, "Circles")
+            if _is_hidden(item) or str(_args(item).get("center")) in self.hidden_points
+        }
         self.vector_items: Dict[str, JsonDict] = {str(v.get("name", "")): v for v in _items(state, "Vectors")}
         self.check_points_on_circles = len(self.points) * len(_items(state, "Circles")) <= _MAX_ON_CIRCLE_CHECKS
         self.graph_members: Set[str] = set()
@@ -288,11 +303,26 @@ class _Scene:
     def xy(self, name: Any) -> Optional[Point2D]:
         return self.points.get(str(name)) if name else None
 
+    def stands_on_hidden(self, args: Mapping[str, Any]) -> bool:
+        """Whether an object with these args is built on something hidden, and so is hidden itself."""
+        if not (self.hidden_points or self.hidden_circles):
+            return False
+        points = {str(value) for key, value in args.items() if key in _POINT_REFERENCES or _VERTEX_KEY.match(key)}
+        points.update(str(value) for key in ("points", "vertices") for value in _as_list(args.get(key)))
+        circles = {str(args.get(key)) for key in ("circle", "circle_name")}
+        segments = {str(value) for key, value in args.items() if key in _SEGMENT_REFERENCES}
+        segments.update(str(value) for value in _as_list(args.get("segments")))
+        return bool(points & self.hidden_points or circles & self.hidden_circles or segments & self.hidden_segments)
+
     def distance(self, first: Any, second: Any) -> Optional[float]:
         a, b = self.xy(first), self.xy(second)
         if a is None or b is None:
             return None
         return math.dist(a, b)
+
+
+def _is_hidden(item: Mapping[str, Any]) -> bool:
+    return bool(_args(item).get("undefined"))
 
 
 def _items(state: Mapping[str, Any], bucket: str) -> List[JsonDict]:
@@ -392,7 +422,8 @@ def _definition_suffix(args: Mapping[str, Any], keys: Sequence[Tuple[str, str]])
     """'  defined by x = a, y = a^2' for the parameter expressions an object's state holds."""
     parts = [f"{label} = {format_expression(args[key])}" for key, label in keys if args.get(key) is not None]
     if not parts:
-        return ""
+        # Placed by a construction that does not exist now (see _render_construction)
+        return "  (not defined now, so hidden; these are its last values)" if args.get("undefined") else ""
     text = "  defined by " + ", ".join(parts)
     if args.get("undefined"):
         text += " (undefined at the current parameter values, so not drawn; the coordinates are its last ones)"
@@ -443,9 +474,6 @@ def _render_vector(scene: _Scene, item: JsonDict) -> Optional[str]:
         + _color_suffix(args)
         + _extras_suffix(args, {"origin", "tip", "label", "color"})
     )
-
-
-_VERTEX_KEY = re.compile(r"^p(\d+)$")
 
 
 def _polygon_vertices(args: Mapping[str, Any]) -> List[str]:
@@ -501,7 +529,7 @@ def _render_circle(scene: _Scene, item: JsonDict) -> str:
     line = f"{item.get('name', '?')} = Circle(center {center}, r {format_number(radius)})"
     line += _definition_suffix(args, (("radius_expression", "r"),))
     r = _as_float(radius)
-    if r is not None:
+    if r is not None and not args.get("undefined"):
         line += f"  area {format_number(math.pi * r * r)}"
         center_xy = scene.xy(center)
         if center_xy is not None and r > 0 and scene.check_points_on_circles:
@@ -514,6 +542,43 @@ def _render_circle(scene: _Scene, item: JsonDict) -> str:
                 line += "; passes through " + ", ".join(on_circle)
     handled = {"center", "radius", "color", "radius_expression", "undefined"}
     return line + _color_suffix(args) + _extras_suffix(args, handled)
+
+
+# What a construction places and from what, by its op; {0}, {1}, ... are its inputs.
+_CONSTRUCTION_TEXTS: Dict[str, str] = {
+    "midpoint": "midpoint of {0} and {1}",
+    "perpendicular_bisector": "ends of the perpendicular bisector of {0} and {1}",
+    "perpendicular_foot": "foot of the perpendicular from {0} to line {1}{2}",
+    "angle_bisector": "end of the bisector of angle {1}{0}{2}",
+    "parallel_line": "ends of the parallel to {1}{2} through {0}",
+    "circumcircle": "circumcircle of {0}, {1}, {2}",
+    "incircle": "incircle of {0}, {1}, {2}",
+}
+
+
+def _render_construction(scene: _Scene, item: JsonDict) -> str:
+    """'M = midpoint of A and B': the objects that follow the points they were constructed from."""
+    args = _args(item)
+    op = str(args.get("op", "?"))
+    inputs = [str(reference[1]) for reference in _as_list(args.get("inputs")) if isinstance(reference, list)]
+    template = _CONSTRUCTION_TEXTS.get(op)
+    try:
+        text = template.format(*inputs) if template else f"{op} of {', '.join(inputs)}"
+    except IndexError:
+        text = f"{op} of {', '.join(inputs)}"
+    outputs = [str(reference[1]) for reference in _as_list(args.get("outputs")) if isinstance(reference, list)]
+    if len(outputs) == 2 and op in ("circumcircle", "incircle"):
+        outputs = [f"{outputs[1]} (centre {outputs[0]})"]
+    elif _as_list(args.get("outputs"))[1:] == [None] and op in ("circumcircle", "incircle"):
+        text = f"centre of the {text}"  # its circle was deleted
+    line = f"{', '.join(outputs)} = {text}"
+    if args.get("length") is not None:
+        line += f", length {format_number(args.get('length'))}"
+    if args.get("reflex"):
+        line += ", on the reflex side"
+    if args.get("undefined"):
+        line += "  (not defined now, so hidden)"
+    return line + _extras_suffix(args, {"op", "inputs", "outputs", "length", "reflex", "mirrored", "undefined"})
 
 
 def _render_ellipse(scene: _Scene, item: JsonDict) -> str:
@@ -544,6 +609,8 @@ def _render_arc(scene: _Scene, item: JsonDict) -> str:
     parts.append(f"center {_point_text(cx, cy)}, r {format_number(radius)}")
     line = f"{item.get('name', '?')} = Arc({', '.join(parts)}){' major' if major else ''}"
     start, end = scene.xy(p1), scene.xy(p2)
+    if str(args.get("circle_name")) in scene.hidden_circles:
+        start = end = None
     center_x, center_y, r = _as_float(cx), _as_float(cy), _as_float(radius)
     if start is not None and end is not None and center_x is not None and center_y is not None and r is not None:
         a1 = math.atan2(start[1] - center_y, start[0] - center_x)
@@ -1168,6 +1235,7 @@ _BUCKET_SPECS: Tuple[_BucketSpec, ...] = (
     _BucketSpec("Ellipses", "circles and arcs", _render_ellipse),
     _BucketSpec("CircleArcs", "circles and arcs", _render_arc),
     _BucketSpec("Angles", "angles", _render_angle),
+    _BucketSpec("Constructions", "constructions", _render_construction),
     _BucketSpec("Functions", "functions", _render_function),
     _BucketSpec("PiecewiseFunctions", "functions", _render_piecewise),
     _BucketSpec("ParametricFunctions", "functions", _render_parametric),
@@ -1200,7 +1268,7 @@ _KNOWN_BUCKETS = frozenset(spec.bucket for spec in _BUCKET_SPECS)
 # Groups in one tier shrink together (same fraction kept) so no single kind vanishes first.
 _TRUNCATION_TIERS: Tuple[Tuple[str, ...], ...] = (
     ("text labels", "computations", "other objects"),
-    ("points", "segments", "vectors", "angles"),
+    ("points", "segments", "vectors", "angles", "constructions"),
     ("shaded areas", "plots", "circles and arcs"),
     ("polygons", "functions", "graphs", "parameters"),
 )
@@ -1240,6 +1308,8 @@ def _bucket_entries(scene: _Scene, bucket: str, render: Renderer) -> List[_Entry
         occurrence = occurrences.get(name, 0)
         occurrences[name] = occurrence + 1
         text = render(scene, item)
+        if text is not None and not _is_hidden(item) and scene.stands_on_hidden(_args(item)):
+            text += "  (hidden now, since what it is built on is not defined)"
         if text is not None:
             entries.append(_Entry(_entry_key(bucket, name, occurrence), text))
     return entries

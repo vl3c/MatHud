@@ -99,6 +99,7 @@ def _word_match_score(query_tokens: List[str], tool_name: str, description: str)
         score += 4.0
     if any(t in query_tokens for t in ("undo", "redo", "history")) and tool_name in {"undo", "redo"}:
         score += 4.0
-    if any(t in query_tokens for t in ("delete", "remove", "erase")) and tool_name == "delete_object":
+    deletes = any(t in query_tokens for t in ("delete", "remove", "erase"))
+    if deletes and tool_name == ("delete_workspace" if "workspace" in query_tokens else "delete_object"):
         score += 6.0
     return score

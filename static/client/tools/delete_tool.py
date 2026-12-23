@@ -7,7 +7,8 @@ The object is found by its name, in this order (``_named``):
 
 1. objects with exactly this name; a segment also by its end points the other way round (BA for AB),
 2. a segment or vector whose end points spell the name, as the canvas text shows the edges of a
-   graph (Paris-Rome, A->B), and a polygon by its corners in turn from any of them (BCDA, DCBA).
+   graph (Paris-Rome, A->B), a polygon by its corners in turn from any of them (BCDA, DCBA), and
+   a curve written with its variable (f(x) for f).
 
 One name can fit two kinds (the segment and the vector AB): the call is refused until it gives the
 type. Two objects of one kind can share a name too. When one of them is the vector AB from before a
@@ -207,12 +208,14 @@ def _is_segment_backwards(drawable: Any, name: str) -> bool:
 
 
 def _points_spell(drawable: Any, name: str) -> bool:
-    """Whether the present names of an object's points spell the name."""
+    """Whether the present names of an object's points spell the name, or it is a curve's name with its variable."""
     class_name = drawable.get_class_name()
     if class_name == "Segment":
         return _is_edge(name, drawable.point1, drawable.point2) or _is_edge(name, drawable.point2, drawable.point1)
     if class_name == "Vector":
         return _is_edge(name, drawable.origin, drawable.tip)
+    if _type_of(drawable) == "function":
+        return name in [f"{drawable.name}({variable})" for variable in ("x", "t", "θ", "theta")]
     if _type_of(drawable) != "polygon":
         return False
     corners = [corner.name for corner in drawable.get_vertices()]

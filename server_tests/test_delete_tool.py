@@ -109,8 +109,9 @@ def _object_of_type(canvas: Canvas, object_type: str) -> Any:
 class TestEveryKind:
     def test_every_drawable_class_can_be_deleted(self) -> None:
         classes = {bucket[:-1] for bucket in _drawable_buckets()}
-        # Bars belong to their chart. "Graph" is a base class that names a kind.
-        assert classes - {"Bar"} == set(delete_tool.DELETABLE_CLASSES) - {"Graph"}
+        # Bars belong to their chart, and a construction is a record of how points were placed, with
+        # nothing drawn. "Graph" is a base class that names a kind.
+        assert classes - {"Bar", "Construction"} == set(delete_tool.DELETABLE_CLASSES) - {"Graph"}
 
     def test_every_type_has_a_scene_here(self) -> None:
         assert set(_scenes()) == set(delete_tool.OBJECT_TYPES)
@@ -215,7 +216,7 @@ class TestNames:
         canvas.drawable_manager.function_manager.draw_function("x", name="f")
         with pytest.raises(ValueError, match="no polar function is named 'f', but the function f is"):
             _delete(canvas, "f", "polar function")
-        assert _delete(canvas, "f", "curve") == "Deleted the function f."
+        assert _delete(canvas, "f(x)", "curve") == "Deleted the function f."
 
     def test_polygon_corners_in_another_order(self, canvas: Canvas) -> None:
         canvas.drawable_manager.polygon_manager.create_polygon(
@@ -352,6 +353,11 @@ class TestToolSearch:
             ("delete the workspace homework", "delete_workspace"),
             ("remove the grid", "set_grid_visible"),
             ("undo deleting the circle", "undo"),
+            ("delete the workspace named triangle", "delete_workspace"),
+            ("remove the triangle from the workspace", "delete_object"),
+            ("draw a clear graph of sin(x)", "draw_function"),
+            ("a circle is removed from a square, what area remains", "calculate_area"),
+            ("remove outliers and draw a box plot", "plot_box"),
             ("remove everything inside the circle", "delete_object"),
             ("delete everything built on point A", "delete_object"),
             ("is it clear that the triangle is right", "create_polygon"),
@@ -374,9 +380,23 @@ class TestToolSearch:
         names = [tool["function"]["name"] for tool in service.search_tools_local(query=query, max_results=5)]
         assert "draw_function" in names
 
+    @pytest.mark.parametrize(
+        "query",
+        [
+            "remove the circle and save the workspace",
+            "load workspace test and remove the circle",
+            "undo the last step and erase the triangle instead",
+            "get rid of circle A(5), it's not clear",
+        ],
+    )
+    def test_deleting_is_found_beside_another_request(self, service: ToolSearchService, query: str) -> None:
+        names = [tool["function"]["name"] for tool in service.search_tools_local(query=query, max_results=5)]
+        assert "delete_object" in names
+
     def test_the_word_match_used_when_the_api_search_finds_nothing(self) -> None:
         for query in ("delete the circle", "remove point A", "erase the function f"):
             assert fallback_tool_names(query, 5)[0] == "delete_object", query
+        assert fallback_tool_names("delete the workspace homework", 5)[0] == "delete_workspace"
 
     def test_the_intent_rules_name_only_tools_that_exist(self) -> None:
         offered = {tool["function"]["name"] for tool in FUNCTIONS}
