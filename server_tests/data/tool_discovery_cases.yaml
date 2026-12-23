@@ -3116,6 +3116,42 @@
       "difficulty": "normal"
     },
     {
+      "id": "u_check_solution_1",
+      "query": "Check my solution of 2x + 1 = 5: 2x = 4, x = 2.",
+      "expected_any": [
+        "check_steps"
+      ],
+      "forbidden": [
+        "search_tools"
+      ],
+      "category": "unique_intent",
+      "difficulty": "normal"
+    },
+    {
+      "id": "u_check_solution_2",
+      "query": "Where did I go wrong solving x^2 = 4x?",
+      "expected_any": [
+        "check_steps"
+      ],
+      "forbidden": [
+        "search_tools"
+      ],
+      "category": "unique_intent",
+      "difficulty": "normal"
+    },
+    {
+      "id": "u_check_solution_3",
+      "query": "Did I lose a root when I divided by x?",
+      "expected_any": [
+        "check_steps"
+      ],
+      "forbidden": [
+        "search_tools"
+      ],
+      "category": "unique_intent",
+      "difficulty": "normal"
+    },
+    {
       "id": "u_check_steps_2",
       "query": "Which step of this derivation is wrong?",
       "expected_any": [
@@ -3265,6 +3301,19 @@
     {
       "id": "cf_solve_steps_not_check",
       "query": "Show the steps to solve 2x + 3 = 7.",
+      "expected_any": [
+        "solve"
+      ],
+      "forbidden": [
+        "search_tools",
+        "check_steps"
+      ],
+      "category": "confusion_probe",
+      "difficulty": "hard"
+    },
+    {
+      "id": "cf_solve_and_check_not_check",
+      "query": "Solve x^2 = 4x and check the solution.",
       "expected_any": [
         "solve"
       ],

@@ -303,6 +303,13 @@ class TestCanvasNameTools(_CleanNamespace):
         reading_canvas_names(self.canvas, "simplify", self._tool())(expression=None)
         self.assertEqual(self.calls, [{"steps": ["(a*(1)^2)", 3]}, {"expression": None}])
 
+    def test_steps_that_are_equations(self) -> None:
+        steps = ["f(x) = 0", "x = 1 or x = ±2", "x ≈ 1.41", "no solution", "x > 0 and x < 5"]
+        reading_canvas_names(self.canvas, "check_steps", self._tool())(steps=steps, given=["x > A.x"])
+        self.assertEqual(self.calls[0]["steps"][1:], steps[1:])
+        self.assertNotIn("f(", self.calls[0]["steps"][0])
+        self.assertNotIn("A", self.calls[0]["given"][0])
+
     def test_evaluate(self) -> None:
         seen: List[Any] = []
         evaluate = evaluate_with_canvas_names(self.canvas, lambda text, variables: seen.append((text, variables)))

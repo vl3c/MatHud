@@ -14,16 +14,22 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 
 - A removed hole is not noted: `(x^2-1)/(x-1)` to `x+1` is equivalent with no note about x = 1; differences only at integers are not seen (`floor(x)+1` and `ceil(x)` count as equivalent).
 - Constants that differ only slightly (`pi/4` against `0.785398`) are undecided without SymPy.
+- Equations and inequalities are compared in one unknown and in real numbers only: with several letters the pair is undecided until `given` has values for the others, complex roots and general solutions (`x = pi/6 + 2*pi*n`) are not checked, and lists (`x = 2, 3`), `x = 2 or 3`, `x ∈ [0, 2]`, side computations (`D = 25 - 24`) and `x_1 = 2` are refused with the form to write.
+- A trig equation without an interval in `given` is compared on one turn each way; a step that keeps one solution of it is then undecided, with the interval to pass.
+- Equations with no real solution in either step are "equivalent" with a note, whatever the algebra between them; so are two identities.
+- A solution that rounds to the written number counts as rounded, also when the number came from a mistake that small. What only `≈` can settle is undecided: a whole number of two digits for a decimal (`x = 36` for 35.7), zeros at the end that may be rounded places (`6200` for 6170), and several new decimals that are no constant part of the steps before. A number rounded to digits the step before already has (`6.2/2.5 + 1.1` as `2.5 + 1.1`) is called wrong. When one of several rounded numbers matches no part of the steps before, a slip of one unit in its last digit passes. A one-digit whole number for a decimal is wrong without `≈`. After `≈` zeros at the end are rounded places too, so `A ≈ 50°` is accepted for 51°.
+- An equation true wherever it is defined can be read wrongly where the numbers over- or underflow or a logarithm meets 0: `e^(ln(x)) = x` to `x > 0` "loses" x = 0, and `ln(e^x) = x` to "all real numbers" is called wrong. A high power written out (`(x-1)^20 = 0`) can take seconds and find no solution.
+- `log` is the natural logarithm; a derivation that is right for base 10 is undecided, and the solutions of step 1 are still shown for the natural one.
 - `xy` against `x` and `y` is undecided (with a hint to write `x*y`) rather than read as a product.
 - Real cube roots of negatives follow math.js's principal root: `x^(1/3)` has no value for negative x (a step to `cbrt(x)` gets a domain note), and `(-8)^(1/3)` is not `-2`.
-- Not read yet: `x|x|`, `∛`, `½` and `log_2(8)`.
+- Not read yet: `x|x|`, `∛`, `½` and `log_2(8)` (in equations refused with the form to write).
 - A glued-looking name that holds no other variable stays a variable: `solve` answers `profit = revenue - cost` for revenue as main does, and check_steps calls `revenue - cost` and `-(cost - revenue)` equivalent with a note. A name that starts with a function name is a misspelling in check_steps when the steps differ, so `seconds*60` against `61*seconds` is undecided rather than not_equivalent; `costheta` gets the general hint, not `cos(theta)`.
 - `misspellings` (`utils/cas/cas_text.py`) takes quadratic time on 3000 bare calls.
 - `sign(x) = 1` gives [0] and `floor(x) = 2` gives [2], the same as main.
 - The tool search ranks check_steps first for "test whether the data is normally distributed".
 - A space between two names inside or after a call (`θ ln(θ)`, `x sin(x)`, `sin(pi x)`) is read by math.js but not by SymPy, so only the numeric check decides; `pi r^2` likewise; `d/dx x^2` is read as the variables d and dx.
 - `x/2y` is x/(2y) to math.js and (x/2)*y to SymPy.
-- `E` is read as e.
+- `E` is read as e; check_steps refuses it in an equation.
 - `derive` reads `xe^x` as the variable xe to the power x without saying so; only `solve` and `check_steps` refuse it.
 - The sampling range is not widened when too few points are defined: without SymPy, `sqrt(x-300)^2` to `x - 300` is undecided.
 - A step that overflows at the sample points is reported as "never both defined".

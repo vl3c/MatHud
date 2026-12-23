@@ -65,8 +65,7 @@ class TestStepCheckerHelpers(unittest.TestCase):
             ("x + 1", "steps must be a list"),
             (["x"], "at least 2 steps"),
             ([f"x + {k}" for k in range(13)], "at most 12 steps"),
-            (["2x + 1 = 5", "2x = 4"], "is an equation or inequality"),
-            (["x", "x ≥ 2"], "is an equation or inequality"),
+            (["x", "x ≥ 2"], "step 1 (x) is an expression, but other steps are equations or inequalities"),
         ):
             result = StepChecker.check_steps(steps)
             self.assertTrue(isinstance(result, str) and result.startswith("Error: "), f"{steps}: {result}")

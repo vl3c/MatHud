@@ -73,11 +73,13 @@ class _Engines:
         return self._sympy(first, second)  # type: ignore[no-any-return]
 
     def check(self, steps: Any) -> Any:
-        with mock.patch.multiple(
-            StepChecker,
-            _variables=staticmethod(_variables),
-            _evaluator=staticmethod(_evaluator),
-            _ask_sympy=staticmethod(self.ask),
+        with (
+            mock.patch.object(step_checker, "variables_in", _variables),
+            mock.patch.multiple(
+                StepChecker,
+                _evaluator=staticmethod(_evaluator),
+                _ask_sympy=staticmethod(self.ask),
+            ),
         ):
             return StepChecker.check_steps(steps)
 
@@ -458,18 +460,18 @@ class TestInput(unittest.TestCase):
             ("x + 1", "steps must be a list"),
             (["x"], "at least 2 steps"),
             ([f"x + {k}" for k in range(13)], "at most 12 steps"),
-            (["x", ""], "step 2 must be a non-empty expression"),
-            (["x", 3], "step 2 must be a non-empty expression"),
+            (["x", ""], "step 2 must be a non-empty text"),
+            (["x", 3], "step 2 must be a non-empty text"),
             (["x", "x" * 1001], "longer than 1000 characters"),
-            (["2x + 1 = 5", "2x = 4"], "step 1 (2x + 1 = 5) is an equation or inequality"),
-            (["x", "x ≤ 2"], "step 2 (x ≤ 2) is an equation or inequality"),
+            (["2x + 1 = 5", "2x"], "step 2 (2x) is an expression, but other steps are equations or inequalities"),
+            (["x", "x ≤ 2"], "step 1 (x) is an expression, but other steps are equations or inequalities"),
         ):
             with self.subTest(steps=steps):
                 result = engines.check(steps)
                 self.assertIsInstance(result, str)
                 self.assertTrue(result.startswith("Error: "), result)
                 self.assertIn(message, result)
-        self.assertIn("For a chain a = b = c, pass a, b and c.", engines.check(["a", "b = c"]))
+        self.assertIn("For a chain a = b = c of expressions, pass a, b and c.", engines.check(["a", "b = c"]))
 
 
 if __name__ == "__main__":

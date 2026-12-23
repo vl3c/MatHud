@@ -29,7 +29,7 @@ A HUD that explains real problems needs the abilities below. MatHud builds them 
 | What the HUD needs | Why | Built by | State |
 |---|---|---|---|
 | Understand intent from speech | On glasses, conversation is the main input | AI-first chat and tool layer, `search_tools`, providers (done); speech input (A3.6) | chat done, speech open |
-| Correct, checked math | A wrong answer laid over the real world misleads | A0 audits, CAS reliability (A1), the math set (A2, done), step-equivalence checker (A1) | mostly done |
+| Correct, checked math | A wrong answer laid over the real world misleads | A0 audits, CAS reliability (A1), the math set (A2, done), the step checker (A1) | mostly done |
 | A scene the AI can reason over | The model must know exactly what is there and how it relates | canvas text state and change reports (done), named datasets (A2.20), dynamic geometry (A2.11, A2.12, A2.16) | partly done |
 | Explain visually and aloud | The HUD's job is understanding, not only answers | explanation layer (A3), Kokoro read-aloud (done) | next direction |
 | Model real situations | Problems come from the world, not typed equations | photo to math (A4): underlay, calibration, AI-assisted extraction | planned |
@@ -56,7 +56,7 @@ Finished work in one line each. How each feature works is in the code and in [`P
 - **Foundation:** strict tool-argument validation, `search_tools` as the default tool-discovery path, action traces, several providers (OpenAI, Anthropic, OpenRouter, LocalAgent as default), text-to-speech, CI (server and browser tests, lint, scenario replay; a failure in any of them fails the build).
 - **A0 Stabilization (September and October 2026):** math correctness fixes and audits, lossless workspaces, one tool result per call, a compact text canvas for the model, one undo step per reply, unique names, a canvas backup in the browser.
 - **A1 Desktop app and workbench:** native window, vendored libraries (works offline), browser-side snapshots, per-response metrics, the scenario suite (replay in CI, live, retrace), chat saved with workspaces.
-- **A1 CAS:** SymPy on the server as the only symbolic engine, every result checked numerically; inequalities, Taylor polynomials, partial fractions, closed-form sums, systems, and the step checker for expressions.
+- **A1 CAS:** SymPy on the server as the only symbolic engine, every result checked numerically; inequalities, Taylor polynomials, partial fractions, closed-form sums, systems, and the step checker for expressions, equations and inequalities in one unknown.
 - **A2 Math feature set (October and November 2026):** see the ticked items in A2.
 - **Project review and refactor pass (December 2026):** the review's bugs fixed (#143 to #145), then #146 onward: dead code and outdated documents removed; the client in folders by topic; routes, providers, tool definitions, tool search, math utilities, polygons, managers and workspace restore split into small modules; tools bound straight to their managers.
 - **Looked into and dropped:** OpenAI OAuth (subscription and API billing are separate systems).
@@ -97,7 +97,7 @@ Done: `mathud_desktop.py` opens a native window, works offline and starts in abo
 
 ### CAS reliability
 SymPy on the server answers, and the browser checks each answer numerically. Open:
-1. **Step checker for equations and inequalities** — `check_steps` compares expressions today; next it compares solution sets and finds steps that gain or lose roots, for the model's own derivations and for a user's worked solution (including from a photo).
+1. **Step checker for formulas** — `check_steps` compares expressions, and equations and inequalities in one unknown by their solution sets. Next, formulas with several letters (`A = b*h/2` to `h = 2A/b`), compared at sample values of the other letters; today it asks for their values in `given`.
 2. Statistics leftovers: Spearman's r, the sums (Σx, Σx², Σxy), frequency lists, the aliases `stdevp`/`varp`, and math.js's `stdev([5])` = 0.
 3. Symbolic ODE solving (optional, V, 2026-10-16).
 
@@ -106,7 +106,7 @@ Done: a workspace carries its chat, and switching providers hands the conversati
 
 ## A2. Exploration features
 
-Numbered by topic. The math feature set of October 2026 is complete. Next are the step checker for equations and inequalities (A1) and dynamic geometry (11, 12, 16). Optional, as wanted: adaptive plotting beyond the correctness pass, calculus visuals, slope fields, conic analysis, tangent constructions, a table of values, more distributions (gamma, beta, log-normal, hypergeometric, negative binomial), more tests (two-sample F, ANOVA, regression t, exact binomial, Wilson intervals, sample size), self-intersections of one curve. Parked by the scope rule (V, 2026-10-16): 5-point conics, pole/polar, circle inversion, phase portraits, vector fields, curvature and point sets.
+Numbered by topic. The math feature set of October 2026 is complete. Next are the step checker for formulas (A1) and dynamic geometry (11, 12, 16). Optional, as wanted: adaptive plotting beyond the correctness pass, calculus visuals, slope fields, conic analysis, tangent constructions, a table of values, more distributions (gamma, beta, log-normal, hypergeometric, negative binomial), more tests (two-sample F, ANOVA, regression t, exact binomial, Wilson intervals, sample size), self-intersections of one curve. Parked by the scope rule (V, 2026-10-16): 5-point conics, pole/polar, circle inversion, phase portraits, vector fields, curvature and point sets.
 
 1. ~~**Parameters and sliders**~~ Done (#138, #141).
 2. ~~**Roots, extrema, inflection points, intersections of plotted functions**~~ Done. Open: self-intersections of one curve, and intersections with implicit curves.

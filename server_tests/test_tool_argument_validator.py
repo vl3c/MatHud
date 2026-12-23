@@ -1215,6 +1215,13 @@ class TestConstraints(unittest.TestCase):
         self.assertTrue(any("at least 2" in e and "got 1" in e for e in result["errors"]))
         self.assertTrue(ToolArgumentValidator.validate("check_steps", {"steps": ["x^2", "x*x"]})["valid"])
 
+    def test_check_steps_given_is_a_list_of_text_or_null(self) -> None:
+        steps = ["x^2 = 9", "x = 3"]
+        for given, valid in ((["x > 0"], True), (None, True), ("x > 0", False), ([3], False)):
+            with self.subTest(given=given):
+                result = ToolArgumentValidator.validate("check_steps", {"steps": steps, "given": given})
+                self.assertEqual(result["valid"], valid, result)
+
     def test_taylor_polynomial_order_is_an_integer(self) -> None:
         """taylor_polynomial's order must be an integer; every argument is required."""
         args = {"expression": "e^x", "variable": "x", "point": "0", "order": 3}

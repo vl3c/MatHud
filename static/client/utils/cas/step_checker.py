@@ -1,4 +1,7 @@
-"""The check_steps tool: is each step of a derivation equivalent to the one before?
+"""The check_steps tool: does each step of a derivation follow from the one before?
+
+Steps are all expressions, or all equations and inequalities. The latter are compared by
+their real solutions (utils.cas.relation_checker). The rest of this module checks expressions:
 
 Each step is an expression in standard syntax. Steps go through the input pipeline the
 solve tool uses (InequalitySolver.prepared: Unicode notation, sin^2(x), ln, |x| bars, x(x+2)
@@ -38,11 +41,10 @@ covers the module with Python stand-ins for them.
 
 from __future__ import annotations
 
-import re
 import time
-from typing import Any, Dict, FrozenSet, List, Optional, Sequence, Set, Tuple, cast
+from typing import Any, Dict, List, Optional, Sequence, cast
 
-from utils.cas.cas_text import NAME_HINT, has_inequality, split_top_level_terms
+from utils.cas.cas_text import NAME_HINT, split_top_level_terms
 from utils.cas.equivalence import (
     EQUIVALENT,
     NOT_EQUIVALENT,
@@ -55,7 +57,17 @@ from utils.cas.equivalence import (
     json_number,
     point_text,
 )
-from utils.cas.tool_input import normalize_symbols
+from utils.cas.misread_names import (
+    calculator_spellings,
+    glued_names,
+    lone_name,
+    misread_pair,
+    misspellings,
+    variables_in,
+    with_name_note,
+)
+from utils.cas.relation_checker import check_relations
+from utils.cas.step_relations import Statement, parse_step
 
 MIN_STEPS = 2
 MAX_STEPS = 12
@@ -68,89 +80,6 @@ NUMERIC = "numeric"
 SYMBOLIC = "symbolic"
 BOTH = "symbolic+numeric"
 NEITHER = "none"
-
-_EQUATION_REFUSAL = (
-    "check_steps takes expressions; equations and inequalities come next. For a chain a = b = c, pass a, b and c."
-)
-_SINGLE_LETTER = re.compile(r"^[A-Za-zͰ-Ͽ]$")
-
-
-_CONSTANTS = ("e", "pi")
-# Longer names are never split into factors or calls
-_MAX_SPLIT_LENGTH = 40
-# Greek letters spelled out: one-letter variables
-_GREEK_NAMES = frozenset(
-    "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron rho sigma tau"
-    " upsilon phi chi psi omega".split()
-)
-# A letter and digits, such as x2: x squared or 2x when x is a variable too
-_INDEXED = re.compile(r"^([A-Za-z])(\d+)$")
-
-
-def _calculator_spellings() -> FrozenSet[str]:
-    """The functions calculators apply without parentheses (sin, ln, sqrt): never a variable."""
-    from expressions.expression_functions import CALCULATOR_SPELLINGS
-
-    return frozenset(CALCULATOR_SPELLINGS)
-
-
-def _function_spellings() -> FrozenSet[str]:
-    """Every spelling of a function (sin, ln, sine, gamma, max)."""
-    from expressions.expression_functions import BY_NAME, CALL_ALIASES, WORD_ALIASES
-
-    names: Set[str] = set(BY_NAME) | set(_calculator_spellings()) | set(CALL_ALIASES) | set(WORD_ALIASES)
-    return frozenset(names)
-
-
-def _glued_names() -> List[str]:
-    """The calculator functions a name may be glued to (sinx, sinxy, sinxcosx, sechx), longest
-    first."""
-    from expressions.expression_functions import GLUED_CALL_NAMES
-
-    return sorted(GLUED_CALL_NAMES, key=len, reverse=True)
-
-
-def _pieces(name: str, letters: Set[str]) -> Optional[List[str]]:
-    """name split into letters, e and pi (xye -> [x, y, e]), or None (also for a name longer
-    than _MAX_SPLIT_LENGTH)."""
-    if len(name) > _MAX_SPLIT_LENGTH:
-        return None
-    parts = sorted(letters | set(_CONSTANTS), key=len, reverse=True)
-    # found[i]: the pieces of name[i:], or None; worked from the end, so it takes linear time
-    found: Dict[int, Optional[List[str]]] = {len(name): []}
-    for start in range(len(name) - 1, -1, -1):
-        found[start] = None
-        for part in parts:
-            rest = found.get(start + len(part)) if name.startswith(part, start) else None
-            if rest is not None:
-                found[start] = [part] + rest
-                break
-    return found[0]
-
-
-def _call_pieces(name: str, letters: Set[str]) -> Optional[List[str]]:
-    """name split into glued calls and letters, with a call among them (sinxcosx ->
-    [sin(x), cos(x)], xsinxcosx -> [x, sin(x), cos(x)]), or None (also for a name longer than
-    _MAX_SPLIT_LENGTH). Worked from the end, so a failed split takes linear time."""
-    if len(name) > _MAX_SPLIT_LENGTH:
-        return None
-    # found[i]: (pieces of name[i:], whether a call is among them), or None
-    found: Dict[int, Optional[Tuple[List[str], bool]]] = {len(name): ([], False)}
-    for start in range(len(name) - 1, -1, -1):
-        found[start] = None
-        for function in _glued_names():
-            after = start + len(function)
-            if name.startswith(function, start) and name[after : after + 1].isalpha():
-                rest = found.get(after + 1)
-                if rest is not None:
-                    found[start] = ([f"{function}({name[after]})"] + rest[0], True)
-                    break
-        if found[start] is None and name[start] in letters:
-            rest = found.get(start + 1)
-            if rest is not None and rest[1]:
-                found[start] = ([name[start]] + rest[0], True)
-    result = found[0]
-    return result[0] if result is not None and result[1] else None
 
 
 class PreparedStep:
@@ -196,8 +125,12 @@ class StepChecker:
     """Every method is static."""
 
     @staticmethod
-    def check_steps(steps: Any) -> Any:
+    def check_steps(steps: Any, given: Any = None) -> Any:
         """The verdict on each step of a derivation, as a dict, or "Error: ..." for bad input.
+
+        given lists facts that hold for all the steps of an equation or inequality ("x > 0",
+        "b = 6"). Its results also have "solutions" (step 1's) and the verdicts
+        gains_solutions and loses_solutions (relation_checker).
 
         Returns {"verdict", "first_wrong_step", "steps": [{"step", "verdict", "method",
         "reason"?, "counterexample"?, "note"?}, ...], "summary"} with a record for each step
@@ -205,6 +138,11 @@ class StepChecker:
         """
         try:
             texts = StepChecker._validated(steps)
+            statements = StepChecker._statements(texts)
+            if statements:
+                return check_relations(texts, statements, given)
+            if given:
+                raise ValueError("given goes with equations and inequalities; leave it null for expressions.")
         except ValueError as error:
             return f"Error: {error}"
         prepared = [StepChecker._prepare(index + 1, text) for index, text in enumerate(texts)]
@@ -219,7 +157,7 @@ class StepChecker:
     @staticmethod
     def _validated(steps: Any) -> List[str]:
         if isinstance(steps, str) or not isinstance(steps, (list, tuple)):
-            raise ValueError("steps must be a list of expressions, one per step.")
+            raise ValueError("steps must be a list of expressions, equations or inequalities, one per step.")
         if len(steps) < MIN_STEPS:
             raise ValueError("a derivation needs at least 2 steps.")
         if len(steps) > MAX_STEPS:
@@ -227,32 +165,46 @@ class StepChecker:
         texts: List[str] = []
         for number, step in enumerate(steps, start=1):
             if not isinstance(step, str) or not step.strip():
-                raise ValueError(f"step {number} must be a non-empty expression.")
+                raise ValueError(f"step {number} must be a non-empty text.")
             if len(step) > MAX_STEP_LENGTH:
                 raise ValueError(f"step {number} is longer than {MAX_STEP_LENGTH} characters.")
-            normalized = StepChecker._normalized(step)
-            if "=" in normalized or has_inequality(normalized):
-                raise ValueError(f"step {number} ({step.strip()}) is an equation or inequality. {_EQUATION_REFUSAL}")
             texts.append(step.strip())
         return texts
 
     @staticmethod
-    def _normalized(text: str) -> str:
-        """text with Unicode notation (≤, ≠, ...) rewritten, as the solve tool reads it."""
-        return str(normalize_symbols(text))
+    def _statements(texts: Sequence[str]) -> List[Statement]:
+        """Each step as an equation or inequality, or [] when all are expressions."""
+        statements: List[Statement] = []
+        expression = 0
+        for number, text in enumerate(texts, start=1):
+            try:
+                statement = parse_step(text)
+            except ValueError as error:
+                raise ValueError(f"step {number} ({text}): {error}.") from None
+            if statement is None:
+                expression = expression or number
+            else:
+                statements.append(statement)
+        if statements and expression:
+            raise ValueError(
+                f"step {expression} ({texts[expression - 1]}) is an expression, but other steps are equations or "
+                "inequalities; write every step as one, or every step as an expression. For a chain a = b = c of "
+                "expressions, pass a, b and c."
+            )
+        return statements
 
     @staticmethod
     def _prepare(number: int, text: str) -> PreparedStep:
         step = PreparedStep(number, text)
         try:
-            found = StepChecker._misspellings(text)
+            found = misspellings(text)
         except Exception:
             found = []
         step.bare = next((m.reason for m in found if m.bare), "")
         step.glued = [m for m in found if not m.bare]
         try:
             step.prepared = StepChecker._prepared_text(text)
-            step.variables = StepChecker._variables(step.prepared)
+            step.variables = variables_in(step.prepared)
         except Exception as error:
             step.read_error = _message(error)
             return step
@@ -266,24 +218,11 @@ class StepChecker:
         return step
 
     @staticmethod
-    def _misspellings(text: str) -> List[Any]:
-        """The calculator spellings in text (InequalitySolver.misspellings)."""
-        from utils.cas.inequality_solver import InequalitySolver
-
-        return list(InequalitySolver.misspellings(text))
-
-    @staticmethod
     def _prepared_text(text: str) -> str:
         """The text both engines read (InequalitySolver.prepared)."""
         from utils.cas.inequality_solver import InequalitySolver
 
         return str(InequalitySolver.prepared(text))
-
-    @staticmethod
-    def _variables(text: str) -> List[str]:
-        from utils.cas.symbolic_checks import SymbolicChecks
-
-        return list(SymbolicChecks.expression_variables(text))
 
     @staticmethod
     def _evaluator(text: str) -> Optional[Evaluator]:
@@ -303,50 +242,23 @@ class StepChecker:
     @staticmethod
     def _check_pair(previous: PreparedStep, step: PreparedStep, budget: _Budget) -> Dict[str, Any]:
         record: Dict[str, Any] = {"step": step.number}
-        misread = (
-            previous.bare
-            or step.bare
-            or StepChecker._misread_name(previous, step)
-            or StepChecker._misread_name(step, previous)
-        )
+        misread = misread_pair(previous, step)
         if misread:
             return dict(record, verdict=UNDECIDED, method=NEITHER, reason=misread)
-        # the glued calls first: their hint names the call (cost: write cos(t))
-        glued = sorted(previous.glued + step.glued, key=lambda misspelling: not misspelling.call)
+        glued = glued_names(previous, step)
         result = StepChecker._verdict(record, previous, step, budget, numeric_only=bool(glued))
         if result.get("verdict") == EQUIVALENT:
-            return StepChecker._noted(result, [misspelling for misspelling in glued if misspelling.call])
+            return dict(with_name_note(result, [misspelling for misspelling in glued if misspelling.call]))
         if glued:
             # sinx read as a variable: a spelling never makes a step wrong
             return dict(record, verdict=UNDECIDED, method=NEITHER, reason=glued[0].reason)
-        lone = StepChecker._lone_name(previous, step)
+        lone = lone_name(previous, step)
         if lone is not None and result.get("verdict") == NOT_EQUIVALENT:
             # a name only one step has may be a spelling the checks do not know (exe, mx)
             return dict(
                 record, verdict=UNDECIDED, method=NEITHER, reason=f"{lone} is read as one variable; {NAME_HINT}"
             )
         return result
-
-    @staticmethod
-    def _noted(result: Dict[str, Any], called: List[Any]) -> Dict[str, Any]:
-        """An equivalent result, with a note on the first glued call read as a variable (sinx)."""
-        if not called:
-            return result
-        name, call = called[0].name, called[0].call
-        note = f"{name} is read as one variable (for the function, write {call}); the steps agree either way"
-        return dict(result, note=f"{result['note']}; {note}" if result.get("note") else note)
-
-    @staticmethod
-    def _lone_name(previous: PreparedStep, step: PreparedStep) -> Optional[str]:
-        """A name of two letters or more, without "_", that one step has and the other has not
-        and that is no function or Greek letter (exe, mx, sqrt2), or None."""
-        for first, second in ((previous, step), (step, previous)):
-            for name in first.variables:
-                if name in second.variables or "_" in name or name in _GREEK_NAMES:
-                    continue
-                if sum(character.isalpha() for character in name) >= 2 and name not in _function_spellings():
-                    return str(name)
-        return None
 
     @staticmethod
     def _verdict(
@@ -357,7 +269,7 @@ class StepChecker:
         numeric: Optional[EquivalenceReport] = None
         if previous.evaluator is not None and step.evaluator is not None:
             # a function name is never bound as a variable (it would hide the function)
-            variables = sorted((set(previous.variables) | set(step.variables)) - _calculator_spellings())
+            variables = sorted((set(previous.variables) | set(step.variables)) - calculator_spellings())
             numeric = compare(previous.evaluator, step.evaluator, variables, previous.scale, step.scale)
             if numeric.verdict == EQUIVALENT:
                 return StepChecker._equivalent(record, previous, step, numeric, NUMERIC)
@@ -367,65 +279,6 @@ class StepChecker:
         if numeric is None:
             return StepChecker._without_numeric(record, previous, step, sympy)
         return StepChecker._combined(record, previous, step, numeric, sympy)
-
-    @staticmethod
-    def _misread_name(step: PreparedStep, other: PreparedStep) -> Optional[str]:
-        """Why a name in step is not what the writer meant, or None.
-
-        Misread, as math.js and SymPy read each of them as one variable: a calculator function
-        read as a variable, another function name used as a variable (gamma, which neither
-        engine reads as one), a function glued to more than one letter (sinxy, sinxcosx), and
-        a name made of the other step's one-letter variables, e and pi (xy against x and y), x2
-        beside x, and xy against yx. Names with "_" and longer names (costs, cos_theta,
-        seconds) are variables.
-        """
-        others = set(other.variables)
-        letters = {name for name in others | set(step.variables) if _SINGLE_LETTER.match(name)}
-        glued = {misspelling.name for misspelling in step.glued if misspelling.call}
-        for name in step.variables:
-            if name in glued:
-                continue  # the caller decides (sinx, xe, sqrt2)
-            if name in _calculator_spellings():
-                return f"{name} is a function, but it is read as a variable here; write {name}(x) with parentheses"
-            if name in _function_spellings():
-                return f"{name} is the name of a function, which the engines cannot read as a variable; rename it"
-            if len(name) < 2 or name in others or "_" in name:
-                continue
-            indexed = _INDEXED.match(name)
-            if indexed is not None and indexed.group(1) in letters:
-                letter, digits = indexed.groups()
-                return f"{name} is read as one variable; write {letter}^{digits} or {digits}*{letter}"
-            reordered = next((o for o in others if o != name and sorted(o) == sorted(name)), None)
-            if reordered is not None and name.isalpha() and len(name) <= 4:
-                return f"{name} and {reordered} are each read as one variable; write {'*'.join(name)}"
-            hint = StepChecker._glued_hint(name, letters)
-            if hint is not None:
-                return f"{name} is read as one variable; write {hint}"
-            pieces = _pieces(name, {letter for letter in others if _SINGLE_LETTER.match(letter)})
-            if pieces is None:
-                continue
-            factors = [piece for piece in pieces if piece not in _CONSTANTS]
-            if len(factors) == len(pieces):
-                return (
-                    f"{name} is read as one variable, but the other step has {' and '.join(factors)}; "
-                    f"write {'*'.join(pieces)}"
-                )
-            return f"{name} is read as one variable; write {'*'.join(pieces)}"
-        return None
-
-    @staticmethod
-    def _glued_hint(name: str, letters: Set[str]) -> Optional[str]:
-        """sin(x*y) for sinxy, sin(x)*cos(x) for sinxcosx: a calculator function glued to more
-        letters than the input pipeline splits; None for other names."""
-        calls = _call_pieces(name, letters | {name[-1]})
-        if calls is not None and len(calls) > 1:
-            return "*".join(calls)
-        for function in _glued_names():
-            if name.startswith(function):
-                pieces = _pieces(name[len(function) :], letters)
-                if pieces and len(pieces) > 1 and not set(pieces) & set(_CONSTANTS):
-                    return f"{function}({'*'.join(pieces)})"
-        return None
 
     @staticmethod
     def _sympy_verdict(previous: PreparedStep, step: PreparedStep, budget: _Budget) -> Dict[str, Any]:

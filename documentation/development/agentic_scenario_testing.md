@@ -227,7 +227,7 @@ As built, I3 also checks that a circle arc's endpoints lie on its circle and tha
 - It has two jobs:
   - It is a standalone app regression suite: invariants and outcome checks over realistic call chains.
   - It validates the scenarios themselves. A new scenario must replay green, or carry a `known` mark for each failing check, before it is merged. That proves the checks are correct for a known-good call sequence.
-- The whole catalogue (113 scenarios) takes about 50 s.
+- The whole catalogue (114 scenarios) takes about 50 s.
 
 **Live (`--mode live`).**
 

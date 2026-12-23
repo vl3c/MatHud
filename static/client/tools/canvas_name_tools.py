@@ -85,7 +85,7 @@ _TOOLS: Dict[str, _Texts] = {
         "variables",
         system=True,
     ),
-    "check_steps": _Texts(("steps",), ("steps",)),
+    "check_steps": _Texts(("steps", "given"), ("steps", "given")),
     "taylor_polynomial": _Texts(
         ("expression", "variable", "point", "order"), ("expression", "point"), "variable", parameter_values=True
     ),

@@ -271,7 +271,13 @@ Check my working: (x+1)^2 - 1, x^2 + 2x + 1 - 1, x^2 + 2x, x(x+2).
 Is sin(x)^2/(1 - cos(x)) equivalent to 1 + cos(x)?
 Did I make a mistake going from log(x^2) to 2log(x)? (Equivalent where both are defined; 2log(x) is undefined for x < 0.)
 Verify each step: (a + b)^2, a^2 + 2a*b + b^2, a^2 + b^2. (Write 2a*b: 2ab is read as the one variable ab.)
-Before you present a long simplification, check your own steps with check_steps. (Steps are expressions; write a chain a = b = c as a, b, c. Equations and inequalities are not checked yet.)
+Before you present a long simplification, check your own steps with check_steps. (Write a chain a = b = c as a, b, c.)
+Check my solution: x^2 = 4x, so x = 4. (Step 2 loses x = 0, by dividing by x.)
+Where did I go wrong: -2x > 6, x > -3? (The sign was not turned: x < -3.)
+Check this: sqrt(x+2) = x, x+2 = x^2, x = 2 or x = -1, x = 2. (Right: squaring gained x = -1 and the last step drops it.)
+Check my solution on 0 <= x <= 2pi: sin(x)cos(x) = cos(x), sin(x) = 1. (Loses x = 3pi/2, where cos(x) = 0.)
+For a triangle with b = 6 and h = 4, is this right: A = b*h/2, A = 6*4/2, A = 24? (Step 3 is wrong: 12.)
+Before you present the solution of an equation, check your own steps with check_steps. (All steps are equations or inequalities in one unknown; conditions such as x > 0 go in given.)
 
 # Numeric Solver (Transcendental and Nonlinear Systems)
 Numerically solve sin(x) = 0.5.

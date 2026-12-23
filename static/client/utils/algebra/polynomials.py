@@ -55,6 +55,21 @@ def coefficients(tree: Any, max_degree: int = MAX_DEGREE) -> Optional[List[float
     return values
 
 
+def ratio_coefficients(tree: Any, max_degree: int = MAX_DEGREE) -> Optional[Tuple[List[float], List[float]]]:
+    """(numerator, denominator), each [c0, c1, ...], of the rational function the tree stands
+    for, or None when it is not one of degree at most max_degree. Common factors stay in
+    both: (x^2-1)/(x-1) has a denominator that is 0 at the hole 1."""
+    try:
+        numerator, denominator = _expand(tree, max_degree)
+        top = [float(coefficient) for coefficient in _trimmed(numerator)]
+        bottom = [float(coefficient) for coefficient in _trimmed(denominator)]
+    except (_NotPolynomial, ArithmeticError, ValueError, TypeError):
+        return None
+    if bottom == [0.0] or not all(math.isfinite(value) for value in top + bottom):
+        return None
+    return top, bottom
+
+
 def _expand(tree: Any, max_degree: int) -> Ratio:
     kind = tree[0]
     one: Polynomial = [Fraction(1)]
@@ -179,7 +194,7 @@ def _number_power(base: Coefficient, exponent: Coefficient) -> Coefficient:
     value = float(base) ** float(exponent)
     if isinstance(value, complex) or not math.isfinite(value):
         raise _NotPolynomial()
-    return value
+    return float(value)
 
 
 def _quotient(numerator: Polynomial, denominator: Polynomial) -> Polynomial:

@@ -54,6 +54,7 @@ from .test_inequality_solver import (
     TestInequalitySolverSympy,
     TestInequalitySolverWithoutSympy,
 )
+from .test_relation_steps import TestRelationSteps
 from .test_step_checker import TestStepCheckerHelpers, TestStepCheckerSympy, TestStepCheckerWithoutSympy
 from .test_taylor import TestTaylorSympy, TestTaylorWithoutSympy
 from .test_partial_fractions import TestPartialFractionsSympy, TestPartialFractionsWithoutSympy
@@ -592,6 +593,7 @@ class Tests:
             TestStepCheckerHelpers,
             TestStepCheckerSympy,
             TestStepCheckerWithoutSympy,
+            TestRelationSteps,
             TestTaylorSympy,
             TestTaylorWithoutSympy,
             TestPartialFractionsSympy,
