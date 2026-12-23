@@ -61,7 +61,7 @@ class MathUtils:
         EPSILON (float): Global tolerance constant (1e-9) for floating-point comparisons
     """
 
-    # Epsilon (tolerance)
+    # Coordinates closer than this are equal
     EPSILON = 1e-9
     MAX_SERIES_TERMS = 100000
     MAX_NUMERIC_INTEGRATION_STEPS = 10000
@@ -297,7 +297,7 @@ class MathUtils:
         origin = Position(sp1x, sp1y)
         p1 = Position(sp2x, sp2y)
         p2 = Position(px, py)
-        cross_product = MathUtils.cross_product(origin, p1, p2)
+        cross = MathUtils.cross_product(origin, p1, p2)
 
         # Calculate segment length for a better threshold
         segment_length = math.sqrt((sp2x - sp1x) ** 2 + (sp2y - sp1y) ** 2)
@@ -305,7 +305,7 @@ class MathUtils:
         # |cross| / length is the point's distance from the segment's line. Allow up to 0.01
         # (tolerates rounded coordinates), but scale with the segment length so tiny segments
         # are not over-matched and very long ones are not under-matched.
-        distance = abs(cross_product) / segment_length
+        distance = abs(cross) / segment_length
         threshold = max(1e-5 * segment_length, min(0.01, 1e-3 * segment_length))
 
         return distance < threshold
@@ -673,12 +673,12 @@ class MathUtils:
         Returns:
             bool: True if vectors form a right angle, False otherwise
         """
-        dot_product = MathUtils.dot_product(origin, p1, p2)
+        dot = MathUtils.dot_product(origin, p1, p2)
         # Normalize by the vector lengths so the tolerance is independent of scale
         norms = math.hypot(p1.x - origin.x, p1.y - origin.y) * math.hypot(p2.x - origin.x, p2.y - origin.y)
         if norms == 0:
             return False
-        return abs(dot_product) / norms < 1e-9
+        return abs(dot) / norms < 1e-9
 
     @staticmethod
     def is_rectangle(
@@ -740,8 +740,6 @@ class MathUtils:
                 return False
 
         return True
-
-    # DEPRECATED BUT FASTER
 
     @staticmethod
     def points_orientation(
