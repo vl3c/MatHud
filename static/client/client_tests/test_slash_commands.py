@@ -108,6 +108,9 @@ class MockWorkspaceManager:
         self.chat_restored = True
         return self.load_workspace(name)
 
+    def snapshot_canvas_state(self) -> Dict[str, Any]:
+        return {"Points": [], "view": {"scale_factor": 25.0}}
+
     def list_workspaces(self) -> str:
         return "workspace1, workspace2"
 
@@ -440,7 +443,8 @@ class TestUtilityCommands(unittest.TestCase):
         self.assertTrue(result.success)
         # Should return valid JSON (not wrapped in markdown)
         self.assertTrue(result.message.strip().startswith("{"))
-        self.assertIsNotNone(result.data)
+        # The same state a saved workspace holds, so that /import opens it with its view
+        self.assertEqual(result.data, self.workspace_manager.snapshot_canvas_state())
 
     def test_cmd_import_no_args(self) -> None:
         """Test /import without arguments."""
