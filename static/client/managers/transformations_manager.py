@@ -443,17 +443,18 @@ class TransformationsManager:
         self,
         name: str,
         axis: str,
-        line_a: float = 0,
-        line_b: float = 0,
-        line_c: float = 0,
-        segment_name: str = "",
+        line_a: Optional[float] = None,
+        line_b: Optional[float] = None,
+        line_c: Optional[float] = None,
+        segment_name: Optional[str] = None,
     ) -> bool:
         """Reflect a drawable across an axis or line.
 
         Args:
             name: Name of the drawable to reflect
             axis: One of 'x_axis', 'y_axis', 'line', or 'segment'
-            line_a, line_b, line_c: Coefficients for ``ax + by + c = 0`` (axis='line')
+            line_a, line_b, line_c: Coefficients for ``ax + by + c = 0`` (axis='line');
+                None counts as 0
             segment_name: Named segment to use as reflection axis (axis='segment')
 
         Raises:
@@ -462,10 +463,10 @@ class TransformationsManager:
         if axis not in ("x_axis", "y_axis", "line", "segment"):
             raise ValueError(f"Invalid reflection axis '{axis}'; use x_axis, y_axis, line, or segment")
 
-        a, b, c = float(line_a), float(line_b), float(line_c)
+        a, b, c = (0.0 if value is None else float(value) for value in (line_a, line_b, line_c))
 
         if axis == "segment":
-            a, b, c = self._resolve_segment_to_line(segment_name)
+            a, b, c = self._resolve_segment_to_line(str(segment_name) if segment_name else "")
             axis = "line"
         elif axis == "line":
             if a * a + b * b < 1e-18:

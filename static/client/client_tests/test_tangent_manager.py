@@ -35,7 +35,7 @@ class TestTangentToFunction(TestTangentManager):
     def test_tangent_to_parabola_at_origin(self) -> None:
         """Tangent to y=x^2 at x=0 should be horizontal (slope=0)."""
         self.canvas.draw_function("x^2", "f1")
-        segment = self.canvas.create_tangent_line("f1", 0)
+        segment = self.canvas.drawable_manager.tangent_manager.create_tangent_line("f1", 0)
 
         # Tangent at x=0 has slope 0 (y'=2x, y'(0)=0)
         # Point is (0, 0)
@@ -46,7 +46,7 @@ class TestTangentToFunction(TestTangentManager):
     def test_tangent_to_parabola_at_x_equals_1(self) -> None:
         """Tangent to y=x^2 at x=1 should have slope 2."""
         self.canvas.draw_function("x^2", "f1")
-        segment = self.canvas.create_tangent_line("f1", 1, length=2.0)
+        segment = self.canvas.drawable_manager.tangent_manager.create_tangent_line("f1", 1, length=2.0)
 
         # Tangent at x=1 has slope 2 (y'=2x, y'(1)=2)
         # Point is (1, 1)
@@ -60,7 +60,7 @@ class TestTangentToFunction(TestTangentManager):
     def test_tangent_to_sine_at_origin(self) -> None:
         """Tangent to y=sin(x) at x=0 should have slope 1."""
         self.canvas.draw_function("sin(x)", "f1")
-        segment = self.canvas.create_tangent_line("f1", 0)
+        segment = self.canvas.drawable_manager.tangent_manager.create_tangent_line("f1", 0)
 
         # y' = cos(x), y'(0) = 1
         # Point is (0, 0)
@@ -73,7 +73,7 @@ class TestTangentToFunction(TestTangentManager):
     def test_tangent_with_custom_length(self) -> None:
         """Test that custom length is respected."""
         self.canvas.draw_function("x", "f1")
-        segment = self.canvas.create_tangent_line("f1", 0, length=10.0)
+        segment = self.canvas.drawable_manager.tangent_manager.create_tangent_line("f1", 0, length=10.0)
 
         # Calculate actual length
         dx = segment.point2.x - segment.point1.x
@@ -84,19 +84,19 @@ class TestTangentToFunction(TestTangentManager):
     def test_tangent_with_custom_color(self) -> None:
         """Test that custom color is applied."""
         self.canvas.draw_function("x", "f1")
-        segment = self.canvas.create_tangent_line("f1", 0, color="red")
+        segment = self.canvas.drawable_manager.tangent_manager.create_tangent_line("f1", 0, color="red")
         self.assertEqual(segment.color, "red")
 
     def test_tangent_inherits_curve_color(self) -> None:
         """Test that tangent inherits curve color by default."""
         self.canvas.draw_function("x", "f1", color="blue")
-        segment = self.canvas.create_tangent_line("f1", 0)
+        segment = self.canvas.drawable_manager.tangent_manager.create_tangent_line("f1", 0)
         self.assertEqual(segment.color, "blue")
 
     def test_tangent_to_nonexistent_curve_raises(self) -> None:
         """Test that error is raised for nonexistent curve."""
         with self.assertRaises(ValueError):
-            self.canvas.create_tangent_line("nonexistent", 0)
+            self.canvas.drawable_manager.tangent_manager.create_tangent_line("nonexistent", 0)
 
 
 class TestNormalToFunction(TestTangentManager):
@@ -105,7 +105,7 @@ class TestNormalToFunction(TestTangentManager):
     def test_normal_to_parabola_at_origin(self) -> None:
         """Normal to y=x^2 at x=0 should be vertical."""
         self.canvas.draw_function("x^2", "f1")
-        segment = self.canvas.create_normal_line("f1", 0)
+        segment = self.canvas.drawable_manager.tangent_manager.create_normal_line("f1", 0)
 
         # Tangent at x=0 is horizontal (slope=0)
         # Normal should be vertical (both points have same x)
@@ -114,7 +114,7 @@ class TestNormalToFunction(TestTangentManager):
     def test_normal_to_parabola_at_x_equals_1(self) -> None:
         """Normal to y=x^2 at x=1 should have slope -0.5."""
         self.canvas.draw_function("x^2", "f1")
-        segment = self.canvas.create_normal_line("f1", 1, length=2.0)
+        segment = self.canvas.drawable_manager.tangent_manager.create_normal_line("f1", 1, length=2.0)
 
         # Tangent slope = 2, so normal slope = -1/2
         dx = segment.point2.x - segment.point1.x
@@ -127,8 +127,8 @@ class TestNormalToFunction(TestTangentManager):
         """Test that normal is perpendicular to tangent."""
         self.canvas.draw_function("x^3", "f1")
 
-        tangent = self.canvas.create_tangent_line("f1", 1, length=4.0)
-        normal = self.canvas.create_normal_line("f1", 1, length=4.0)
+        tangent = self.canvas.drawable_manager.tangent_manager.create_tangent_line("f1", 1, length=4.0)
+        normal = self.canvas.drawable_manager.tangent_manager.create_normal_line("f1", 1, length=4.0)
 
         # Calculate slopes
         t_dx = tangent.point2.x - tangent.point1.x
@@ -147,7 +147,7 @@ class TestTangentToCircle(TestTangentManager):
     def test_tangent_to_circle_at_angle_0(self) -> None:
         """Tangent to circle at angle 0 (rightmost point) should be vertical."""
         circle = self.canvas.create_circle(0, 0, 3)
-        segment = self.canvas.create_tangent_line(circle.name, 0)
+        segment = self.canvas.drawable_manager.tangent_manager.create_tangent_line(circle.name, 0)
 
         # At angle 0, point is (3, 0), tangent is vertical
         self.assertAlmostEqual(segment.point1.x, segment.point2.x, places=5)
@@ -156,7 +156,7 @@ class TestTangentToCircle(TestTangentManager):
     def test_tangent_to_circle_at_angle_pi_over_2(self) -> None:
         """Tangent to circle at angle pi/2 (top) should be horizontal."""
         circle = self.canvas.create_circle(0, 0, 3)
-        segment = self.canvas.create_tangent_line(circle.name, math.pi / 2)
+        segment = self.canvas.drawable_manager.tangent_manager.create_tangent_line(circle.name, math.pi / 2)
 
         # At angle pi/2, point is (0, 3), tangent is horizontal
         self.assertAlmostEqual(segment.point1.y, segment.point2.y, places=5)
@@ -166,7 +166,7 @@ class TestTangentToCircle(TestTangentManager):
         """Normal to circle should pass through center."""
         cx, cy = 2.0, 3.0
         circle = self.canvas.create_circle(cx, cy, 5)
-        segment = self.canvas.create_normal_line(circle.name, math.pi / 4, length=10.0)
+        segment = self.canvas.drawable_manager.tangent_manager.create_normal_line(circle.name, math.pi / 4, length=10.0)
 
         # Check that the line (extended) passes through center
         # Using the line equation: (y - y1) / (y2 - y1) = (x - x1) / (x2 - x1)
@@ -189,7 +189,7 @@ class TestTangentToEllipse(TestTangentManager):
     def test_tangent_to_ellipse_at_angle_0(self) -> None:
         """Tangent to ellipse at angle 0 should be vertical."""
         ellipse = self.canvas.create_ellipse(0, 0, 4, 2, 0)
-        segment = self.canvas.create_tangent_line(ellipse.name, 0)
+        segment = self.canvas.drawable_manager.tangent_manager.create_tangent_line(ellipse.name, 0)
 
         # At angle 0, point is (4, 0), tangent is vertical
         self.assertAlmostEqual(segment.point1.x, segment.point2.x, places=5)
@@ -198,7 +198,7 @@ class TestTangentToEllipse(TestTangentManager):
     def test_tangent_to_ellipse_at_angle_pi_over_2(self) -> None:
         """Tangent to ellipse at angle pi/2 should be horizontal."""
         ellipse = self.canvas.create_ellipse(0, 0, 4, 2, 0)
-        segment = self.canvas.create_tangent_line(ellipse.name, math.pi / 2)
+        segment = self.canvas.drawable_manager.tangent_manager.create_tangent_line(ellipse.name, math.pi / 2)
 
         # At angle pi/2, point is (0, 2), tangent is horizontal
         self.assertAlmostEqual(segment.point1.y, segment.point2.y, places=5)
@@ -211,7 +211,7 @@ class TestTangentToParametricFunction(TestTangentManager):
     def test_tangent_to_parametric_circle_at_t_0(self) -> None:
         """Tangent to parametric circle at t=0 should be vertical."""
         self.canvas.draw_parametric_function("cos(t)", "sin(t)", "p1")
-        segment = self.canvas.create_tangent_line("p1", 0)
+        segment = self.canvas.drawable_manager.tangent_manager.create_tangent_line("p1", 0)
 
         # At t=0: x=cos(0)=1, y=sin(0)=0
         # dx/dt=-sin(t), dy/dt=cos(t)
@@ -222,7 +222,7 @@ class TestTangentToParametricFunction(TestTangentManager):
     def test_tangent_to_parametric_circle_at_t_pi_over_2(self) -> None:
         """Tangent to parametric circle at t=pi/2 should be horizontal."""
         self.canvas.draw_parametric_function("cos(t)", "sin(t)", "p1")
-        segment = self.canvas.create_tangent_line("p1", math.pi / 2)
+        segment = self.canvas.drawable_manager.tangent_manager.create_tangent_line("p1", math.pi / 2)
 
         # At t=pi/2: x=0, y=1
         # dx/dt=-1, dy/dt=0 -> horizontal tangent
@@ -232,7 +232,7 @@ class TestTangentToParametricFunction(TestTangentManager):
     def test_tangent_to_linear_parametric(self) -> None:
         """Tangent to linear parametric curve t, 2*t should have slope 2."""
         self.canvas.draw_parametric_function("t", "2*t", "p1", t_min=0, t_max=10)
-        segment = self.canvas.create_tangent_line("p1", 5)
+        segment = self.canvas.drawable_manager.tangent_manager.create_tangent_line("p1", 5)
 
         # dx/dt=1, dy/dt=2, slope=2
         dx = segment.point2.x - segment.point1.x
@@ -250,29 +250,29 @@ class TestTangentToParametricFunction(TestTangentManager):
     def test_tangent_where_velocity_vanishes_follows_the_limit_direction(self) -> None:
         """(t^3, 2t^3) at t=0 has both derivatives zero, but its tangent has slope 2."""
         self.canvas.draw_parametric_function("t^3", "2*t^3", "p1", t_min=-1, t_max=1)
-        ux, uy = self._direction(self.canvas.create_tangent_line("p1", 0))
+        ux, uy = self._direction(self.canvas.drawable_manager.tangent_manager.create_tangent_line("p1", 0))
         self.assertAlmostEqual(uy / ux, 2.0, places=3)
 
     def test_tangent_at_a_cusp_is_horizontal(self) -> None:
         """(t^2, t^3) has a cusp at t=0 whose tangent is the x-axis."""
         self.canvas.draw_parametric_function("t^2", "t^3", "p1", t_min=-1, t_max=1)
-        ux, uy = self._direction(self.canvas.create_tangent_line("p1", 0))
+        ux, uy = self._direction(self.canvas.drawable_manager.tangent_manager.create_tangent_line("p1", 0))
         self.assertAlmostEqual(abs(ux), 1.0, places=4)
-        normal_ux, normal_uy = self._direction(self.canvas.create_normal_line("p1", 0))
+        normal_ux, normal_uy = self._direction(self.canvas.drawable_manager.tangent_manager.create_normal_line("p1", 0))
         self.assertAlmostEqual(abs(normal_uy), 1.0, places=4)
 
     def test_tangent_of_a_tiny_curve_keeps_its_slope(self) -> None:
         """(1e-10 t, 1e-10 t) moves slowly, but its tangent still has slope 1."""
         self.canvas.draw_parametric_function("1e-10*t", "1e-10*t", "p1", t_min=-1, t_max=1)
-        ux, uy = self._direction(self.canvas.create_tangent_line("p1", 0))
+        ux, uy = self._direction(self.canvas.drawable_manager.tangent_manager.create_tangent_line("p1", 0))
         self.assertAlmostEqual(uy / ux, 1.0, places=6)
 
     def test_zero_length_raises(self) -> None:
         self.canvas.draw_parametric_function("t", "2*t", "p1", t_min=0, t_max=10)
         with self.assertRaises(ValueError):
-            self.canvas.create_tangent_line("p1", 1, length=0)
+            self.canvas.drawable_manager.tangent_manager.create_tangent_line("p1", 1, length=0)
         with self.assertRaises(ValueError):
-            self.canvas.create_normal_line("p1", 1, length=0)
+            self.canvas.drawable_manager.tangent_manager.create_normal_line("p1", 1, length=0)
 
 
 class TestTangentFunctions(unittest.TestCase):
@@ -326,7 +326,7 @@ class TestUndoRedo(TestTangentManager):
         self.canvas.draw_function("x^2", "f1")
         initial_count = len(self._get_segment_names())
 
-        self.canvas.create_tangent_line("f1", 1)
+        self.canvas.drawable_manager.tangent_manager.create_tangent_line("f1", 1)
         self.assertEqual(len(self._get_segment_names()), initial_count + 1)
 
         self.canvas.undo()
@@ -337,7 +337,7 @@ class TestUndoRedo(TestTangentManager):
         self.canvas.draw_function("x^2", "f1")
         initial_count = len(self._get_segment_names())
 
-        self.canvas.create_normal_line("f1", 1)
+        self.canvas.drawable_manager.tangent_manager.create_normal_line("f1", 1)
         self.assertEqual(len(self._get_segment_names()), initial_count + 1)
 
         self.canvas.undo()
@@ -348,7 +348,7 @@ class TestUndoRedo(TestTangentManager):
         self.canvas.draw_function("x^2", "f1")
         initial_count = len(self._get_segment_names())
 
-        self.canvas.create_tangent_line("f1", 1)
+        self.canvas.drawable_manager.tangent_manager.create_tangent_line("f1", 1)
         self.canvas.undo()
         self.canvas.redo()
 

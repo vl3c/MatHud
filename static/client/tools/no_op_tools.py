@@ -305,7 +305,7 @@ def translate_tool(canvas: "Canvas") -> Callable[..., Any]:
         if _same_number(x_offset, 0) and _same_number(y_offset, 0):
             if any(getattr(drawable, "name", None) == name for drawable in canvas.drawable_manager.get_drawables()):
                 return NoChangeResult(f"Translating '{name}' by (0, 0) moves nothing; nothing changed.")
-        return canvas.translate_object(name, x_offset, y_offset)
+        return canvas.transformations_manager.translate_object(name, x_offset, y_offset)
 
     return translate_object
 

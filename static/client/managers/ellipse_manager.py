@@ -181,7 +181,7 @@ class EllipseManager(BaseDrawableManager):
         center_y: float,
         radius_x: float,
         radius_y: float,
-        rotation_angle: float = 0,
+        rotation_angle: Optional[float] = 0,
         name: str = "",
         color: Optional[str] = None,
         extra_graphics: bool = True,
@@ -198,7 +198,8 @@ class EllipseManager(BaseDrawableManager):
             center_y (float): Y-coordinate of the ellipse center
             radius_x (float): Horizontal radius of the ellipse
             radius_y (float): Vertical radius of the ellipse
-            rotation_angle (float): Rotation angle in degrees (default: 0)
+            rotation_angle (float): Rotation angle in degrees (default: 0). None (strict-schema
+                models send null for "not given") means 0
             name (str): Optional name (default: ""). Its letters name the centre point. A
                 point name such as "A" or "B'", capital letters such as "AB", or a name
                 already in the default '<center>(<radius_x>, <radius_y>)' form gives the
@@ -222,6 +223,7 @@ class EllipseManager(BaseDrawableManager):
         """
         _require_positive_radius("radius_x", radius_x)
         _require_positive_radius("radius_y", radius_y)
+        rotation_angle = 0 if rotation_angle is None else rotation_angle
         requested_name = str(name or "").strip()
         custom_name = self._custom_name_from_request(requested_name)
 

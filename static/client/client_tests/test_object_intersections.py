@@ -24,7 +24,9 @@ class TestObjectIntersectionsCanvas(unittest.TestCase):
     def _find(
         self, names: List[str], extend_lines: Optional[bool] = None, place_points: Optional[bool] = None
     ) -> Dict[str, Any]:
-        return self.canvas.find_intersections(names, extend_lines=extend_lines, place_points=place_points)
+        return self.canvas.drawable_manager.intersection_manager.find_intersections(
+            names, extend_lines=extend_lines, place_points=place_points
+        )
 
     def _point_count(self) -> int:
         return len(self.canvas.get_drawables_by_class_name("Point"))
@@ -65,10 +67,10 @@ class TestObjectIntersectionsCanvas(unittest.TestCase):
         self.assertTrue(result["intersections"][0]["tangent"])
 
     def test_minor_and_major_arcs(self) -> None:
-        minor = self.canvas.create_circle_arc(
+        minor = self.canvas.drawable_manager.arc_manager.create_circle_arc(
             2, 0, 0, 2, center_x=0, center_y=0, radius=2, arc_name="minor", extra_graphics=False
         )
-        major = self.canvas.create_circle_arc(
+        major = self.canvas.drawable_manager.arc_manager.create_circle_arc(
             2, 0, 0, 2, center_x=0, center_y=0, radius=2, arc_name="major", use_major_arc=True, extra_graphics=False
         )
         horizontal = self.canvas.create_segment(-3, 1, 3, 1, extra_graphics=False)

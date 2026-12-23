@@ -31,7 +31,7 @@ class TestStatisticsManager(unittest.TestCase):
         return [d.name for d in self.canvas.get_drawables_by_class_name(class_name)]
 
     def test_plot_distribution_continuous_creates_components(self) -> None:
-        result = self.canvas.plot_distribution(
+        result = self.canvas.drawable_manager.statistics_manager.plot_distribution(
             name="MyPlot",
             representation="continuous",
             distribution_type="normal",
@@ -60,7 +60,7 @@ class TestStatisticsManager(unittest.TestCase):
         self.assertIn(result["fill_area_name"], area_names)
 
     def test_delete_plot_continuous_removes_components(self) -> None:
-        result = self.canvas.plot_distribution(
+        result = self.canvas.drawable_manager.statistics_manager.plot_distribution(
             name="MyPlot",
             representation="continuous",
             distribution_type="normal",
@@ -73,7 +73,7 @@ class TestStatisticsManager(unittest.TestCase):
             bar_count=None,
         )
 
-        self.assertTrue(self.canvas.delete_plot("MyPlot"))
+        self.assertTrue(self.canvas.drawable_manager.statistics_manager.delete_plot("MyPlot"))
 
         self.assertNotIn("MyPlot", self._names_for_class("ContinuousPlot"))
         self.assertNotIn(result["function_name"], self._names_for_class("Function"))
@@ -81,7 +81,7 @@ class TestStatisticsManager(unittest.TestCase):
 
     def test_plot_distribution_rejects_invalid_sigma(self) -> None:
         with self.assertRaises(ValueError):
-            self.canvas.plot_distribution(
+            self.canvas.drawable_manager.statistics_manager.plot_distribution(
                 name="BadSigmaPlot",
                 representation="continuous",
                 distribution_type="normal",
@@ -95,7 +95,7 @@ class TestStatisticsManager(unittest.TestCase):
             )
 
     def test_plot_distribution_generates_unique_plot_names(self) -> None:
-        r1 = self.canvas.plot_distribution(
+        r1 = self.canvas.drawable_manager.statistics_manager.plot_distribution(
             name="MyPlot",
             representation="continuous",
             distribution_type="normal",
@@ -107,7 +107,7 @@ class TestStatisticsManager(unittest.TestCase):
             fill_opacity=None,
             bar_count=None,
         )
-        r2 = self.canvas.plot_distribution(
+        r2 = self.canvas.drawable_manager.statistics_manager.plot_distribution(
             name="MyPlot",
             representation="continuous",
             distribution_type="normal",
@@ -123,11 +123,11 @@ class TestStatisticsManager(unittest.TestCase):
         self.assertEqual(r1["plot_name"], "MyPlot")
         self.assertEqual(r2["plot_name"], "MyPlot_1")
 
-        self.assertTrue(self.canvas.delete_plot("MyPlot"))
-        self.assertTrue(self.canvas.delete_plot("MyPlot_1"))
+        self.assertTrue(self.canvas.drawable_manager.statistics_manager.delete_plot("MyPlot"))
+        self.assertTrue(self.canvas.drawable_manager.statistics_manager.delete_plot("MyPlot_1"))
 
     def test_plot_distribution_discrete_creates_bars(self) -> None:
-        result = self.canvas.plot_distribution(
+        result = self.canvas.drawable_manager.statistics_manager.plot_distribution(
             name="MyBars",
             representation="discrete",
             distribution_type="normal",
@@ -151,7 +151,7 @@ class TestStatisticsManager(unittest.TestCase):
             self.assertIn(f"{result['plot_name']}_bar_{i}", bar_names)
 
     def test_delete_plot_discrete_removes_bars(self) -> None:
-        result = self.canvas.plot_distribution(
+        result = self.canvas.drawable_manager.statistics_manager.plot_distribution(
             name="MyBars",
             representation="discrete",
             distribution_type="normal",
@@ -165,7 +165,7 @@ class TestStatisticsManager(unittest.TestCase):
         )
         expected_bar_names = [f"{result['plot_name']}_bar_{i}" for i in range(result["bar_count"])]
 
-        self.assertTrue(self.canvas.delete_plot("MyBars"))
+        self.assertTrue(self.canvas.drawable_manager.statistics_manager.delete_plot("MyBars"))
         self.assertNotIn("MyBars", self._names_for_class("DiscretePlot"))
 
         bar_names = set(self._names_for_class("Bar"))
@@ -173,7 +173,7 @@ class TestStatisticsManager(unittest.TestCase):
             self.assertNotIn(bar_name, bar_names)
 
     def test_plot_bars_creates_components_and_labels(self) -> None:
-        result = self.canvas.plot_bars(
+        result = self.canvas.drawable_manager.statistics_manager.plot_bars(
             name="Poll",
             values=[10.0, 20.0, 5.0],
             labels_below=["A", "B", "C"],
@@ -209,7 +209,7 @@ class TestStatisticsManager(unittest.TestCase):
         self.assertEqual(getattr(b1, "label_above_text", None), "20")
 
     def test_plot_bars_spacing_affects_positions(self) -> None:
-        self.canvas.plot_bars(
+        self.canvas.drawable_manager.statistics_manager.plot_bars(
             name="Spaced",
             values=[1.0, 1.0],
             labels_below=["L0", "L1"],
@@ -233,7 +233,7 @@ class TestStatisticsManager(unittest.TestCase):
         self.assertAlmostEqual(b1.x_right, 2.0 + 1.5 + 0.25 + 1.5)
 
     def test_delete_plot_bars_removes_components(self) -> None:
-        self.canvas.plot_bars(
+        self.canvas.drawable_manager.statistics_manager.plot_bars(
             name="ToDelete",
             values=[1.0, 2.0],
             labels_below=["A", "B"],
@@ -247,19 +247,19 @@ class TestStatisticsManager(unittest.TestCase):
             y_base=0.0,
         )
 
-        self.assertTrue(self.canvas.delete_plot("ToDelete"))
+        self.assertTrue(self.canvas.drawable_manager.statistics_manager.delete_plot("ToDelete"))
         self.assertNotIn("ToDelete", self._names_for_class("BarsPlot"))
         self.assertNotIn("ToDelete_bar_0", self._names_for_class("Bar"))
         self.assertNotIn("ToDelete_bar_1", self._names_for_class("Bar"))
 
     def test_delete_plot_unknown_returns_false(self) -> None:
-        self.assertFalse(self.canvas.delete_plot("DoesNotExist"))
+        self.assertFalse(self.canvas.drawable_manager.statistics_manager.delete_plot("DoesNotExist"))
 
     def test_plot_bars_emits_observability_start_and_end_logs(self) -> None:
         logger_spy = _LoggerSpy()
         self.canvas.logger = logger_spy
 
-        self.canvas.plot_bars(
+        self.canvas.drawable_manager.statistics_manager.plot_bars(
             name="ObservedBars",
             values=[1.0, 2.0],
             labels_below=["A", "B"],
@@ -284,7 +284,7 @@ class TestStatisticsManager(unittest.TestCase):
         self.canvas.logger = logger_spy
 
         with self.assertRaises(ValueError):
-            self.canvas.plot_distribution(
+            self.canvas.drawable_manager.statistics_manager.plot_distribution(
                 name="BadRep",
                 representation="invalid",
                 distribution_type="normal",
@@ -315,7 +315,7 @@ class TestStatisticsManager(unittest.TestCase):
 
     def test_plot_distribution_rejects_invalid_representation(self) -> None:
         with self.assertRaises(ValueError):
-            self.canvas.plot_distribution(
+            self.canvas.drawable_manager.statistics_manager.plot_distribution(
                 name="BadRep",
                 representation="invalid",
                 distribution_type="normal",
@@ -330,7 +330,7 @@ class TestStatisticsManager(unittest.TestCase):
 
     def test_plot_distribution_rejects_invalid_distribution_type(self) -> None:
         with self.assertRaises(ValueError):
-            self.canvas.plot_distribution(
+            self.canvas.drawable_manager.statistics_manager.plot_distribution(
                 name="BadDist",
                 representation="continuous",
                 distribution_type="zeta_unknown",
@@ -344,7 +344,7 @@ class TestStatisticsManager(unittest.TestCase):
             )
 
     def test_plot_distribution_accepts_null_params_and_defaults(self) -> None:
-        result = self.canvas.plot_distribution(
+        result = self.canvas.drawable_manager.statistics_manager.plot_distribution(
             name="Defaults",
             representation="continuous",
             distribution_type="normal",
@@ -362,7 +362,7 @@ class TestStatisticsManager(unittest.TestCase):
 
     def test_plot_distribution_rejects_invalid_bounds(self) -> None:
         with self.assertRaises(ValueError):
-            self.canvas.plot_distribution(
+            self.canvas.drawable_manager.statistics_manager.plot_distribution(
                 name="BadBounds",
                 representation="continuous",
                 distribution_type="normal",
@@ -376,7 +376,7 @@ class TestStatisticsManager(unittest.TestCase):
             )
 
         with self.assertRaises(ValueError):
-            self.canvas.plot_distribution(
+            self.canvas.drawable_manager.statistics_manager.plot_distribution(
                 name="BadBounds2",
                 representation="continuous",
                 distribution_type="normal",
@@ -390,7 +390,7 @@ class TestStatisticsManager(unittest.TestCase):
             )
 
     def test_plot_distribution_shade_bounds_limits_fill_area(self) -> None:
-        result = self.canvas.plot_distribution(
+        result = self.canvas.drawable_manager.statistics_manager.plot_distribution(
             name="Shade",
             representation="continuous",
             distribution_type="normal",
@@ -413,7 +413,7 @@ class TestStatisticsManager(unittest.TestCase):
         self.assertAlmostEqual(float(getattr(area, "right_bound", -999.0)), 2.0)
 
     def test_plot_distribution_shade_bounds_clamps_into_plot_bounds(self) -> None:
-        result = self.canvas.plot_distribution(
+        result = self.canvas.drawable_manager.statistics_manager.plot_distribution(
             name="ShadeClamp",
             representation="continuous",
             distribution_type="normal",
@@ -430,7 +430,7 @@ class TestStatisticsManager(unittest.TestCase):
 
     def test_plot_distribution_shade_bounds_invalid_after_clamp_raises(self) -> None:
         with self.assertRaises(ValueError):
-            self.canvas.plot_distribution(
+            self.canvas.drawable_manager.statistics_manager.plot_distribution(
                 name="ShadeBad",
                 representation="continuous",
                 distribution_type="normal",
@@ -444,7 +444,7 @@ class TestStatisticsManager(unittest.TestCase):
             )
 
     def test_plot_distribution_discrete_default_bar_count(self) -> None:
-        result = self.canvas.plot_distribution(
+        result = self.canvas.drawable_manager.statistics_manager.plot_distribution(
             name="DefaultBars",
             representation="discrete",
             distribution_type="normal",
@@ -463,7 +463,7 @@ class TestStatisticsManager(unittest.TestCase):
         for bar_count in (0, -1, 1.5, float("inf")):
             with self.subTest(bar_count=bar_count):
                 with self.assertRaises(ValueError):
-                    self.canvas.plot_distribution(
+                    self.canvas.drawable_manager.statistics_manager.plot_distribution(
                         name="BadCount",
                         representation="discrete",
                         distribution_type="normal",
@@ -477,7 +477,7 @@ class TestStatisticsManager(unittest.TestCase):
                     )
 
     def test_plot_distribution_discrete_defaults_fill_color_and_opacity(self) -> None:
-        result = self.canvas.plot_distribution(
+        result = self.canvas.drawable_manager.statistics_manager.plot_distribution(
             name="FillDefaults",
             representation="discrete",
             distribution_type="normal",
@@ -496,7 +496,7 @@ class TestStatisticsManager(unittest.TestCase):
         self.assertAlmostEqual(float(getattr(b0, "fill_opacity", -1.0)), float(default_area_opacity))
 
     def test_plot_distribution_discrete_clamps_fill_opacity(self) -> None:
-        result = self.canvas.plot_distribution(
+        result = self.canvas.drawable_manager.statistics_manager.plot_distribution(
             name="Clamp",
             representation="discrete",
             distribution_type="normal",
@@ -513,7 +513,7 @@ class TestStatisticsManager(unittest.TestCase):
         bar = by_name[f"{result['plot_name']}_bar_0"]
         self.assertAlmostEqual(float(getattr(bar, "fill_opacity", -1.0)), 1.0)
 
-        result2 = self.canvas.plot_distribution(
+        result2 = self.canvas.drawable_manager.statistics_manager.plot_distribution(
             name="Clamp2",
             representation="discrete",
             distribution_type="normal",
@@ -530,7 +530,7 @@ class TestStatisticsManager(unittest.TestCase):
         bar2 = by_name2[f"{result2['plot_name']}_bar_0"]
         self.assertAlmostEqual(float(getattr(bar2, "fill_opacity", -1.0)), 0.0)
 
-        result3 = self.canvas.plot_distribution(
+        result3 = self.canvas.drawable_manager.statistics_manager.plot_distribution(
             name="Clamp3",
             representation="discrete",
             distribution_type="normal",
@@ -654,7 +654,7 @@ class TestStatisticsManager(unittest.TestCase):
             archive=False,
             redraw=False,
         )
-        self.assertTrue(self.canvas.delete_plot("PartialDiscrete"))
+        self.assertTrue(self.canvas.drawable_manager.statistics_manager.delete_plot("PartialDiscrete"))
         self.assertNotIn("PartialDiscrete", self._names_for_class("DiscretePlot"))
         self.assertNotIn("PartialDiscrete_bar_0", self._names_for_class("Bar"))
         self.assertNotIn("PartialDiscrete_bar_1", self._names_for_class("Bar"))
@@ -675,10 +675,10 @@ class TestStatisticsManager(unittest.TestCase):
             "y_base": None,
         }
         kwargs.update(overrides)
-        return self.canvas.plot_bars(**kwargs)
+        return self.canvas.drawable_manager.statistics_manager.plot_bars(**kwargs)
 
     def _plot_discrete(self, name: str, left: float, right: float, bar_count: Any) -> Dict[str, Any]:
-        return self.canvas.plot_distribution(
+        return self.canvas.drawable_manager.statistics_manager.plot_distribution(
             name=name,
             representation="discrete",
             distribution_type="normal",
@@ -790,7 +790,7 @@ class TestDistributionsBeyondNormal(unittest.TestCase):
         }
         args.update(overrides)
         self.canvas.archive()
-        return dict(self.canvas.plot_distribution(**args))
+        return dict(self.canvas.drawable_manager.statistics_manager.plot_distribution(**args))
 
     def _drawables(self, class_name: str) -> List[Any]:
         return list(self.canvas.get_drawables_by_class_name(class_name))

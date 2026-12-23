@@ -76,7 +76,7 @@ class ParametricFunctionManager:
         x_expression: str,
         y_expression: str,
         name: Optional[str] = None,
-        t_min: float = 0.0,
+        t_min: Optional[float] = 0.0,
         t_max: Optional[float] = None,
         color: Optional[str] = None,
     ) -> ParametricFunction:
@@ -87,7 +87,7 @@ class ParametricFunctionManager:
             x_expression: Mathematical expression for x(t)
             y_expression: Mathematical expression for y(t)
             name: Optional name for the function (auto-generated if not provided)
-            t_min: Minimum value of parameter t (default: 0)
+            t_min: Minimum value of parameter t (default, and when None: 0)
             t_max: Maximum value of parameter t (default: 2*pi)
             color: Display color (default: default_color)
 
@@ -98,6 +98,7 @@ class ParametricFunctionManager:
             ValueError: If expressions cannot be parsed, or t_min equals t_max (a reversed
                 range is swapped)
         """
+        t_min = 0.0 if t_min is None else t_min
         ParametricFunction.ordered_t_range(t_min, t_max if t_max is not None else 2 * math.pi)
         self._archive_for_undo()
 

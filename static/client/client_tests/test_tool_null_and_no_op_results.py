@@ -110,7 +110,7 @@ class TestCircleArcUpdate(_NullToolTestCase):
         arc = self.make_arc()
 
         with self.assertRaises(TypeError):
-            self.canvas.update_circle_arc(arc.name, point1_x=1, point1_y=2)  # type: ignore[call-arg]
+            self.canvas.drawable_manager.arc_manager.update_circle_arc(arc.name, point1_x=1, point1_y=2)  # type: ignore[call-arg]
 
 
 class TestNullArguments(_NullToolTestCase):
@@ -662,4 +662,4 @@ class TestNamelessGraph(_NullToolTestCase):
             with self.subTest(name=name):
                 self.canvas.clear()
                 self.call("generate_graph", graph_type="graph", vertices=[{"name": "A", "x": 0, "y": 0}], **name)
-                self.assertIsNotNone(self.canvas.get_graph("Graph"))
+                self.assertIsNotNone(self.canvas.drawable_manager.graph_manager.get_graph("Graph"))

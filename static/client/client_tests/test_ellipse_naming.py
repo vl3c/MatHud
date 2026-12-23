@@ -101,7 +101,7 @@ class TestEllipseNamingOnCanvas(unittest.TestCase):
         """Two ellipses on centre A that end up with the same radii; returns the second."""
         self.canvas.create_ellipse(0, 0, 3, 2, name="A", extra_graphics=False)
         second = self.canvas.create_ellipse(0, 0, 4, 2, rotation_angle=30, extra_graphics=False)
-        self.canvas.update_ellipse(second.name, new_radius_x=3)
+        self.canvas.drawable_manager.ellipse_manager.update_ellipse(second.name, new_radius_x=3)
         return second
 
     def test_point_name_names_the_centre(self) -> None:
@@ -154,30 +154,30 @@ class TestEllipseNamingOnCanvas(unittest.TestCase):
 
     def test_name_tools_reach_the_second_ellipse(self) -> None:
         second = self._two_ellipses_with_one_default_name()
-        self.canvas.rotate_object("A(3, 2)_1", 15)
+        self.canvas.transformations_manager.rotate_object("A(3, 2)_1", 15)
         self.assertAlmostEqual(second.rotation_angle, 45)
         self.assertAlmostEqual(self._ellipse("A(3, 2)").rotation_angle, 0)
-        self.canvas.delete_ellipse("A(3, 2)_1")
+        self.canvas.drawable_manager.ellipse_manager.delete_ellipse("A(3, 2)_1")
         self.assertEqual(self._ellipse_names(), ["A(3, 2)"])
 
     def test_scaling_into_a_name_in_use_gets_suffix(self) -> None:
         self.canvas.create_ellipse(0, 0, 6, 4, name="A", extra_graphics=False)
         small = self.canvas.create_ellipse(0, 0, 3, 2, extra_graphics=False)
-        self.canvas.scale_object(small.name, 2, 2, 0, 0)
+        self.canvas.transformations_manager.scale_object(small.name, 2, 2, 0, 0)
         self.assertEqual(small.name, "A(6, 4)_1")
 
     def test_suffix_is_stable_through_transforms(self) -> None:
         second = self._two_ellipses_with_one_default_name()
-        self.canvas.delete_ellipse("A(3, 2)")
-        self.canvas.rotate_object("A(3, 2)_1", 15)
-        self.canvas.translate_object("A(3, 2)_1", 1, 1)
+        self.canvas.drawable_manager.ellipse_manager.delete_ellipse("A(3, 2)")
+        self.canvas.transformations_manager.rotate_object("A(3, 2)_1", 15)
+        self.canvas.transformations_manager.translate_object("A(3, 2)_1", 1, 1)
         self.assertEqual(second.name, "A(3, 2)_1")
 
     def test_custom_name_survives_edits_and_transforms(self) -> None:
         ellipse = self.canvas.create_ellipse(0, 0, 3, 2, name="orbit", extra_graphics=False)
-        self.canvas.update_ellipse("orbit", new_radius_x=5)
-        self.canvas.scale_object("orbit", 2, 2, 0, 0)
-        self.canvas.rotate_object("orbit", 20)
+        self.canvas.drawable_manager.ellipse_manager.update_ellipse("orbit", new_radius_x=5)
+        self.canvas.transformations_manager.scale_object("orbit", 2, 2, 0, 0)
+        self.canvas.transformations_manager.rotate_object("orbit", 20)
         self.assertEqual(ellipse.name, "orbit")
         self.assertEqual(ellipse.radius_x, 10)
 
@@ -192,14 +192,14 @@ class TestEllipseNamingOnCanvas(unittest.TestCase):
     def test_undo_and_redo_keep_custom_and_suffixed_names(self) -> None:
         self._two_ellipses_with_one_default_name()
         self.canvas.create_ellipse(5, 5, 3, 2, name="orbit", extra_graphics=False)
-        self.canvas.rotate_object("orbit", 30)
+        self.canvas.transformations_manager.rotate_object("orbit", 30)
         self.canvas.undo()
         self.assertEqual(self._ellipse_names(), ["A(3, 2)", "A(3, 2)_1", "orbit"])
         self.canvas.redo()
         self.assertEqual(self._ellipse_names(), ["A(3, 2)", "A(3, 2)_1", "orbit"])
         restored = self._ellipse("orbit")
         self.assertTrue(restored.has_custom_name)
-        self.canvas.scale_object("orbit", 2, 2, 5, 5)
+        self.canvas.transformations_manager.scale_object("orbit", 2, 2, 5, 5)
         self.assertEqual(restored.name, "orbit")
 
     def _reload_workspace(self) -> None:
@@ -215,12 +215,12 @@ class TestEllipseNamingOnCanvas(unittest.TestCase):
         self.assertTrue(self._ellipse("orbit").has_custom_name)
         suffixed = self._ellipse("A(3, 2)_1")
         self.assertFalse(suffixed.has_custom_name)
-        self.canvas.scale_object("A(3, 2)_1", 2, 2, 0, 0)
+        self.canvas.transformations_manager.scale_object("A(3, 2)_1", 2, 2, 0, 0)
         self.assertEqual(suffixed.name, "A(6, 4)")
 
     def test_workspace_reload_keeps_identical_ellipses(self) -> None:
         second = self._two_ellipses_with_one_default_name()
-        self.canvas.update_ellipse(second.name, new_rotation_angle=0)
+        self.canvas.drawable_manager.ellipse_manager.update_ellipse(second.name, new_rotation_angle=0)
         self._reload_workspace()
         self.assertEqual(self._ellipse_names(), ["A(3, 2)", "A(3, 2)_1"])
 

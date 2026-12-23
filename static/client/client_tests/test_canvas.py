@@ -259,8 +259,8 @@ class TestCanvas(unittest.TestCase):
         initial_segment_points = ((segment.point1.x, segment.point1.y), (segment.point2.x, segment.point2.y))
 
         # Make some changes
-        self.canvas.delete_point_by_name("A")
-        self.canvas.delete_segment_by_name("AB")
+        self.canvas.drawable_manager.point_manager.delete_point_by_name("A")
+        self.canvas.drawable_manager.segment_manager.delete_segment_by_name("AB")
 
         # Verify changes
         self.assertIsNone(self.canvas.get_point_by_name("A"))
@@ -385,7 +385,7 @@ class TestCanvas(unittest.TestCase):
 
         rec_pointB = self.canvas.get_point_by_name("B")  # Get B for segment
         self.assertIsNotNone(rec_pointB, "Point B should be reconstructed")
-        rec_segmentAB = self.canvas.get_segment_by_points(rec_pointA, rec_pointB)
+        rec_segmentAB = self.canvas.drawable_manager.segment_manager.get_segment_by_points(rec_pointA, rec_pointB)
         self.assertIsNotNone(rec_segmentAB, "Segment AB should be reconstructed")
         # We can check its constituent points if needed, e.g.:
         self.assertEqual(rec_segmentAB.point1.name, "A")
@@ -394,7 +394,7 @@ class TestCanvas(unittest.TestCase):
         rec_pointC = self.canvas.get_point_by_name("C")  # Get C for circle
         self.assertIsNotNone(rec_pointC, "Point C should be reconstructed")
         # Assuming the radius was 25 during creation
-        rec_circleC = self.canvas.get_circle(rec_pointC.x, rec_pointC.y, 25)
+        rec_circleC = self.canvas.drawable_manager.circle_manager.get_circle(rec_pointC.x, rec_pointC.y, 25)
         self.assertIsNotNone(rec_circleC, "Circle C should be reconstructed")
         self.assertEqual(rec_circleC.center.name, "C")  # Changed from center_point to center
         self.assertEqual(rec_circleC.radius, 25)
@@ -403,7 +403,9 @@ class TestCanvas(unittest.TestCase):
         self.assertIsNotNone(rec_pointD, "Point D should be reconstructed")
         rec_pointE = self.canvas.get_point_by_name("E")  # Get E for vector
         self.assertIsNotNone(rec_pointE, "Point E should be reconstructed")
-        rec_vectorDE = self.canvas.get_vector(rec_pointD.x, rec_pointD.y, rec_pointE.x, rec_pointE.y)
+        rec_vectorDE = self.canvas.drawable_manager.vector_manager.get_vector(
+            rec_pointD.x, rec_pointD.y, rec_pointE.x, rec_pointE.y
+        )
         self.assertIsNotNone(rec_vectorDE, "Vector DE should be reconstructed")
         self.assertEqual(rec_vectorDE.origin.name, "D")
         self.assertEqual(rec_vectorDE.tip.name, "E")
@@ -465,18 +467,18 @@ class TestCanvas(unittest.TestCase):
 
     def test_delete_point(self) -> None:
         p1 = self.canvas.create_point(10, 10)
-        self.canvas.delete_point(10, 10)
+        self.canvas.drawable_manager.point_manager.delete_point(10, 10)
         self.assertNotIn(p1, self.canvas.get_drawables_by_class_name(p1.get_class_name()))
 
     def test_delete_point_by_name(self) -> None:
         p1 = self.canvas.create_point(10, 10)
-        self.canvas.delete_point_by_name("A")
+        self.canvas.drawable_manager.point_manager.delete_point_by_name("A")
         self.assertNotIn(p1, self.canvas.get_drawables_by_class_name(p1.get_class_name()))
 
     def test_delete_point_by_nonexistent_name(self) -> None:
         """Test deleting a point with a non-existent name returns False and doesn't cause errors."""
         # Test deleting a point that doesn't exist
-        result = self.canvas.delete_point_by_name("NonexistentPoint")
+        result = self.canvas.drawable_manager.point_manager.delete_point_by_name("NonexistentPoint")
         self.assertFalse(result, "delete_point_by_name should return False for non-existent names")
 
         # Create a point and verify normal deletion still works
@@ -487,7 +489,7 @@ class TestCanvas(unittest.TestCase):
         self.assertIn(p1, self.canvas.get_drawables_by_class_name("Point"))
 
         # Delete the point and verify it was removed
-        self.assertTrue(self.canvas.delete_point_by_name("A"))
+        self.assertTrue(self.canvas.drawable_manager.point_manager.delete_point_by_name("A"))
         self.assertIsNone(self.canvas.get_point_by_name("A"))
 
     def test_create_label(self) -> None:
@@ -503,15 +505,15 @@ class TestCanvas(unittest.TestCase):
     def test_delete_label(self) -> None:
         self.canvas.create_label(1.0, 2.0, "Delete Me", name="LabelDelete")
         self.assertIsNotNone(self.canvas.get_label_by_name("LabelDelete"))
-        deleted = self.canvas.delete_label("LabelDelete")
+        deleted = self.canvas.drawable_manager.label_manager.delete_label("LabelDelete")
         self.assertTrue(deleted)
         self.assertIsNone(self.canvas.get_label_by_name("LabelDelete"))
         self.assertEqual(self.canvas.get_drawables_by_class_name("Label"), [])
 
     def test_delete_label_nonexistent(self) -> None:
-        self.assertFalse(self.canvas.delete_label("DoesNotExist"))
+        self.assertFalse(self.canvas.drawable_manager.label_manager.delete_label("DoesNotExist"))
         self.canvas.create_label(0.0, 0.0, "Still Here", name="LabelExists")
-        self.assertFalse(self.canvas.delete_label("OtherName"))
+        self.assertFalse(self.canvas.drawable_manager.label_manager.delete_label("OtherName"))
         self.assertIsNotNone(self.canvas.get_label_by_name("LabelExists"))
 
     # Segment tests
@@ -531,9 +533,9 @@ class TestCanvas(unittest.TestCase):
 
     def test_get_segment_by_coordinates(self) -> None:
         s1 = self.canvas.create_segment(10, 10, 20, 20)
-        s = self.canvas.get_segment_by_coordinates(10, 10, 20, 20)
+        s = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(10, 10, 20, 20)
         self.assertEqual(s, s1)
-        s = self.canvas.get_segment_by_coordinates(5, 5, 15, 15)
+        s = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(5, 5, 15, 15)
         self.assertIsNone(s)
 
     def test_get_segment_by_points(self) -> None:
@@ -543,13 +545,13 @@ class TestCanvas(unittest.TestCase):
         self.assertIsNotNone(p1)
         p2 = self.canvas.get_point(20, 20)
         self.assertIsNotNone(p2)
-        s2 = self.canvas.get_segment_by_points(p1, p2)
+        s2 = self.canvas.drawable_manager.segment_manager.get_segment_by_points(p1, p2)
         self.assertIsNotNone(s2)
         self.assertEqual(s2, s1)
 
     def test_delete_segment(self) -> None:
         s = self.canvas.create_segment(10, 10, 20, 20)
-        self.canvas.delete_segment(10, 10, 20, 20)
+        self.canvas.drawable_manager.segment_manager.delete_segment(10, 10, 20, 20)
         self.assertNotIn(s, self.canvas.get_drawables_by_class_name(s.get_class_name()))
         points = self.canvas.get_drawables_by_class_name("Point")
         self.assertIn(self.canvas.get_point(10, 10), points)
@@ -561,7 +563,7 @@ class TestCanvas(unittest.TestCase):
         segment_name = segment.name
 
         # Delete the segment by name
-        self.canvas.delete_segment_by_name(segment_name)
+        self.canvas.drawable_manager.segment_manager.delete_segment_by_name(segment_name)
 
         # Verify segment was deleted
         self.assertNotIn(segment, self.canvas.get_drawables_by_class_name(segment.get_class_name()))
@@ -574,7 +576,7 @@ class TestCanvas(unittest.TestCase):
     def test_delete_segment_by_nonexistent_name(self) -> None:
         """Test deleting a segment with a non-existent name returns False and doesn't cause errors."""
         # Test deleting a segment that doesn't exist
-        result = self.canvas.delete_segment_by_name("NonexistentSegment")
+        result = self.canvas.drawable_manager.segment_manager.delete_segment_by_name("NonexistentSegment")
         self.assertFalse(result, "delete_segment_by_name should return False for non-existent names")
 
         # Create a segment and verify normal deletion still works
@@ -585,7 +587,7 @@ class TestCanvas(unittest.TestCase):
         self.assertIn(segment, self.canvas.get_drawables_by_class_name("Segment"))
 
         # Delete the segment and verify it was removed
-        self.assertTrue(self.canvas.delete_segment_by_name(segment.name))
+        self.assertTrue(self.canvas.drawable_manager.segment_manager.delete_segment_by_name(segment.name))
         self.assertIsNone(self.canvas.get_segment_by_name(segment.name))
 
     def test_delete_segments_depending_on_point(self) -> None:
@@ -633,7 +635,7 @@ class TestCanvas(unittest.TestCase):
         segment = self.canvas.create_segment(0, 0, 10, 0, name="AB")
         self._assert_dependency_graph_consistent()
 
-        deleted = self.canvas.delete_point(0, 0)
+        deleted = self.canvas.drawable_manager.point_manager.delete_point(0, 0)
         self.assertTrue(deleted)
         self._assert_dependency_graph_consistent()
         self._assert_drawable_id_absent_from_dependency_graph(id(segment))
@@ -647,7 +649,7 @@ class TestCanvas(unittest.TestCase):
         circle_id = id(circle)
         self._assert_dependency_graph_consistent()
 
-        self.assertTrue(self.canvas.delete_circle(circle.name))
+        self.assertTrue(self.canvas.drawable_manager.circle_manager.delete_circle(circle.name))
         self._assert_dependency_graph_consistent()
         self._assert_drawable_id_absent_from_dependency_graph(circle_id)
 
@@ -660,7 +662,7 @@ class TestCanvas(unittest.TestCase):
         ellipse_id = id(ellipse)
         self._assert_dependency_graph_consistent()
 
-        self.assertTrue(self.canvas.delete_ellipse(ellipse.name))
+        self.assertTrue(self.canvas.drawable_manager.ellipse_manager.delete_ellipse(ellipse.name))
         self._assert_dependency_graph_consistent()
         self._assert_drawable_id_absent_from_dependency_graph(ellipse_id)
 
@@ -712,15 +714,15 @@ class TestCanvas(unittest.TestCase):
         p1 = self.mock_point1
         p2 = self.mock_point2
         created_vector = self.canvas.create_vector(p1.x, p1.y, p2.x, p2.y)
-        retrieved_vector = self.canvas.get_vector(p1.x, p1.y, p2.x, p2.y)
+        retrieved_vector = self.canvas.drawable_manager.vector_manager.get_vector(p1.x, p1.y, p2.x, p2.y)
         self.assertEqual(created_vector, retrieved_vector)
         # Test retrieving a non-existent vector by coordinates
-        vector = self.canvas.get_vector(100, 100, 200, 200)
+        vector = self.canvas.drawable_manager.vector_manager.get_vector(100, 100, 200, 200)
         self.assertIsNone(vector, "Retrieved a vector when expected none.")
 
     def test_delete_vector(self) -> None:
         vector = self.canvas.create_vector(10, 10, 20, 20)
-        self.canvas.delete_vector(10, 10, 20, 20)
+        self.canvas.drawable_manager.vector_manager.delete_vector(10, 10, 20, 20)
         self.assertNotIn(vector, self.canvas.get_drawables_by_class_name(vector.get_class_name()))
         # Check points are still present after deleting the vector
         points = self.canvas.get_drawables_by_class_name("Point")
@@ -730,19 +732,19 @@ class TestCanvas(unittest.TestCase):
     def test_delete_vector_by_nonexistent_coordinates(self) -> None:
         """Test deleting a vector with non-existent coordinates returns False and doesn't cause errors."""
         # Test deleting a vector that doesn't exist
-        result = self.canvas.delete_vector(100, 100, 200, 200)
+        result = self.canvas.drawable_manager.vector_manager.delete_vector(100, 100, 200, 200)
         self.assertFalse(result, "delete_vector should return False for non-existent coordinates")
 
         # Create a vector and verify normal deletion still works
         vector = self.canvas.create_vector(10, 10, 20, 20)
-        self.assertIsNotNone(self.canvas.get_vector(10, 10, 20, 20))
+        self.assertIsNotNone(self.canvas.drawable_manager.vector_manager.get_vector(10, 10, 20, 20))
 
         # Verify the non-existent deletion didn't affect existing vectors
         self.assertIn(vector, self.canvas.get_drawables_by_class_name("Vector"))
 
         # Delete the vector and verify it was removed
-        self.assertTrue(self.canvas.delete_vector(10, 10, 20, 20))
-        self.assertIsNone(self.canvas.get_vector(10, 10, 20, 20))
+        self.assertTrue(self.canvas.drawable_manager.vector_manager.delete_vector(10, 10, 20, 20))
+        self.assertIsNone(self.canvas.drawable_manager.vector_manager.get_vector(10, 10, 20, 20))
 
     def test_delete_vectors_depending_on_point(self) -> None:
         vector = self.canvas.create_vector(10, 10, 20, 20)
@@ -769,12 +771,12 @@ class TestCanvas(unittest.TestCase):
     def test_get_triangle(self) -> None:
         vertices = [(10, 10), (20, 20), (30, 30)]
         triangle = self.canvas.create_polygon(vertices, polygon_type=PolygonType.TRIANGLE)
-        retrieved_triangle = self.canvas.get_polygon_by_vertices(
+        retrieved_triangle = self.canvas.drawable_manager.polygon_manager.get_polygon_by_vertices(
             vertices,
             polygon_type=PolygonType.TRIANGLE,
         )
         self.assertEqual(triangle, retrieved_triangle)
-        non_existent_triangle = self.canvas.get_polygon_by_vertices(
+        non_existent_triangle = self.canvas.drawable_manager.polygon_manager.get_polygon_by_vertices(
             [(100, 100), (200, 200), (300, 300)],
             polygon_type=PolygonType.TRIANGLE,
         )
@@ -783,7 +785,9 @@ class TestCanvas(unittest.TestCase):
     def test_delete_triangle(self) -> None:
         vertices = [(10, 10), (20, 20), (30, 30)]
         triangle = self.canvas.create_polygon(vertices, polygon_type=PolygonType.TRIANGLE)
-        self.canvas.delete_polygon(polygon_type=PolygonType.TRIANGLE, vertices=vertices)
+        self.canvas.drawable_manager.polygon_manager.delete_polygon(
+            polygon_type=PolygonType.TRIANGLE, vertices=vertices
+        )
         self.assertNotIn(triangle, self.canvas.get_drawables_by_class_name(triangle.get_class_name()))
         # Verifying segments and points still exist after deleting the triangle
         points = self.canvas.get_drawables_by_class_name("Point")
@@ -801,7 +805,7 @@ class TestCanvas(unittest.TestCase):
     def test_delete_triangle_by_nonexistent_coordinates(self) -> None:
         """Test deleting a triangle with non-existent coordinates returns False and doesn't cause errors."""
         # Test deleting a triangle that doesn't exist
-        result = self.canvas.delete_polygon(
+        result = self.canvas.drawable_manager.polygon_manager.delete_polygon(
             polygon_type=PolygonType.TRIANGLE,
             vertices=[(100, 100), (200, 200), (300, 300)],
         )
@@ -810,14 +814,26 @@ class TestCanvas(unittest.TestCase):
         # Create a triangle and verify normal deletion still works
         vertices = [(10, 10), (20, 20), (30, 30)]
         triangle = self.canvas.create_polygon(vertices, polygon_type=PolygonType.TRIANGLE)
-        self.assertIsNotNone(self.canvas.get_polygon_by_vertices(vertices, polygon_type=PolygonType.TRIANGLE))
+        self.assertIsNotNone(
+            self.canvas.drawable_manager.polygon_manager.get_polygon_by_vertices(
+                vertices, polygon_type=PolygonType.TRIANGLE
+            )
+        )
 
         # Verify the non-existent deletion didn't affect existing triangles
         self.assertIn(triangle, self.canvas.get_drawables_by_class_name("Triangle"))
 
         # Delete the triangle and verify it was removed
-        self.assertTrue(self.canvas.delete_polygon(polygon_type=PolygonType.TRIANGLE, vertices=vertices))
-        self.assertIsNone(self.canvas.get_polygon_by_vertices(vertices, polygon_type=PolygonType.TRIANGLE))
+        self.assertTrue(
+            self.canvas.drawable_manager.polygon_manager.delete_polygon(
+                polygon_type=PolygonType.TRIANGLE, vertices=vertices
+            )
+        )
+        self.assertIsNone(
+            self.canvas.drawable_manager.polygon_manager.get_polygon_by_vertices(
+                vertices, polygon_type=PolygonType.TRIANGLE
+            )
+        )
 
     def test_create_triangle_from_connected_segments(self) -> None:
         # Setup: Create segments that form a triangle
@@ -919,7 +935,7 @@ class TestCanvas(unittest.TestCase):
         self.assertEqual(polygon.segment1.color, "#ff0001")
         self.assertIs(
             polygon,
-            self.canvas.get_polygon_by_vertices(
+            self.canvas.drawable_manager.polygon_manager.get_polygon_by_vertices(
                 [(0.0, 0.0), (10.0, 0.0), (0.0, 10.0)],
                 polygon_type=PolygonType.TRIANGLE,
             ),
@@ -969,7 +985,9 @@ class TestCanvas(unittest.TestCase):
             name="Rect",
             color="#123123",
         )
-        self.canvas.update_polygon(polygon.name, polygon_type=PolygonType.RECTANGLE, new_color="#ff00aa")
+        self.canvas.drawable_manager.polygon_manager.update_polygon(
+            polygon.name, polygon_type=PolygonType.RECTANGLE, new_color="#ff00aa"
+        )
         self.assertEqual(polygon.color, "#ff00aa")
         self.assertTrue(
             all(
@@ -985,10 +1003,12 @@ class TestCanvas(unittest.TestCase):
             {"x": 3.0, "y": 4.0},
         ]
         polygon = self.canvas.create_polygon(vertices, polygon_type=PolygonType.TRIANGLE, name="XYZ")
-        deleted = self.canvas.delete_polygon(polygon_type=PolygonType.TRIANGLE, vertices=vertices)
+        deleted = self.canvas.drawable_manager.polygon_manager.delete_polygon(
+            polygon_type=PolygonType.TRIANGLE, vertices=vertices
+        )
         self.assertTrue(deleted)
         self.assertIsNone(
-            self.canvas.get_polygon_by_vertices(
+            self.canvas.drawable_manager.polygon_manager.get_polygon_by_vertices(
                 [(1.0, 1.0), (5.0, 1.0), (3.0, 4.0)],
                 polygon_type=PolygonType.TRIANGLE,
             )
@@ -1005,7 +1025,9 @@ class TestCanvas(unittest.TestCase):
             polygon_type=PolygonType.RECTANGLE,
             name="NAME",
         )
-        deleted = self.canvas.delete_polygon(polygon_type=PolygonType.RECTANGLE, name=polygon.name)
+        deleted = self.canvas.drawable_manager.polygon_manager.delete_polygon(
+            polygon_type=PolygonType.RECTANGLE, name=polygon.name
+        )
         self.assertTrue(deleted)
         self.assertIsNone(self.canvas.get_polygon_by_name(polygon.name, polygon_type=PolygonType.RECTANGLE))
 
@@ -1102,7 +1124,9 @@ class TestCanvas(unittest.TestCase):
             [(10, 10), (30, 30)],
             construction_mode="diagonal",
         )
-        rectangle_retrieved = self.canvas.get_polygon_by_vertices(target_vertices, polygon_type=PolygonType.RECTANGLE)
+        rectangle_retrieved = self.canvas.drawable_manager.polygon_manager.get_polygon_by_vertices(
+            target_vertices, polygon_type=PolygonType.RECTANGLE
+        )
         self.assertIsNotNone(rectangle_retrieved, "Rectangle should exist.")
         self.assertEqual(
             rectangle_created, rectangle_retrieved, "Retrieved rectangle should be the same as the created one."
@@ -1111,7 +1135,7 @@ class TestCanvas(unittest.TestCase):
             [(100, 100), (200, 200)],
             construction_mode="diagonal",
         )
-        non_existent_rectangle = self.canvas.get_polygon_by_vertices(
+        non_existent_rectangle = self.canvas.drawable_manager.polygon_manager.get_polygon_by_vertices(
             missing_vertices, polygon_type=PolygonType.RECTANGLE
         )
         self.assertIsNone(non_existent_rectangle, "Should not retrieve a non-existent rectangle.")
@@ -1135,10 +1159,14 @@ class TestCanvas(unittest.TestCase):
 
     def test_delete_rectangle(self) -> None:
         rectangle = self._create_rectangle(10, 10, 30, 30, name="ABCD")
-        self.canvas.delete_polygon(polygon_type=PolygonType.RECTANGLE, name=rectangle.name)
+        self.canvas.drawable_manager.polygon_manager.delete_polygon(
+            polygon_type=PolygonType.RECTANGLE, name=rectangle.name
+        )
         vertices = canonicalize_rectangle([(10, 10), (30, 30)], construction_mode="diagonal")
         self.assertIsNone(
-            self.canvas.get_polygon_by_vertices(vertices, polygon_type=PolygonType.RECTANGLE),
+            self.canvas.drawable_manager.polygon_manager.get_polygon_by_vertices(
+                vertices, polygon_type=PolygonType.RECTANGLE
+            ),
             "Rectangle should be deleted.",
         )
         self.assertIsNone(
@@ -1147,12 +1175,18 @@ class TestCanvas(unittest.TestCase):
         )
 
     def test_delete_rectangles_by_nonexistent_name(self) -> None:
-        result = self.canvas.delete_polygon(polygon_type=PolygonType.RECTANGLE, name="NonexistentRectangle")
+        result = self.canvas.drawable_manager.polygon_manager.delete_polygon(
+            polygon_type=PolygonType.RECTANGLE, name="NonexistentRectangle"
+        )
         self.assertFalse(result, "delete_polygon should return False for non-existent rectangle names")
         rectangle = self._create_rectangle(10, 10, 30, 30)
         self.assertIsNotNone(self.canvas.get_polygon_by_name(rectangle.name, polygon_type=PolygonType.RECTANGLE))
         self.assertIn(rectangle, self.canvas.get_drawables_by_class_name("Rectangle"))
-        self.assertTrue(self.canvas.delete_polygon(polygon_type=PolygonType.RECTANGLE, name=rectangle.name))
+        self.assertTrue(
+            self.canvas.drawable_manager.polygon_manager.delete_polygon(
+                polygon_type=PolygonType.RECTANGLE, name=rectangle.name
+            )
+        )
         self.assertIsNone(self.canvas.get_polygon_by_name(rectangle.name, polygon_type=PolygonType.RECTANGLE))
 
     def test_delete_rectangles_depending_on_point(self) -> None:
@@ -1229,10 +1263,10 @@ class TestCanvas(unittest.TestCase):
         # Create a circle for this test
         self.canvas.create_circle(center_x, center_y, radius)
         # Test retrieving an existing circle
-        circle = self.canvas.get_circle(center_x, center_y, radius)
+        circle = self.canvas.drawable_manager.circle_manager.get_circle(center_x, center_y, radius)
         self.assertIsNotNone(circle, "Circle should exist.")
         # Test retrieving a non-existent circle
-        non_existent_circle = self.canvas.get_circle(200, 200, 30)
+        non_existent_circle = self.canvas.drawable_manager.circle_manager.get_circle(200, 200, 30)
         self.assertIsNone(non_existent_circle, "Should not retrieve a non-existent circle.")
 
     def test_get_circle_by_name(self) -> None:
@@ -1259,14 +1293,17 @@ class TestCanvas(unittest.TestCase):
         # Create a circle to test deletion
         circle = self.canvas.create_circle(center_x, center_y, radius)
         # Test deleting the circle
-        self.canvas.delete_circle(circle.name)
-        self.assertIsNone(self.canvas.get_circle(center_x, center_y, radius), "Circle should be deleted.")
+        self.canvas.drawable_manager.circle_manager.delete_circle(circle.name)
+        self.assertIsNone(
+            self.canvas.drawable_manager.circle_manager.get_circle(center_x, center_y, radius),
+            "Circle should be deleted.",
+        )
         self.assertIsNone(self.canvas.get_circle_by_name("A(35)"), "Circle should be deleted.")
 
     def test_delete_circle_by_nonexistent_name(self) -> None:
         """Test deleting a circle with a non-existent name returns False and doesn't cause errors."""
         # Test deleting a circle that doesn't exist
-        result = self.canvas.delete_circle("NonexistentCircle")
+        result = self.canvas.drawable_manager.circle_manager.delete_circle("NonexistentCircle")
         self.assertFalse(result, "delete_circle should return False for non-existent names")
 
         # Create a circle and verify normal deletion still works
@@ -1277,7 +1314,7 @@ class TestCanvas(unittest.TestCase):
         self.assertIn(circle, self.canvas.get_drawables_by_class_name("Circle"))
 
         # Delete the circle and verify it was removed
-        self.assertTrue(self.canvas.delete_circle(circle.name))
+        self.assertTrue(self.canvas.drawable_manager.circle_manager.delete_circle(circle.name))
         self.assertIsNone(self.canvas.get_circle_by_name(circle.name))
 
     def test_delete_circles_depending_on_point(self) -> None:
@@ -1332,12 +1369,14 @@ class TestCanvas(unittest.TestCase):
         # Create an ellipse for this test
         ellipse = self.canvas.create_ellipse(center_x, center_y, radius_x, radius_y)
         # Test retrieving an existing ellipse
-        retrieved_ellipse = self.canvas.get_ellipse(center_x, center_y, radius_x, radius_y)
+        retrieved_ellipse = self.canvas.drawable_manager.ellipse_manager.get_ellipse(
+            center_x, center_y, radius_x, radius_y
+        )
         self.assertIsNotNone(ellipse, "Ellipse should exist.")
         self.assertIsNotNone(retrieved_ellipse, "Ellipse should exist.")
         self.assertEqual(ellipse, retrieved_ellipse, "Retrieved ellipse should be the same as the created one.")
         # Test retrieving a non-existent ellipse
-        non_existent_ellipse = self.canvas.get_ellipse(200, 200, 30, 20)
+        non_existent_ellipse = self.canvas.drawable_manager.ellipse_manager.get_ellipse(200, 200, 30, 20)
         self.assertIsNone(non_existent_ellipse, "Should not retrieve a non-existent ellipse.")
 
     def test_get_ellipse_by_name(self) -> None:
@@ -1356,14 +1395,17 @@ class TestCanvas(unittest.TestCase):
         # Create an ellipse to test deletion
         ellipse = self.canvas.create_ellipse(center_x, center_y, radius_x, radius_y)
         # Test deleting the ellipse
-        self.canvas.delete_ellipse("A(35, 20)")
-        self.assertIsNone(self.canvas.get_ellipse(center_x, center_y, radius_x, radius_y), "Ellipse should be deleted.")
+        self.canvas.drawable_manager.ellipse_manager.delete_ellipse("A(35, 20)")
+        self.assertIsNone(
+            self.canvas.drawable_manager.ellipse_manager.get_ellipse(center_x, center_y, radius_x, radius_y),
+            "Ellipse should be deleted.",
+        )
         self.assertIsNone(self.canvas.get_ellipse_by_name(ellipse.name), "Ellipse should be deleted.")
 
     def test_delete_ellipse_by_nonexistent_name(self) -> None:
         """Test deleting an ellipse with a non-existent name returns False and doesn't cause errors."""
         # Test deleting an ellipse that doesn't exist
-        result = self.canvas.delete_ellipse("NonexistentEllipse")
+        result = self.canvas.drawable_manager.ellipse_manager.delete_ellipse("NonexistentEllipse")
         self.assertFalse(result, "delete_ellipse should return False for non-existent names")
 
         # Create an ellipse and verify normal deletion still works
@@ -1374,7 +1416,7 @@ class TestCanvas(unittest.TestCase):
         self.assertIn(ellipse, self.canvas.get_drawables_by_class_name("Ellipse"))
 
         # Delete the ellipse and verify it was removed
-        self.assertTrue(self.canvas.delete_ellipse(ellipse.name))
+        self.assertTrue(self.canvas.drawable_manager.ellipse_manager.delete_ellipse(ellipse.name))
         self.assertIsNone(self.canvas.get_ellipse_by_name(ellipse.name))
 
     def test_delete_ellipses_depending_on_point(self) -> None:
@@ -1422,14 +1464,14 @@ class TestCanvas(unittest.TestCase):
             "Math function should exist before deletion.",
         )
         # Test deleting the math function
-        self.canvas.delete_function(f.name)
+        self.canvas.drawable_manager.function_manager.delete_function(f.name)
         deleted_function = self.canvas.get_function(f.name)
         self.assertIsNone(deleted_function, "Math function should be deleted.")
 
     def test_delete_function_by_nonexistent_name(self) -> None:
         """Test deleting a function with a non-existent name returns False and doesn't cause errors."""
         # Test deleting a function that doesn't exist
-        result = self.canvas.delete_function("NonexistentFunction")
+        result = self.canvas.drawable_manager.function_manager.delete_function("NonexistentFunction")
         self.assertFalse(result, "delete_function should return False for non-existent names")
 
         # Create a function and verify normal deletion still works
@@ -1440,7 +1482,7 @@ class TestCanvas(unittest.TestCase):
         self.assertIn(func, self.canvas.get_drawables_by_class_name("Function"))
 
         # Delete the function and verify it was removed
-        self.assertTrue(self.canvas.delete_function(func.name))
+        self.assertTrue(self.canvas.drawable_manager.function_manager.delete_function(func.name))
         self.assertIsNone(self.canvas.get_function(func.name))
 
     def test_draw_invalid_function_name_error(self) -> None:
@@ -1483,8 +1525,12 @@ class TestCanvas(unittest.TestCase):
         self.assertEqual(len(children), 2, "Original segment should have 2 children after split.")
 
         # Retrieve child segments by their expected coordinates for reliable checking
-        child_ac = self.canvas.get_segment_by_coordinates(0, 0, 10, 0)  # A(0,0) to C(10,0)
-        child_cb = self.canvas.get_segment_by_coordinates(10, 0, 30, 0)  # C(10,0) to B(30,0)
+        child_ac = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(
+            0, 0, 10, 0
+        )  # A(0,0) to C(10,0)
+        child_cb = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(
+            10, 0, 30, 0
+        )  # C(10,0) to B(30,0)
 
         self.assertIsNotNone(child_ac, "Child segment AC should exist.")
         self.assertIsNotNone(child_cb, "Child segment CB should exist.")
@@ -1561,8 +1607,12 @@ class TestCanvas(unittest.TestCase):
         )
 
         # Get the child segments (AC and CB)
-        ac_segment = self.canvas.get_segment_by_coordinates(x1, y1, point_c_x, point_c_y)
-        cb_segment = self.canvas.get_segment_by_coordinates(point_c_x, point_c_y, x2, y2)
+        ac_segment = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(
+            x1, y1, point_c_x, point_c_y
+        )
+        cb_segment = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(
+            point_c_x, point_c_y, x2, y2
+        )
 
         # Verify the child segments exist
         self.assertIsNotNone(ac_segment, "Segment AC should exist")
@@ -1613,8 +1663,8 @@ class TestCanvas(unittest.TestCase):
         self.assertEqual(len(segments), 3, "Should have 3 segments total: AB (parent), AC, CB")
 
         # Find the child segments
-        ac_segment = self.canvas.get_segment_by_coordinates(0, 0, 10, 0)
-        cb_segment = self.canvas.get_segment_by_coordinates(10, 0, 40, 0)
+        ac_segment = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(0, 0, 10, 0)
+        cb_segment = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(10, 0, 40, 0)
 
         self.assertIsNotNone(ac_segment, "Segment AC should exist")
         self.assertIsNotNone(cb_segment, "Segment CB should exist")
@@ -1628,8 +1678,8 @@ class TestCanvas(unittest.TestCase):
         self.canvas.drawable_manager.segment_manager._split_segments_with_point(25, 0)
 
         # Check if the segment CB was properly split into CD and DB
-        cd_segment = self.canvas.get_segment_by_coordinates(10, 0, 25, 0)
-        db_segment = self.canvas.get_segment_by_coordinates(25, 0, 40, 0)
+        cd_segment = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(10, 0, 25, 0)
+        db_segment = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(25, 0, 40, 0)
 
         self.assertIsNotNone(cd_segment, "Segment CD should exist")
         self.assertIsNotNone(db_segment, "Segment DB should exist")
@@ -1659,14 +1709,14 @@ class TestCanvas(unittest.TestCase):
         )
 
         # Check that the additional segment AD exists
-        ad_segment = self.canvas.get_segment_by_coordinates(0, 0, 25, 0)
+        ad_segment = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(0, 0, 25, 0)
         self.assertIsNotNone(
             ad_segment, "Segment AD should also exist as all possible segments between points are created"
         )
 
         # Delete point C and verify consequences
         c_point = self.canvas.get_point(10, 0)
-        self.canvas.delete_point(10, 0)
+        self.canvas.drawable_manager.point_manager.delete_point(10, 0)
 
         # After deleting C, we should lose AC and CD, but AB, AD, and DB should still exist
         # AB's children should be updated
@@ -1682,7 +1732,7 @@ class TestCanvas(unittest.TestCase):
         self.assertIsNotNone(ab_after, "Segment AB should still exist after deleting C")
 
         # DB should still exist
-        d_to_b = self.canvas.get_segment_by_coordinates(25, 0, 40, 0)
+        d_to_b = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(25, 0, 40, 0)
         self.assertIsNotNone(d_to_b, "Segment DB should still exist after deleting C")
 
     def test_segment_preservation_with_one_point(self) -> None:
@@ -1698,8 +1748,8 @@ class TestCanvas(unittest.TestCase):
         self.assertEqual(len(all_segments), 3, "Should have 3 segments total: AB, AC, CB")
 
         # 4. Get child segments AC and CB
-        ac_segment = self.canvas.get_segment_by_coordinates(0, 0, 25, 0)
-        cb_segment = self.canvas.get_segment_by_coordinates(25, 0, 100, 0)
+        ac_segment = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(0, 0, 25, 0)
+        cb_segment = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(25, 0, 100, 0)
 
         self.assertIsNotNone(ac_segment, "Segment AC should exist")
         self.assertIsNotNone(cb_segment, "Segment CB should exist")
@@ -1714,7 +1764,7 @@ class TestCanvas(unittest.TestCase):
         self.assertIn(cb_segment, children_ab, "Segment CB should be a child of AB")
 
         # 6. Delete point C
-        self.canvas.delete_point(25, 0)  # Deleting point C by coordinates
+        self.canvas.drawable_manager.point_manager.delete_point(25, 0)  # Deleting point C by coordinates
 
         # 7. Verify AB still exists
         ab_after_delete = self.canvas.get_segment_by_name("AB")
@@ -1722,8 +1772,8 @@ class TestCanvas(unittest.TestCase):
         self.assertEqual(ab, ab_after_delete, "The retrieved AB segment should be the same object as the original")
 
         # 8. Verify segments AC and CB are gone
-        ac_after_delete = self.canvas.get_segment_by_coordinates(0, 0, 25, 0)
-        cb_after_delete = self.canvas.get_segment_by_coordinates(25, 0, 100, 0)
+        ac_after_delete = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(0, 0, 25, 0)
+        cb_after_delete = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(25, 0, 100, 0)
         self.assertIsNone(ac_after_delete, "Segment AC should be deleted after point C is deleted")
         self.assertIsNone(cb_after_delete, "Segment CB should be deleted after point C is deleted")
 
@@ -1762,11 +1812,11 @@ class TestCanvas(unittest.TestCase):
         all_segments_initial = self.canvas.get_drawables_by_class_name("Segment")
         self.assertEqual(len(all_segments_initial), 6, "Should have 6 segments total: AB, AC, AD, CD, CB, DB")
 
-        ac_initial = self.canvas.get_segment_by_coordinates(0, 0, 25, 0)
-        ad_initial = self.canvas.get_segment_by_coordinates(0, 0, 50, 0)
-        cd_initial = self.canvas.get_segment_by_coordinates(25, 0, 50, 0)
-        cb_initial = self.canvas.get_segment_by_coordinates(25, 0, 100, 0)
-        db_initial = self.canvas.get_segment_by_coordinates(50, 0, 100, 0)
+        ac_initial = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(0, 0, 25, 0)
+        ad_initial = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(0, 0, 50, 0)
+        cd_initial = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(25, 0, 50, 0)
+        cb_initial = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(25, 0, 100, 0)
+        db_initial = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(50, 0, 100, 0)
 
         self.assertIsNotNone(ac_initial, "Segment AC should exist initially")
         self.assertIsNotNone(ad_initial, "Segment AD should exist initially")
@@ -1782,7 +1832,7 @@ class TestCanvas(unittest.TestCase):
             )
 
         # 4. Delete point C
-        self.canvas.delete_point(25, 0)  # Deleting point C
+        self.canvas.drawable_manager.point_manager.delete_point(25, 0)  # Deleting point C
 
         # 5. Checks after deleting C
         # Remaining points: A(0,0), D(50,0), B(100,0)
@@ -1790,17 +1840,25 @@ class TestCanvas(unittest.TestCase):
         self.assertEqual(len(all_segments_after_c_delete), 3, "Should have 3 segments after deleting C (AB, AD, DB)")
 
         ab_after_c = self.canvas.get_segment_by_name("AB")
-        ad_after_c = self.canvas.get_segment_by_coordinates(0, 0, 50, 0)
-        db_after_c = self.canvas.get_segment_by_coordinates(50, 0, 100, 0)
+        ad_after_c = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(0, 0, 50, 0)
+        db_after_c = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(50, 0, 100, 0)
 
         self.assertIsNotNone(ab_after_c, "AB should still exist after C deletion")
         self.assertIsNotNone(ad_after_c, "AD should still exist after C deletion")
         self.assertIsNotNone(db_after_c, "DB should still exist after C deletion")
 
         # Segments involving C should be gone
-        self.assertIsNone(self.canvas.get_segment_by_coordinates(0, 0, 25, 0), "AC should be deleted")
-        self.assertIsNone(self.canvas.get_segment_by_coordinates(25, 0, 50, 0), "CD should be deleted")
-        self.assertIsNone(self.canvas.get_segment_by_coordinates(25, 0, 100, 0), "CB should be deleted")
+        self.assertIsNone(
+            self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(0, 0, 25, 0), "AC should be deleted"
+        )
+        self.assertIsNone(
+            self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(25, 0, 50, 0),
+            "CD should be deleted",
+        )
+        self.assertIsNone(
+            self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(25, 0, 100, 0),
+            "CB should be deleted",
+        )
 
         children_ab_after_c_delete = self.canvas.drawable_manager.dependency_manager.get_children(ab)
         self.assertEqual(len(children_ab_after_c_delete), 2, "AB should have 2 children after C deletion (AD, DB)")
@@ -1808,7 +1866,7 @@ class TestCanvas(unittest.TestCase):
         self.assertIn(db_after_c, children_ab_after_c_delete, "DB should be a child of AB after C deletion")
 
         # 6. Delete point D
-        self.canvas.delete_point(50, 0)  # Deleting point D
+        self.canvas.drawable_manager.point_manager.delete_point(50, 0)  # Deleting point D
 
         # 7. Final Checks (after deleting C and D)
         # Remaining points: A(0,0), B(100,0)
@@ -1820,8 +1878,13 @@ class TestCanvas(unittest.TestCase):
         self.assertIn(ab_final, all_segments_final, "The final segment should be AB")
 
         # Segments involving D should be gone
-        self.assertIsNone(self.canvas.get_segment_by_coordinates(0, 0, 50, 0), "AD should be deleted")
-        self.assertIsNone(self.canvas.get_segment_by_coordinates(50, 0, 100, 0), "DB should be deleted")
+        self.assertIsNone(
+            self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(0, 0, 50, 0), "AD should be deleted"
+        )
+        self.assertIsNone(
+            self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(50, 0, 100, 0),
+            "DB should be deleted",
+        )
 
         children_ab_final = self.canvas.drawable_manager.dependency_manager.get_children(ab)
         self.assertEqual(len(children_ab_final), 0, "AB should have 0 children in the end")
@@ -1829,7 +1892,7 @@ class TestCanvas(unittest.TestCase):
     def test_translate_point(self) -> None:
         # Test translating a point
         point = self.canvas.create_point(10, 10, "A")
-        self.canvas.translate_object("A", 5, -5)
+        self.canvas.transformations_manager.translate_object("A", 5, -5)
 
         # Check new position
         self.assertEqual(point.x, 15)
@@ -1843,7 +1906,7 @@ class TestCanvas(unittest.TestCase):
         original_p2_x = segment.point2.x
         original_p2_y = segment.point2.y
 
-        self.canvas.translate_object(segment.name, 5, 5)
+        self.canvas.transformations_manager.translate_object(segment.name, 5, 5)
 
         # Check both points were translated
         self.assertEqual(segment.point1.x, original_p1_x + 5)
@@ -1860,7 +1923,7 @@ class TestCanvas(unittest.TestCase):
         original_p2_x = vector.segment.point2.x
         original_p2_y = vector.segment.point2.y
 
-        self.canvas.translate_object(vector.name, 5, 5)
+        self.canvas.transformations_manager.translate_object(vector.name, 5, 5)
 
         # Check both points were translated
         self.assertEqual(vector.segment.point1.x, original_p1_x + 5)
@@ -1874,7 +1937,7 @@ class TestCanvas(unittest.TestCase):
         original_center_x = circle.center.x
         original_center_y = circle.center.y
 
-        self.canvas.translate_object(circle.name, -10, 20)
+        self.canvas.transformations_manager.translate_object(circle.name, -10, 20)
 
         # Check center was translated
         self.assertEqual(circle.center.x, original_center_x - 10)
@@ -1883,7 +1946,7 @@ class TestCanvas(unittest.TestCase):
     def test_translate_nonexistent_object(self) -> None:
         # Test attempting to translate an object that doesn't exist
         with self.assertRaises(ValueError):
-            self.canvas.translate_object("NonexistentObject", 10, 10)
+            self.canvas.transformations_manager.translate_object("NonexistentObject", 10, 10)
 
     def test_translate_multiple_objects(self) -> None:
         # Test translating multiple objects and checking their relative positions
@@ -1896,9 +1959,9 @@ class TestCanvas(unittest.TestCase):
         original_dy = p2.y - p1.y
 
         # Translate each object
-        self.canvas.translate_object("A", 5, 5)
-        self.canvas.translate_object("B", 5, 5)
-        self.canvas.translate_object(segment.name, 5, 5)
+        self.canvas.transformations_manager.translate_object("A", 5, 5)
+        self.canvas.transformations_manager.translate_object("B", 5, 5)
+        self.canvas.transformations_manager.translate_object(segment.name, 5, 5)
 
         # Check relative distances are maintained
         new_dx = p2.x - p1.x
@@ -1913,7 +1976,7 @@ class TestCanvas(unittest.TestCase):
         original_x = point.x
         original_y = point.y
 
-        self.canvas.translate_object("C", 0, 0)
+        self.canvas.transformations_manager.translate_object("C", 0, 0)
 
         self.assertEqual(point.x, original_x)
         self.assertEqual(point.y, original_y)
@@ -1925,7 +1988,7 @@ class TestCanvas(unittest.TestCase):
         original_y = point.y
 
         # Perform translation
-        self.canvas.translate_object("A", 5, 5)
+        self.canvas.transformations_manager.translate_object("A", 5, 5)
         point = self.canvas.get_point_by_name("A")  # Get fresh reference
         translated_x = point.x
         translated_y = point.y
@@ -1958,7 +2021,7 @@ class TestCanvas(unittest.TestCase):
 
         # Translate triangle
         x_offset, y_offset = 5, 5
-        self.canvas.translate_object(triangle.name, x_offset, y_offset)
+        self.canvas.transformations_manager.translate_object(triangle.name, x_offset, y_offset)
 
         # Get points after translation
         translated_points = [
@@ -2015,7 +2078,7 @@ class TestCanvas(unittest.TestCase):
                 original_right = f.right_bound
 
                 # Translate function
-                self.canvas.translate_object(f.name, x_offset, y_offset)
+                self.canvas.transformations_manager.translate_object(f.name, x_offset, y_offset)
 
                 # Verify bounds were translated correctly for x_offset
                 if x_offset != 0:
@@ -2092,21 +2155,21 @@ class TestCanvas(unittest.TestCase):
         original_string = f.function_string
         original_left = f.left_bound
         original_right = f.right_bound
-        self.canvas.translate_object(f.name, 0, 0)
+        self.canvas.transformations_manager.translate_object(f.name, 0, 0)
         self.assertEqual(f.function_string, original_string)
         self.assertEqual(f.left_bound, original_left)
         self.assertEqual(f.right_bound, original_right)
 
         # Test translation with no bounds
         f = self.canvas.draw_function("x^2", "f_no_bounds")
-        self.canvas.translate_object(f.name, 2, 3)
+        self.canvas.transformations_manager.translate_object(f.name, 2, 3)
         self.assertIsNone(f.left_bound)
         self.assertIsNone(f.right_bound)
 
         # Test invalid function translation
         f = self.canvas.draw_function("1/0", "f_invalid")
         try:
-            self.canvas.translate_object(f.name, 1, 1)
+            self.canvas.transformations_manager.translate_object(f.name, 1, 1)
         except Exception as e:
             self.fail(f"Translation of invalid function should not raise an exception: {str(e)}")
 
@@ -2264,7 +2327,7 @@ class TestCanvas(unittest.TestCase):
         initial_formula = ellipse.ellipse_formula
 
         # Rotate the ellipse
-        self.canvas.rotate_object(ellipse.name, rotation_angle)
+        self.canvas.transformations_manager.rotate_object(ellipse.name, rotation_angle)
 
         # Verify rotation occurred
         self.assertEqual(ellipse.rotation_angle, initial_angle + rotation_angle)
@@ -2274,13 +2337,13 @@ class TestCanvas(unittest.TestCase):
         self.canvas.undo()
 
         # Verify state is restored
-        ellipse = self.canvas.get_ellipse(100, 100, 50, 30)
+        ellipse = self.canvas.drawable_manager.ellipse_manager.get_ellipse(100, 100, 50, 30)
         self.assertEqual(ellipse.rotation_angle, initial_angle)
         self.assertEqual(ellipse.ellipse_formula, initial_formula)
 
         # Redo rotation
         self.canvas.redo()
-        ellipse = self.canvas.get_ellipse(100, 100, 50, 30)
+        ellipse = self.canvas.drawable_manager.ellipse_manager.get_ellipse(100, 100, 50, 30)
         self.assertEqual(ellipse.rotation_angle, initial_angle + rotation_angle)
 
     def test_computations(self) -> None:
@@ -2355,22 +2418,22 @@ class TestCanvas(unittest.TestCase):
         self.assertIsNotNone(ab_after_points, "Segment AB should exist")
 
         # Delete point D
-        self.canvas.delete_point_by_name("D")
+        self.canvas.drawable_manager.point_manager.delete_point_by_name("D")
 
         # After deletion, AB should still exist
         segments_after_deletion = self.canvas.get_drawables_by_class_name("Segment")
         self.assertIn(ab_after_points, segments_after_deletion, "Segment AB should still exist after deleting point D")
 
         # Segments AD, DB, DE should be deleted
-        ad = self.canvas.get_segment_by_coordinates(0, 0, 10, 0)
-        db = self.canvas.get_segment_by_coordinates(10, 0, 30, 0)
+        ad = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(0, 0, 10, 0)
+        db = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(10, 0, 30, 0)
 
         self.assertIsNone(ad, "Segment AD should be deleted")
         self.assertIsNone(db, "Segment DB should be deleted")
 
         # Segments AE and EB should still exist
-        ae = self.canvas.get_segment_by_coordinates(0, 0, 20, 0)
-        eb = self.canvas.get_segment_by_coordinates(20, 0, 30, 0)
+        ae = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(0, 0, 20, 0)
+        eb = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(20, 0, 30, 0)
 
         self.assertIsNotNone(ae, "Segment AE should still exist")
         self.assertIsNotNone(eb, "Segment EB should still exist")
@@ -2389,9 +2452,9 @@ class TestCanvas(unittest.TestCase):
         # Get the segments of the triangle
         segments_before = self.canvas.get_drawables_by_class_name("Segment")
 
-        segment_ab = self.canvas.get_segment_by_coordinates(0, 0, 30, 0)
-        segment_bc = self.canvas.get_segment_by_coordinates(30, 0, 15, 20)
-        segment_ca = self.canvas.get_segment_by_coordinates(15, 20, 0, 0)
+        segment_ab = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(0, 0, 30, 0)
+        segment_bc = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(30, 0, 15, 20)
+        segment_ca = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(15, 20, 0, 0)
 
         self.assertIsNotNone(segment_ab, "Segment AB should exist")
         self.assertIsNotNone(segment_bc, "Segment BC should exist")
@@ -2407,8 +2470,8 @@ class TestCanvas(unittest.TestCase):
         segments_after_d = self.canvas.get_drawables_by_class_name("Segment")
 
         # Check that the expected segments exist
-        ad_segment = self.canvas.get_segment_by_coordinates(0, 0, 15, 0)
-        db_segment = self.canvas.get_segment_by_coordinates(15, 0, 30, 0)
+        ad_segment = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(0, 0, 15, 0)
+        db_segment = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(15, 0, 30, 0)
 
         self.assertIsNotNone(ad_segment, "Segment AD should exist after adding D")
         self.assertIsNotNone(db_segment, "Segment DB should exist after adding D")
@@ -2417,7 +2480,7 @@ class TestCanvas(unittest.TestCase):
         self.assertEqual(len(segments_after_d), 5, "Adding point D should result in 5 segments (AB, BC, CA, DA, DB)")
 
         # Now delete point D and verify the parent segment is preserved
-        self.canvas.delete_point(15, 0)
+        self.canvas.drawable_manager.point_manager.delete_point(15, 0)
 
         # Get segments after deletion
         segments_after_deletion = self.canvas.get_drawables_by_class_name("Segment")
@@ -2443,7 +2506,7 @@ class TestCanvas(unittest.TestCase):
         self.assertIsNotNone(point_after_create)
 
         # Delete the point to test undo
-        self.canvas.delete_point(point_coords[0], point_coords[1])
+        self.canvas.drawable_manager.point_manager.delete_point(point_coords[0], point_coords[1])
 
         # Verify point is gone
         self.assertIsNone(self.canvas.get_point(point_coords[0], point_coords[1]))
@@ -2474,9 +2537,9 @@ class TestCanvas(unittest.TestCase):
         self.canvas.create_point(p3_coords[0], p3_coords[1], "P3")
 
         # Delete the points in reverse order
-        self.canvas.delete_point(p3_coords[0], p3_coords[1])
-        self.canvas.delete_point(p2_coords[0], p2_coords[1])
-        self.canvas.delete_point(p1_coords[0], p1_coords[1])
+        self.canvas.drawable_manager.point_manager.delete_point(p3_coords[0], p3_coords[1])
+        self.canvas.drawable_manager.point_manager.delete_point(p2_coords[0], p2_coords[1])
+        self.canvas.drawable_manager.point_manager.delete_point(p1_coords[0], p1_coords[1])
 
         # Verify all points are gone
         self.assertIsNone(self.canvas.get_point(p1_coords[0], p1_coords[1]))
@@ -2510,7 +2573,7 @@ class TestCanvas(unittest.TestCase):
         point2 = self.canvas.create_point(p2_coords[0], p2_coords[1], "PB")
 
         # Delete second point
-        self.canvas.delete_point(p2_coords[0], p2_coords[1])
+        self.canvas.drawable_manager.point_manager.delete_point(p2_coords[0], p2_coords[1])
 
         # Verify second point is gone
         self.assertIsNone(self.canvas.get_point(p2_coords[0], p2_coords[1]))
@@ -2520,7 +2583,7 @@ class TestCanvas(unittest.TestCase):
         self.assertIsNotNone(self.canvas.get_point(p2_coords[0], p2_coords[1]))
 
         # Delete second point again
-        self.canvas.delete_point(p2_coords[0], p2_coords[1])
+        self.canvas.drawable_manager.point_manager.delete_point(p2_coords[0], p2_coords[1])
 
         # Create a different point (branching)
         p3_coords = (35, 35)
@@ -2572,7 +2635,7 @@ class TestCanvas(unittest.TestCase):
         self.assertIn(colored_area, self.canvas.get_drawables_by_class_name(colored_area.get_class_name()))
 
         # Delete by name
-        result = self.canvas.delete_colored_area(colored_area.name)
+        result = self.canvas.drawable_manager.colored_area_manager.delete_colored_area(colored_area.name)
         self.assertTrue(result, "delete_colored_area should return True for existing areas")
 
         # Verify it's deleted
@@ -2581,7 +2644,7 @@ class TestCanvas(unittest.TestCase):
     def test_delete_colored_area_by_nonexistent_name(self) -> None:
         """Test deleting a colored area with a non-existent name returns False and doesn't cause errors."""
         # Test deleting a colored area that doesn't exist
-        result = self.canvas.delete_colored_area("NonexistentColoredArea")
+        result = self.canvas.drawable_manager.colored_area_manager.delete_colored_area("NonexistentColoredArea")
         self.assertFalse(result, "delete_colored_area should return False for non-existent names")
 
         # Create a colored area and verify normal deletion still works
@@ -2594,7 +2657,7 @@ class TestCanvas(unittest.TestCase):
         self.assertIn(colored_area, self.canvas.get_drawables())
 
         # Delete the colored area and verify it was removed
-        self.assertTrue(self.canvas.delete_colored_area(colored_area.name))
+        self.assertTrue(self.canvas.drawable_manager.colored_area_manager.delete_colored_area(colored_area.name))
         self.assertNotIn(colored_area, self.canvas.get_drawables())
 
     def test_delete_function_deletes_dependent_colored_areas_after_undo_redo(self) -> None:
@@ -2616,7 +2679,7 @@ class TestCanvas(unittest.TestCase):
         self.assertIsNotNone(self.canvas.get_function(func.name))
         self.assertEqual(len(self.canvas.get_drawables_by_class_name("FunctionsBoundedColoredArea")), 1)
 
-        self.assertTrue(self.canvas.delete_function(func.name))
+        self.assertTrue(self.canvas.drawable_manager.function_manager.delete_function(func.name))
         self.assertIsNone(self.canvas.get_function(func.name))
         self.assertEqual(len(self.canvas.get_drawables_by_class_name("FunctionsBoundedColoredArea")), 0)
 
@@ -2631,7 +2694,7 @@ class TestCanvas(unittest.TestCase):
         self.assertIsNotNone(area)
         self.assertEqual(len(self.canvas.get_drawables_by_class_name("SegmentsBoundedColoredArea")), 1)
 
-        self.assertTrue(self.canvas.delete_segment(0, 0, 10, 0))
+        self.assertTrue(self.canvas.drawable_manager.segment_manager.delete_segment(0, 0, 10, 0))
         self.assertEqual(len(self.canvas.get_drawables_by_class_name("SegmentsBoundedColoredArea")), 0)
 
     def test_delete_polygon_deletes_dependent_region_colored_areas(self) -> None:
@@ -2646,7 +2709,11 @@ class TestCanvas(unittest.TestCase):
         self.assertIsNotNone(area)
         self.assertEqual(len(self.canvas.get_drawables_by_class_name("ClosedShapeColoredArea")), 1)
 
-        self.assertTrue(self.canvas.delete_polygon(polygon_type=PolygonType.TRIANGLE, name=triangle_name))
+        self.assertTrue(
+            self.canvas.drawable_manager.polygon_manager.delete_polygon(
+                polygon_type=PolygonType.TRIANGLE, name=triangle_name
+            )
+        )
         self.assertEqual(len(self.canvas.get_drawables_by_class_name("ClosedShapeColoredArea")), 0)
 
     def test_delete_polygon_deletes_dependent_expression_region_colored_areas(self) -> None:
@@ -2661,7 +2728,11 @@ class TestCanvas(unittest.TestCase):
         self.assertIsNotNone(area)
         self.assertEqual(len(self.canvas.get_drawables_by_class_name("ClosedShapeColoredArea")), 1)
 
-        self.assertTrue(self.canvas.delete_polygon(polygon_type=PolygonType.TRIANGLE, name=triangle_name))
+        self.assertTrue(
+            self.canvas.drawable_manager.polygon_manager.delete_polygon(
+                polygon_type=PolygonType.TRIANGLE, name=triangle_name
+            )
+        )
         self.assertEqual(len(self.canvas.get_drawables_by_class_name("ClosedShapeColoredArea")), 0)
 
     def test_delete_segment_deletes_dependent_expression_region_colored_areas(self) -> None:
@@ -2675,7 +2746,7 @@ class TestCanvas(unittest.TestCase):
         self.assertIsNotNone(area)
         self.assertEqual(len(self.canvas.get_drawables_by_class_name("ClosedShapeColoredArea")), 1)
 
-        self.assertTrue(self.canvas.delete_segment(0, 0, 10, 0))
+        self.assertTrue(self.canvas.drawable_manager.segment_manager.delete_segment(0, 0, 10, 0))
         self.assertEqual(len(self.canvas.get_drawables_by_class_name("ClosedShapeColoredArea")), 0)
 
     def test_delete_circle_deletes_dependent_region_colored_areas(self) -> None:
@@ -2689,7 +2760,7 @@ class TestCanvas(unittest.TestCase):
         self.assertIsNotNone(area)
         self.assertEqual(len(self.canvas.get_drawables_by_class_name("ClosedShapeColoredArea")), 1)
 
-        self.assertTrue(self.canvas.delete_circle(circle_name))
+        self.assertTrue(self.canvas.drawable_manager.circle_manager.delete_circle(circle_name))
         self.assertEqual(len(self.canvas.get_drawables_by_class_name("ClosedShapeColoredArea")), 0)
 
     def test_delete_ellipse_deletes_dependent_region_colored_areas(self) -> None:
@@ -2703,12 +2774,12 @@ class TestCanvas(unittest.TestCase):
         self.assertIsNotNone(area)
         self.assertEqual(len(self.canvas.get_drawables_by_class_name("ClosedShapeColoredArea")), 1)
 
-        self.assertTrue(self.canvas.delete_ellipse(ellipse_name))
+        self.assertTrue(self.canvas.drawable_manager.ellipse_manager.delete_ellipse(ellipse_name))
         self.assertEqual(len(self.canvas.get_drawables_by_class_name("ClosedShapeColoredArea")), 0)
 
     def test_delete_circle_arc_deletes_dependent_expression_region_colored_areas(self) -> None:
         """Deleting a circle arc should delete any region-expression colored areas that reference it by name."""
-        arc = self.canvas.create_circle_arc(
+        arc = self.canvas.drawable_manager.arc_manager.create_circle_arc(
             point1_name="A",
             point1_x=1,
             point1_y=0,
@@ -2731,7 +2802,7 @@ class TestCanvas(unittest.TestCase):
         self.assertIsNotNone(area)
         self.assertEqual(len(self.canvas.get_drawables_by_class_name("ClosedShapeColoredArea")), 1)
 
-        self.assertTrue(self.canvas.delete_circle_arc(arc_name))
+        self.assertTrue(self.canvas.drawable_manager.arc_manager.delete_circle_arc(arc_name))
         self.assertEqual(len(self.canvas.get_drawables_by_class_name("ClosedShapeColoredArea")), 0)
 
     def test_angle_deletion_on_point_deletion(self) -> None:
@@ -2746,7 +2817,7 @@ class TestCanvas(unittest.TestCase):
         segmentAC = self.canvas.create_segment(0, 0, 0, 10)
 
         # Create angle
-        angle = self.canvas.create_angle(0, 0, 10, 0, 0, 10)
+        angle = self.canvas.drawable_manager.angle_manager.create_angle(0, 0, 10, 0, 0, 10)
 
         # Verify angle was created
         self.assertIsNotNone(angle)
@@ -2755,7 +2826,7 @@ class TestCanvas(unittest.TestCase):
         self.assertIn(angle, angles)
 
         # Delete vertex point A - this should also delete the angle
-        self.canvas.delete_point(0, 0)
+        self.canvas.drawable_manager.point_manager.delete_point(0, 0)
 
         # Verify angle was automatically deleted
         angles_after = self.canvas.get_drawables_by_class_name("Angle")
@@ -2785,7 +2856,7 @@ class TestCanvas(unittest.TestCase):
         self.assertIn(pentagon, self.canvas.get_drawables_by_class_name("Pentagon"))
 
         # Delete the first vertex
-        self.canvas.delete_point(0.0, 0.0)
+        self.canvas.drawable_manager.point_manager.delete_point(0.0, 0.0)
 
         # Pentagon should be removed
         self.assertNotIn(pentagon, self.canvas.get_drawables_by_class_name("Pentagon"))
@@ -2806,7 +2877,9 @@ class TestCanvas(unittest.TestCase):
 
         # Delete the first edge segment
         seg = edge_segments[0]
-        self.canvas.delete_segment(seg.point1.x, seg.point1.y, seg.point2.x, seg.point2.y)
+        self.canvas.drawable_manager.segment_manager.delete_segment(
+            seg.point1.x, seg.point1.y, seg.point2.x, seg.point2.y
+        )
 
         # Pentagon should be removed
         self.assertNotIn(pentagon, self.canvas.get_drawables_by_class_name("Pentagon"))
@@ -2825,7 +2898,7 @@ class TestCanvas(unittest.TestCase):
         self.assertIsNotNone(hexagon)
         self.assertIn(hexagon, self.canvas.get_drawables_by_class_name("Hexagon"))
 
-        self.canvas.delete_point(0.0, 0.0)
+        self.canvas.drawable_manager.point_manager.delete_point(0.0, 0.0)
 
         self.assertNotIn(hexagon, self.canvas.get_drawables_by_class_name("Hexagon"))
 
@@ -2845,7 +2918,9 @@ class TestCanvas(unittest.TestCase):
         self.assertTrue(len(edge_segments) > 0)
 
         seg = edge_segments[0]
-        self.canvas.delete_segment(seg.point1.x, seg.point1.y, seg.point2.x, seg.point2.y)
+        self.canvas.drawable_manager.segment_manager.delete_segment(
+            seg.point1.x, seg.point1.y, seg.point2.x, seg.point2.y
+        )
 
         self.assertNotIn(hexagon, self.canvas.get_drawables_by_class_name("Hexagon"))
 
@@ -2861,7 +2936,7 @@ class TestCanvas(unittest.TestCase):
         self.assertIsNotNone(quad)
         self.assertIn(quad, self.canvas.get_drawables_by_class_name("Quadrilateral"))
 
-        self.canvas.delete_point(0.0, 0.0)
+        self.canvas.drawable_manager.point_manager.delete_point(0.0, 0.0)
 
         self.assertNotIn(quad, self.canvas.get_drawables_by_class_name("Quadrilateral"))
 
@@ -2879,7 +2954,9 @@ class TestCanvas(unittest.TestCase):
         self.assertTrue(len(edge_segments) > 0)
 
         seg = edge_segments[0]
-        self.canvas.delete_segment(seg.point1.x, seg.point1.y, seg.point2.x, seg.point2.y)
+        self.canvas.drawable_manager.segment_manager.delete_segment(
+            seg.point1.x, seg.point1.y, seg.point2.x, seg.point2.y
+        )
 
         self.assertNotIn(quad, self.canvas.get_drawables_by_class_name("Quadrilateral"))
 
@@ -2962,7 +3039,7 @@ class TestCanvasHelperMethods(unittest.TestCase):
         segmentAC = self.canvas.create_segment(0, 0, 0, 10)
 
         # Create angle
-        angle = self.canvas.create_angle(0, 0, 10, 0, 0, 10)
+        angle = self.canvas.drawable_manager.angle_manager.create_angle(0, 0, 10, 0, 0, 10)
 
         # Verify angle was created
         self.assertIsNotNone(angle)
@@ -2971,7 +3048,7 @@ class TestCanvasHelperMethods(unittest.TestCase):
         self.assertIn(angle, angles)
 
         # Delete one of the segments - this should also delete the angle
-        self.canvas.delete_segment(0, 0, 10, 0)  # Delete segment AB
+        self.canvas.drawable_manager.segment_manager.delete_segment(0, 0, 10, 0)  # Delete segment AB
 
         # Verify angle was automatically deleted
         angles_after = self.canvas.get_drawables_by_class_name("Angle")

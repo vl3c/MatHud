@@ -27,7 +27,7 @@ class TestRegressionCanvas(unittest.TestCase):
     # -------------------------------------------------------------------------
 
     def test_fit_regression_linear_creates_function(self) -> None:
-        result = self.canvas.fit_regression(
+        result = self.canvas.drawable_manager.statistics_manager.fit_regression(
             name="LinReg",
             x_data=[1.0, 2.0, 3.0, 4.0],
             y_data=[2.0, 4.0, 6.0, 8.0],
@@ -51,7 +51,7 @@ class TestRegressionCanvas(unittest.TestCase):
         self.assertIn(result["function_name"], function_names)
 
     def test_fit_regression_linear_creates_points(self) -> None:
-        result = self.canvas.fit_regression(
+        result = self.canvas.drawable_manager.statistics_manager.fit_regression(
             name="WithPoints",
             x_data=[1.0, 2.0, 3.0],
             y_data=[2.0, 4.0, 6.0],
@@ -72,7 +72,7 @@ class TestRegressionCanvas(unittest.TestCase):
             self.assertIn(pt_name, all_points)
 
     def test_fit_regression_show_points_false_omits_points(self) -> None:
-        result = self.canvas.fit_regression(
+        result = self.canvas.drawable_manager.statistics_manager.fit_regression(
             name="NoPoints",
             x_data=[1.0, 2.0, 3.0],
             y_data=[2.0, 4.0, 6.0],
@@ -89,7 +89,7 @@ class TestRegressionCanvas(unittest.TestCase):
         self.assertEqual(len(point_names), 0)
 
     def test_fit_regression_linear_r_squared_perfect(self) -> None:
-        result = self.canvas.fit_regression(
+        result = self.canvas.drawable_manager.statistics_manager.fit_regression(
             name="PerfectFit",
             x_data=[1.0, 2.0, 3.0, 4.0],
             y_data=[2.0, 4.0, 6.0, 8.0],
@@ -111,7 +111,7 @@ class TestRegressionCanvas(unittest.TestCase):
 
     def test_fit_regression_polynomial_requires_degree(self) -> None:
         with self.assertRaises(ValueError):
-            self.canvas.fit_regression(
+            self.canvas.drawable_manager.statistics_manager.fit_regression(
                 name="NoDegree",
                 x_data=[1.0, 2.0, 3.0, 4.0],
                 y_data=[1.0, 4.0, 9.0, 16.0],
@@ -125,7 +125,7 @@ class TestRegressionCanvas(unittest.TestCase):
 
     def test_fit_regression_polynomial_degree_validation(self) -> None:
         with self.assertRaises(ValueError):
-            self.canvas.fit_regression(
+            self.canvas.drawable_manager.statistics_manager.fit_regression(
                 name="BadDegree",
                 x_data=[1.0, 2.0, 3.0],
                 y_data=[1.0, 4.0, 9.0],
@@ -138,7 +138,7 @@ class TestRegressionCanvas(unittest.TestCase):
             )
 
         with self.assertRaises(ValueError):
-            self.canvas.fit_regression(
+            self.canvas.drawable_manager.statistics_manager.fit_regression(
                 name="BadDegree2",
                 x_data=[1.0, 2.0, 3.0],
                 y_data=[1.0, 4.0, 9.0],
@@ -151,7 +151,7 @@ class TestRegressionCanvas(unittest.TestCase):
             )
 
     def test_fit_regression_polynomial_quadratic(self) -> None:
-        result = self.canvas.fit_regression(
+        result = self.canvas.drawable_manager.statistics_manager.fit_regression(
             name="Quadratic",
             x_data=[0.0, 1.0, 2.0, 3.0, 4.0],
             y_data=[0.0, 1.0, 4.0, 9.0, 16.0],
@@ -175,7 +175,7 @@ class TestRegressionCanvas(unittest.TestCase):
 
     def test_fit_regression_rejects_mismatched_data_lengths(self) -> None:
         with self.assertRaises(ValueError):
-            self.canvas.fit_regression(
+            self.canvas.drawable_manager.statistics_manager.fit_regression(
                 name="Mismatched",
                 x_data=[1.0, 2.0, 3.0],
                 y_data=[1.0, 2.0],  # Different length
@@ -189,7 +189,7 @@ class TestRegressionCanvas(unittest.TestCase):
 
     def test_fit_regression_rejects_invalid_model_type(self) -> None:
         with self.assertRaises(ValueError):
-            self.canvas.fit_regression(
+            self.canvas.drawable_manager.statistics_manager.fit_regression(
                 name="BadModel",
                 x_data=[1.0, 2.0, 3.0],
                 y_data=[1.0, 2.0, 3.0],
@@ -203,7 +203,7 @@ class TestRegressionCanvas(unittest.TestCase):
 
     def test_fit_regression_rejects_insufficient_points(self) -> None:
         with self.assertRaises(ValueError):
-            self.canvas.fit_regression(
+            self.canvas.drawable_manager.statistics_manager.fit_regression(
                 name="TooFew",
                 x_data=[1.0],
                 y_data=[1.0],
@@ -221,7 +221,7 @@ class TestRegressionCanvas(unittest.TestCase):
 
     def test_fit_regression_exponential_rejects_non_positive_y(self) -> None:
         with self.assertRaises(ValueError):
-            self.canvas.fit_regression(
+            self.canvas.drawable_manager.statistics_manager.fit_regression(
                 name="BadExpY",
                 x_data=[1.0, 2.0, 3.0, 4.0],
                 y_data=[1.0, -2.0, 3.0, 4.0],
@@ -235,7 +235,7 @@ class TestRegressionCanvas(unittest.TestCase):
 
     def test_fit_regression_logarithmic_rejects_non_positive_x(self) -> None:
         with self.assertRaises(ValueError):
-            self.canvas.fit_regression(
+            self.canvas.drawable_manager.statistics_manager.fit_regression(
                 name="BadLogX",
                 x_data=[1.0, -2.0, 3.0, 4.0],
                 y_data=[1.0, 2.0, 3.0, 4.0],
@@ -249,7 +249,7 @@ class TestRegressionCanvas(unittest.TestCase):
 
     def test_fit_regression_power_rejects_non_positive_x(self) -> None:
         with self.assertRaises(ValueError):
-            self.canvas.fit_regression(
+            self.canvas.drawable_manager.statistics_manager.fit_regression(
                 name="BadPowerX",
                 x_data=[-1.0, 2.0, 3.0, 4.0],
                 y_data=[1.0, 2.0, 3.0, 4.0],
@@ -263,7 +263,7 @@ class TestRegressionCanvas(unittest.TestCase):
 
     def test_fit_regression_power_rejects_non_positive_y(self) -> None:
         with self.assertRaises(ValueError):
-            self.canvas.fit_regression(
+            self.canvas.drawable_manager.statistics_manager.fit_regression(
                 name="BadPowerY",
                 x_data=[1.0, 2.0, 3.0, 4.0],
                 y_data=[1.0, 2.0, -3.0, 4.0],
@@ -280,7 +280,7 @@ class TestRegressionCanvas(unittest.TestCase):
     # -------------------------------------------------------------------------
 
     def test_fit_regression_exponential(self) -> None:
-        result = self.canvas.fit_regression(
+        result = self.canvas.drawable_manager.statistics_manager.fit_regression(
             name="Exp",
             x_data=[0.0, 1.0, 2.0, 3.0],
             y_data=[1.0, 2.7, 7.4, 20.0],
@@ -298,7 +298,7 @@ class TestRegressionCanvas(unittest.TestCase):
         self.assertGreater(result["r_squared"], 0.9)
 
     def test_fit_regression_logarithmic(self) -> None:
-        result = self.canvas.fit_regression(
+        result = self.canvas.drawable_manager.statistics_manager.fit_regression(
             name="Log",
             x_data=[1.0, 2.0, 3.0, 4.0, 5.0],
             y_data=[0.0, 0.69, 1.1, 1.39, 1.61],
@@ -315,7 +315,7 @@ class TestRegressionCanvas(unittest.TestCase):
         self.assertIn("b", result["coefficients"])
 
     def test_fit_regression_power(self) -> None:
-        result = self.canvas.fit_regression(
+        result = self.canvas.drawable_manager.statistics_manager.fit_regression(
             name="Power",
             x_data=[1.0, 2.0, 3.0, 4.0],
             y_data=[1.0, 4.0, 9.0, 16.0],
@@ -332,7 +332,7 @@ class TestRegressionCanvas(unittest.TestCase):
         self.assertIn("b", result["coefficients"])
 
     def test_fit_regression_logistic(self) -> None:
-        result = self.canvas.fit_regression(
+        result = self.canvas.drawable_manager.statistics_manager.fit_regression(
             name="Logistic",
             x_data=[1.0, 2.0, 3.0, 4.0, 5.0],
             y_data=[0.1, 0.3, 0.5, 0.7, 0.9],
@@ -350,7 +350,7 @@ class TestRegressionCanvas(unittest.TestCase):
         self.assertIn("x0", result["coefficients"])
 
     def test_fit_regression_sinusoidal(self) -> None:
-        result = self.canvas.fit_regression(
+        result = self.canvas.drawable_manager.statistics_manager.fit_regression(
             name="Sin",
             x_data=[0.0, 1.0, 2.0, 3.0, 4.0, 5.0],
             y_data=[0.0, 0.84, 0.91, 0.14, -0.76, -0.96],
@@ -373,7 +373,7 @@ class TestRegressionCanvas(unittest.TestCase):
     # -------------------------------------------------------------------------
 
     def test_fit_regression_custom_plot_bounds(self) -> None:
-        result = self.canvas.fit_regression(
+        result = self.canvas.drawable_manager.statistics_manager.fit_regression(
             name="CustomBounds",
             x_data=[1.0, 2.0, 3.0, 4.0],
             y_data=[2.0, 4.0, 6.0, 8.0],
@@ -390,7 +390,7 @@ class TestRegressionCanvas(unittest.TestCase):
 
     def test_fit_regression_invalid_plot_bounds_raises(self) -> None:
         with self.assertRaises(ValueError):
-            self.canvas.fit_regression(
+            self.canvas.drawable_manager.statistics_manager.fit_regression(
                 name="BadBounds",
                 x_data=[1.0, 2.0, 3.0, 4.0],
                 y_data=[2.0, 4.0, 6.0, 8.0],
@@ -407,7 +407,7 @@ class TestRegressionCanvas(unittest.TestCase):
     # -------------------------------------------------------------------------
 
     def test_fit_regression_generates_unique_names(self) -> None:
-        r1 = self.canvas.fit_regression(
+        r1 = self.canvas.drawable_manager.statistics_manager.fit_regression(
             name="Reg",
             x_data=[1.0, 2.0, 3.0],
             y_data=[2.0, 4.0, 6.0],
@@ -419,7 +419,7 @@ class TestRegressionCanvas(unittest.TestCase):
             point_color=None,
         )
 
-        r2 = self.canvas.fit_regression(
+        r2 = self.canvas.drawable_manager.statistics_manager.fit_regression(
             name="Reg",  # Same name
             x_data=[1.0, 2.0, 3.0],
             y_data=[3.0, 6.0, 9.0],
@@ -441,7 +441,7 @@ class TestRegressionCanvas(unittest.TestCase):
     # -------------------------------------------------------------------------
 
     def test_delete_function_removes_regression_curve(self) -> None:
-        result = self.canvas.fit_regression(
+        result = self.canvas.drawable_manager.statistics_manager.fit_regression(
             name="ToDelete",
             x_data=[1.0, 2.0, 3.0, 4.0],
             y_data=[2.0, 4.0, 6.0, 8.0],
@@ -460,7 +460,7 @@ class TestRegressionCanvas(unittest.TestCase):
         self.assertIn(function_name, self._names_for_class("Function"))
 
         # Delete the function directly
-        self.assertTrue(self.canvas.delete_function(function_name))
+        self.assertTrue(self.canvas.drawable_manager.function_manager.delete_function(function_name))
 
         # Function should be removed, points remain (independent)
         self.assertNotIn(function_name, self._names_for_class("Function"))
@@ -472,7 +472,7 @@ class TestRegressionCanvas(unittest.TestCase):
     # -------------------------------------------------------------------------
 
     def test_fit_regression_model_type_case_insensitive(self) -> None:
-        result = self.canvas.fit_regression(
+        result = self.canvas.drawable_manager.statistics_manager.fit_regression(
             name="CaseTest",
             x_data=[1.0, 2.0, 3.0, 4.0],
             y_data=[2.0, 4.0, 6.0, 8.0],
@@ -491,7 +491,7 @@ class TestRegressionCanvas(unittest.TestCase):
     # -------------------------------------------------------------------------
 
     def test_fit_regression_null_name_generates_name(self) -> None:
-        result = self.canvas.fit_regression(
+        result = self.canvas.drawable_manager.statistics_manager.fit_regression(
             name=None,
             x_data=[1.0, 2.0, 3.0, 4.0],
             y_data=[2.0, 4.0, 6.0, 8.0],
@@ -507,7 +507,7 @@ class TestRegressionCanvas(unittest.TestCase):
         self.assertIn("linear", result["function_name"].lower())
 
     def test_fit_regression_empty_name_generates_name(self) -> None:
-        result = self.canvas.fit_regression(
+        result = self.canvas.drawable_manager.statistics_manager.fit_regression(
             name="",
             x_data=[1.0, 2.0, 3.0, 4.0],
             y_data=[2.0, 4.0, 6.0, 8.0],
@@ -523,7 +523,7 @@ class TestRegressionCanvas(unittest.TestCase):
         self.assertTrue(len(result["function_name"]) > 0)
 
     def test_fit_regression_default_show_points_is_true(self) -> None:
-        result = self.canvas.fit_regression(
+        result = self.canvas.drawable_manager.statistics_manager.fit_regression(
             name="DefaultPoints",
             x_data=[1.0, 2.0, 3.0],
             y_data=[2.0, 4.0, 6.0],
@@ -540,7 +540,7 @@ class TestRegressionCanvas(unittest.TestCase):
         self.assertEqual(len(result["point_names"]), 3)
 
     def test_fit_regression_with_curve_color(self) -> None:
-        result = self.canvas.fit_regression(
+        result = self.canvas.drawable_manager.statistics_manager.fit_regression(
             name="ColoredCurve",
             x_data=[1.0, 2.0, 3.0, 4.0],
             y_data=[2.0, 4.0, 6.0, 8.0],
@@ -559,7 +559,7 @@ class TestRegressionCanvas(unittest.TestCase):
 
     def test_fit_regression_partial_plot_bounds(self) -> None:
         # Only left bound specified
-        result = self.canvas.fit_regression(
+        result = self.canvas.drawable_manager.statistics_manager.fit_regression(
             name="PartialBounds",
             x_data=[1.0, 2.0, 3.0, 4.0],
             y_data=[2.0, 4.0, 6.0, 8.0],
@@ -576,7 +576,7 @@ class TestRegressionCanvas(unittest.TestCase):
         self.assertGreater(result["bounds"]["right"], 4.0)
 
     def test_fit_regression_negative_values(self) -> None:
-        result = self.canvas.fit_regression(
+        result = self.canvas.drawable_manager.statistics_manager.fit_regression(
             name="NegativeData",
             x_data=[-4.0, -2.0, 0.0, 2.0, 4.0],
             y_data=[-8.0, -4.0, 0.0, 4.0, 8.0],
@@ -593,7 +593,7 @@ class TestRegressionCanvas(unittest.TestCase):
         self.assertEqual(len(result.get("point_names", [])), 5)
 
     def test_fit_regression_multiple_independent_regressions(self) -> None:
-        r1 = self.canvas.fit_regression(
+        r1 = self.canvas.drawable_manager.statistics_manager.fit_regression(
             name="Reg1",
             x_data=[1.0, 2.0, 3.0],
             y_data=[2.0, 4.0, 6.0],
@@ -605,7 +605,7 @@ class TestRegressionCanvas(unittest.TestCase):
             point_color=None,
         )
 
-        r2 = self.canvas.fit_regression(
+        r2 = self.canvas.drawable_manager.statistics_manager.fit_regression(
             name="Reg2",
             x_data=[1.0, 2.0, 3.0],
             y_data=[1.0, 4.0, 9.0],
@@ -621,12 +621,12 @@ class TestRegressionCanvas(unittest.TestCase):
         self.assertNotEqual(r1["function_name"], r2["function_name"])
 
         # Delete first function shouldn't affect second
-        self.assertTrue(self.canvas.delete_function(r1["function_name"]))
+        self.assertTrue(self.canvas.drawable_manager.function_manager.delete_function(r1["function_name"]))
         self.assertIn(r2["function_name"], self._names_for_class("Function"))
 
     def test_fit_regression_empty_data_raises(self) -> None:
         with self.assertRaises(ValueError):
-            self.canvas.fit_regression(
+            self.canvas.drawable_manager.statistics_manager.fit_regression(
                 name="Empty",
                 x_data=[],
                 y_data=[],
@@ -642,7 +642,7 @@ class TestRegressionCanvas(unittest.TestCase):
         # Degree 4 polynomial with 5 points - exactly solvable
         x = [0.0, 1.0, 2.0, 3.0, 4.0]
         y = [0.0, 1.0, 16.0, 81.0, 256.0]  # y = x^4
-        result = self.canvas.fit_regression(
+        result = self.canvas.drawable_manager.statistics_manager.fit_regression(
             name="HighDegree",
             x_data=x,
             y_data=y,
@@ -658,7 +658,7 @@ class TestRegressionCanvas(unittest.TestCase):
         self.assertGreater(result["r_squared"], 0.99)
 
     def test_fit_regression_bounds_in_result(self) -> None:
-        result = self.canvas.fit_regression(
+        result = self.canvas.drawable_manager.statistics_manager.fit_regression(
             name="BoundsCheck",
             x_data=[1.0, 2.0, 3.0, 4.0],
             y_data=[2.0, 4.0, 6.0, 8.0],

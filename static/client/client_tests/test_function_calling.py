@@ -648,7 +648,7 @@ class TestProcessFunctionCallsPlotTools(unittest.TestCase):
     def test_delete_plot_executes_and_results_validate(self) -> None:
         self.assertIn("delete_plot", self.undoable_functions)
 
-        self.canvas.plot_distribution(
+        self.canvas.drawable_manager.statistics_manager.plot_distribution(
             name="ToDelete",
             representation="discrete",
             distribution_type="normal",

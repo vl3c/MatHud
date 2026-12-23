@@ -13,7 +13,7 @@ Key Features:
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, cast
 
 from drawables.graph import Graph
 from drawables.directed_graph import DirectedGraph
@@ -28,6 +28,7 @@ from managers.dependency_removal import (
     release_segment,
     remove_drawable_with_dependencies,
 )
+from utils.graphs.graph_analyzer import GraphAnalyzer
 from utils.graphs.graph_layout import layout_vertices
 from utils.graphs.graph_utils import Edge, GraphUtils
 
@@ -76,6 +77,44 @@ class GraphManager:
     # ------------------------------------------------------------------
     # Public API
     # ------------------------------------------------------------------
+    def generate_graph(
+        self,
+        *,
+        name: Optional[str] = None,
+        graph_type: str = "graph",
+        vertices: Optional[List[Dict[str, Any]]] = None,
+        edges: Optional[List[Dict[str, Any]]] = None,
+        adjacency_matrix: Optional[List[List[float]]] = None,
+        directed: Optional[bool] = None,
+        root: Optional[str] = None,
+        layout: Optional[str] = None,
+        placement_box: Optional[Dict[str, float]] = None,
+        metadata: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Draw a graph from its vertices and edges (or an adjacency matrix) and return its state."""
+        state = self.build_graph_state(
+            name=name or "Graph",
+            graph_type=graph_type,
+            vertices=vertices or [],
+            edges=edges or [],
+            adjacency_matrix=adjacency_matrix,
+            directed=directed,
+            root=root,
+            layout=layout,
+            placement_box=placement_box,
+            metadata=metadata,
+        )
+        return cast(Dict[str, Any], self.create_graph(state).get_state())
+
+    def analyze_graph(
+        self, *, graph_name: str, operation: str, params: Optional[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
+        """Run a graph operation (shortest path, MST, ...) on a drawn graph."""
+        state = self.capture_state(graph_name)
+        if state is None:
+            return {"error": "Graph not found or spec missing"}
+        return cast(Dict[str, Any], GraphAnalyzer.analyze(state, operation, params))
+
     def create_graph(self, state: GraphState) -> Graph:
         self.canvas.undo_redo_manager.archive()
 

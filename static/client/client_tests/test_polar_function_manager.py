@@ -103,14 +103,14 @@ class TestPolarFunctionTools(_ToolBatchTestCase):
     def test_tangent_at_theta(self) -> None:
         # The unit circle r = 1: at θ = π/2 the tangent is horizontal through (0, 1)
         self.draw("1", name="u")
-        segment = self.canvas.create_tangent_line("u", math.pi / 2)
+        segment = self.canvas.drawable_manager.tangent_manager.create_tangent_line("u", math.pi / 2)
         self.assertAlmostEqual(segment.point1.y, 1.0, places=5)
         self.assertAlmostEqual(segment.point2.y, 1.0, places=5)
 
     def test_tangent_where_r_is_not_real_names_theta(self) -> None:
         self.draw("sqrt(cos(2θ))", name="lem")
         with self.assertRaises(ValueError) as caught:
-            self.canvas.create_tangent_line("lem", math.pi / 2)
+            self.canvas.drawable_manager.tangent_manager.create_tangent_line("lem", math.pi / 2)
         self.assertIn("θ=", str(caught.exception))
 
     def test_intersections_report_theta(self) -> None:
