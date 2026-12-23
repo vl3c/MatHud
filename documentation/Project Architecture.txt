@@ -40,6 +40,7 @@ Folders and the files to start from; the code names the rest. File and folder na
 | `openai_api_base.py`, `openai_completions_api.py`, `openai_responses_api.py`, `providers/` | What every provider shares, and the providers |
 | `conversation/` | What a provider instance keeps: history and turns, loaded tools, canvas settings, user messages, tool results |
 | `replies/` | Reading a streamed reply the same way for every provider |
+| `response_metrics.py`, `model_prices.py` | Tokens, time and cost of each request, shown under the answer by `chat/turn_metrics.py` |
 | `functions_definitions.py`, `tool_definitions/` | The tools the model can call, one file per category |
 | `tool_argument_validator.py` | Checks and converts the arguments of every tool call |
 | `tool_search/`, `tool_loading.py` | `search_tools`: word scores (`local_search.py`), then the ranking rules in `intents/`; loading what was found |
@@ -130,7 +131,7 @@ When the AI executes tool calls during a conversation turn, a collapsible "Tool 
 - **Live updates**: While the AI is processing, the summary reads "Using tools... (N so far)". Each executed tool call is appended as a log entry in real time.
 - **Entry contents**: Each entry shows a status icon (checkmark for success, cross for error), the function name, a compact argument summary, and an error message when applicable.
 - **Final summary**: After the turn completes, the summary updates to "Used N tool(s)" with an optional "(M failed)" suffix if any calls returned errors.
-- **State lifecycle**: Tool call log state (`_tool_call_log_entries`, `_tool_call_log_element`, etc.) is reset at the start of each new user message and cleaned up in `_finalize_stream_message`.
+- **State lifecycle**: Tool call log state (`ToolCallLogManager.entries`, `.element`) is reset at the start of each new user message and cleaned up in `_finalize_stream_message`.
 - **Implementation**: `ToolCallLogManager` (extracted from `AIInterface`) records entries and updates the DOM; its `finalize` method writes the final summary. CSS classes are prefixed with `tool-call-log-*` (defined in `static/style.css`).
 - **Tests**: `static/client/client_tests/test_tool_call_log.py` covers argument formatting, entry element creation, dropdown lifecycle, accumulation across rounds, finalization, and state management.
 
@@ -138,7 +139,7 @@ When the AI executes tool calls during a conversation turn, a collapsible "Tool 
 - A suite of manager classes, running in the Brython environment, handle the detailed logic for canvas objects and operations.
 - **`BaseDrawableManager`**: Base class providing shared infrastructure (container access, undo archiving, name generation) for all specialized drawable managers.
 - **`DrawableManager`**: Central orchestrator for all drawable objects. It creates the specialized managers listed below, which are called directly (`canvas.drawable_manager.point_manager.create_point(...)`), and each of them reaches the others through it. Instantiated by `Canvas`.
-- **Specialized Drawable Managers** (inherit from `BaseDrawableManager`):
+- **Specialized Drawable Managers** (most inherit from `BaseDrawableManager`):
   - `PointManager`: Manages point objects.
   - `SegmentManager`: Manages line segment objects.
   - `VectorManager`: Manages vector objects.

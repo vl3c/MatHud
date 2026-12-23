@@ -1,6 +1,6 @@
 # Adding a New Drawable
 
-Follow the sections in order. `server_tests/test_drawable_wiring.py`, `test_plot_kinds.py`, `test_plot_table_guards.py` and `test_tool_signatures.py` fail for a step that is missing.
+Follow the sections in order. `server_tests/test_drawable_wiring.py`, `test_plot_kinds.py`, `test_plot_table_guards.py` and `test_tool_signatures.py` catch most missing steps (restore, rendering, canvas text, tools); a test class that is not registered is not caught.
 
 ## AI-First Requirement
 Before implementation, define how the drawable is created/updated/deleted through AI tool calls and how outcomes are explained back to the user in chat. HUD rendering should reflect AI actions deterministically.
@@ -41,6 +41,7 @@ Before implementation, define how the drawable is created/updated/deleted throug
 1. Add JSON schema entries for create/delete commands to the category's file in `server/tool_definitions/` (a new category also joins `server/functions_definitions.py`), and the tools to `server/tool_search/categories.py`.
 2. Document required parameters, optional styling, and validation limits (length, ranges, etc.).
 3. If server-side tools need access to client constants, mirror any new values through `server/mirror_client_modules.py` and import them from there so the schema stays in sync with the Brython defaults.
+4. Give the new saved bucket a formatter spec in `server/canvas_state_formatter.py` (`_BUCKET_SPECS`), so that the model sees the drawable in the canvas text.
 
 ## 6. Implement Rendering Support
 
@@ -60,8 +61,9 @@ Polygons, graphs and plots have no helper: their segments, points, functions and
    - Drawable validation and state serialization.
    - Manager operations (create/delete with undo archiving).
    - Rendering helper behavior via `SimpleMock` primitives.
-2. Import each new test class in `static/client/client_tests/tests.py` and add it to the list `_get_test_cases()` returns; without both the browser runner never runs it.
-3. Update or create integration tests if the drawable interacts with existing shapes.
+2. Add the saved bucket to `EXPECTED_DRAWABLE_KEYS` in `client_tests/test_workspace_round_trip.py`, with an example in its scene.
+3. Import each new test class in `static/client/client_tests/tests.py` and add it to the list `_get_test_cases()` returns; without both the browser runner never runs it.
+4. Update or create integration tests if the drawable interacts with existing shapes.
 
 ## 8. Update Documentation
 1. Add prompts to `documentation/Example Prompts.txt`, and list the capability in `README.md` if users should know about it.

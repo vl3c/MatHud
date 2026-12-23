@@ -159,7 +159,7 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 ## Plotting functions
 
 - Oscillation with a period under about 2 px (sin(200x) at 20 units wide) still shows beat waves, as any one-sample-per-pixel plotter does.
-- tan(x) on [-1000, 1000], with poles every 1.3 px.
+- tan(x) on [-1000, 1000], with poles every 1.3 px, draws as a dense block of branches.
 - A jump on a steep stretch next to a pole (tan(x) + floor(x) near x = ±8) keeps a short connector.
 - Where poles are denser than a few pixels apart (tan(1/x) near 0, tan(x^2) far out, cot(x) on [-50, 50]) branches are not refined out to the edges.
 - Functions with many tall steps (floor(10sin(x)), mod(x^2, 1)) cost about 3× main's evaluations, since each step is bisected and refined beside.
@@ -244,8 +244,10 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - "help me graph x = 3 so I can see it" and "graph yx = 2" miss the new tools.
 - "draw x = a" is not read as a vertical line by tool search.
 - `a*(x^2 + y^2 - 1) = 0` at a = 0 still draws the circle (a factor is drawn wherever the product is defined).
-- "draw the line y = 2x + 1" ranks draw_normal_line first. From its second round: an equation reading parameters is not checked for holding everywhere, so `x + a = x + a`, or `a*x + b*y = c` at a = b = c = 0, draws nothing and the result suggests the curve lies outside the view.
-- Indexed names (x1, y2, Y1, x_0) are refused with every reading at once (a constant for set_parameter, a relation to write in x and y, a pasted power, a function for draw_function), since the text cannot say which is meant, and this hides the glued-product hint for other names in the same text (`y2 = 4ax`; `x2 + xy + y2 = 3` lists xy as a constant) (tool search does send a linear program in x1, x2 to shade_inequality first). From its third round: a list such as "plot y1 = x^2 and y2 = 2x + 1" ranks draw_implicit_curve first.
+- "draw the line y = 2x + 1" ranks draw_normal_line first.
+- An equation reading parameters is not checked for holding everywhere, so `x + a = x + a`, or `a*x + b*y = c` at a = b = c = 0, draws nothing and the result suggests the curve lies outside the view.
+- Indexed names (x1, y2, Y1, x_0) are refused with every reading at once (a constant for set_parameter, a relation to write in x and y, a pasted power, a function for draw_function), since the text cannot say which is meant, and this hides the glued-product hint for other names in the same text (`y2 = 4ax`; `x2 + xy + y2 = 3` lists xy as a constant) (tool search does send a linear program in x1, x2 to shade_inequality first).
+- A list such as "plot y1 = x^2 and y2 = 2x + 1" ranks draw_implicit_curve first.
 - "plot the implicit curve y = x^2" ranks draw_function first (the same picture).
 - x4 to y9 are read as x and y by tool search but as names by the parser.
 - "draw a line y = 2x + A.y" ranks draw_implicit_curve first (as with B.y on main).
@@ -272,7 +274,7 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 
 ## Sequences and cobweb diagrams
 
-- Sequences of objects or points (GeoGebra's `Sequence` of points), named parameters until sliders (A2.1), and the orbit against n beside its cobweb in one call (today it is a second `plot_sequence` call with the recursion g(u(n-1))). Minor,.
+- Not built: sequences of objects or points (GeoGebra's `Sequence` of points), and the orbit against n beside its cobweb in one call (today it is a second `plot_sequence` call with the recursion g(u(n-1))).
 - An unknown function such as `binomial(5,n)` gets the product hint instead of naming the function (`combinations(n, k)` exists), `pi(n-1)` says no term is defined instead of giving a parse hint, odd roots of negatives such as `(-8)^(1/n)` are undefined (Python's float power), and tool search still ranks `plot_sequence` first for "plot the sequence of points A, B, C".
 - A slow approach to the 4-cycle at the onset c = -1.25 of x^2 + c reads as irregular.
 - r = 3 started next to its neutral fixed point (x0 = 0.6667) is reported as a neutral 2-cycle.
@@ -364,7 +366,20 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - Points that are on the same spot when a workspace is saved come back as one point.
 - `convert` does not know `knot`, `rpm`, `light-year` or a spelled-out `degrees Celsius`.
 
+## Drawings built on other drawings
+
+- **Wrong answer:** a tangent at a corner is drawn as if the curve were smooth: `abs(x)` at x = 0 gives a horizontal line (`numerical_derivative_at` in `utils/calculus/derivatives.py` takes a central difference).
+- `draw_tangent_line` and `draw_normal_line` do not find piecewise functions ("Curve 'g' not found").
+- Renaming a circle's centre leaves its arcs with the circle's old name, so deleting the circle leaves the arc behind and saving and reloading drops it.
+- Renaming an endpoint of a vector leaves the vector's own name unchanged.
+- A point that other drawables use cannot be recoloured, although nothing about them would change (`managers/edit_policy.py`).
+- `update_colored_area` fails on a region area ("Edit policy for ClosedShapeColoredArea is not configured").
+- A continuous `plot_distribution` refused for its fill colour or opacity leaves the density curve on the canvas.
+- A segment and a vector can both be called `AB`; `translate_object` takes the first match in layering order.
+
 ## Chat, history and login
+
+- Each `search_tools` call runs twice: the server intercepts it, then the client sends it to `/search_tools` as well. In `api` or `hybrid` mode one search can cost two model requests.
 
 - `new_label_text` of `update_segment` and `new_text` of `update_label` read `""` as clearing the label, so a model that sends `""` as a filler clears it by accident.
 - Switching from one provider to another and back hands the first one the shortened plain-text history instead of its own full one.

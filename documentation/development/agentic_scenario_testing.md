@@ -9,7 +9,7 @@ The original design (goals, rejected alternatives, the catalogue in prose, the e
 ## How to run
 
 ```
-python -m cli.main test scenarios --mode replay --start-server            # the whole catalogue, about 40 s
+python -m cli.main test scenarios --mode replay --start-server            # the whole catalogue, about 50 s
 python -m cli.main test scenarios --mode replay --smoke --start-server    # the 11 smoke scenarios, about 25 s
 python -m cli.main test scenarios --ids GEO-04,CV --tags undo --port 5000 # a running server; filters combine
 python -m cli.main test scenarios --dry-run                               # validate every file and print the plan
@@ -266,7 +266,7 @@ As built, I3 also checks that a circle arc's endpoints lie on its circle and tha
 
 Two more signals are reported but not classified:
 
-1. **Dropped calls.** Turn metrics `tool_calls` minus `tool_executions`: calls the server dropped because the model used a tool it had not loaded through `search_tools` (`routes.py:322-349`). The client executes `search_tools` too, so it counts on both sides.
+1. **Dropped calls.** Turn metrics `tool_calls` minus `tool_executions`: calls the server dropped because the model used a tool it had not loaded through `search_tools` (`server/tool_loading.py`). The client executes `search_tools` too, so it counts on both sides.
 2. **Efficiency.** Executed calls compared with the reference's call count, and tool errors the model recovered from (CON-01 expects one refused `update_point` and a switch to `translate_object`).
 
 ## Reporting
@@ -302,4 +302,4 @@ Checked end to end on Windows 11 with a window of its own (`--port 5110 --automa
 
 ## Known bugs
 
-All 32 app bugs the scenarios found (K1 to K32) are fixed, and their checks stay as regression guards. A new one gets the next number in `scenarios/known_bugs.json`, and each check that fails because of it is marked `"known": "K<n>"` until it is fixed.
+All 32 app bugs the scenarios found (K1 to K32) are fixed, and their checks stay as regression guards. A new one gets the next number in `scenarios/known_bugs.json`, and each check that fails because of it is marked `"known": "K<n>"` until it is fixed. Bugs found by reading the code, without a scenario yet, are in [`Known Gaps.md`](../Known%20Gaps.md).

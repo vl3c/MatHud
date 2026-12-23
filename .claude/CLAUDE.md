@@ -247,7 +247,7 @@ When implementing features, structure commits to isolate concerns:
 
 ## Adding a New Drawable Type
 
-Follow `documentation/development/adding_new_drawable.md` (constants, model, manager, restore step, tools, rendering, tests). `server_tests/test_drawable_wiring.py`, `test_plot_kinds.py` and `test_plot_table_guards.py` fail for a step that is missing.
+Follow `documentation/development/adding_new_drawable.md` (constants, model, manager, restore step, tools, rendering, tests). `server_tests/test_drawable_wiring.py`, `test_plot_kinds.py` and `test_plot_table_guards.py` catch most missing steps, but not an unregistered client test class.
 
 ## Adding Capabilities to Existing Managers
 
