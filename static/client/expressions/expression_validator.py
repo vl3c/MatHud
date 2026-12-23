@@ -388,7 +388,7 @@ class ExpressionValidator(ast.NodeVisitor):
         """Handle syntax errors during expression validation"""
         print(f"Syntax error in expression: {expression}")
         hint = syntax_hint(expression)
-        detail = f"{error.msg}. {hint}" if hint else error.msg
+        detail = f"{error.msg.rstrip('.?')}. {hint}" if hint else error.msg
         raise ValueError(f"Syntax error in expression '{expression}': {detail}") from error
 
     @staticmethod

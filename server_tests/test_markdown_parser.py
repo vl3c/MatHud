@@ -827,7 +827,7 @@ class TestCodeMathAndStars(unittest.TestCase):
         self.assertEqual(self.parser.parse("`a*b*c` and ``x`y``"), "<code>a*b*c</code> and <code>x`y</code>")
 
     def test_products_and_powers_keep_their_stars(self) -> None:
-        for text in ("2 * 3 * 4 = 24", "5*x + 3*y", "x**2 + y**2", "a*b*c"):
+        for text in ("2 * 3 * 4 = 24", "5*x + 3*y", "x**2 + y**2", "x ** 2 + y ** 2", "a*b*c"):
             with self.subTest(text=text):
                 self.assertEqual(self.parser.parse(text), text)
 
@@ -836,6 +836,9 @@ class TestCodeMathAndStars(unittest.TestCase):
             self.parser.parse("(*so*) the**bold** *a* *b*"),
             "(<em>so</em>) the<strong>bold</strong> <em>a</em> <em>b</em>",
         )
+
+    def test_emphasized_letter_with_an_ending(self) -> None:
+        self.assertEqual(self.parser.parse("the *n*th term and *a*"), "the <em>n</em>th term and <em>a</em>")
 
     def test_emphasis_in_text_without_spaces(self) -> None:
         self.assertEqual(self.parser.parse("这是**重要**的*结论*。"), "这是<strong>重要</strong>的<em>结论</em>。")

@@ -13,7 +13,7 @@ Key Features:
 Supported Color Formats:
     - Named colors: Standard CSS color names (red, blue, etc.)
     - Hex colors: #RGB and #RRGGBB formats, with an optional alpha (#RGBA, #RRGGBBAA)
-    - Functional colors: rgb(), rgba(), hsl(), hsla() formats
+    - Functional colors: rgb(), rgba(), hsl(), hsla(), hwb(), lab(), lch(), oklab(), oklch()
 
 Validation Features:
     - Type safety for opacity values
@@ -203,8 +203,7 @@ class StyleUtils:
             except ValueError:
                 return False
 
-        # rgb(), rgba(), hsl(), hsla()
-        if color.startswith(("rgb(", "rgba(", "hsl(", "hsla(")):
+        if color.lower().startswith(("rgb(", "rgba(", "hsl(", "hsla(", "hwb(", "lab(", "lch(", "oklab(", "oklch(")):
             return True
 
         return False

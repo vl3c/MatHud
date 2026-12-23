@@ -60,7 +60,7 @@ class TestRefusedShapes(unittest.TestCase):
     def test_unknown_color_of_a_function(self) -> None:
         message = self._refusal("draw_function", function_string="x", name="f", color="notacolor")
         self.assertEqual(message, "Invalid CSS color: notacolor")
-        for color in ("#ff000080", "grey", "DarkGrey", "transparent", "rgb(1, 2, 3)"):
+        for color in ("#ff000080", "grey", "DarkGrey", "transparent", "rgb(1, 2, 3)", "RGB(1, 2, 3)"):
             self.tools["draw_function"](function_string="x", name="f", color=color)
 
     def test_saved_function_with_an_unknown_color_loads(self) -> None:

@@ -52,7 +52,8 @@ def _find_opening(text: str, mark: str, position: int, whole_words: bool) -> int
     start = text.find(mark, position)
     while start != -1:
         follower = text[start + len(mark) : start + len(mark) + 1]
-        if follower.strip() and not (whole_words and _continues_word(text[start - 1 : start], mark)):
+        inside_word = _continues_word(text[start - 1 : start], mark) or follower == mark
+        if follower.strip() and not (whole_words and inside_word):
             return start
         start = text.find(mark, start + len(mark))
     return -1
@@ -66,10 +67,17 @@ def _find_closing(text: str, mark: str, start: int, ends_word: bool) -> int:
     end = text.find(mark, start + len(mark) + 1)
     while end != -1:
         follower = text[end + len(mark) : end + len(mark) + 1]
-        if text[end - 1].strip() and not (ends_word and _continues_word(follower, mark)):
+        inside_word = _continues_word(follower, mark) or text[end - 1] == mark
+        if text[end - 1].strip() and not (ends_word and inside_word):
             return end
         end = text.find(mark, end + len(mark))
     return -1
+
+
+def _word_end(text: str, mark: str, start: int) -> int:
+    """Where the mark stands that closes the pair at ``start`` around one word or letter ("*n*th"), or -1."""
+    end = text.find(mark, start + len(mark))
+    return end if end != -1 and text[start + len(mark) : end].isalnum() else -1
 
 
 class MarkdownParser:
@@ -599,7 +607,9 @@ class MarkdownParser:
         start = _find_opening(text, mark, 0, whole_words)
         while start != -1:
             inside_word = _continues_word(text[start - 1 : start], mark)
-            end = _find_closing(text, mark, start, whole_words or inside_word)
+            end = _word_end(text, mark, start) if whole_words else -1
+            if end == -1:
+                end = _find_closing(text, mark, start, whole_words or inside_word)
             if end == -1:
                 start = _find_opening(text, mark, start + len(mark), whole_words)
             else:
