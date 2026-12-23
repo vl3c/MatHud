@@ -1,0 +1,118 @@
+"""inspect_relation with in_general: does a relation hold wherever the points are?"""
+
+from __future__ import annotations
+
+from typing import Any, Dict, List
+
+from .test_construction_following import _FollowingCase
+
+
+class TestGeneralRelation(_FollowingCase):
+    """The triangle ABC has its corners at (0, 0), (6, 0) and (2, 4)."""
+
+    def segment(self, start: str, end: str) -> str:
+        first, second = self.point(start), self.point(end)
+        self.canvas.create_segment(first.x, first.y, second.x, second.y, extra_graphics=False)
+        for segment in self.canvas.get_drawables_by_class_name("Segment"):
+            if {segment.point1.name, segment.point2.name} == {start, end}:
+                return str(segment.name)
+        raise AssertionError(f"no segment {start}{end}")
+
+    def in_general(self, operation: str, kind: str, *names: str) -> Dict[str, Any]:
+        found = self.run_single(
+            "inspect_relation",
+            operation=operation,
+            objects=list(names),
+            object_types=[kind] * len(names),
+            in_general=True,
+        )
+        self.assertTrue(found["result"], found)
+        answer: Dict[str, Any] = found["in_general"]
+        return answer
+
+    def add_midpoints(self) -> None:
+        for name, ends in (("D", "BC"), ("E", "CA"), ("F", "AB")):
+            self.ok("construct_midpoint", p1_name=ends[0], p2_name=ends[1], name=name)
+
+    def intersection(self, *names: str) -> List[str]:
+        found = self.run_single("find_intersections", object_names=list(names), place_points=True, extend_lines=True)
+        return [str(name) for name in found["point_names"]]
+
+    def test_medians_meet_in_any_triangle(self) -> None:
+        self.add_midpoints()
+        before = self.canvas.get_canvas_state()
+        medians = [self.segment(*ends) for ends in ("AD", "BE", "CF")]
+        after_drawing = self.canvas.get_canvas_state()
+        answer = self.in_general("concurrent", "segment", *medians)
+        self.assertEqual((answer["result"], answer["trials"], answer["moved"]), (True, 12, ["A", "B", "C"]), answer)
+        self.assertNotEqual(before, after_drawing)
+        self.assertEqual(self.canvas.get_canvas_state(), after_drawing, "only a copy is moved")
+
+    def test_a_midpoint_typed_as_coordinates_is_a_coincidence(self) -> None:
+        self.ok("create_point", x=3, y=0, name="M")
+        answer = self.in_general("collinear", "point", "A", "M", "B")
+        self.assertFalse(answer["result"])
+        self.assertIn("for example with A = (", answer["explanation"])
+
+    def test_euler_line(self) -> None:
+        self.add_midpoints()
+        [centroid] = self.intersection(self.segment("A", "D"), self.segment("B", "E"))
+        self.ok("construct_perpendicular_from_point", point_name="A", segment_name="BC", name="H1")
+        self.ok("construct_perpendicular_from_point", point_name="B", segment_name="CA", name="H2")
+        heights = [segment.name for segment in self.canvas.get_drawables_by_class_name("Segment")][-2:]
+        [orthocentre] = self.intersection(*heights)
+        self.ok("construct_circumcircle", p1_name="A", p2_name="B", p3_name="C", name="cc")
+        center = self.circle("cc").center.name
+        self.assertTrue(self.in_general("collinear", "point", centroid, orthocentre, center)["result"])
+
+    def test_equal_circles_with_kept_radii(self) -> None:
+        self.ok("create_circle", center_x=0, center_y=0, radius=5, name="c1")
+        self.ok("create_circle", center_x=6, center_y=0, radius=5, name="c2")
+        chord = self.segment(*self.intersection("c1", "c2"))
+        answer = self.in_general("perpendicular", "segment", chord, self.segment("A", "B"))
+        self.assertTrue(answer["result"], answer)
+        self.assertIn("The size of c1, c2 was kept.", answer["explanation"])
+
+    def test_points_on_a_circle_and_sliders_are_moved(self) -> None:
+        self.set("a", 1)
+        self.ok("create_circle", center_x=1, center_y=1, radius=3, name="c1")
+        self.ok("create_point_on_curve", curve_name="c1", parameter="a", name="P")
+        for index, angle in enumerate((2, 3, 4)):
+            self.ok("create_point_on_curve", curve_name="c1", parameter=angle, name="QRS"[index])
+        answer = self.in_general("concyclic", "point", *"PQRS")
+        self.assertEqual((answer["result"], answer["moved"][-4:]), (True, ["Q", "R", "S", "a"]), answer)
+        self.assertEqual(self.canvas.drawable_manager.parameter_manager.get_parameter("a").value, 1)
+
+    def test_a_special_polygon_is_named_when_the_relation_fails(self) -> None:
+        corners = [{"x": x, "y": y} for x, y in ((10, 0), (14, 0), (14, 3), (10, 3))]
+        self.ok("create_polygon", vertices=corners, polygon_type="rectangle", name="RSTU")
+        points = {(point.x, point.y): point.name for point in self.canvas.get_drawables_by_class_name("Point")}
+        diagonals = [
+            self.segment(points[(10, 0)], points[(14, 3)]),
+            self.segment(points[(14, 0)], points[(10, 3)]),
+        ]
+        answer = self.in_general("equal_length", "segment", *diagonals)
+        self.assertFalse(answer["result"])
+        self.assertIn("is of the type rectangle now", answer["explanation"])
+
+    def test_auto_tells_each_relation(self) -> None:
+        self.add_midpoints()
+        self.canvas.create_segment(0, 0, 0, 3, name="PQ", extra_graphics=False)
+        answer = self.in_general("auto", "segment", self.segment("D", "E"), self.segment("A", "F"))
+        self.assertTrue(answer["result"], answer)
+        self.assertTrue(answer["explanation"].startswith("parallel, equal_length: holds in general"), answer)
+
+    def test_nothing_to_move_and_nothing_found(self) -> None:
+        self.ok("draw_function", function_string="x^2", name="f")
+        self.ok("draw_tangent_line", curve_name="f", parameter=1)
+        self.ok("draw_tangent_line", curve_name="f", parameter=-0.25)
+        tangents = [segment.name for segment in self.canvas.get_drawables_by_class_name("Segment")][-2:]
+        self.assertIsNone(self.in_general("perpendicular", "segment", *tangents)["result"])
+        found = self.run_single(
+            "inspect_relation",
+            operation="collinear",
+            objects=["A", "B", "C"],
+            object_types=["point"] * 3,
+            in_general=True,
+        )
+        self.assertEqual((found["result"], found["in_general"]["result"]), (False, False))
