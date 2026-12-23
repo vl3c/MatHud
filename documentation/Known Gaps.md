@@ -406,6 +406,7 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 
 - Tool search ranks the tool that draws the thing first for "drop the normal line" and "drop the perpendicular bisector" ("remove" and "delete" work). "remove the roots" ranks `solve` first, "clear a" `clear_canvas`.
 - In a few requests for two things the drawing tool falls out of the top 5: "erase the old curve then draw x^2 + y^2 = 4", "erase the function f and draw a bar chart of 1, 2, 3", "First remove all objects. Then draw f(x) = x^2".
+- Drawing and loading give curves and plots names of their own. Should two curves or two plots still share one, `delete_object` deletes one of them without asking which.
 - Two edges of a graph whose names are spelled the same (1-12 and 11-2 are both `112`) are shown in the canvas text as the same edge twice, because it looks an edge up by its name.
 
 ## Chat, history and login
