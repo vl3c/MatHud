@@ -28,7 +28,14 @@ from utils.geometry.followed_intersections import (
 )
 from utils.geometry.intersections.walks import Crossing, Walk
 from utils.geometry.tangents import parameter_of_contact, tangent_at
-from utils.geometry.tracked_intersections import Track, matched, moved_a_little, tracks_of
+from utils.geometry.tracked_intersections import (
+    Track,
+    matched,
+    moved_a_little,
+    seen_from_line,
+    tracks_of,
+    unmarked_taken,
+)
 
 X_AXIS: List[Any] = [(-10.0, 0.0), (10.0, 0.0)]
 
@@ -197,6 +204,35 @@ class TestMatching:
         tracks = placed([polygon((-2, -2), (2, -2), (2, 2), (-2, 2)), *line])
         assert shown(tracks) == {0: -2, 1: 2}
         assert shown(moved(tracks, [polygon((-2, -3), (2, -3), (2, 1), (-2, 1)), *line])) == {0: -2, 1: 0}
+
+    @pytest.mark.parametrize("angle", range(0, 360, 30))
+    def test_closed_figures_meet_again_where_they_met(self, angle: int) -> None:
+        def ellipse(distance: float) -> List[Any]:
+            turn = math.radians(angle)
+            center = Point(distance * math.cos(turn), distance * math.sin(turn), "C")
+            return [Ellipse(center, 5, 2, rotation_angle=angle), circle(0, 0, 3)]
+
+        start = placed(ellipse(4))
+        apart = moved(moved(start, ellipse(6)), ellipse(20))
+        assert shown(apart) == {}
+        assert shown(moved(apart, ellipse(4))) == shown(start)
+
+    def test_a_circle_that_passes_through_keeps_its_points(self) -> None:
+        def figures(x: float) -> List[Any]:
+            return [Ellipse(Point(0, 0, "C"), 4, 2), circle(x, 0, 3)]
+
+        tracks = placed(figures(-5))
+        for x in (-4, -3, -2, -1, 0, 1, 2, 3, 4, 5):
+            tracks = unmarked_taken(moved(tracks, figures(x)), walk_now(figures(x), {}))
+            assert sorted(shown(tracks)) == [0, 1]
+        assert set(shown(tracks).values()) == {round(crossing.x, 3) for crossing in crossings(figures(5))[1]}
+
+    def test_a_segment_turned_back_to_front(self) -> None:
+        start = placed([graph("x^2 - 3"), (-5.0, 0.0), (5.0, 1.0)])
+        turned = [graph("x^2 - 3"), (5.0, 1.0), (-5.0, 0.0)]
+        [seen] = seen_from_line(start, (10.0, 1.0), (-10.0, -1.0))
+        assert shown(moved(seen, turned)) == shown(start)
+        assert len(seen_from_line(start, (1.0, 0.0), (0.0, 1.0))) == 2
 
     @pytest.mark.parametrize("seed", range(20))
     def test_small_steps_agree_with_the_search(self, seed: int) -> None:

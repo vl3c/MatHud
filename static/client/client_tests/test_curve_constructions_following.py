@@ -214,6 +214,71 @@ class TestIntersectionsFollow(_CurveCase):
         self.assertIn("ABC was deleted", self.ok("delete_object", name="ABC", object_type="polygon"))
         self.assertEqual(self.follower.records, [])
 
+    def places(self, names: List[str]) -> List[Any]:
+        return [None if point.undefined else (round(point.x, 6), round(point.y, 6)) for point in map(self.point, names)]
+
+    def test_closed_figures_that_part_and_meet_again(self) -> None:
+        self.ok("create_circle", center_x=2, center_y=-3, radius=2, name="c1")
+        names = self.meet("c1", "ABC")
+        before = self.places(names)
+        self.move("c1", 0, 0.5)
+        self.move("c1", 0, -5)
+        self.assertEqual(self.places(names), [None] * len(names))
+        self.move("c1", 0, 4.5)
+        self.assertEqual(self.places(names), before)
+
+    def test_a_radius_dragged_until_the_figures_part_and_back(self) -> None:
+        self.set("a", 3)
+        self.ok("create_circle", center_x=0, center_y=0, radius="a")
+        circle = self.managers.drawables.Circles[-1].name
+        self.ok("create_ellipse", center_x=1, center_y=1, radius_x=4, radius_y=2, name="e1")
+        names = self.meet(circle, self.managers.drawables.Ellipses[-1].name)
+        self.assertEqual(len(names), 4)
+        before = self.places(names)
+        self.slide("a", 8)
+        self.assertEqual(self.places(names), [None] * 4)
+        self.slide("a", 3)
+        self.assertEqual(self.places(names), before)
+
+    def test_a_wave_turned_over_and_back(self) -> None:
+        self.set("a", 1)
+        self.draw("f", "a*sin(x)")
+        self.draw("g", "0.5")
+        names = self.meet("f", "g")
+        before = self.places(names)
+        for value in (-1, 1, -1, 1):
+            self.slide("a", value)
+        self.assertEqual(self.places(names), before)
+
+    def test_a_segment_turned_back_to_front(self) -> None:
+        self.canvas.create_segment(-3, 2, 3, 2, name="DE", extra_graphics=False)
+        self.draw("f", "x^2")
+        names = self.meet("f", "DE")
+        before = self.places(names)
+        self.ok("rotate_object", name="DE", angle=180)
+        self.assertEqual(self.places(names), before)
+        self.ok("reflect_object", name="DE", axis="y_axis")
+        self.assertEqual(self.places(names), before)
+
+    def test_moved_straight_up_a_point_leaves_its_intersection(self) -> None:
+        self.draw("f", "x^2")
+        self.draw("g", "x + 6")
+        [left, right] = self.meet("f", "g")
+        self.assertIn(f"{left} no longer follows", self.move(left, 0, 3))
+        self.assert_at(left, -2, 7)
+        self.assertEqual(len(self.follower.records), 1)
+
+    def test_a_hidden_point_saved_beside_one_that_moved_past_it(self) -> None:
+        self.draw("f", "x^3 - 3*x")
+        self.draw("g", "1")
+        names = self.meet("f", "g")
+        before = self.places(names)
+        self.move("f", -2, -2)
+        self.assertIn(None, self.places(names))
+        self.reload()
+        self.move("f", 2, 2)
+        self.assertEqual(self.places(names), before)
+
     def test_a_point_that_was_there_stays(self) -> None:
         self.draw("f", "x/2")
         names = self.meet("AB", "f")

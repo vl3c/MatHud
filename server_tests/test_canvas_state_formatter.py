@@ -361,7 +361,7 @@ class TestRenderTextBuckets(unittest.TestCase):
 
         line: List[Any] = [["Point", "A"], ["Point", "B"]]
         circle, function = ["Circle", "c1"], ["Function", "f"]
-        among = {"which": 1, "of": 2, "x_range": [-30, 30]}
+        among = {"which": 1, "sign": 1, "after": 0, "x_range": [-30, 30]}
         text = self.render(
             Points=[point("A", 0, 0), point("B", 4, 0)],
             Constructions=[
