@@ -261,6 +261,42 @@ class TestIntersectionsFollow(_CurveCase):
         self.assertEqual(self.places(names), [(1, 0), (5, 0)])
         self.assertIn("they lie on each other", str(self.set("a", 0)))
 
+    def test_a_cubic_shifted_past_its_roots(self) -> None:
+        self.draw("f", "x^3 - x", None, None)
+        self.canvas.create_segment(-9, -5, 9, -5, name="DE", extra_graphics=False)
+        self.move("f", 0, -5)
+        names = self.meet("f", "DE")
+        for offset, places in ((2, [1, 2, 3]), (-4, [-3, -2, -1]), (2, [-1, 0, 1])):
+            self.move("f", offset, 0)
+            self.assertEqual(self.places(names), [(x, -5) for x in places])
+
+    def test_a_drawing_moved_as_a_whole(self) -> None:
+        self.ok("create_circle", center_x=2, center_y=1, radius=2.2, name="c1")
+        names = self.meet("c1", "ABC")
+        self.assertGreater(len(names), 3)
+        for tool, args, motion in (
+            ("translate_object", {"x_offset": 10, "y_offset": 0}, lambda x, y: (x + 10, y)),
+            ("rotate_object", {"angle": 90, "center_x": 0, "center_y": 0}, lambda x, y: (-y, x)),
+            ("reflect_object", {"axis": "y_axis"}, lambda x, y: (-x, y)),
+        ):
+            expected = [motion(self.point(name).x, self.point(name).y) for name in names]
+            for name in ("c1", "ABC"):
+                self.ok(tool, name=name, **args)
+            for name, place in zip(names, expected):
+                self.assert_at(name, *place)
+
+    def test_a_wave_and_its_line_moved_as_a_whole(self) -> None:
+        self.draw("f", "sin(x)")
+        self.draw("g", "0.5")
+        names = self.meet("f", "g")
+        before = [self.point(name).x for name in names]
+        self.run_batch(
+            ("translate_object", {"name": "f", "x_offset": 5, "y_offset": 0}),
+            ("translate_object", {"name": "g", "x_offset": 5, "y_offset": 0}),
+        )
+        for name, x in zip(names, before):
+            self.assertAlmostEqual(self.point(name).x, x + 5, places=7)
+
     def test_a_slider_that_rests_on_the_way(self) -> None:
         self.set("a", 1)
         self.draw("f", "sin(a*x)")
