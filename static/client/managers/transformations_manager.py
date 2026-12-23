@@ -51,6 +51,7 @@ _EXCLUDE_TRANSFORM: Tuple[str, ...] = (
     "ParametricFunction",
     "PolarFunction",
     "ImplicitCurve",
+    "LocusCurve",
     "InequalityColoredArea",
     "PiecewiseFunction",
     "Graph",

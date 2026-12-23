@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Dict, List, Sequence
 
 from utils.geometry.constructions import CONSTRUCTIONS, ConstructionRule
-from workspace.restore.saved_item import SavedItem, item_args, item_name
+from workspace.restore.saved_item import SavedItem, item_args, item_color, item_name
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
@@ -68,3 +68,21 @@ def _params(args: Dict[str, Any]) -> Dict[str, Any]:
         left, right = args["x_range"]
         params["x_range"] = [float(left), float(right)]
     return params
+
+
+def restore_locus_curve(canvas: "Canvas", item: SavedItem) -> None:
+    """Restore the path of a point; it is sampled again once everything is there."""
+    args = item_args(item)
+    point = _named_point(canvas, args.get("point"))
+    slider = canvas.drawable_manager.parameter_manager.get_parameter(str(args.get("moving")))
+    mover = slider or _named_point(canvas, args.get("moving"))
+    canvas.drawable_manager.locus_manager.restore_locus(
+        item_name(item), point, mover, args.get("x_range"), item_color(item)
+    )
+
+
+def _named_point(canvas: "Canvas", name: Any) -> Any:
+    point = canvas.get_point_by_name(str(name or ""))
+    if point is None:
+        raise ValueError(f"its point '{name}' is missing")
+    return point

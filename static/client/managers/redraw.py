@@ -21,7 +21,13 @@ def redraw_if_enabled(canvas: "Canvas") -> None:
 def settle_constructions(
     canvas: "Canvas", live: bool = False, nearby: bool = False, by_parameter: bool = False
 ) -> None:
-    """Put the constructed objects of the canvas where their constructions say (ConstructionFollower)."""
-    follower = getattr(getattr(canvas, "drawable_manager", None), "construction_follower", None)
-    if follower is not None:
-        follower.settle(live=live, nearby=nearby, by_parameter=by_parameter)
+    """Put the constructed objects of the canvas where their constructions say (ConstructionFollower),
+    and bring the paths of points up to date (LocusManager)."""
+    managers = getattr(canvas, "drawable_manager", None)
+    follower = getattr(managers, "construction_follower", None)
+    if follower is None:
+        return
+    follower.settle(live=live, nearby=nearby, by_parameter=by_parameter)
+    loci = getattr(managers, "locus_manager", None)
+    if loci is not None and not follower.held:
+        loci.refresh(live=live)

@@ -58,6 +58,7 @@ from managers.drawable_dependency_manager import DrawableDependencyManager
 from managers.drawables_container import DrawablesContainer
 from managers.angle_manager import AngleManager
 from managers.label_manager import LabelManager
+from managers.locus_manager import LocusManager
 from managers.arc_manager import ArcManager
 from managers.graph_manager import GraphManager
 from managers.data_plot_manager import DataPlotManager
@@ -247,6 +248,8 @@ class DrawableManager:
         self.construction_follower: ConstructionFollower = ConstructionFollower(
             canvas, self.drawables, self.parameter_manager
         )
+
+        self.locus_manager: LocusManager = LocusManager(canvas, self.drawables, self)
 
     # ------------------- General Drawable Methods -------------------
 

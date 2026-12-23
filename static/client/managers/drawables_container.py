@@ -410,6 +410,11 @@ class DrawablesContainer:
         return self.get_by_class_name("Construction")
 
     @property
+    def LocusCurves(self) -> List["Drawable"]:
+        """Get all LocusCurve objects (paths of points)."""
+        return self.get_by_class_name("LocusCurve")
+
+    @property
     def Labels(self) -> List["Drawable"]:
         """Get all Label objects."""
         return self.get_by_class_name("Label")
