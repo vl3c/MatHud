@@ -250,7 +250,7 @@ class ScenarioHooks:
             fixture = options.get("fixture")
             if isinstance(fixture, dict):
                 state = fixture.get("state", fixture)
-                self.ai.workspace_manager._restore_workspace_state(state)
+                self.ai.workspace_manager.restore_canvas_state(state)
                 clear_undo_history(self.canvas)
             self.ai._trace_collector.clear()
             self.ai._turn_metrics.clear()

@@ -27,6 +27,7 @@ from typing import Any, Dict, List
 from browser import ajax
 
 from view.canvas import Canvas
+from workspace.restore.canvas_restorer import unknown_lists
 from workspace.workspace_manager import WorkspaceManager
 
 FIXTURE_DIR = "/static/client/client_tests/data/saved_workspaces_2026-10-15"
@@ -199,7 +200,7 @@ class TestSavedWorkspaceFixtures(unittest.TestCase):
                 fixture = _load_fixture(name)
                 canvas = Canvas(500, 500, draw_enabled=False)
                 manager = WorkspaceManager(canvas)
-                manager._restore_workspace_state(json.loads(json.dumps(fixture["state"])))
+                manager.restore_canvas_state(json.loads(json.dumps(fixture["state"])))
                 restored = json.loads(json.dumps(manager.snapshot_canvas_state()))
                 expected = fixture.get("expected_state", fixture["state"])
                 self.assertEqual(_drawable_buckets(restored), _drawable_buckets(expected))
@@ -224,8 +225,8 @@ class TestSavedWorkspaceFixtures(unittest.TestCase):
         saved["Gadgets"] = []
         canvas = Canvas(500, 500, draw_enabled=False)
         manager = WorkspaceManager(canvas)
-        self.assertEqual(manager._unrestored_buckets(saved), ["Widgets"])
-        manager._restore_workspace_state(saved)
+        self.assertEqual(unknown_lists(saved), ["Widgets"])
+        manager.restore_canvas_state(saved)
         self.assertEqual(len(canvas.get_drawables_by_class_name("Point")), len(saved["Points"]))
 
 

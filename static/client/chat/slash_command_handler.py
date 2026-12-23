@@ -745,7 +745,7 @@ class SlashCommandHandler:
             if not isinstance(state, dict):
                 return CommandResult(success=False, message="Invalid state: expected JSON object.")
 
-            self.workspace_manager._restore_workspace_state(state)
+            self.workspace_manager.restore_canvas_state(state)
             return CommandResult(success=True, message="Canvas state imported successfully.")
         except (json.JSONDecodeError, ValueError) as e:
             # In Brython, JSON errors may be ValueError instead of JSONDecodeError

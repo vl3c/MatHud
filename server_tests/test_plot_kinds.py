@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 import unittest
 from typing import Any, Dict, List
 
@@ -29,7 +28,7 @@ from managers.plot_kinds import (
     is_legacy_discrete_args,
     plot_kind,
 )
-from server_tests.test_drawable_wiring import _drawable_buckets, _literal
+from server_tests.test_drawable_wiring import _drawable_buckets
 from utils.calculus.sequences import parse_iteration_function, parse_sequence
 from utils.statistics.data_plots import Bins
 
@@ -103,10 +102,6 @@ class TestPlotKindRows(unittest.TestCase):
     def test_every_plot_class_has_a_row(self) -> None:
         plot_buckets = {bucket for bucket in _drawable_buckets() if bucket.endswith("Plots")}
         self.assertEqual(plot_buckets, {kind.bucket for kind in PLOT_KINDS})
-
-    def test_every_bucket_is_restored(self) -> None:
-        restored = set(_literal(os.path.join("workspace", "workspace_manager.py"), "RESTORED_BUCKETS"))
-        self.assertEqual(sorted(kind.bucket for kind in PLOT_KINDS if kind.bucket not in restored), [])
 
     def test_named_methods_exist_on_the_statistics_manager(self) -> None:
         for kind in PLOT_KINDS:

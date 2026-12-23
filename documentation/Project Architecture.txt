@@ -292,7 +292,10 @@ static/client/
 │   └── polar_grid.py                 # Polar coordinate grid system
 ├── workspace/                        # Saving and restoring
 │   ├── canvas_backup_manager.py      # Canvas mirrored to localStorage, restored on reload
-│   └── workspace_manager.py          # Client-side workspace operations
+│   ├── workspace_manager.py          # Client-side workspace operations (save, load, list, delete)
+│   └── restore/                      # Putting a saved state back on the canvas
+│       ├── canvas_restorer.py        # RESTORE_STEPS (saved list, restore function) in dependency order
+│       └── points.py, lines.py, ...  # The restore functions, by family
 ├── testing/                          # Browser test runner, scenario hooks, benchmark
 │   ├── perf_benchmark.py             # Fixed scenes for `cli test perf`
 │   ├── scenario_hooks.py             # Hooks the scenario runner calls
@@ -620,7 +623,7 @@ server_tests/
 - **Client-Side Workspace Interactions (`static/client/workspace/workspace_manager.py`)**:
   - A `WorkspaceManager` class, instantiated by `AIInterface` and running in Brython.
   - Provides methods (`save_workspace`, `load_workspace`, `list_workspaces`, `delete_workspace`) that make synchronous AJAX calls to the respective Flask backend endpoints (e.g., `/save_workspace`, `/load_workspace`).
-  - For `load_workspace`, it receives canvas state from the backend and uses methods like `_restore_workspace_state` to repopulate the Brython-managed canvas by calling appropriate `Canvas` methods.
+  - For `load_workspace`, it receives canvas state from the backend and `CanvasRestorer` (`workspace/restore/`) rebuilds the canvas from it, one saved item at a time.
 - **Server-Side Workspace Management (`server/workspace_manager.py`)**:
   - A `WorkspaceManager` class (used by `app.py`) that handles actual workspace file operations on the server.
   - Responds to AJAX calls from the client-side `WorkspaceManager` via Flask routes.

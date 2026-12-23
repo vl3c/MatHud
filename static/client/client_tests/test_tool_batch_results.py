@@ -18,6 +18,7 @@ from tools.json_safe import to_json_safe
 from tools.process_function_calls import ProcessFunctionCalls
 from chat.tool_call_log_manager import ToolCallLogManager
 from chat.turn_metrics import aggregate_turn
+from workspace.restore.canvas_restorer import CanvasRestorer
 from workspace.workspace_manager import WorkspaceManager
 
 TRIANGLE_VERTICES: List[Dict[str, float]] = [{"x": 0, "y": 0}, {"x": 4, "y": 0}, {"x": 0, "y": 3}]
@@ -179,12 +180,12 @@ class TestToolBatchUndo(_ToolBatchTestCase):
 
     def test_workspace_restore_is_one_undo_step(self) -> None:
         self.build_triangle()
-        saved = json.loads(json.dumps(self.workspace_manager._snapshot_persistable_canvas_state()))
+        saved = json.loads(json.dumps(self.workspace_manager.snapshot_canvas_state()))
         self.run_batch(("clear_canvas", {}), ("create_point", {"x": 9, "y": 9, "name": "Z"}))
         before_load = self.snapshot()
         depth = self.undo_depth()
 
-        self.workspace_manager._restore_workspace_state(saved)
+        self.workspace_manager.restore_canvas_state(saved)
 
         self.assertIn("Triangle", self.snapshot())
         self.assertEqual(self.undo_depth(), depth + 1)
@@ -326,16 +327,17 @@ class TestToolBatchUndo(_ToolBatchTestCase):
 
     def test_workspace_restore_that_fails_partway_stays_undoable(self) -> None:
         self.build_triangle()
-        saved = json.loads(json.dumps(self.workspace_manager._snapshot_persistable_canvas_state()))
+        saved = json.loads(json.dumps(self.workspace_manager.snapshot_canvas_state()))
         self.run_batch(("clear_canvas", {}), ("create_point", {"x": 9, "y": 9, "name": "Z"}))
         before_load = self.snapshot()
         depth = self.undo_depth()
 
-        def fail_late(_: Dict[str, Any]) -> None:
+        def fail_late(_: CanvasRestorer, __: Dict[str, Any]) -> None:
             raise ValueError("restore failed")
 
-        self.workspace_manager._restore_computations = fail_late  # type: ignore[method-assign]
-        self.available_functions["load_broken"] = lambda: self.workspace_manager._restore_workspace_state(saved)
+        self.addCleanup(setattr, CanvasRestorer, "_restore_computations", CanvasRestorer._restore_computations)
+        CanvasRestorer._restore_computations = fail_late  # type: ignore[method-assign]
+        self.available_functions["load_broken"] = lambda: self.workspace_manager.restore_canvas_state(saved)
 
         _, traced = self.run_batch(("delete_angle", {"name": "nope"}), ("load_broken", {}))
 
@@ -354,7 +356,7 @@ class TestToolBatchUndo(_ToolBatchTestCase):
         the server's workspaces folder. The canvas is left holding only point Z.
         """
         self.build_triangle()
-        saved = json.loads(json.dumps(self.workspace_manager._snapshot_persistable_canvas_state()))
+        saved = json.loads(json.dumps(self.workspace_manager.snapshot_canvas_state()))
         send_real_request = WorkspaceManager._open_and_send_sync_request
         state_from_response = WorkspaceManager._workspace_state_from_response
 

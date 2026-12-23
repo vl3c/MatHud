@@ -16,6 +16,8 @@ from typing import Any, Set
 
 from server.canvas_state_formatter import _KNOWN_BUCKETS
 from server.workspace_manager import WorkspaceManager as ServerWorkspaceManager
+from server_tests import client_renderer  # noqa: F401  (installs the browser stubs)
+from workspace.restore.canvas_restorer import RESTORED_BUCKETS
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CLIENT_DIR = os.path.join(PROJECT_ROOT, "static", "client")
@@ -101,8 +103,7 @@ class TestDrawableWiring(unittest.TestCase):
         self.assertEqual(sorted(self.buckets - _KNOWN_BUCKETS), [])
 
     def test_every_drawable_is_restored_from_saved_workspaces(self) -> None:
-        restored = set(_literal(os.path.join("workspace", "workspace_manager.py"), "RESTORED_BUCKETS"))
-        self.assertEqual(sorted(self.buckets - restored), [])
+        self.assertEqual(sorted(self.buckets - RESTORED_BUCKETS), [])
 
     def test_every_drawable_has_a_plan_helper_or_is_drawn_by_its_parts(self) -> None:
         planned = {name + "s" for name in _plan_helper_classes()}

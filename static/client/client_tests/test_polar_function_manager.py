@@ -124,7 +124,7 @@ class TestPolarFunctionTools(_ToolBatchTestCase):
 
     def test_workspace_round_trip(self) -> None:
         self.draw("2*sin(3*θ)", name="rose", theta_min=0.5, theta_max=3, color="green")
-        saved = json.loads(json.dumps(self.workspace_manager._snapshot_persistable_canvas_state()))
+        saved = json.loads(json.dumps(self.workspace_manager.snapshot_canvas_state()))
         self.assertEqual(
             saved["PolarFunctions"],
             [
@@ -135,7 +135,7 @@ class TestPolarFunctionTools(_ToolBatchTestCase):
             ],
         )
         self.canvas.clear()
-        self.workspace_manager._restore_workspace_state(saved)
+        self.workspace_manager.restore_canvas_state(saved)
         curve = self.curves()[0]
         self.assertEqual(curve.get_state(), saved["PolarFunctions"][0])
 

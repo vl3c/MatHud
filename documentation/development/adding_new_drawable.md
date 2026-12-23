@@ -25,7 +25,7 @@ Before implementation, define how the drawable is created/updated/deleted throug
 3. Create the manager in `DrawableManager.__init__`; callers reach it directly, without pass-through methods.
 4. Add undo/redo archiving in manager methods before mutating state.
 5. When a drawable depends optionally on a parent (for example, circle arcs that can reference an existing circle or stand alone), update dependency cleanup paths so removing either the parent shape or a shared point also removes the child drawable.
-6. Update `workspace_manager.py` to handle serialization/deserialization of the new drawable type, including any nested sub-components that need reconstruction, and add its saved bucket to `WorkspaceManager.RESTORED_BUCKETS`.
+6. Write the restore function of the new drawable type in `static/client/workspace/restore/`, including any nested sub-components that need reconstruction, and add its saved bucket to `RESTORE_STEPS` in `canvas_restorer.py`.
 
 ## 4. Register the Tools
 1. Name the manager method's parameters as in the tool's schema; `Canvas` gets no pass-through method.

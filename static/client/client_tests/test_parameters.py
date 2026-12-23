@@ -386,10 +386,10 @@ class TestCopiesAndRestore(_ParameterTestCase):
         self.point(2, 4, "B")
         self.point("a", "a^2", "P")
         self.draw_function("a*x", name="f")
-        state = json.loads(json.dumps(self.workspace_manager._snapshot_persistable_canvas_state()))
+        state = json.loads(json.dumps(self.workspace_manager.snapshot_canvas_state()))
         self.canvas.clear()
         self.assertIsNone(compiled_expression.parameter_value("a"))
-        self.workspace_manager._restore_workspace_state(state)
+        self.workspace_manager.restore_canvas_state(state)
         parameter = self.manager.get_parameter("a")
         self.assertEqual((parameter.value, parameter.min, parameter.max, parameter.step), (2.0, -5.0, 5.0, 0.5))
         names = sorted(p.name for p in self.canvas.drawable_manager.drawables.Points)
@@ -402,9 +402,9 @@ class TestCopiesAndRestore(_ParameterTestCase):
         polar = {"r_expression": "sqrt(a)*(1 + cos(θ))", "name": "r1", "theta_min": None, "theta_max": None}
         _, traced = self.run_batch(("draw_polar_function", dict(polar, color=None)))
         self.assert_ok(traced[0])
-        state = json.loads(json.dumps(self.workspace_manager._snapshot_persistable_canvas_state()))
+        state = json.loads(json.dumps(self.workspace_manager.snapshot_canvas_state()))
         self.canvas.clear()
-        self.workspace_manager._restore_workspace_state(state)
+        self.workspace_manager.restore_canvas_state(state)
         curves = self.canvas.drawable_manager.drawables.PolarFunctions
         self.assertEqual([curve.name for curve in curves], ["r1"])
         _, traced = self.run_batch(

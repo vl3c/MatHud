@@ -841,7 +841,7 @@ class TestDistributionsBeyondNormal(unittest.TestCase):
         if isinstance(state, dict) and "Bars" in state:
             del state["Bars"]
         restored = Canvas(500, 500, draw_enabled=False)
-        WorkspaceManager(restored)._restore_workspace_state(state)
+        WorkspaceManager(restored).restore_canvas_state(state)
         restored_bars = sorted(restored.get_drawables_by_class_name("Bar"), key=lambda bar: bar.x_left)
         self.assertEqual([bar.fill_color for bar in restored_bars], fills)
         self.assertEqual([bar.y_top for bar in restored_bars], [bar.y_top for bar in bars])

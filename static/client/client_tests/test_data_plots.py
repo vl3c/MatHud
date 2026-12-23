@@ -208,9 +208,9 @@ class TestDataPlotTools(unittest.TestCase):
         manager = self.canvas.drawable_manager.data_plot_manager
         manager.plot_histogram(data=[1e-05, 0.5, 2.5e-07], name="H")
         manager.plot_box(data=[3, 1, 2], name="B")
-        state = self.workspace_manager._snapshot_persistable_canvas_state()
+        state = self.workspace_manager.snapshot_canvas_state()
         self.canvas.clear()
-        self.workspace_manager._restore_workspace_state(state)
+        self.workspace_manager.restore_canvas_state(state)
         self.assertEqual(sorted(self.plot_names()), ["B", "H"])
         restored = self.canvas.drawable_manager.drawables.get_by_class_name("HistogramPlot")[0]
         self.assertEqual(restored.data, (1e-05, 0.5, 2.5e-07))

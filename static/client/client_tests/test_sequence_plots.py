@@ -208,9 +208,9 @@ class TestSequencePlotTools(unittest.TestCase):
         # Brython's json.loads refuses "1e+21"; the summary saves such terms as text.
         manager = self.canvas.drawable_manager.sequence_plot_manager
         manager.plot_sequence(expression="2^n", start=1, end=100, name="P")
-        state = json.loads(json.dumps(self.workspace_manager._snapshot_persistable_canvas_state()))
+        state = json.loads(json.dumps(self.workspace_manager.snapshot_canvas_state()))
         self.canvas.clear()
-        self.workspace_manager._restore_workspace_state(state)
+        self.workspace_manager.restore_canvas_state(state)
         restored = self.canvas.drawable_manager.drawables.get_by_class_name("SequencePlot")[0]
         self.assertEqual(restored.summary["max"], 2.0**100)
 
@@ -218,9 +218,9 @@ class TestSequencePlotTools(unittest.TestCase):
         manager = self.canvas.drawable_manager.sequence_plot_manager
         manager.plot_sequence(expression="u(n-1) + u(n-2)", start=0, end=8, initial_terms=[0, 1], name="Fib")
         manager.plot_cobweb(function="3.2*x*(1-x)", x0=0.1, steps=40, name="Web", color="green")
-        state = self.workspace_manager._snapshot_persistable_canvas_state()
+        state = self.workspace_manager.snapshot_canvas_state()
         self.canvas.clear()
-        self.workspace_manager._restore_workspace_state(state)
+        self.workspace_manager.restore_canvas_state(state)
         self.assertEqual(sorted(self.plot_names()), ["Fib", "Web"])
         drawables = self.canvas.drawable_manager.drawables
         fib = drawables.get_by_class_name("SequencePlot")[0]

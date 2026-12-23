@@ -111,7 +111,7 @@ class MockWorkspaceManager:
     def list_workspaces(self) -> str:
         return "workspace1, workspace2"
 
-    def _restore_workspace_state(self, state: Dict[str, Any]) -> None:
+    def restore_canvas_state(self, state: Dict[str, Any]) -> None:
         pass
 
 

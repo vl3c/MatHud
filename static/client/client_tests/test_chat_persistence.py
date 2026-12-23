@@ -328,7 +328,7 @@ class TestWorkspaceManagerChat(unittest.TestCase):
     def setUp(self) -> None:
         self.manager = WorkspaceManager(_FakeCanvas())  # type: ignore[arg-type]
         self.restored_states: List[Any] = []
-        self.manager._restore_workspace_state = self.restored_states.append  # type: ignore[method-assign]
+        self.manager.restore_canvas_state = self.restored_states.append  # type: ignore[method-assign]
         self.chat = _FakeChatPersistence()
 
     def _load(self, name: Optional[str], restore_chat: bool, chat: Any) -> str:

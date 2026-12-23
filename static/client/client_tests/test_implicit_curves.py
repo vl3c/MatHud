@@ -320,9 +320,9 @@ class TestImplicitParameters(_ParameterTestCase):
         self.set("r", value=2)
         self.assert_ok(self.draw_curve("x^2 + y^2 = r^2", name="circ"))
         self.assert_ok(self.shade("x^2 + y^2 < r^2"))
-        state = json.loads(json.dumps(self.workspace_manager._snapshot_persistable_canvas_state()))
+        state = json.loads(json.dumps(self.workspace_manager.snapshot_canvas_state()))
         self.canvas.clear()
-        self.workspace_manager._restore_workspace_state(state)
+        self.workspace_manager.restore_canvas_state(state)
         drawables = self.canvas.drawable_manager.drawables
         self.assertEqual([curve.name for curve in drawables.ImplicitCurves], ["circ"])
         self.assertEqual(drawables.InequalityColoredAreas[0].parameter_names(), ("r",))
