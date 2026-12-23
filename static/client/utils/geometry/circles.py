@@ -100,12 +100,12 @@ def circle_segment_intersections(
     ordered along the segment: two points, one where the segment touches the circle,
     or none.
 
-    Delegates to ``object_intersections.segment_circle_points`` (the closed form of
+    Delegates to ``lines_and_circles.segment_circle_points`` (the closed form of
     find_intersections), which works relative to the circle's centre and size, so
     tiny circles and tangent segments at any scale are handled. ``epsilon`` is
     kept for compatibility and unused.
     """
-    from utils.geometry.object_intersections import segment_circle_points
+    from utils.geometry.intersections.lines_and_circles import segment_circle_points
 
     r = float(radius)
     if r <= 0:

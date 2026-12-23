@@ -405,9 +405,10 @@ static/client/
 │   │   ├── arc_length_tool.py        # arc_length tool: curve by expression or by name, bounds, retracing, rounding
 │   │   ├── asymptotes.py             # Asymptotes, discontinuities and corners of a function's text
 │   │   ├── curve_pair_intersections.py # Crossings of two plotted curves
+│   │   ├── curve_polyline.py         # A curve as an adaptive polyline, its close segments and repeats
 │   │   ├── derivatives.py            # derive tool, numeric derivative
 │   │   ├── expression_parts.py       # Denominators and call arguments in the text
-│   │   ├── function_features.py      # Zeros, extrema, inflections, discontinuities
+│   │   ├── function_features/        # Zeros, extrema, inflections, discontinuities (find_features.py is the entry)
 │   │   ├── integrals.py              # integrate tool, numeric_integrate tool
 │   │   ├── limits.py                 # limit tool: SymPy reconciled with samples
 │   │   ├── mathjs_probes.py          # Fast evaluators at many points, compiled by math.js
@@ -445,7 +446,8 @@ static/client/
 │   │   ├── circles.py                # Circle equations, tangent slopes, crossings with segments
 │   │   ├── ellipses.py               # Ellipse equations, tangent slopes, crossings with segments
 │   │   ├── geometry_utils.py         # Geometric utility functions
-│   │   ├── object_intersections.py   # Where two drawn objects meet
+│   │   ├── intersections/            # Shapes, closed forms, curve hits, polygons, poles and the report
+│   │   ├── object_intersections.py   # find_object_intersections: where two drawn objects meet
 │   │   ├── points.py                 # Distances, products, orientation, polar coordinates, EPSILON
 │   │   ├── polygon_subtype_checks.py # Fit given vertices to a requested subtype (verbatim, adjusted or refused)
 │   │   ├── polygon_subtypes.py       # Triangle/quadrilateral subtype enums

@@ -14,7 +14,13 @@ from view.canvas import Canvas
 from tools.function_registry import FunctionRegistry
 from tools.process_function_calls import ProcessFunctionCalls
 from workspace.workspace_manager import WorkspaceManager
-from utils.calculus.function_features.feature_types import KIND_INFLECTION, KIND_INTERSECTION, KIND_LOCAL_MAX, KIND_LOCAL_MIN, KIND_ROOT
+from utils.calculus.function_features.feature_types import (
+    KIND_INFLECTION,
+    KIND_INTERSECTION,
+    KIND_LOCAL_MAX,
+    KIND_LOCAL_MIN,
+    KIND_ROOT,
+)
 from utils.calculus.function_features.find_features import find_function_features, find_intersections
 from utils.calculus.function_features.sampling import sample_count
 
