@@ -66,9 +66,14 @@ ZERO_RUN = 3
 # function fades into (cosh(x) - sinh(x)): it stays unknown too.
 FADE_FACTOR = 16.0
 # The end of a domain is read from three values inside it, EDGE_STEP (relative) from it and
-# each EDGE_RATIO times nearer: with a limit there, the last two are closer to each other.
+# each EDGE_RATIO times nearer: a root or a power has a limit there, and the last two are closer
+# to each other by EDGE_SETTLES (0.71 for x^0.1; 0.77 for 1/ln(x) and 1 for ln(x), which are
+# undefined there). A value that far (EDGE_JUMP) from the
+# limit is a jump, as of ceil(sqrt(x)).
 EDGE_STEP = 1e-10
 EDGE_RATIO = 30.0
+EDGE_SETTLES = 0.72
+EDGE_JUMP = 1e-2
 # A boundary moves to the nearest nice number or seed within LOOSE_TOLERANCE (relative to
 # max(1, |x|)) when lhs - rhs is within SNAP_FACTOR times its rounding noise of 0 at all
 # SNAP_SAMPLES points between them; a touching point does when the state changes there too.
@@ -464,14 +469,22 @@ def _end_reading(relation: Relation, point: float) -> Optional[Tuple[float, floa
     At the end of its domain what it tends to decides, since rounding may put the float on
     either side (sqrt(3x - 0.15) is 5e-9 at 0.05, ln(3x - 0.6) is -36 at 0.2, and sqrt(2 -
     x^2) is undefined at the float nearest sqrt(2)). A hole, defined on both sides, stays
-    undefined.
+    undefined, and so does a whole number where only a limit other than 0 exists: 1 in
+    (x - 1)/sqrt(x^2 - 1).
     """
     value = _value(relation.difference, point)
     if value is not None and value != value:
         return None  # unknown (overflow): no reading
     at_edge, limit = _limit_at_edge(relation.difference, point)
-    if at_edge:
-        return limit
+    if at_edge and limit is None:
+        return None
+    if limit is not None:
+        beside = [_value(relation.difference, point * (1 + ulps * EPSILON)) for ulps in (-1, 1)]
+        exact = point == round(point) and beside != [None, None]  # else rounding hides the end
+        if value is None and exact and abs(limit[0]) > limit[1]:
+            return None
+        if value is None or abs(value - limit[0]) <= EDGE_JUMP * (1 + abs(limit[0])):
+            return limit
     if value is None or _is_pole(relation.difference, point, value):
         return None
     if not math.isfinite(value):
@@ -494,9 +507,13 @@ def _limit_at_edge(function: RealFunction, point: float) -> Tuple[bool, Optional
     near = _value(function, point + inward / EDGE_RATIO**2)
     if far is None or middle is None or near is None or not all(map(math.isfinite, (far, middle, near))):
         return True, None
-    if abs(middle - near) > max(abs(far - middle) / 2, 1e-12 * (1 + abs(far))):
+    first, second = middle - far, near - middle
+    if abs(second) <= 1e-12 * (1 + abs(far)):
+        return True, (near, abs(second))
+    if abs(second) > EDGE_SETTLES * abs(first):
         return True, None
-    return True, (near, abs(far - near) / 10)
+    limit = near - second * second / (second - first)  # exact for a power, which most ends are
+    return True, (limit, abs(near - limit) / 10)
 
 
 def _is_pole(function: RealFunction, point: float, value: float) -> bool:
