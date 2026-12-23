@@ -153,14 +153,13 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - "θ goes from 0 to 2π" alone and "set the max of f to 10" rank parameter tools first.
 - A glued name inside a product ("xsinx") gets the generic product hint.
 - A bare "a = 3" or "increase a by 1" finds no local tool (API search answers in hybrid mode).
-- "delete u" or "delete v" ranks `delete_parameter` first.
 - "move a from 1 to 3" and "make a go back and forth between -2 and 2" rank `translate_object` or `undo` above `animate_parameter`.
 - A workspace load puts plain points before defined ones in the Points list.
 - `scale_object` refuses a circle whose centre is a defined point, though scaling about it would not move it.
 - Names such as E, PI, tau and phi are accepted as parameters although math.js reads them as constants.
 - An angle at a point that has become undefined is still drawn at its last place.
 - `translate_object` or `rotate_object` naming a parameter reports success and changes nothing.
-- "the vector v goes from (0,0) to (2,3)" ranks `animate_parameter` first, and "delete c" or "delete s" rank `delete_parameter` first.
+- "the vector v goes from (0,0) to (2,3)" ranks `animate_parameter` first.
 - The hint for `A_x` suggests `A_*x`.
 - A radius-defined circle's formula text changes from 2.0**2 to 2**2 across a reload.
 
@@ -311,7 +310,7 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - The default box height uses only the whisker span (1 when every non-outlier value is equal).
 - A saved `fill_opacity` is not range-checked on restore.
 - The cached `render_signature` assumes plots never change after they are built, so a future update tool must rebuild the plot.
-- A few tool-search catches remain ("best", "a scatter plot and a regression line", "a bar graph of the histogram counts" ranks plot_histogram above plot_bars, "remove the box plot" does not rank delete_plot in the top 6, "box" and "bins" now count as non-function words, "plot y = x^2 inside the box" ranks plot_box above draw_function, "correlation of the scatter plot data" leaves fit_regression out of the top 10, "a bar chart of the box office earnings" ranks plot_box first, and the statistics boost does not take variance, mode, range, minimum, maximum or spread).
+- A few tool-search catches remain ("best", "a scatter plot and a regression line", "a bar graph of the histogram counts" ranks plot_histogram above plot_bars, "box" and "bins" now count as non-function words, "plot y = x^2 inside the box" ranks plot_box above draw_function, "correlation of the scatter plot data" leaves fit_regression out of the top 10, "a bar chart of the box office earnings" ranks plot_box first, and the statistics boost does not take variance, mode, range, minimum, maximum or spread).
 
 ## Custom-model regression
 
@@ -372,7 +371,7 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - Only `draw_function` and the update tools refuse a color name CSS does not know; the other create tools take any text.
 - An angle's degree label stands far outside its arc for small angles.
 - An implicit curve is drawn over the visible view, and the default view (x from -250 to 250 on a 500 px canvas) is wide for textbook curves.
-- Two points on the same spot need their names to be told apart: a figure drawn there without a name that spells its points (`CH`) goes on the older one, and `delete_point` asks which one is meant. `create_graph` always takes the older one.
+- Two points on the same spot need their names to be told apart: a figure drawn there without a name that spells its points (`CH`) goes on the older one. `create_graph` always takes the older one.
 - `convert` does not know `knot`, `rpm`, `light-year` or a spelled-out `degrees Celsius`.
 
 ## Drawings built on other drawings
@@ -389,6 +388,11 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - `update_colored_area` fails on a region area ("Edit policy for ClosedShapeColoredArea is not configured").
 - A continuous `plot_distribution` refused for its fill colour leaves the density curve on the canvas.
 - A segment and a vector can both be called `AB`; `translate_object` takes the first match in layering order.
+
+## Deleting
+
+- Tool search does not find `delete_object` for "take away the circle", and ranks the tool that draws the thing first for "drop the normal line" and "drop the perpendicular bisector" ("remove" and "delete" work). "remove the roots" ranks `solve` first, "clear a" `clear_canvas`.
+- "erase the old curve then draw x^2 + y^2 = 4" leaves `draw_implicit_curve` out of the top 5.
 
 ## Chat, history and login
 
