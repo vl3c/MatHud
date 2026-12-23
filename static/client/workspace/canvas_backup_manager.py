@@ -32,6 +32,7 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple
 
 from browser import document, window
 from tools.json_safe import ensure_json_safe, loads_json
+from workspace.restore.saved_view import SAVED_VIEW_KEY
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
@@ -92,6 +93,8 @@ class CanvasBackupManager:
             return False
         try:
             backup = self._parse_backup(raw)
+            if _is_older_untouched_canvas(backup):
+                return False
             self.workspace_manager.restore_canvas_state(backup["state"])
             self._restore_view(backup.get("view"))
             self.canvas.undo_redo_manager.clear()
@@ -242,6 +245,24 @@ class CanvasBackupManager:
         except Exception:
             return None
         return str(value) if value else None
+
+
+def _is_older_untouched_canvas(backup: Dict[str, Any]) -> bool:
+    """An empty canvas at the one pixel per unit that every canvas started with until December 2026.
+
+    Nothing was drawn and the view was never changed, so the page opens at today's starting view.
+    """
+    state, view = backup["state"], backup.get("view")
+    if SAVED_VIEW_KEY in state or not isinstance(view, dict):
+        return False
+    return (
+        not any(isinstance(value, list) and value for value in state.values())
+        and view.get("scale_factor") == 1
+        and view.get("offset") == [0, 0]
+        and view.get("coordinate_mode") == "cartesian"
+        and bool(view.get("cartesian_grid_visible"))
+        and bool(view.get("polar_grid_visible"))
+    )
 
 
 def _browser_local_storage() -> Optional[Any]:

@@ -82,7 +82,7 @@ class Canvas:
 
     Legacy Properties (delegated to coordinate_mapper):
         center (Position): Current viewport center point
-        scale_factor (float): Current zoom level (1.0 = normal)
+        scale_factor (float): Current zoom level, in screen pixels per math unit
         offset (Position): Current pan offset
         zoom_point (Position): Center point for zoom operations
         zoom_direction (int): Current zoom direction (-1=in, 1=out, 0=none)
@@ -123,6 +123,7 @@ class Canvas:
         self.dependency_manager: DrawableDependencyManager = self.drawable_manager.dependency_manager
         self.transformations_manager: TransformationsManager = TransformationsManager(self)
         self.coordinate_system_manager: CoordinateSystemManager = CoordinateSystemManager(self)
+        self._show_starting_view()
 
         self.renderer = self._initialize_renderer(renderer)
         self.renderer_mode: str = self._resolve_renderer_mode(self.renderer)
@@ -296,23 +297,24 @@ class Canvas:
 
     def reset(self) -> None:
         """Reset the canvas to its initial state"""
-        self._reset_coordinate_transformations()
+        self._show_starting_view()
         self._reset_canvas_state()
         self._reset_drawables_state()
         self.draw()
 
-    def _reset_coordinate_transformations(self) -> None:
-        # Reset coordinate transformations using CoordinateMapper
-        self.coordinate_mapper.reset_transformations()
+    def _show_starting_view(self) -> None:
+        """Zoom and pan to the starting view (about -10 to 10), with grid spacings that fit it."""
+        self.coordinate_mapper.show_starting_view()
+        self.cartesian2axis.reset()
+        self.coordinate_system_manager.polar_grid.reset()
+        if self.width > 0 and self.height > 0:
+            self.coordinate_system_manager.invalidate_cache_on_zoom()
 
     def _reset_canvas_state(self) -> None:
         # Reset other canvas state
         self.dragging = False
 
     def _reset_drawables_state(self) -> None:
-        # Reset both grids' zoom-adapted spacing and the drawables
-        self.cartesian2axis.reset()
-        self.coordinate_system_manager.polar_grid.reset()
         for drawable in self.get_drawables():
             drawable.reset()
 

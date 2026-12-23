@@ -158,7 +158,7 @@ python -m cli.main test lint --install-hook
 # Clear canvas
 python -m cli.main canvas clear [--port PORT]
 
-# Reset view (zoom/offset)
+# Reset the view to the starting one (about -10 to 10 on both axes)
 python -m cli.main canvas reset [--port PORT]
 
 # Zoom in/out

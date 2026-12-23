@@ -9,7 +9,7 @@ CANVAS_TOOLS: List[Dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "reset_canvas",
-            "description": "Resets the canvas zoom and offset",
+            "description": "Resets the canvas zoom and offset to the starting view: at least -10 to 10 on both axes, centered on the origin",
             "strict": True,
             "parameters": {"type": "object", "properties": {}, "required": [], "additionalProperties": False},
         },

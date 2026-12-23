@@ -138,6 +138,25 @@ class TestObjectIntersectionsCanvas(unittest.TestCase):
         self.assertEqual(result["count"], 0)
         self.assertIn("do not intersect", result["note"])
 
+    def test_no_intersection_in_view_names_the_range_searched(self) -> None:
+        """The starting view is about -10 to 10; the curves meet at x = -20 and 20."""
+        curve = self.canvas.draw_function("x^2 - 400", "f")
+        circle = self.canvas.create_circle(0, 0, 20, extra_graphics=False)
+        result = self._find([curve.name, circle.name])
+        left, right = result["x_range"]
+        self.assertIn(f"do not intersect for x in [{left}, {right}]", result["note"])
+
+    def test_a_search_of_the_visible_range_says_so_when_it_finds_points(self) -> None:
+        """x^2 and 12x also meet at x = 12, outside the starting view."""
+        self.canvas.draw_function("x^2", "f")
+        self.canvas.draw_function("12*x", "g")
+        self.canvas.draw_function("12*x", "h", 0, 5)
+        self.canvas.draw_function("x^2", "k", 0, 5)
+        result = self._find(["f", "g"])
+        self.assertEqual(result["count"], 1)
+        self.assertIn("else the visible x range", result["note"])
+        self.assertNotIn("note", self._find(["h", "k"]))
+
     def test_bad_names_raise(self) -> None:
         circle = self.canvas.create_circle(0, 0, 1, extra_graphics=False)
         point = self.canvas.create_point(5, 5, name="Q", extra_graphics=False)

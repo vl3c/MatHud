@@ -750,21 +750,32 @@ class GraphManager:
             except (AttributeError, KeyError):
                 placement_box = None
 
-        edges_for_layout = [Edge(e.source, e.target) for e in state.edges]
-        layout_positions = layout_vertices(
-            [v.id for v in state.vertices],
-            edges_for_layout,
-            layout=state.layout,
-            placement_box=placement_box,
-            canvas_width=float(getattr(self.canvas, "width", 1000.0)),
-            canvas_height=float(getattr(self.canvas, "height", 800.0)),
-            root_id=getattr(state, "root", None),
-        )
-
+        layout_positions = self._layout_positions(state, placement_box)
         generated = {vid: layout_positions[vid] for vid in missing if vid in layout_positions}
         occupied = list(provided.values()) + [(float(p.x), float(p.y)) for p in self.drawables.Points]
         provided.update(self._clear_of_occupied(generated, occupied, placement_box))
         return provided
+
+    def _layout_positions(
+        self, state: GraphState, placement_box: Optional[Dict[str, float]]
+    ) -> Dict[str, Tuple[float, float]]:
+        """The layout's vertex positions, computed in screen pixels so a graph looks the same at any zoom level."""
+        pixels_per_unit = self._pixels_per_unit()
+        box = {key: float(value) * pixels_per_unit for key, value in placement_box.items()} if placement_box else None
+        in_pixels = layout_vertices(
+            [v.id for v in state.vertices],
+            [Edge(e.source, e.target) for e in state.edges],
+            layout=state.layout,
+            placement_box=box,
+            canvas_width=float(getattr(self.canvas, "width", 1000.0)),
+            canvas_height=float(getattr(self.canvas, "height", 800.0)),
+            root_id=getattr(state, "root", None),
+        )
+        return {vid: (x / pixels_per_unit, y / pixels_per_unit) for vid, (x, y) in in_pixels.items()}
+
+    def _pixels_per_unit(self) -> float:
+        scale = getattr(getattr(self.canvas, "coordinate_mapper", None), "scale_factor", None)
+        return float(scale) if isinstance(scale, (int, float)) and scale > 0 else 1.0
 
     @staticmethod
     def _clear_of_occupied(

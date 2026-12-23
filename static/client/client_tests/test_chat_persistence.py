@@ -303,6 +303,12 @@ class TestChatPersistenceManager(unittest.TestCase):
 
 
 class _FakeCanvas:
+    width = 500
+    height = 400
+
+    def get_view_state(self) -> Dict[str, Any]:
+        return {"scale_factor": 20.0, "offset": [0.0, 0.0], "grid_spacing": {"cartesian": 2.0, "polar": 2.0}}
+
     def get_canvas_state(self) -> Dict[str, Any]:
         return {"Points": []}
 
@@ -339,7 +345,7 @@ class TestWorkspaceManagerChat(unittest.TestCase):
         self.manager.set_chat_persistence(self.chat)  # type: ignore[arg-type]
         payload = self.manager._build_save_workspace_payload("ws")
         self.assertEqual(payload["chat"], self.chat.export_chat_state())
-        self.assertEqual(payload["state"], {"Points": []})
+        self.assertEqual(payload["state"]["Points"], [])
 
     def test_save_payload_without_chat_persistence(self) -> None:
         self.assertNotIn("chat", self.manager._build_save_workspace_payload("ws"))

@@ -124,7 +124,7 @@ class TestCanvas(unittest.TestCase):
     def test_init(self) -> None:
         self.assertEqual(self.canvas.width, 500)
         self.assertEqual(self.canvas.height, 500)
-        self.assertEqual(self.canvas.scale_factor, 1)
+        self.assertAlmostEqual(self.canvas.scale_factor, 25)  # -10 to 10 on 500 px
         self.assertEqual(self.canvas.zoom_point.x, 0)
         self.assertEqual(self.canvas.zoom_point.y, 0)
         self.assertEqual(self.canvas.zoom_direction, 0)
@@ -240,7 +240,7 @@ class TestCanvas(unittest.TestCase):
         # Test the canvas properties
         self.assertEqual(self.canvas.center.x, self.canvas.width / 2)
         self.assertEqual(self.canvas.center.y, self.canvas.height / 2)
-        self.assertEqual(self.canvas.scale_factor, 1)
+        self.assertAlmostEqual(self.canvas.scale_factor, 25)  # -10 to 10 on 500 px
         self.assertEqual(self.canvas.offset.x, 0)
         self.assertEqual(self.canvas.offset.y, 0)
         self.assertEqual(self.canvas.dragging, False)

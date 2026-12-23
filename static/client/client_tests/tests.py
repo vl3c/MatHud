@@ -412,6 +412,7 @@ from .test_tool_result_serialization import (
     TestPassthroughCheck,
     TestSendPathFallback,
 )
+from .test_starting_view import TestLabelSizeAcrossTheStartingView, TestSavedView, TestStartingView
 from .test_view_undo_and_no_ops import TestNoOpUpdates, TestPolarGridReset, TestViewUndo
 from .test_tool_null_and_no_op_results import (
     TestCircleArcUpdate,
@@ -914,6 +915,9 @@ class Tests:
             TestPassthroughCheck,
             TestIsJsonPlain,
             TestViewUndo,
+            TestStartingView,
+            TestLabelSizeAcrossTheStartingView,
+            TestSavedView,
             TestPolarGridReset,
             TestNoOpUpdates,
             TestCircleArcUpdate,

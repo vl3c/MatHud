@@ -27,7 +27,7 @@ from server.canvas_state_formatter import (
 from server.canvas_view_note import VIEW_NOTE_PREFIX, Box, summarize_view, view_note
 from server.token_estimation import estimate_tokens_from_text
 
-# The app's default view on an 800 x 600 px canvas: one math unit per pixel.
+# A wide view on an 800 x 600 px canvas: one math unit per pixel, as older saved workspaces open.
 DEFAULT_VIEW: Dict[str, Any] = {
     "Cartesian_System_Visibility": {"left_bound": -400, "right_bound": 400, "top_bound": 300, "bottom_bound": -300},
     "current_tick_spacing": 100,
@@ -35,7 +35,7 @@ DEFAULT_VIEW: Dict[str, Any] = {
     "coordinate_system": {"mode": "cartesian"},
     CANVAS_SIZE_KEY: {"width": 800, "height": 600},
 }
-# The default view of a 1256 x 963 px canvas (headless Chrome at the CLI's window size).
+# The same scale on a 1256 x 963 px canvas (headless Chrome at the CLI's window size).
 WIDE_VIEW: Dict[str, Any] = dict(
     DEFAULT_VIEW,
     Cartesian_System_Visibility={"left_bound": -628, "right_bound": 628, "top_bound": 481.5, "bottom_bound": -481.5},
@@ -472,8 +472,64 @@ class TestOutsideTheView(unittest.TestCase):
         after = scene([point("P", -500, 0), point("Q", 500, 10)], Segments=[segment("P", "Q")])
         self.assertIsNone(view_note(empty(), after))
 
-    def test_partly_visible_shapes_are_fine(self) -> None:
-        self.assertIsNone(view_note(empty(), scene([point("O", 0, 0)], Circles=[circle("O(2000)", "O", 2000)])))
+    def test_an_outline_around_the_view_is_outside(self) -> None:
+        for name, buckets in (
+            ("O(2000)", {"Circles": [circle("O(2000)", "O", 2000)]}),
+            ("PQR", {"Triangles": [polygon("PQR")], "Segments": edges("PQR")}),
+        ):
+            corners = [point("P", -9000, -5000), point("Q", 9000, -5000), point("R", 0, 9000)]
+            after = scene([point("O", 0, 0)] + (corners if name == "PQR" else []), **buckets)
+            self.assertIn(f"the new {name} is outside the view", view_note(scene([point("O", 0, 0)]), after) or "")
+
+
+class TestCutOff(unittest.TestCase):
+    """At the starting view (about +-10) a shape with coordinates in the hundreds runs off the screen."""
+
+    BIG = [(0.0, 0.0), (200.0, 0.0), (100.0, 150.0)]
+
+    def test_a_large_triangle_at_the_starting_view(self) -> None:
+        note = view_note(empty(VIEW_10), triangle_scene("ABC", self.BIG, VIEW_10)) or ""
+        self.assertIn("the new ABC is mostly outside the view (x 0..200, y 0..150; view x -10..10, y -7.5..7.5)", note)
+        self.assertIn("Offer to zoom to about", note)
+        self.assertIn("range_val=130", note)
+
+    def test_a_segment_must_run_much_further_than_other_shapes(self) -> None:
+        def note(x: float) -> Optional[str]:
+            return view_note(
+                empty(VIEW_10), scene([point("P", 0, 0), point("Q", x, 0)], VIEW_10, Segments=[segment("P", "Q")])
+            )
+
+        self.assertIn("the new PQ is mostly outside", note(100) or "")
+        self.assertIsNone(note(35))
+
+    def test_shapes_mostly_on_screen_are_fine(self) -> None:
+        self.assertIsNone(view_note(empty(VIEW_10), triangle_scene("ABC", [(0, 0), (12, 0), (3, 9)], VIEW_10)))
+        self.assertIsNone(view_note(empty(VIEW_10), scene([point("O", 0, 0)], VIEW_10, Circles=[circle("c", "O", 8)])))
+
+    def test_building_on_a_shape_the_user_left_cut_off(self) -> None:
+        before = triangle_scene("ABC", self.BIG, VIEW_10)
+        after = add(before, point("D", 100, 0), Segments=[segment("C", "D"), segment("A", "D")])
+        self.assertNotIn("mostly outside", view_note(before, after) or "")
+
+    def test_building_on_a_shape_around_a_zoomed_in_view(self) -> None:
+        """The user zoomed into a square; its diagonal offers no zoom back out."""
+        view = with_bounds(empty(VIEW_10), 2, 4, 2.25, 3.75)
+        view.pop("Points")
+        corners = [point(n, x, y) for n, x, y in (("A", 0, 0), ("B", 6, 0), ("C", 6, 6), ("D", 0, 6))]
+        before = scene(corners, view, Rectangles=[polygon("ABCD")], Segments=edges("ABCD"))
+        self.assertIsNone(view_note(before, add(before, Segments=[segment("A", "C")])))
+
+    def test_moving_a_cut_off_shape_or_zooming_in_on_it(self) -> None:
+        small = scene([point("O", 0, 0)], VIEW_10, Circles=[circle("O(5)", "O", 5)])
+        close = with_bounds(small, 4, 6, -0.75, 0.75)
+        self.assertIsNone(view_note(empty(VIEW_10), close))
+        moved = copy.deepcopy(close)
+        moved["Points"] = [point("O", 0.1, 0)]
+        self.assertIsNone(view_note(close, moved))
+
+    def test_an_arc_is_not_judged_by_its_whole_circle(self) -> None:
+        arc = {"name": "arc", "args": {"center_x": 100, "center_y": 0, "radius": 100}}
+        self.assertIsNone(view_note(empty(VIEW_10), scene([], VIEW_10, CircleArcs=[arc])))
 
 
 class TestNoHint(unittest.TestCase):

@@ -66,8 +66,6 @@ class LabelManager(BaseDrawableManager):
         resolved_name = self.name_generator.generate_label_name(sanitized_name or None)
         resolved_color = str(color) if color else default_color
         resolved_font_size = float(font_size) if font_size is not None else float(default_label_font_size)
-        mapper = getattr(self.canvas, "coordinate_mapper", None)
-        scale_factor = getattr(mapper, "scale_factor", None) if mapper is not None else None
         label = Label(
             x,
             y,
@@ -76,11 +74,20 @@ class LabelManager(BaseDrawableManager):
             color=resolved_color,
             font_size=resolved_font_size,
             rotation_degrees=rotation_degrees,
-            reference_scale_factor=scale_factor,
+            reference_scale_factor=self._reference_scale(),
         )
         self.drawables.add(label)
         redraw_if_enabled(self.canvas)
         return label
+
+    def _reference_scale(self) -> Optional[float]:
+        """The zoom level (pixels per unit) below which a new label shrinks: the current one, at most 1.
+
+        So labels, like the names of points, keep their size out to one pixel per unit; from the
+        starting view the user often zooms out to see the rest of a drawing.
+        """
+        scale = getattr(getattr(self.canvas, "coordinate_mapper", None), "scale_factor", None)
+        return min(float(scale), 1.0) if isinstance(scale, (int, float)) else None
 
     def delete_label(self, name: str) -> bool:
         label = self.get_label_by_name(name)

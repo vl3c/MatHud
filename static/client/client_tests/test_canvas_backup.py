@@ -111,6 +111,26 @@ class TestCanvasBackup(unittest.TestCase):
         self.assertEqual(reloaded.undo_redo_manager.undo_stack, [])
         self.assertEqual(reloaded.undo_redo_manager.redo_stack, [])
 
+    def _older_backup(self, canvas: Canvas) -> FakeStorage:
+        """What a page from before the starting view was -10 to 10 left behind for ``canvas``."""
+        canvas.restore_view_state({"scale_factor": 1.0, "offset": [0.0, 0.0]})
+        _backup_for(canvas, self.storage).backup_now()
+        older = self._stored_backup()
+        del older["state"]["view"]
+        return FakeStorage({BACKUP_STORAGE_KEY: json.dumps(older)})
+
+    def test_an_untouched_older_canvas_opens_at_the_starting_view(self) -> None:
+        reloaded = _new_canvas()
+        start = reloaded.get_view_state()
+        self.assertFalse(_backup_for(reloaded, self._older_backup(self.canvas)).restore())
+        self.assertEqual(reloaded.get_view_state(), start)
+
+    def test_an_older_canvas_with_a_drawing_keeps_its_view(self) -> None:
+        self.canvas.create_point(100, 150, name="A")
+        reloaded = _new_canvas()
+        self.assertTrue(_backup_for(reloaded, self._older_backup(self.canvas)).restore())
+        self.assertEqual(reloaded.get_view_state()["scale_factor"], 1)
+
     def test_restore_without_a_backup_leaves_the_canvas_alone(self) -> None:
         self.canvas.create_point(1, 2, name="A")
         undo_depth = len(self.canvas.undo_redo_manager.undo_stack)
