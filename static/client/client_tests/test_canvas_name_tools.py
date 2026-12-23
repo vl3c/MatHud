@@ -57,6 +57,8 @@ class TestCanvasNameTools(_ParameterTestCase):
         self.assertEqual(self.run_single("solve", equation="f(x) = 5", variable="x", interval=None), "[-2,2]")
         steps = self.run_single("check_steps", steps=["f(x)", "x^2 + 1"])
         self.assertEqual(steps["verdict"], "equivalent")
+        solved = self.run_single("check_steps", steps=["f(x) = 5", "x^2 = 4", "x = 2"], given=None)
+        self.assertEqual((solved["first_wrong_step"], solved["solutions"]), (3, "x = -2 or x = 2"))
         system = self.run_single("solve_system_of_equations", equations=["y = f(x)", "y = 5"])
         self.assertEqual(system, "x1 = -2, y1 = 5, x2 = 2, y2 = 5")
 

@@ -396,6 +396,51 @@
           ]
         }
       ]
+    },
+    {
+      "id": "MC-14",
+      "title": "Check the steps of a solved equation",
+      "tags": ["math"],
+      "smoke": false,
+      "targets": "check_steps for equations and inequalities: a root lost by dividing by the unknown, an extraneous root dropped by the check, an inequality sign not turned",
+      "steps": [
+        {
+          "user": "I solved x^2 = 4x by dividing by x, so x = 4. Did I lose a root?",
+          "reference": [
+            {"tool": "check_steps", "args": {"steps": ["x^2 = 4x", "x = 4"], "given": null}}
+          ],
+          "checks": [
+            {"check": "no_tool_errors"},
+            {"check": "tool_result", "tool": "check_steps", "path": "first_wrong_step", "eq": 2},
+            {"check": "tool_result", "tool": "check_steps", "path": "solutions", "eq": "x = 0 or x = 4"},
+            {"check": "answer_mentions", "matches": "x\\s*=\\s*0"}
+          ]
+        },
+        {
+          "user": "Check this one: sqrt(x+2) = x, x+2 = x^2, x = 2 or x = -1, so x = 2.",
+          "reference": [
+            {
+              "tool": "check_steps",
+              "args": {"steps": ["sqrt(x+2) = x", "x+2 = x^2", "x = 2 or x = -1", "x = 2"], "given": null}
+            }
+          ],
+          "checks": [
+            {"check": "no_tool_errors"},
+            {"check": "tool_result", "tool": "check_steps", "path": "verdict", "eq": "equivalent"}
+          ]
+        },
+        {
+          "user": "And is -2x > 6 so x > -3 right?",
+          "reference": [
+            {"tool": "check_steps", "args": {"steps": ["-2x > 6", "x > -3"], "given": null}}
+          ],
+          "checks": [
+            {"check": "no_tool_errors"},
+            {"check": "tool_result", "tool": "check_steps", "path": "verdict", "eq": "not_equivalent"},
+            {"check": "tool_result", "tool": "check_steps", "path": "solutions", "eq": "x < -3"}
+          ]
+        }
+      ]
     }
   ]
 }

@@ -488,6 +488,14 @@ def test_measurements_and_named_relations_do_not_rank_solve_first(
         "Is x^2 - 1 equivalent to (x - 1)(x + 1)?",
         "find the mistake in my algebra: 2(x+3) = 2x+3",
         "is my simplification of (x^2-4)/(x-2) to x+2 correct?",
+        "check my solution of 2x+1=5",
+        "where did I go wrong solving x^2 = 4x",
+        "did I solve -2x > 6 right?",
+        "did I lose a root",
+        "is this right: x^2 = 9 so x = 3",
+        "find the mistake: sqrt(x+2) = x, x+2 = x^2, x = 2 or x = -1",
+        "I solved 3(x-2) = 4x+1, please check my work",
+        "are x^2 = 4 and x = 2 equivalent?",
     ],
 )
 def test_derivations_to_check_rank_check_steps_first(service: ToolSearchService, query: str) -> None:
@@ -501,6 +509,9 @@ def test_derivations_to_check_rank_check_steps_first(service: ToolSearchService,
         ("simplify (x^2-4)/(x-2)", "simplify"),
         ("Solve x^2 - 5x + 6 = 0 step by step.", "solve"),
         ("Follow these steps to construct the perpendicular bisector of AB.", "construct_perpendicular_bisector"),
+        ("solve x+2 = sqrt(x) and verify the roots", "solve"),
+        ("check that y = 2x, y = -x/2 are perpendicular", "inspect_relation"),
+        ("save my homework workspace", "save_workspace"),
     ],
 )
 def test_other_operations_do_not_rank_check_steps_first(service: ToolSearchService, query: str, expected: str) -> None:
