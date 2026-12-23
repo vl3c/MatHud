@@ -305,8 +305,8 @@ Zoom out by a factor of 2.
 Pan the view to the right by 5 units.
 Reset the view to the default state (about -10 to 10).
 Fit the view to show math bounds left -20, right 30, top 15, bottom -10.
-Draw a triangle with vertices (0, 0), (6, 0) and (2, 4) and its circumcircle.
-Yes, zoom in on the drawing.
+Draw a triangle with vertices (0, 0), (200, 0) and (100, 150). (It runs off the starting view, so the AI offers a zoom.)
+Yes, zoom out to show the whole triangle.
 Show the Cartesian coordinate system.
 Hide the grid lines.
 Clear the entire canvas.
