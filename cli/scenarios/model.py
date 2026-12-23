@@ -1,7 +1,7 @@
 """Scenario files: loading, null filling and validation against the tool schemas.
 
-Scenario files are plain JSON under ``scenarios/``, one per area (see section 4.4
-of documentation/development/agentic_scenario_testing.md)::
+Scenario files are plain JSON under ``scenarios/``, one per area (see "Scenario files"
+in documentation/development/agentic_scenario_testing.md)::
 
     {"schema": 1, "area": "GEO", "scenarios": [
         {"id": "GEO-04", "title": "...", "tags": [...], "smoke": false, "known": ["K1"],
@@ -42,9 +42,9 @@ AUTO_SNAPSHOTS = ("start", "setup")
 # Tools that read or write the server's workspace directory.
 WORKSPACE_TOOLS = frozenset({"save_workspace", "load_workspace", "delete_workspace", "list_workspaces"})
 _ID_PATTERN = re.compile(r"^[A-Z]+-\d{2,}$")
-# Report order of the areas (section 5 of the design doc).
+# Report order of the areas.
 AREA_ORDER = ("GEO", "CON", "FN", "PS", "AR", "TR", "GR", "ST", "MC", "CV", "WS", "NM", "MT")
-# Per-turn limits in live mode (section 4.4): a model-quality check and two hard stops.
+# Per-turn limits in live mode: a model-quality check and two hard stops.
 TURN_LIMIT_KEYS = ("max_tool_calls", "max_requests", "timeout_s")
 
 

@@ -56,7 +56,7 @@ class ScenarioOutcome:
         return f"{self.scenario.id} [{self.model} #{self.repeat}]"
 
     def classes(self) -> set[str]:
-        """Failure classes of this run (section 4.7); ``infra`` when it could not finish."""
+        """Failure classes of this run; ``infra`` when it could not finish."""
         found = step_classes(self.steps)
         if self.infra_error:
             found.add("infra")

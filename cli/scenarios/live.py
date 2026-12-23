@@ -1,4 +1,4 @@
-"""Live and retrace runners (section 4.6 of the design doc).
+"""Live and retrace runners ("Run modes" in the scenario document).
 
 Live mode sends each turn's ``user`` prompt to a model through the app's own
 chat path (``sendMatHudMessage``), waits for the turn while enforcing the turn

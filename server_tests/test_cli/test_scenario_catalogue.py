@@ -14,7 +14,7 @@ from typing import Any
 
 from cli.scenarios.model import AREA_ORDER, load_catalogue
 
-# The design doc's catalogue (section 5): 72 scenarios, 11 of them in the smoke subset.
+# The original catalogue: 72 scenarios, 11 of them in the smoke subset.
 DOC_SMOKE = {"GEO-01", "CON-01", "FN-01", "TR-01", "GR-01", "ST-01", "MC-01", "CV-02", "WS-01", "NM-03", "MT-01"}
 DOC_COUNTS = {
     "GEO": 16,
