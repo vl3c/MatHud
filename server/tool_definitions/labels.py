@@ -58,20 +58,6 @@ LABEL_TOOLS: List[Dict[str, Any]] = [
     {
         "type": "function",
         "function": {
-            "name": "delete_label",
-            "description": "Deletes an existing label by name",
-            "strict": True,
-            "parameters": {
-                "type": "object",
-                "properties": {"name": {"type": "string", "description": "Name of the label to delete"}},
-                "required": ["name"],
-                "additionalProperties": False,
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
             "name": "update_label",
             "description": "Updates editable properties of an existing label (text, color, position, font size, rotation). Provide null for fields that should remain unchanged.",
             "strict": True,

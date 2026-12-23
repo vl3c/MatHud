@@ -5,7 +5,6 @@ from typing import Any, Dict, List
 
 from drawables.drawables_aggregator import Position
 from view.canvas import Canvas
-from constants import successful_call_message
 from tools.function_registry import FunctionRegistry
 from tools.process_function_calls import ProcessFunctionCalls
 from .simple_mock import SimpleMock
@@ -646,7 +645,7 @@ class TestProcessFunctionCallsPlotTools(unittest.TestCase):
         self.assertIn("ToolBars", [d.name for d in self.canvas.get_drawables_by_class_name("BarsPlot")])
 
     def test_delete_plot_executes_and_results_validate(self) -> None:
-        self.assertIn("delete_plot", self.undoable_functions)
+        self.assertIn("delete_object", self.undoable_functions)
 
         self.canvas.drawable_manager.statistics_manager.plot_distribution(
             name="ToDelete",
@@ -666,8 +665,8 @@ class TestProcessFunctionCallsPlotTools(unittest.TestCase):
 
         calls = [
             {
-                "function_name": "delete_plot",
-                "arguments": {"name": "ToDelete"},
+                "function_name": "delete_object",
+                "arguments": {"name": "ToDelete", "object_type": "plot"},
             }
         ]
         results = ProcessFunctionCalls.get_results(
@@ -680,5 +679,5 @@ class TestProcessFunctionCallsPlotTools(unittest.TestCase):
         after = len(getattr(self.canvas.undo_redo_manager, "undo_stack", []))
         self.assertTrue(ProcessFunctionCalls.validate_results(results))
         self.assertEqual(after, before + 1)
-        self.assertEqual(set(results.values()), {successful_call_message})
+        self.assertEqual(set(results.values()), {"Deleted the plot ToDelete."})
         self.assertNotIn("ToDelete", [d.name for d in self.canvas.get_drawables_by_class_name("DiscretePlot")])

@@ -215,7 +215,7 @@
         },
         {
           "user": "Delete graph G.",
-          "reference": [{"tool": "delete_graph", "args": {"name": "G"}}],
+          "reference": [{"tool": "delete_object", "args": {"name": "G", "object_type": "graph"}}],
           "checks": [
             {"check": "exists", "select": {"type": "Triangle", "vertices": [[0, 0], [4, 0], [0, 3]]}},
             {"check": "count", "select": {"type": "Segment"}, "eq": 3},

@@ -4,7 +4,7 @@ Each tool validates its data, builds one self-drawing plot (``drawables/data_plo
 adds it as one undo step and returns the numbers the plot shows. The tools are value tools
 (``tool_kinds.VALUE_TOOLS``), so their results reach the model in full, and they archive
 their own undo step, as ``fit_regression`` does. The function registry binds them to this
-manager directly; ``delete_plot`` (``StatisticsManager``) deletes the plots, which have no
+manager directly; ``StatisticsManager.delete_plot`` deletes the plots, which have no
 parts.
 """
 

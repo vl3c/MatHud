@@ -166,14 +166,13 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - "θ goes from 0 to 2π" alone and "set the max of f to 10" rank parameter tools first.
 - A glued name inside a product ("xsinx") gets the generic product hint.
 - A bare "a = 3" or "increase a by 1" finds no local tool (API search answers in hybrid mode).
-- "delete u" or "delete v" ranks `delete_parameter` first.
 - "move a from 1 to 3" and "make a go back and forth between -2 and 2" rank `translate_object` or `undo` above `animate_parameter`.
 - A workspace load puts plain points before defined ones in the Points list.
 - `scale_object` refuses a circle whose centre is a defined point, though scaling about it would not move it.
 - Names such as E, PI, tau and phi are accepted as parameters although math.js reads them as constants.
 - An angle at a point that has become undefined is still drawn at its last place.
 - `translate_object` or `rotate_object` naming a parameter reports success and changes nothing.
-- "the vector v goes from (0,0) to (2,3)" ranks `animate_parameter` first, and "delete c" or "delete s" rank `delete_parameter` first.
+- "the vector v goes from (0,0) to (2,3)" ranks `animate_parameter` first.
 - The hint for `A_x` suggests `A_*x`.
 - A radius-defined circle's formula text changes from 2.0**2 to 2**2 across a reload.
 
@@ -210,7 +209,7 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - `e` is always Euler's number, so a polar conic written with eccentricity e must use a number.
 - No saved-workspace fixture pins the `PolarFunctions` format (the round-trip tests cover it).
 - Tool search: area questions about polar curves ("the area of one petal of r = 2sin(3θ)") do not find `numeric_integrate`, `update_polar_function` appears low in some polar-grid queries, "the polar equation of the circle x² + y² = 4" ranks `draw_polar_function` first (no tool converts equations), and the long `draw_polar_function` description puts it low in some unrelated top-5 lists.
-- Edits naming only "the rose" or "the spiral" ("make the rose red", "extend the spiral to 6π") do not find `update_polar_function`, r(θ) written with t ("r = 2sin(3t)") gets no polar boost, plurals without an article or count ("make cardioids") go to `update_polar_function`, "create two cardioids" and "make 3 roses" find no polar tool, a compound request ("make the cardioid red and draw a circle") offers no update tool, "show the polar plot grid" ranks `draw_polar_function` above `set_grid_visible`, "remove the grid and plot a cardioid" puts `delete_polar_function` first, and "use theta from 0 to 4π on the cardioid" offers no update tool.
+- Edits naming only "the rose" or "the spiral" ("make the rose red", "extend the spiral to 6π") do not find `update_polar_function`, r(θ) written with t ("r = 2sin(3t)") gets no polar boost, plurals without an article or count ("make cardioids") go to `update_polar_function`, "create two cardioids" and "make 3 roses" find no polar tool, a compound request ("make the cardioid red and draw a circle") offers no update tool, "show the polar plot grid" ranks `draw_polar_function` above `set_grid_visible`, and "use theta from 0 to 4π on the cardioid" offers no update tool.
 - The pole search bisects every domain edge, so a curve with many gaps (2 + sqrt(sin(20θ)) over 50π) takes 65k evaluations per intersection query.
 - A tangent at the pole where a lemniscate's domain ends (θ = π/4 for sqrt(cos(2θ))) is refused, because the derivative steps outside the domain.
 - Two curves where one is unbounded (r = 3sec θ and r = 5) can give extra points from the long chords next to the asymptote, as parametric curves do on main.
@@ -324,7 +323,7 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - The default box height uses only the whisker span (1 when every non-outlier value is equal).
 - A saved `fill_opacity` is not range-checked on restore.
 - The cached `render_signature` assumes plots never change after they are built, so a future update tool must rebuild the plot.
-- A few tool-search catches remain ("best", "a scatter plot and a regression line", "a bar graph of the histogram counts" ranks plot_histogram above plot_bars, "remove the box plot" does not rank delete_plot in the top 6, "box" and "bins" now count as non-function words, "plot y = x^2 inside the box" ranks plot_box above draw_function, "correlation of the scatter plot data" leaves fit_regression out of the top 10, "a bar chart of the box office earnings" ranks plot_box first, and the statistics boost does not take variance, mode, range, minimum, maximum or spread).
+- A few tool-search catches remain ("best", "a scatter plot and a regression line", "a bar graph of the histogram counts" ranks plot_histogram above plot_bars, "box" and "bins" now count as non-function words, "plot y = x^2 inside the box" ranks plot_box above draw_function, "correlation of the scatter plot data" leaves fit_regression out of the top 10, "a bar chart of the box office earnings" ranks plot_box first, and the statistics boost does not take variance, mode, range, minimum, maximum or spread).
 
 ## Custom-model regression
 
@@ -390,7 +389,7 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - Only `draw_function` and the update tools refuse a color name CSS does not know; the other create tools take any text.
 - An angle's degree label stands far outside its arc for small angles.
 - An implicit curve is drawn over the visible view, and the default view (x from -250 to 250 on a 500 px canvas) is wide for textbook curves.
-- Two points on the same spot need their names to be told apart: a figure drawn there without a name that spells its points (`CH`) goes on the older one, and `delete_point` asks which one is meant. `create_graph` always takes the older one.
+- Two points on the same spot need their names to be told apart: a figure drawn there without a name that spells its points (`CH`) goes on the older one. `create_graph` always takes the older one.
 - `convert` does not know `knot`, `rpm`, `light-year` or a spelled-out `degrees Celsius`.
 
 ## Drawings built on other drawings
@@ -407,6 +406,13 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - `update_colored_area` fails on a region area ("Edit policy for ClosedShapeColoredArea is not configured").
 - A continuous `plot_distribution` refused for its fill colour leaves the density curve on the canvas.
 - A segment and a vector can both be called `AB`; `translate_object` takes the first match in layering order.
+
+## Deleting
+
+- Tool search ranks the tool that draws the thing first for "drop the normal line" and "drop the perpendicular bisector" ("remove" and "delete" work). "remove the roots" ranks `solve` first, "clear a" `clear_canvas`.
+- In a few requests for two things the drawing tool falls out of the top 5: "erase the old curve then draw x^2 + y^2 = 4", "erase the function f and draw a bar chart of 1, 2, 3", "First remove all objects. Then draw f(x) = x^2".
+- Drawing and loading give curves and plots names of their own. Should two curves or two plots still share one, `delete_object` deletes one of them without asking which.
+- Two edges of a graph whose names are spelled the same (1-12 and 11-2 are both `112`) are shown in the canvas text as the same edge twice, because it looks an edge up by its name.
 
 ## Chat, history and login
 

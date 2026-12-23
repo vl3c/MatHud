@@ -41,22 +41,6 @@ CURVE_TOOLS: List[Dict[str, Any]] = [
     {
         "type": "function",
         "function": {
-            "name": "delete_parametric_function",
-            "description": "Removes the plotted parametric function with the given name from the canvas.",
-            "strict": True,
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "name": {"type": "string", "description": "The name of the parametric function to delete."}
-                },
-                "required": ["name"],
-                "additionalProperties": False,
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
             "name": "update_parametric_function",
             "description": "Updates editable properties of an existing parametric function (color, t_min, t_max). Provide null for fields to leave them unchanged.",
             "strict": True,
@@ -114,20 +98,6 @@ CURVE_TOOLS: List[Dict[str, Any]] = [
     {
         "type": "function",
         "function": {
-            "name": "delete_polar_function",
-            "description": "Removes the polar curve r(θ) with the given name from the canvas.",
-            "strict": True,
-            "parameters": {
-                "type": "object",
-                "properties": {"name": {"type": "string", "description": "The name of the polar curve to delete."}},
-                "required": ["name"],
-                "additionalProperties": False,
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
             "name": "update_polar_function",
             "description": "Updates editable properties of an existing polar curve r(θ): its color and its θ range (radians, at most 50π long). Provide null for fields to leave them unchanged. To change r(θ) itself, delete the curve and draw a new one.",
             "strict": True,
@@ -177,20 +147,6 @@ CURVE_TOOLS: List[Dict[str, Any]] = [
     {
         "type": "function",
         "function": {
-            "name": "delete_implicit_curve",
-            "description": "Removes the implicit curve (an equation in x and y drawn with draw_implicit_curve) with the given name from the canvas.",
-            "strict": True,
-            "parameters": {
-                "type": "object",
-                "properties": {"name": {"type": "string", "description": "The name of the implicit curve to delete."}},
-                "required": ["name"],
-                "additionalProperties": False,
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
             "name": "update_implicit_curve",
             "description": "Changes the color of an implicit curve drawn with draw_implicit_curve. To change its equation, delete the curve and draw a new one.",
             "strict": True,
@@ -209,7 +165,7 @@ CURVE_TOOLS: List[Dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "shade_inequality",
-            "description": "Shades the region of the plane where inequalities in x and y hold, like a graphing calculator's inequality graphing: y > 2*x + 1, x^2 + y^2 <= 9, a system such as a linear programming feasible region (x + y <= 10, x >= 0, y >= 0), or regions combined with or (y < -1 or y > 1). The boundary is drawn solid where it belongs to the region (<=, >=) and dashed where it does not (<, >). Combine inequalities with ',' or 'and' (all must hold) and 'or' (one must hold), with parentheses for groups: 'y > x^2 - 2 and (x < 0 or y < 1)'. A chain such as '-1 < x <= 2' or '1 < x + y < 4' has at most two signs, pointing the same way. Write every function with parentheses and every product with *: sin(x), 2*x, x*y; use cbrt(x) for real cube roots of negative x. Where a side is undefined (sqrt(x) for x < 0) the inequality does not hold. Parameters made with set_parameter may appear (y > a*x + b; create them first), and the region follows their sliders. The region is plotted over the visible view and follows pans and zooms; the result gives the share of the view it covers. It is a colored area: delete it with delete_colored_area and change its color or opacity with update_colored_area. For a region bounded by named shapes or functions use create_colored_area or create_region_colored_area; to find the x values where a one-variable inequality holds use solve.",
+            "description": "Shades the region of the plane where inequalities in x and y hold, like a graphing calculator's inequality graphing: y > 2*x + 1, x^2 + y^2 <= 9, a system such as a linear programming feasible region (x + y <= 10, x >= 0, y >= 0), or regions combined with or (y < -1 or y > 1). The boundary is drawn solid where it belongs to the region (<=, >=) and dashed where it does not (<, >). Combine inequalities with ',' or 'and' (all must hold) and 'or' (one must hold), with parentheses for groups: 'y > x^2 - 2 and (x < 0 or y < 1)'. A chain such as '-1 < x <= 2' or '1 < x + y < 4' has at most two signs, pointing the same way. Write every function with parentheses and every product with *: sin(x), 2*x, x*y; use cbrt(x) for real cube roots of negative x. Where a side is undefined (sqrt(x) for x < 0) the inequality does not hold. Parameters made with set_parameter may appear (y > a*x + b; create them first), and the region follows their sliders. The region is plotted over the visible view and follows pans and zooms; the result gives the share of the view it covers. It is a colored area: delete it with delete_object and change its color or opacity with update_colored_area. For a region bounded by named shapes or functions use create_colored_area or create_region_colored_area; to find the x values where a one-variable inequality holds use solve.",
             "strict": True,
             "parameters": {
                 "type": "object",

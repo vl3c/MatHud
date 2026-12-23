@@ -73,7 +73,7 @@ Open follow-ups:
 - **Long chats:** nothing trims a long conversation, so it overflows a small model's context. Needs a rule for what to drop or summarize (dropped turns are only noted when a saved chat is restored).
 - **A default cap on requests per turn:** a paid model stuck in a tool loop runs on; only the scenario runner sets a cap today.
 - **Redraw and undo speed:** each change redraws the whole scene, and an undo step copies every drawable.
-- **Waiting for V's choice:** one `delete_object` tool in place of 19; a default view of about ±10.
+- **Waiting for V's choice:** a default view of about ±10.
 - Let mypy resolve the client's imports between its own modules; today they count as `Any`.
 
 ## A1. Unified app and model workbench

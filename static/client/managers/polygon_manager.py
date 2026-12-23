@@ -266,15 +266,16 @@ class PolygonManager(BaseDrawableManager):
             normalized_vertices = self.vertex_coordinates(vertices)
             target = self.get_polygon_by_vertices(normalized_vertices, polygon_type)
 
-        if target is None:
-            return False
+        return target is not None and self.remove_polygon(target)
 
+    def remove_polygon(self, polygon: "Drawable") -> bool:
+        """Delete this polygon and the edges nothing else uses; another of the same name stays."""
         undo_manager = self.canvas.undo_redo_manager
         undo_manager.archive()
         # One archive covers the whole delete; the segment deletes below would otherwise archive again.
         undo_manager.suspend_archiving()
         try:
-            removed = self._remove_polygon_and_unused_edges(target)
+            removed = self._remove_polygon_and_unused_edges(polygon)
         finally:
             undo_manager.resume_archiving()
 

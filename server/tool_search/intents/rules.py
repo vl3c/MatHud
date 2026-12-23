@@ -1,7 +1,7 @@
 """The scoring rules that tell tools with similar words apart, in the order they run.
 
 The order is behaviour: some rules read or drop scores that earlier ones gave, and the last
-two compare their tools with the leading one.
+three compare their tools with the leading one.
 """
 
 from __future__ import annotations
@@ -26,13 +26,13 @@ from server.tool_search.intents.calculus import (
 from server.tool_search.intents.canvas import (
     boost_canvas_tools,
     boost_coordinate_system,
-    boost_getting_rid_of,
-    boost_labels_and_plot_deletion,
+    boost_labels,
     boost_undo_and_redo,
 )
 from server.tool_search.intents.conversions import boost_conversions
 from server.tool_search.intents.curve_length import boost_curve_length
 from server.tool_search.intents.data import boost_data_plots, boost_descriptive_statistics, boost_regression
+from server.tool_search.intents.deletion import boost_deletion
 from server.tool_search.intents.distributions import boost_distribution_pictures
 from server.tool_search.intents.equations import (
     boost_numeric_solving,
@@ -84,7 +84,6 @@ INTENT_RULES: Tuple[IntentRule, ...] = (
     boost_function_features,
     boost_intersections,
     boost_constructions,
-    boost_getting_rid_of,
     boost_solving,
     boost_systems_of_equations,
     boost_numeric_solving,
@@ -110,10 +109,11 @@ INTENT_RULES: Tuple[IntentRule, ...] = (
     boost_relation_inspection,
     boost_workspaces,
     boost_canvas_tools,
-    boost_labels_and_plot_deletion,
+    boost_labels,
     boost_polygons,
     boost_coordinate_system,
     boost_parameter_tools,
     boost_implicit_tools,
     raise_simplify_beside_leader,
+    boost_deletion,
 )

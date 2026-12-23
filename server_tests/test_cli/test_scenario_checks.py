@@ -897,7 +897,7 @@ class TestInvariants:
         assert by_id(invariants(self.empty, CanvasView(good)), "I3").status == "fail"
 
     def test_i4_success_that_changed_nothing_k2(self) -> None:
-        step = StepData(calls=[call("delete_circle", name="Z(9)")])
+        step = StepData(calls=[call("delete_object", name="Z(9)", object_type="circle")])
         view = CanvasView(state(point("A", 0, 0)))
         result = by_id(invariants(view, view, step), "I4")
         assert result.status == "fail" and "changed nothing" in result.message

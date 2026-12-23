@@ -376,7 +376,7 @@ class TestNoOpUpdates(_ViewTestCase):
         )
         self.assert_no_op_batch(
             ("create_point", {"x": 4, "y": 4, "name": "Q"}),
-            ("delete_point", {"x": 4, "y": 4}),
+            ("delete_object", {"name": "Q", "object_type": "point"}),
         )
 
     def assert_no_op_batch(self, *calls: Any) -> None:

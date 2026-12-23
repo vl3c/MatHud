@@ -24,6 +24,7 @@ from server.tool_definitions.circles import CIRCLE_TOOLS
 from server.tool_definitions.constructions import CONSTRUCTION_TOOLS
 from server.tool_definitions.coordinates import COORDINATE_TOOLS
 from server.tool_definitions.curves import CURVE_TOOLS
+from server.tool_definitions.deletion import DELETION_TOOLS
 from server.tool_definitions.evaluation import EVALUATION_TOOLS
 from server.tool_definitions.functions import FUNCTION_TOOLS
 from server.tool_definitions.graphs import GRAPH_TOOLS
@@ -43,6 +44,7 @@ FunctionDefinition = Dict[str, Any]
 # Every tool, in the order providers receive them.
 FUNCTIONS: List[FunctionDefinition] = [
     *CANVAS_TOOLS,
+    *DELETION_TOOLS,
     *POINT_TOOLS,
     *POLYGON_TOOLS,
     *CIRCLE_TOOLS,

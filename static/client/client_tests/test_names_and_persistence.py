@@ -50,7 +50,7 @@ class TestRequestedNamesAreReported(_ToolBatchTestCase):
 
     def test_name_is_available_again_after_delete(self) -> None:
         self.run_single("create_point", x=1, y=1, name="K")
-        self.run_single("delete_point", x=1, y=1)
+        self.run_single("delete_object", name="K", object_type="point")
 
         self.run_single("create_point", x=3, y=3, name="K")
 
