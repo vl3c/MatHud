@@ -16,6 +16,17 @@ from __future__ import annotations
 
 from typing import Tuple
 
+# Tools that only put existing objects elsewhere. The model writes a run of them knowing the
+# drawing before the run, so constructed objects follow after the last one, not after each.
+MOVING_TOOLS: Tuple[str, ...] = (
+    "translate_object",
+    "rotate_object",
+    "reflect_object",
+    "scale_object",
+    "shear_object",
+    "update_point",
+)
+
 UNDOABLE_TOOLS: Tuple[str, ...] = (
     # Canvas operations that modify state
     "clear_canvas",

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import math
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Tuple
 
 from drawables.undefined import is_undefined
 from expressions import compiled_expression
@@ -236,13 +236,29 @@ class TestMovedConstructedObjects(_FollowingCase):
         self.move("A", 2, 0)
         self.assert_at("M", 3, 1)
 
-    def test_numbers_free_it_even_where_it_stands_and_when_it_is_used(self) -> None:
+    def test_numbers_free_it_even_when_it_is_used(self) -> None:
         self.ok("construct_midpoint", segment_name="AB", name="M")
         self.canvas.create_segment(2, 4, 3, 0, name="CM", extra_graphics=False)
-        result = self.ok("update_point", point_name="M", new_x=3, new_y=0)
+        result = self.ok("update_point", point_name="M", new_x=3, new_y=1)
         self.assertIn("no longer follows", result)
         self.move("A", 2, 0)
-        self.assert_at("M", 3, 0)
+        self.assert_at("M", 3, 1)
+
+    def test_given_the_place_it_has_anyway_it_goes_on_following(self) -> None:
+        self.ok("construct_circumcircle", triangle_name="ABC", name="O")
+        self.move("C", 1, 0)
+        center = self.point("O")
+        self.assertAlmostEqual(center.y, 7 / 8)
+        self.assertIn("O goes on following", self.ok("update_point", point_name="O", new_x=3, new_y=0.88))
+        self.assert_at("O", 3, 7 / 8)
+        self.move("C", -1, 0)
+        self.assert_at("O", 3, 1)
+
+    def test_it_may_not_move_onto_a_point_that_stays(self) -> None:
+        self.ok("construct_midpoint", segment_name="AB", name="M")
+        self.assertIn("already exists", self.refused("update_point", point_name="M", new_x=2, new_y=4))
+        self.move("A", 2, 0)
+        self.assert_at("M", 4, 0)
 
     def test_a_name_or_a_color_does_not_free_it(self) -> None:
         self.ok("construct_midpoint", segment_name="AB", name="M")
@@ -297,6 +313,74 @@ class TestMovedConstructedObjects(_FollowingCase):
         self.ok("construct_midpoint", segment_name="AB", name="M")
         self.refused("translate_object", name="construction1", x_offset=1, y_offset=0)
         self.refused("rotate_object", name="construction1", angle=30, center_x=None, center_y=None)
+
+
+class TestRunsOfMoves(_FollowingCase):
+    """The model moves a whole drawing with one call per object, constructed ones included."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.ok("construct_midpoint", segment_name="AB", name="M")
+        self.ok("construct_circumcircle", triangle_name="ABC", name="c1")
+        self.ok("construct_perpendicular_bisector", segment_name="AB", name="PQ")
+
+    def run_all(self, tool: str, names: List[str], **args: Any) -> List[str]:
+        return self.results_of(*((tool, {"name": name, **args}) for name in names))
+
+    def results_of(self, *calls: Tuple[str, Dict[str, Any]]) -> List[str]:
+        return [str(call["result"]) for call in self.run_batch(*calls)[1]]
+
+    def assert_nothing_moved_twice(self, place: Any) -> None:
+        for name, x, y in (("A", 0, 0), ("B", 6, 0), ("C", 2, 4), ("M", 3, 0), ("P", 3, -3), ("Q", 3, 3)):
+            self.assert_at(name, *place(x, y))
+        circle = self.circle("c1")
+        self.assertAlmostEqual(circle.center.x, place(3, 1)[0])
+        self.assertAlmostEqual(circle.center.y, place(3, 1)[1])
+        self.assertEqual(len(self.follower.records), 3)
+
+    def test_translated_in_any_order(self) -> None:
+        for names in (["ABC", "c1", "PQ", "M"], ["M", "PQ", "c1", "ABC"], ["A", "M", "B", "c1", "C", "P", "Q"]):
+            with self.subTest(names=names):
+                results = self.run_all("translate_object", names, x_offset=2, y_offset=1)
+                self.assertNotIn("no longer", " ".join(results))
+                self.assert_nothing_moved_twice(lambda x, y: (x + 2, y + 1))
+                self.run_single("undo")
+                self.assert_nothing_moved_twice(lambda x, y: (x, y))
+
+    def test_rotated_and_reflected(self) -> None:
+        names = ["ABC", "M", "c1", "PQ"]
+        self.run_all("rotate_object", names, angle=90, center_x=0, center_y=0)
+        self.assert_nothing_moved_twice(lambda x, y: (-y, x))
+        self.run_all("reflect_object", names, axis="y_axis")
+        self.assert_nothing_moved_twice(lambda x, y: (y, x))
+
+    def test_those_left_out_follow_and_the_last_result_says_so(self) -> None:
+        results = self.run_all("translate_object", ["A", "B"], x_offset=0, y_offset=2)
+        self.assert_at("M", 3, 2)
+        self.assertNotIn("Moved along", results[0])
+        self.assertIn("M (3, 2)", results[1])
+
+    def test_points_given_new_coordinates_with_the_midpoint_worked_out(self) -> None:
+        places = {"A": (0.5, 1), "B": (5.12, 0), "M": (2.81, 0.5)}
+        self.ok("delete_polygon", name="ABC")
+        self.results_of(
+            *(("update_point", {"point_name": name, "new_x": x, "new_y": y}) for name, (x, y) in places.items())
+        )
+        self.assert_at("M", 2.81, 0.5)
+        self.assertIsNotNone(self.follower.record_placing(self.point("M")))
+
+    def test_a_run_ends_before_a_call_that_reads_the_drawing(self) -> None:
+        self.results_of(
+            ("translate_object", {"name": "A", "x_offset": 2, "y_offset": 0}),
+            ("construct_midpoint", {"p1_name": "M", "p2_name": "B", "name": "N"}),
+        )
+        self.assert_at("N", 5, 0)
+
+    def test_a_run_whose_last_call_fails(self) -> None:
+        results = self.run_all("translate_object", ["A", "nothing"], x_offset=2, y_offset=0)
+        self.assertTrue(results[1].startswith("Error"), results[1])
+        self.assertIn("M (4, 0)", results[1])
+        self.assertFalse(self.follower.held)
 
 
 class TestDeletedPartsOfConstructions(_FollowingCase):
@@ -369,6 +453,20 @@ class TestUndefinedConstructions(_FollowingCase):
         self.assertTrue(is_undefined(self.circle("c1")))
         self.move("C", 0, 3)
         self.assertAlmostEqual(self.circle("c1").radius, 3)
+
+    def test_a_hidden_point_is_not_meant_by_its_last_place(self) -> None:
+        self._flatten()
+        center = self.point(self.center)
+        x, y = center.x, center.y
+        self.assertIn("Created", self.ok("create_point", x=x, y=y, name="N", color=None, extra_graphics=False))
+        self.assertFalse(is_undefined(self.point("N")))
+        circle = self.canvas.create_circle(x, y, 1)
+        self.assertIs(circle.center, self.point("N"))
+
+    def test_freed_while_hidden_the_note_says_it_is_shown(self) -> None:
+        self._flatten()
+        result = self.ok("delete_point", x=self.point("C").x, y=self.point("C").y, name="C")
+        self.assertIn("C was deleted; shown again at their last places", result)
 
     def test_moved_while_hidden_it_is_free_and_visible(self) -> None:
         self._flatten()

@@ -236,13 +236,9 @@ class ConstructionManager:
         if existing is not None:
             return existing.outputs[0]
         place = self._compute("midpoint", inputs, {})[0]
-
-        def build() -> "Point":
-            point = self._new_point(place, name or "", color or default_color)
-            self.follower.add("midpoint", inputs, [point], {})
-            return point
-
-        return self._in_one_step(build)
+        point = self._new_point(place, name or "", color or default_color)  # archives for undo
+        self.follower.add("midpoint", inputs, [point], {})
+        return point
 
     def _two_points(self, p1_name: Optional[str], p2_name: Optional[str], segment_name: Optional[str]) -> List["Point"]:
         if segment_name:

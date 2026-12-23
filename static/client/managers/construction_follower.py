@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, Set, Tupl
 
 from drawables.construction import Construction
 from drawables.undefined import is_undefined, note_hidden_by_construction
+from managers.point_lookup import is_rounded_to
 from utils.geometry.constructions import (
     CONSTRUCTIONS,
     Values,
@@ -74,8 +75,12 @@ class ConstructionFollower:
         self.canvas = canvas
         self.drawables = drawables
         self.parameter_manager = parameter_manager
+        # While a run of moves is under way: settling waits for the last of them
+        self.held: bool = False
         self._notes: List[str] = []
         self._moved: Dict[int, Any] = {}
+        # Coordinates a tool call gave a constructed point, by the point's identity, until settled
+        self._given: Dict[int, Tuple[float, float]] = {}
 
     @property
     def records(self) -> List[Construction]:
@@ -144,18 +149,20 @@ class ConstructionFollower:
         """Whether a construction places the drawable from the source, directly or through other objects."""
         return drawable is not source and id(source) in self._sources_of(drawable)
 
-    def release(self, drawable: Any) -> bool:
-        """Make a constructed object free where it is; True if it followed a construction."""
-        record = self.record_placing(drawable)
-        if record is None:
-            return False
-        self._free(record, "given a place of its own")
-        return True
+    def note_given(self, point: Any, x: float, y: float) -> None:
+        """A call gave a constructed point these coordinates, as rounded as the model writes them.
+
+        If the construction puts it there anyway (the model worked out where the midpoint has to
+        go), it goes on following; otherwise it is free there.
+        """
+        self._given[id(point)] = (x, y)
 
     def _free(self, record: Construction, reason: str) -> None:
         """Drop the record; its objects stay where they are, on the canvas and visible."""
         self.drawables.remove(record)
         outputs = record.live_outputs()
+        if record.undefined:
+            reason += "; shown again at the last place" if len(outputs) == 1 else "; shown again at their last places"
         for output in outputs:
             if not getattr(output, "has_definition", False):
                 output.undefined = False
@@ -167,15 +174,20 @@ class ConstructionFollower:
     # Settling
     # ------------------------------------------------------------------
 
-    def settle(self, live: bool = False) -> None:
+    def settle(self, live: bool = False) -> bool:
         """Put every constructed object where its construction says; never raises.
 
         Args:
             live: A slider drag or an animation frame, whose changes nobody has to be told
+
+        Returns:
+            Whether anything moved, was hidden, shown or freed
         """
+        if self.held:
+            return False
         records = self.records
         if not records and not self.drawables.CircleArcs:
-            return
+            return False
         notes_before = len(self._notes)
         moved: Dict[int, Any] = {}
         # One pass is enough unless an arc's end, carried with its circle, is an input of an
@@ -188,10 +200,23 @@ class ConstructionFollower:
         points = {key for key, drawable in moved.items() if drawable.get_class_name() == "Point"}
         if points:
             self.parameter_manager.refresh_segments_on(points)
+        self._note_kept_places()
+        changed = bool(moved) or len(self._notes) > notes_before
         if live:
             del self._notes[notes_before:]
         else:
             self._moved.update(moved)
+        return changed
+
+    def _note_kept_places(self) -> None:
+        """Say which points given coordinates go on following, and forget the coordinates."""
+        if self._given:
+            for record in self.records:
+                kept = [output for output in record.live_outputs() if id(output) in self._given]
+                if kept:
+                    verb = "goes" if len(kept) == 1 else "go"
+                    self._notes.append(f"{self._names(kept)} {verb} on following as {describe_construction(record)}.")
+        self._given = {}
 
     def _settle_once(self) -> Dict[int, Any]:
         """One pass over the records and the arcs; the objects it moved, by identity."""
@@ -235,6 +260,8 @@ class ConstructionFollower:
         if any(is_undefined(drawable) for drawable in record.inputs):
             return False
         inputs, now = self._places(record.inputs), record.output_values()
+        if self._is_given_its_place(record, inputs):
+            return True
         candidates = [record.params]
         refit = CONSTRUCTIONS[record.op].refit
         tolerance = self._tolerance(record)
@@ -252,6 +279,22 @@ class ConstructionFollower:
                 record.params = dict(params)
                 return True
         return False
+
+    def _is_given_its_place(self, record: Construction, inputs: Sequence[Values]) -> bool:
+        """Whether every output that was moved was given, rounded, the place it has here anyway."""
+        try:
+            values = compute_construction(record.op, inputs, record.params)
+        except ValueError:
+            return False
+        moved = False
+        for output, value, placed in zip(record.outputs, values, record.placed):
+            if output is None or Construction.values_of(output) == placed:
+                continue
+            given = self._given.get(id(output))
+            if given is None or not all(is_rounded_to(number, asked) for number, asked in zip(value, given)):
+                return False
+            moved = True
+        return moved
 
     def _place(self, record: Construction, moved: Dict[int, Any]) -> None:
         """Write the construction's numbers into its outputs, or hide them where it does not exist."""

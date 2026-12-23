@@ -213,6 +213,7 @@ from .test_construction_following import (
     TestConstructionsFollow,
     TestDeletedPartsOfConstructions,
     TestMovedConstructedObjects,
+    TestRunsOfMoves,
     TestUndefinedConstructions,
 )
 from .test_coincident_points import (
@@ -600,6 +601,7 @@ class Tests:
             TestConstructionsFollow,
             TestConstructingAgain,
             TestMovedConstructedObjects,
+            TestRunsOfMoves,
             TestDeletedPartsOfConstructions,
             TestUndefinedConstructions,
             TestArcsOnFollowingCircles,

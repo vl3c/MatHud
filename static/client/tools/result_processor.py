@@ -37,10 +37,11 @@ from constants import (
     nothing_to_undo_message,
     successful_call_message,
 )
+from managers.redraw import redraw_if_enabled
 from tools.creation_report import CreationReport, CreationSnapshot
 from tools.json_safe import ensure_json_safe, is_json_plain, to_json_safe
 from tools.no_change_result import NoChangeResult
-from tools.tool_kinds import DRAWING_VALUE_TOOLS, META_TOOLS
+from tools.tool_kinds import DRAWING_VALUE_TOOLS, META_TOOLS, MOVING_TOOLS
 
 # Largest JSON-serialized return value of a canvas-mutating tool passed back to the model;
 # larger values are replaced by the success message to keep token usage bounded.
@@ -121,6 +122,7 @@ class ResultProcessor:
         try:
             for seq, call in enumerate(calls):
                 changed_before: bool = batch_is_undoable and canvas.is_undo_batch_changed()
+                ResultProcessor._hold_constructions(canvas, ResultProcessor._is_followed_by_a_move(calls, seq))
                 traced_call, changed_nothing = ResultProcessor._run_traced_call(
                     seq, call, available_functions, non_computation_functions, unformattable_functions, canvas, results
                 )
@@ -130,10 +132,28 @@ class ResultProcessor:
                         traced_call, changed_nothing, changed_before, undoable_functions, canvas
                     )
         finally:
+            ResultProcessor._hold_constructions(canvas, False)
             if batch_is_undoable:
                 canvas.end_undo_batch()
 
         return results, traced_calls
+
+    @staticmethod
+    def _is_followed_by_a_move(calls: List[Dict[str, Any]], index: int) -> bool:
+        """Whether this call and the next one both only move objects."""
+        run = [call.get("function_name", "") for call in calls[index : index + 2]]
+        return len(run) == 2 and all(name in MOVING_TOOLS for name in run)
+
+    @staticmethod
+    def _follower(canvas: "Canvas") -> Any:
+        """The canvas's ConstructionFollower, or None for a test double without one."""
+        return getattr(getattr(canvas, "drawable_manager", None), "construction_follower", None)
+
+    @staticmethod
+    def _hold_constructions(canvas: "Canvas", held: bool) -> None:
+        follower = ResultProcessor._follower(canvas)
+        if follower is not None:
+            follower.held = held
 
     @staticmethod
     def _contains_undoable_function(calls: List[Dict[str, Any]], undoable_functions: Tuple[str, ...]) -> bool:
@@ -169,9 +189,6 @@ class ResultProcessor:
         # Collect this call's result separately so it can be reported per call
         call_results: Dict[str, Any] = {}
         raw_result: Any = None
-        follower = getattr(getattr(canvas, "drawable_manager", None), "construction_follower", None)
-        if follower is not None:
-            follower.clear_notes()
         try:
             raw_result = ResultProcessor._process_function_call(
                 call,
@@ -181,12 +198,9 @@ class ResultProcessor:
                 canvas,
                 call_results,
             )
-            if follower is not None:
-                # Some tools draw without asking the constructions to follow first
-                follower.settle()
-                ResultProcessor._add_following_notes(call_results, follower.take_notes())
         except Exception as e:
             ResultProcessor._handle_exception(e, function_name, call_results, args)
+        ResultProcessor._let_constructions_follow(canvas, call_results)
         # Results go back to the model as JSON: keep them plain data (see json_safe)
         call_results = {key: to_json_safe(value) for key, value in call_results.items()}
         results.update(call_results)
@@ -206,6 +220,20 @@ class ResultProcessor:
         return traced_call, ResultProcessor._changed_nothing(function_name, raw_result)
 
     @staticmethod
+    def _let_constructions_follow(canvas: "Canvas", call_results: Dict[str, Any]) -> None:
+        """Settle the constructions after a call, or after the last call of a run of moves.
+
+        A tool that redraws has let them follow already, but some draw without asking for it,
+        and a run of moves whose last call failed has not been drawn as it is now.
+        """
+        follower = ResultProcessor._follower(canvas)
+        if follower is None or follower.held:
+            return
+        if follower.settle():
+            redraw_if_enabled(canvas)
+        ResultProcessor._add_following_notes(call_results, follower.take_notes())
+
+    @staticmethod
     def _add_following_notes(call_results: Dict[str, Any], notes: List[str]) -> None:
         """Say in the call's result what constructed objects did because of it (see ConstructionFollower)."""
         if not notes:
@@ -213,7 +241,7 @@ class ResultProcessor:
         for key, value in call_results.items():
             if isinstance(value, dict):
                 call_results[key] = {**value, "constructions": notes}
-            elif isinstance(value, str) and not ResultProcessor.is_error_result(value):
+            elif isinstance(value, str) and not ResultProcessor._is_json_error_string(value):
                 call_results[key] = " ".join([value, *notes])
 
     @staticmethod

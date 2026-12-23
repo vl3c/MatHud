@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, Iterable, Optional, Seque
 from expressions import compiled_expression
 from expressions.parameter_expressions import Definition, called_name_hint, read_definition, undefined_names_hint
 from managers.redraw import redraw_if_enabled
+from utils.geometry.points import point_matches_coordinates
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
@@ -120,7 +121,8 @@ def update_point_tool(canvas: "Canvas", update_point: Callable[..., Any]) -> Cal
     Numbers move a free point as before (the solitary-point rule applies). Numbers for a
     point defined by parameters make it free at them, even where it stands and even when
     other objects use it, so update_point always frees a point translate_object refuses.
-    The same holds for a point a construction places (a midpoint): numbers free it.
+    The same holds for a point a construction places (a midpoint), unless the numbers are where
+    the construction puts it.
     An expression defines that coordinate on any point, referenced or not (segments on it
     follow); a coordinate not given keeps its number or its expression.
     """
@@ -175,12 +177,15 @@ def update_point_tool(canvas: "Canvas", update_point: Callable[..., Any]) -> Cal
 
     def _free_placed_point(point: Any, x_definition: Any, y_definition: Any, new_name: Any, new_color: Any) -> Any:
         """Numbers for a point defined by parameters or placed by a construction: it becomes
-        free at them, even where it stands and even when other objects use it (they follow, as
-        with a parameter change)."""
+        free at them, even when other objects use it (they follow, as with a parameter change).
+        A constructed point given the place it has anyway goes on following."""
+        x, y = x_definition.value, y_definition.value
+        if not point.has_definition and not point_matches_coordinates(point, x, y):
+            canvas.drawable_manager.point_manager.refuse_taken_place(point, x, y)
         _rename_or_archive(point.name, new_name, new_color)
         point.clear_definition()
-        canvas.drawable_manager.construction_follower.release(point)
-        point.update_position(x_definition.value, y_definition.value)
+        canvas.drawable_manager.construction_follower.note_given(point, x, y)
+        point.update_position(x, y)
         canvas.drawable_manager.parameter_manager.refresh_segments_on({id(point)})
         redraw_if_enabled(canvas)
         return True

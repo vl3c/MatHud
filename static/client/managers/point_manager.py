@@ -37,6 +37,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Dict, List, Optional, Sequence, Tuple, cast
 
 from drawables.point import Point
+from drawables.undefined import is_undefined
 from managers.redraw import redraw_if_enabled
 from utils.geometry.points import point_matches_coordinates
 from managers.base_drawable_manager import BaseDrawableManager
@@ -106,7 +107,7 @@ class PointManager(BaseDrawableManager):
             Point: The matching point object, or None if no match is found
         """
         for point in self.drawables.Points:
-            if point_matches_coordinates(point, x, y):
+            if point_matches_coordinates(point, x, y) and not is_undefined(point):
                 return point
         return None
 
@@ -479,13 +480,18 @@ class PointManager(BaseDrawableManager):
 
         x_val = float(cast(float, new_x))
         y_val = float(cast(float, new_y))
-        occupants = [point for point in points_at(self.drawables.Points, x_val, y_val) if point is not original_point]
-        # A point constructed from this one (its midpoint with another) moves away with the change
-        follower = self.drawable_manager.construction_follower
-        if any(not follower.depends_on(occupant, original_point) for occupant in occupants):
-            raise ValueError(f"Another point already exists at ({x_val}, {y_val}).")
-
+        self.refuse_taken_place(original_point, x_val, y_val)
         return (x_val, y_val)
+
+    def refuse_taken_place(self, moving: Point, x: float, y: float) -> None:
+        """Raise ValueError when another point is where a point is to go.
+
+        One constructed from it (its midpoint with another) does not count: it moves away with it.
+        """
+        follower = self.drawable_manager.construction_follower
+        for other in points_at(self.drawables.Points, x, y):
+            if other is not moving and not is_undefined(other) and not follower.depends_on(other, moving):
+                raise ValueError(f"Another point already exists at ({x}, {y}).")
 
     def _validate_color_request(self, pending_fields: Dict[str, str], new_color: Optional[str]) -> None:
         if "color" in pending_fields and (new_color is None or not str(new_color).strip()):
