@@ -24,6 +24,8 @@ _SIDE_STEP_TO_NEXT = 0.25
 _SECANT_STEPS = 25
 _FIRST_STEP = 1e-6
 _SAME_PARAMETER = 1e-13
+# How often a step that went past the end of the graph is halved
+_STEPS_BACK = 8
 # How large the gap between the objects may be where the secant method ends
 _GAP_LEFT = 1e-9
 
@@ -47,9 +49,12 @@ class Walk:
             over the end of a segment does. A closed figure has no such place: at the ends of its
             stretch of x only two crossings can meet
         period: The length of a walk round a closed figure, 0 for any other
+        direction: The way the crossed line points, which tells its two sides apart; None if the
+            other object is no line, or the walk goes along the line itself
     """
 
     period = 0.0
+    direction: Optional[Point2] = None
 
     def __init__(self, walked: Any, other: Shape, low: float, high: float) -> None:
         self.walked = walked
@@ -112,6 +117,11 @@ class Walk:
             if abs(here - last.s) > reach:
                 return None
             gap = self._gap(other, here)
+            for _ in range(_STEPS_BACK):
+                if gap == gap:
+                    break
+                here = (here + before) / 2  # past the end of the graph: a shorter step
+                gap = self._gap(other, here)
             if gap == 0 or abs(here - before) <= _SAME_PARAMETER * scale:
                 break
         x, y = self.point(here)
@@ -151,6 +161,8 @@ class GraphWalk(Walk):
         super().__init__(graph, other, low, max(low, high))
         if isinstance(other, (CircleShape, EllipseShape, PolygonShape)):
             self.first_end, self.last_end = graph.left, graph.right
+        if isinstance(other, LineShape):
+            self.direction = ((other.x2 - other.x1) / other.length, (other.y2 - other.y1) / other.length)
 
     def parameter_of(self, x: float, y: float) -> float:
         return x

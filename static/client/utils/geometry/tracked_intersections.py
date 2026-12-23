@@ -19,6 +19,7 @@ from __future__ import annotations
 import math
 from typing import Any, List, Optional, Sequence, Tuple
 
+from utils.geometry.intersections.tolerances import Point2
 from utils.geometry.intersections.walks import Crossing, Walk
 
 # Tracked intersections without a point beyond the outermost points
@@ -34,6 +35,8 @@ _FEWEST_EVEN_LOOKS = 8
 _CLOSE_LOOKS = (-0.05, -0.02, -0.005, -0.001, 0.0, 0.001, 0.005, 0.02, 0.05)
 _ROUND_LOOKS = 48
 _FAR = 1e300
+# The cosine of the angle by which a line may turn, and it is sure which way round it is
+_SURELY_TURNED = 0.5
 # What it costs to match a crossing with a vanished intersection, as a part of leaving it over
 _COMING_BACK = 0.5
 
@@ -55,6 +58,9 @@ class Track:
     def gone(self) -> "Track":
         return Track(self.s, self.x, self.y, self.sign, self.label, alive=False)
 
+    def crossed_from_behind(self) -> "Track":
+        return Track(self.s, self.x, self.y, -self.sign, self.label, self.alive)
+
     def labelled(self, label: Optional[int]) -> "Track":
         return Track(self.s, self.x, self.y, self.sign, label, self.alive)
 
@@ -74,6 +80,33 @@ def only_near_labels(tracks: Sequence[Track], walk: Walk) -> List[Track]:
     return kept[max(0, labelled[0] - _KEPT_BEYOND) : labelled[-1] + _KEPT_BEYOND + 1]
 
 
+def seen_from_line(tracks: Sequence[Track], before: Optional[Point2], now: Optional[Point2]) -> List[List[Track]]:
+    """The tracks for a line that points another way now, whose two sides may have changed places.
+
+    A segment reflected, or whose ends passed each other, is the same line pointing back. After a
+    turn by about a right angle nothing tells which it is: then both are given, the likelier first.
+    """
+    same = list(tracks)
+    if before is None or now is None:
+        return [same]
+    reversed_sides = [track.crossed_from_behind() for track in tracks]
+    cosine = before[0] * now[0] + before[1] * now[1]
+    if abs(cosine) > _SURELY_TURNED:
+        return [same] if cosine > 0 else [reversed_sides]
+    return [same, reversed_sides] if cosine >= 0 else [reversed_sides, same]
+
+
+def best_of(results: Sequence[List[Track]], tracks: Sequence[Track], walk: Walk) -> List[Track]:
+    """The result that keeps most of the points, and moves them least."""
+    places = {str(track.label): track for track in tracks if track.label is not None}
+
+    def cost(result: Sequence[Track]) -> Tuple[int, float]:
+        there = [track for track in result if track.label is not None and track.alive]
+        return -len(there), sum(walk.distance(track, places[str(track.label)]) for track in there)
+
+    return min(results, key=cost)
+
+
 # ------------------- After any change: with all the new intersections -------------------
 
 
@@ -87,6 +120,8 @@ def matched(tracks: Sequence[Track], crossings: Sequence[Crossing], walk: Walk) 
         tracks, crossings = [*tracks[i:], *tracks[:i]], [*crossings[j:], *crossings[:j]]
         count, places = len(tracks), len(crossings)
         pairs = sorted(((old - i) % count, (new - j) % places) for old, new in pairs)
+    elif walk.period:
+        crossings = _turned_to(tracks, crossings, walk)
     result: List[Track] = []
     old_start = new_start = 0
     for position, (old, new) in enumerate([*pairs, (len(tracks), len(crossings))]):
@@ -103,6 +138,46 @@ def matched(tracks: Sequence[Track], crossings: Sequence[Crossing], walk: Walk) 
             result.append(tracks[old].at(crossings[new]))
         old_start, new_start = old + 1, new + 1
     return only_near_labels(result, walk)
+
+
+def _turned_to(tracks: Sequence[Track], crossings: Sequence[Crossing], walk: Walk) -> List[Crossing]:
+    """The crossings of a closed figure from the one on, from which most points find their places again."""
+    waiting = [track for track in tracks if track.label is not None]
+    best: Tuple[int, float] = (0, 0.0)
+    best_turn = 0
+    for turn in range(len(crossings)):
+        turned = [*crossings[turn:], *crossings[:turn]]
+        claims = _claimed_nearest(waiting, turned, walk)
+        cost = -len(claims), sum(walk.distance(waiting[i], turned[j]) for i, j in claims)
+        if cost < best:
+            best, best_turn = cost, turn
+    return [*crossings[best_turn:], *crossings[:best_turn]]
+
+
+def unmarked_taken(tracks: List[Track], walk: Walk) -> List[Track]:
+    """Closed figures: no point stays hidden while one of the few places where they meet has no mark.
+
+    A circle that passes through an ellipse meets it on one side, on both, and then on the other.
+
+    Returns:
+        The same list if nothing changed
+    """
+    result = tracks
+    while walk.period:
+        ways = [
+            (walk.distance(gone, free), i, j)
+            for i, gone in enumerate(result)
+            for j, free in enumerate(result)
+            if gone.label is not None and not gone.alive and free.label is None and free.alive
+            if not gone.sign or not free.sign or gone.sign == free.sign
+        ]
+        if not ways:
+            return result
+        _, i, j = min(ways)
+        result = list(result)
+        result[j] = result[j].labelled(result[i].label)
+        del result[i]
+    return result
 
 
 def _points_go_on(tracks: Sequence[Track], pairs: Sequence[Tuple[int, int]]) -> List[Track]:
