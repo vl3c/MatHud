@@ -56,7 +56,7 @@ Finished work in one line each. How each feature works is in the code and in [`P
 - **Foundation:** strict tool-argument validation, `search_tools` as the default tool-discovery path, action traces, several providers (OpenAI, Anthropic, OpenRouter, LocalAgent as default), text-to-speech, CI (server and browser tests, lint, scenario replay; a failure in any of them fails the build).
 - **A0 Stabilization (September and October 2026):** math correctness fixes and audits, lossless workspaces, one tool result per call, a compact text canvas for the model, one undo step per reply, unique names, a canvas backup in the browser.
 - **A1 Desktop app and workbench:** native window, vendored libraries (works offline), browser-side snapshots, per-response metrics, the scenario suite (replay in CI, live, retrace), chat saved with workspaces.
-- **A1 CAS:** SymPy on the server as the only symbolic engine, every result checked numerically; inequalities, Taylor polynomials, partial fractions, closed-form sums, systems, and the step checker for expressions, equations and inequalities in one unknown.
+- **A1 CAS:** SymPy on the server as the only symbolic engine, every result checked numerically; inequalities, Taylor polynomials, partial fractions, closed-form sums, systems, and the step checker for expressions, equations, inequalities and rearranged formulas.
 - **A2 Math feature set (October and November 2026):** see the ticked items in A2.
 - **Project review and refactor pass (December 2026):** the review's bugs fixed (#143 to #145), then #146 onward: dead code and outdated documents removed; the client in folders by topic; routes, providers, tool definitions, tool search, math utilities, polygons, managers and workspace restore split into small modules; tools bound straight to their managers.
 - **Looked into and dropped:** OpenAI OAuth (subscription and API billing are separate systems).
@@ -97,16 +97,15 @@ Done: `mathud_desktop.py` opens a native window, works offline and starts in abo
 
 ### CAS reliability
 SymPy on the server answers, and the browser checks each answer numerically. Open:
-1. **Step checker for formulas** — `check_steps` compares expressions, and equations and inequalities in one unknown by their solution sets. Next, formulas with several letters (`A = b*h/2` to `h = 2A/b`), compared at sample values of the other letters; today it asks for their values in `given`.
-2. Statistics leftovers: Spearman's r, the sums (Σx, Σx², Σxy), frequency lists, the aliases `stdevp`/`varp`, and math.js's `stdev([5])` = 0.
-3. Symbolic ODE solving (optional, V, 2026-10-16).
+1. Statistics leftovers: Spearman's r, the sums (Σx, Σx², Σxy), frequency lists, the aliases `stdevp`/`varp`, and math.js's `stdev([5])` = 0.
+2. Symbolic ODE solving (optional, V, 2026-10-16).
 
 ### Conversation persistence
 Done: a workspace carries its chat, and switching providers hands the conversation over. Open: summarize dropped turns instead of only noting them, and send earlier tool calls to the Responses API as `function_call` items (with encrypted reasoning items) instead of text, after a check against the live API.
 
 ## A2. Exploration features
 
-Numbered by topic. The math feature set of October 2026 is complete. Next are the step checker for formulas (A1) and dynamic geometry (11, 12, 16). Optional, as wanted: adaptive plotting beyond the correctness pass, calculus visuals, slope fields, conic analysis, tangent constructions, a table of values, more distributions (gamma, beta, log-normal, hypergeometric, negative binomial), more tests (two-sample F, ANOVA, regression t, exact binomial, Wilson intervals, sample size), self-intersections of one curve. Parked by the scope rule (V, 2026-10-16): 5-point conics, pole/polar, circle inversion, phase portraits, vector fields, curvature and point sets.
+Numbered by topic. The math feature set of October 2026 is complete. Next is dynamic geometry (11, 12, 16). Optional, as wanted: adaptive plotting beyond the correctness pass, calculus visuals, slope fields, conic analysis, tangent constructions, a table of values, more distributions (gamma, beta, log-normal, hypergeometric, negative binomial), more tests (two-sample F, ANOVA, regression t, exact binomial, Wilson intervals, sample size), self-intersections of one curve. Parked by the scope rule (V, 2026-10-16): 5-point conics, pole/polar, circle inversion, phase portraits, vector fields, curvature and point sets.
 
 1. ~~**Parameters and sliders**~~ Done (#138, #141).
 2. ~~**Roots, extrema, inflection points, intersections of plotted functions**~~ Done. Open: self-intersections of one curve, and intersections with implicit curves.
@@ -131,7 +130,7 @@ Numbered by topic. The math feature set of October 2026 is complete. Next are th
 
 ## A3. Explanation, UI and workflow
 
-**Explanation layer** — the next direction after the step checker, dynamic geometry and named datasets (stage 2 of [the path to the HUD](#the-path-to-the-hud)). MatHud can build and compute but has few ways to *show* a result step by step; every AI-first tool that explains well (GeoGebra's construction protocol, OpenMAIC's spotlight and laser actions timed to speech, narrated explanation agents) has this layer. Order: style and visibility (7), highlight (4), walkthrough (8), turn replay (9), visible checks (10), export (3), click to reference (11). Each is one tool call where possible, so small local models can use it.
+**Explanation layer** — the next direction after dynamic geometry and named datasets (stage 2 of [the path to the HUD](#the-path-to-the-hud)). MatHud can build and compute but has few ways to *show* a result step by step; every AI-first tool that explains well (GeoGebra's construction protocol, OpenMAIC's spotlight and laser actions timed to speech, narrated explanation agents) has this layer. Order: style and visibility (7), highlight (4), walkthrough (8), turn replay (9), visible checks (10), export (3), click to reference (11). Each is one tool call where possible, so small local models can use it.
 
 1. ~~**Math symbol input for the chat box**~~ Done (#70).
 2. **Tabs for parallel problems** — each tab holds its own canvas state, chat history, and selected model. Implement by swapping state through the workspace serializer (depends on the A0 round-trip fixes) rather than running multiple `Canvas` instances; AI tools `create_tab`, `switch_tab`, `list_tabs`. Enables side-by-side model comparison (A1).

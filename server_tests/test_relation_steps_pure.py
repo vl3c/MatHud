@@ -38,6 +38,27 @@ RIGHT: List[Case] = [
     # exponentials and logarithms
     Case(["2^x=5", "x*ln(2)=ln(5)", "x=ln(5)/ln(2)"]),
     Case(["5000=1000*e^(0.05t)", "5=e^(0.05t)", "ln(5)=0.05t", "t=ln(5)/0.05", "t=32.19"]),
+    Case(["ln(A)=20", "A=e^20"]),  # near 5*10^8, beyond the usual grid
+    Case(["sqrt(A)=12345.6", "A=152413839.36"]),
+    Case(["A=1763491511", "log10(A)=log10(1763491511)"]),
+    Case(["ln(x)=13.4", "x=e^13.4"]),
+    Case(["ln(x)^2-39ln(x)+374=0", "x=e^17 or x=e^22"]),
+    Case(["x-5000sqrt(x)+6000000=0", "x=4000000 or x=9000000"]),
+    # solutions and coefficients near 0
+    Case(["(4/3)*pi*r^3=1e-15", "r^3=2.39e-16", "r=6.2e-6"]),
+    Case(["x^4=8.1e-15", "x=±0.0003"]),
+    Case(["(x-20)^10=1", "x=21 or x=19"]),
+    # the end of a domain, which no float hits
+    Case(["sqrt(x-0.41)<2", "0.41<=x<4.41"]),
+    Case(["sqrt(3x-0.7)<3", "0.7/3<=x<9.7/3"]),
+    Case(["sqrt(3x+0.9)=0", "x=-0.3"]),
+    Case(["ln(3x-0.7)<0", "0.7/3<x<1.7/3"]),
+    Case(["ln(x^2-5)<0", "0<x^2-5<1", "5<x^2<6"]),
+    Case(["ln(3x-0.6)<=0", "0<3x-0.6<=1", "0.2<x<=1.6/3"]),
+    Case(["sqrt(3x-0.15)>0", "x>0.05"]),
+    Case(["(2x-5)^(1/3)>0", "2x-5>0", "x>2.5"]),
+    Case(["(x-2)^(1/4)=0", "x=2"]),
+    Case(["(x^2-9)/sqrt(x-3)<10", "x>3"], ["x<4"]),
     Case(["0.5^(t/5730)=0.2", "t/5730=ln(0.2)/ln(0.5)", "t=5730*ln(0.2)/ln(0.5)"]),
     Case(["5*(1-e^(-t/2e-6))=3", "e^(-t/2e-6)=0.4", "t=-2e-6*ln(0.4)"]),
     Case(["-log10(h)=4.5", "log10(h)=-4.5", "h=10^(-4.5)"]),
@@ -123,6 +144,9 @@ WRONG = [
     (["3x-7=5", "3x=-2", "x=-2/3"], None, 2, "not_equivalent"),
     (["3(x-2)=4x+1", "3x-2=4x+1", "-x=3", "x=-3"], None, 2, "not_equivalent"),
     (["x^2=4x", "x=4"], None, 2, "loses_solutions"),
+    (["log10(x)^2-13log10(x)+42=0", "x=10^7"], None, 2, "loses_solutions"),
+    (["(x-50)^8=1", "x=50"], None, 2, "not_equivalent"),
+    (["ln(3x-0.6)<=0", "0.2<=x<=1.6/3"], None, 2, "gains_solutions"),
     (["x^2=9", "x=3"], None, 2, "loses_solutions"),
     (["sqrt(x^2)=3", "x=3"], None, 2, "loses_solutions"),
     (["x^3=x", "x^2=1", "x=±1"], None, 2, "loses_solutions"),
@@ -202,8 +226,7 @@ UNDECIDED = [
     (["log(x)+log(x-3)=1", "log(x(x-3))=1", "x(x-3)=10", "x=5 or x=-2", "x=5"], None, "write log10(...)"),
     (["sinx=1/2", "x=pi/6"], None, "write sin(x)"),
     (["1/2x=3", "x=1/6"], None, "ambiguous"),
-    (["a*x=b", "x=b/a"], None, "pass the values of the others in given"),
-    (["sin(x)=1/2", "x=pi/6+2*pi*n"], None, "several letters (n, x)"),
+    (["sin(x)=1/2", "x=pi/6+2*pi*n"], None, "n is not in the steps before"),
 ]
 
 # The call is refused: (steps, given, message)

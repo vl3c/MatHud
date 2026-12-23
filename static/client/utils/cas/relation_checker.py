@@ -18,8 +18,16 @@ import re
 from typing import Any, Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 from utils.cas.convention_doubts import ConventionDoubts
-from utils.cas.equivalence import EQUIVALENT, NOT_EQUIVALENT, UNDECIDED, distinct_value_texts, value_text
-from utils.cas.misread_names import glued_names, misread_pair, variables_in, with_name_note
+from utils.cas.equivalence import (
+    EQUIVALENT,
+    NOT_EQUIVALENT,
+    UNDECIDED,
+    distinct_value_texts,
+    number_text,
+    value_text,
+)
+from utils.cas.formula_checker import FormulaChecker
+from utils.cas.misread_names import misread_pair, variables_in, with_name_note
 from utils.cas.relation_input import (
     Given,
     Refused,
@@ -46,6 +54,7 @@ from utils.cas.solution_sets import (
     six_digits,
     witness,
 )
+from utils.cas.step_records import GAINS, LOSES, NUMERIC, full_result, undecided
 from utils.cas.step_relations import (
     Group,
     Statement,
@@ -53,12 +62,6 @@ from utils.cas.step_relations import (
     with_parts,
     with_signs_turned,
 )
-
-LOSES = "loses_solutions"
-GAINS = "gains_solutions"
-
-NUMERIC = "numeric"
-NEITHER = "none"
 
 # Time for the solution sets of one derivation, seconds
 TIME_LIMIT_S = 15.0
@@ -78,10 +81,18 @@ class Reference(NamedTuple):
 
 
 class RelationChecker:
-    """The verdicts on one derivation; result() is what check_steps returns for it."""
+    """The verdicts on one derivation; result() is what check_steps returns for it.
 
-    def __init__(self, texts: Sequence[str], statements: Sequence[Statement], given: Given) -> None:
-        self._clock = Clock(TIME_LIMIT_S)
+    sample_time: given when given holds sample values for the letters of a formula: the seconds
+        for this check. Solutions are then written as numbers, not as the expression with the
+        samples in it.
+    """
+
+    def __init__(
+        self, texts: Sequence[str], statements: Sequence[Statement], given: Given, sample_time: Optional[float] = None
+    ) -> None:
+        self._sampled = sample_time is not None
+        self._clock = Clock(TIME_LIMIT_S if sample_time is None else sample_time)
         self._given = given
         self._conditions = [with_parts(condition, given.put_into) for condition in given.conditions]
         self.steps = [
@@ -110,6 +121,10 @@ class RelationChecker:
                 name = step.variables[0]
                 if any(name in other.variables for other in self.steps if other is not step):
                     continue
+                known = {name} | {given for given, _ in self._given.values}
+                glued = next((one for one in main if len(one) > 1 and set(one) <= known and name in one), None)
+                if glued is not None:
+                    raise Refused(f"{glued} is read as one variable; write the product as {'*'.join(glued)}.")
                 raise Refused(
                     f"step {step.number} is about {name}, the steps before about {' and '.join(main)}; leave side "
                     f"computations out of steps (pass a value for {name} in given)."
@@ -135,6 +150,8 @@ class RelationChecker:
                 constants += step.solutions.constants
             except Unreadable as error:
                 step.problem = str(error)
+        if self._sampled:
+            constants = [(value, str(number_text(value, 6))) for value, _ in constants]
         self._notation = Notation(constants, any(_DECIMAL.search(step.text) for step in self.steps))
 
     def _allowed_range(self, variable: str) -> Tuple[float, float]:
@@ -152,11 +169,6 @@ class RelationChecker:
     # ----- the verdicts -------------------------------------------------------------------
 
     def result(self) -> Dict[str, Any]:
-        if self.variable is None:
-            records = [
-                self._several_letters(self.steps[index - 1], self.steps[index]) for index in range(1, len(self.steps))
-            ]
-            return _result(records, UNDECIDED, None, None, "", [])
         records = []
         previous: Optional[RelationStep] = self.steps[0] if self.steps[0].solutions is not None else None
         reference = Reference(solutions_of(previous), previous) if previous is not None else None
@@ -164,7 +176,7 @@ class RelationChecker:
             step = self.steps[index]
             unread = misread_pair(self.steps[index - 1], step)
             if previous is None or reference is None or step.solutions is None or unread:
-                records.append(_undecided(step, unread or self._problem_text(self.steps[index - 1], step)))
+                records.append(undecided(step.number, unread or self._problem_text(self.steps[index - 1], step)))
                 if step.solutions is not None and previous is None:
                     previous, reference = step, Reference(step.solutions, step)
                 continue
@@ -172,19 +184,6 @@ class RelationChecker:
             records.append(record)
             previous = step
         return self._overall(records, previous, reference)
-
-    def _several_letters(self, previous: RelationStep, step: RelationStep) -> Dict[str, Any]:
-        reason = misread_pair(previous, step)
-        if not reason:
-            glued = glued_names(previous, step)
-            reason = glued[0].reason if glued else ""
-        if not reason:
-            names = sorted({name for one in self.steps for name in one.variables})
-            reason = (
-                f"the steps have several letters ({', '.join(names)}); equations are checked in one unknown, "
-                "so pass the values of the others in given, such as 'a = 2'"
-            )
-        return _undecided(step, reason)
 
     @staticmethod
     def _problem_text(previous: RelationStep, step: RelationStep) -> str:
@@ -213,14 +212,14 @@ class RelationChecker:
                 result["note"] = f"drops {self._text(found.lost)}, which does not solve step 1"
             return result, reference
         if not found.new and not found.lost_from_reference:
-            return _undecided(step, "the solutions are too close to tell apart"), reference
+            return undecided(step.number, "the solutions are too close to tell apart"), reference
         doubts = ConventionDoubts(
             str(self.variable), self._given, self._allowed, self._reach, self._clock, self._notation
         )
         doubt = doubts.explain(previous, step, found)
         if doubt:
             meant = doubts.reference_after(doubt, reference.step)
-            return _undecided(step, doubt), Reference(meant, reference.step) if meant is not None else reference
+            return undecided(step.number, doubt), Reference(meant, reference.step) if meant is not None else reference
         wrong = self._wrong(record, previous, step, found)
         return wrong, (Reference(after, step) if found.lost_from_reference else reference)
 
@@ -250,7 +249,7 @@ class RelationChecker:
                 unrounded = first + ((solutions_of(previous),) if reference.unrounded else ())
                 return dict(result, note=self._rounding_note(kind)), Reference(moved, reference.step, unrounded)
         if explained:
-            return _undecided(step, self._close_reason(explained[0][0])), reference
+            return undecided(step.number, self._close_reason(explained[0][0])), reference
         return None
 
     def _same_set(
@@ -262,7 +261,8 @@ class RelationChecker:
                 return result
             before, after = solutions_of(previous), solutions_of(step)
             if not (before.exact or after.exact or _proportional(previous, step, str(self.variable))):
-                return _undecided(step, "no real solution was found in either step, so there is nothing to compare")
+                reason = "no real solution was found in either step, so there is nothing to compare"
+                return dict(undecided(step.number, reason))
             result["note"] = _NO_SOLUTION_NOTE
         elif found.covers_everything and step.statement != Group("and", ()):
             result["note"] = _ALL_SOLUTIONS_NOTE
@@ -313,7 +313,8 @@ class RelationChecker:
         verdict = NOT_EQUIVALENT if wrong else UNDECIDED if UNDECIDED in verdicts else EQUIVALENT
         if verdict == EQUIVALENT and GAINS in verdicts:
             ending = "The last step has exactly the solutions of step 1."
-        return _result(records, verdict, wrong[0] if wrong else None, self._first_solutions(), ending, self._notes())
+        first_wrong = wrong[0] if wrong else None
+        return dict(full_result(records, verdict, first_wrong, self._first_solutions(), ending, self._notes()))
 
     # ----- what else may explain a difference ---------------------------------------------
 
@@ -472,48 +473,18 @@ def _proportional(first: RelationStep, second: RelationStep, variable: str) -> b
     return len(ratios) >= 8 and max(ratios) - min(ratios) <= 1e-8 * max(abs(ratio) for ratio in ratios)
 
 
-def _undecided(step: RelationStep, reason: str) -> Dict[str, Any]:
-    return {"step": step.number, "verdict": UNDECIDED, "method": NEITHER, "reason": reason}
-
-
-def _result(
-    records: List[Dict[str, Any]],
-    verdict: str,
-    first_wrong: Optional[int],
-    solutions: Optional[str],
-    ending: str,
-    notes: List[str],
-) -> Dict[str, Any]:
-    result: Dict[str, Any] = {
-        "verdict": verdict,
-        "first_wrong_step": first_wrong,
-        "solutions": solutions,
-        "steps": records,
-        "summary": " ".join([_sentence(record) for record in records] + ([ending] if ending else [])),
-    }
-    if notes:
-        result["notes"] = notes
-    return result
-
-
-def _sentence(record: Dict[str, Any]) -> str:
-    number, verdict = record["step"], record["verdict"]
-    if verdict == EQUIVALENT:
-        note = f" ({record['note']})" if record.get("note") else ""
-        return f"Step {number} follows from step {number - 1}{note}."
-    if verdict == LOSES:
-        return f"Step {number} loses solutions: {record['reason']}."
-    if verdict == GAINS:
-        return f"Step {number} gains solutions: {record['reason']}."
-    if verdict == NOT_EQUIVALENT:
-        return f"Step {number} does not follow from step {number - 1}: {record['reason']}."
-    return f"Step {number} could not be checked against step {number - 1}: {record['reason']}."
-
-
 def check_relations(texts: Sequence[str], statements: Sequence[Statement], given: Any) -> Dict[str, Any]:
     """check_steps for steps that are all equations or inequalities.
 
     Raises:
         ValueError: when the call is refused.
     """
-    return RelationChecker(texts, statements, parse_given(given)).result()
+    facts = parse_given(given)
+    checker = RelationChecker(texts, statements, facts)
+    if checker.variable is not None:
+        return checker.result()
+
+    def check(more: Given, seconds: float) -> Dict[str, Any]:
+        return RelationChecker(texts, statements, more, sample_time=seconds).result()
+
+    return dict(FormulaChecker(checker.steps, facts, check).result())

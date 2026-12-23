@@ -405,7 +405,7 @@ class InequalitySolver:
                 difference = substitute_variable(difference, variable, "x")
             denominators = find_denominators(difference)
             cleared = "*".join([f"({difference})"] + [f"({denominator})" for denominator in denominators])
-            for polynomial in [difference, cleared] + denominators:
+            for polynomial in [difference] + ([cleared] + denominators if denominators else []):
                 try:
                     roots = polynomial_root_values([polynomial], "x") or []
                 except Exception:

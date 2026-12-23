@@ -470,6 +470,20 @@ class TestPolynomialRoots(unittest.TestCase):
     def test_trailing_zero_coefficients_and_constants(self) -> None:
         self.assert_roots([-1, 1, 0, 0], [1])
         self.assertEqual(polynomial_roots([5]), [])
+
+    def test_shifted_powers_are_solved_directly(self) -> None:
+        for scale, shift, degree, rest in ((1000, -1, 20, -5000), (2, 0.5, 7, 5), (1, 0, 15, -3), (1, 3, 6, 4)):
+            coefficients = [scale * math.comb(degree, k) * (-shift) ** (degree - k) for k in range(degree + 1)]
+            coefficients[0] += rest
+            roots = polynomial_roots(coefficients)
+            self.assertEqual(len(roots), degree)
+            for root in roots:
+                self.assertAlmostEqual(abs(scale * (root - shift) ** degree + rest) / abs(rest), 0, places=9)
+            real = [root for root in roots if root.imag == 0]
+            self.assertEqual(len(real), 1 if degree % 2 else 2 if rest < 0 else 0)
+        self.assertEqual(polynomial_roots([math.comb(20, k) * (-1) ** k for k in range(21)]), [1 + 0j] * 20)
+
+    def test_a_constant_has_no_roots(self) -> None:
         self.assertEqual(polynomial_roots([]), [])
 
     def test_cube_roots_of_two(self) -> None:

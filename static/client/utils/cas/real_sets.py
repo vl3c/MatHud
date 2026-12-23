@@ -65,9 +65,15 @@ ZERO_RUN = 3
 # A run next to a definite value within FADE_FACTOR times that value's noise is one the
 # function fades into (cosh(x) - sinh(x)): it stays unknown too.
 FADE_FACTOR = 16.0
-# An end undefined only by rounding (sqrt(2 - x^2) at the float nearest sqrt(2)) is read from
-# its values these many ulps away.
-END_NUDGES = (-1, 1, -2, 2, -4, 4, -8, 8, -16, 16)
+# The end of a domain is read from three values inside it, EDGE_STEP (relative) from it and
+# each EDGE_RATIO times nearer: a root or a power has a limit there, and the last two are closer
+# to each other by EDGE_SETTLES (0.71 for x^0.1; 0.77 for 1/ln(x) and 1 for ln(x), which are
+# undefined there). A value that far (EDGE_JUMP) from the
+# limit is a jump, as of ceil(sqrt(x)).
+EDGE_STEP = 1e-10
+EDGE_RATIO = 30.0
+EDGE_SETTLES = 0.72
+EDGE_JUMP = 1e-2
 # A boundary moves to the nearest nice number or seed within LOOSE_TOLERANCE (relative to
 # max(1, |x|)) when lhs - rhs is within SNAP_FACTOR times its rounding noise of 0 at all
 # SNAP_SAMPLES points between them; a touching point does when the state changes there too.
@@ -91,6 +97,10 @@ OVERFLOW_STEP = 1e-12
 # value is written as 0 only within ZERO_SIZE of it (the rounding of 0 next to sides near 1).
 NICE_DENOMINATOR = 12
 NICE_TOLERANCE = 1e-10
+# and never farther than this: every number near 10^9 is within 1e-10 (relative) of some p/q
+NICE_DISTANCE = 1e-5
+# A decimal end is found to its last bits
+DECIMAL_TOLERANCE = 1e-15
 ZERO_SIZE = 1e-13
 # Numeric ends are written with this many significant digits.
 DIGITS = 12
@@ -456,35 +466,54 @@ def holds_at_end(relations: Sequence[Relation], point: float) -> Optional[bool]:
 def _end_reading(relation: Relation, point: float) -> Optional[Tuple[float, float]]:
     """(lhs - rhs at point, how close to 0 is a root there), or None where it is undefined or a pole.
 
-    Where it is undefined only by rounding at the edge of its domain (sqrt(2 - x^2) at the
-    float nearest sqrt(2), whose square is just above 2), its values a few ulps away on the
-    side where it is defined decide: within their spread of 0 the end is a root (sqrt(2 -
-    x^2) = 0 there); otherwise it stays undefined. A hole, defined on both sides, stays
-    undefined.
+    At the end of its domain what it tends to decides, since rounding may put the float on
+    either side (sqrt(3x - 0.15) is 5e-9 at 0.05, ln(3x - 0.6) is -36 at 0.2, and sqrt(2 -
+    x^2) is undefined at the float nearest sqrt(2)). A hole, defined on both sides, stays
+    undefined, and so does a whole number where only a limit other than 0 exists: 1 in
+    (x - 1)/sqrt(x^2 - 1).
     """
     value = _value(relation.difference, point)
     if value is not None and value != value:
         return None  # unknown (overflow): no reading
-    if value is not None:
-        if _is_pole(relation.difference, point, value):
+    at_edge, limit = _limit_at_edge(relation.difference, point)
+    if at_edge and limit is None:
+        return None
+    if limit is not None:
+        beside = [_value(relation.difference, point * (1 + ulps * EPSILON)) for ulps in (-1, 1)]
+        exact = point == round(point) and beside != [None, None]  # else rounding hides the end
+        if value is None and exact and abs(limit[0]) > limit[1]:
             return None
-        if not math.isfinite(value):
-            return value, 0.0  # an overflow (e^1000)
-        return value, max(_root_tolerance(relation, point, value), _noise(relation, point, value))
+        if value is None or abs(value - limit[0]) <= EDGE_JUMP * (1 + abs(limit[0])):
+            return limit
+    if value is None or _is_pole(relation.difference, point, value):
+        return None
+    if not math.isfinite(value):
+        return value, 0.0  # an overflow (e^1000)
+    return value, max(_root_tolerance(relation, point, value), _noise(relation, point, value))
+
+
+def _limit_at_edge(function: RealFunction, point: float) -> Tuple[bool, Optional[Tuple[float, float]]]:
+    """(whether the domain of function ends at point, what function tends to there with its
+    uncertainty, or None when it goes on as ln(x) and 1/x do)."""
     if point == 0 or not math.isfinite(point):
-        return None
-    sides: Dict[bool, List[float]] = {True: [], False: []}  # the defined values above and below
-    for nudge in END_NUDGES:
-        nudged = point * (1 + nudge * EPSILON)
-        other = _value(relation.difference, nudged)
-        if other is not None and math.isfinite(other) and not _is_pole(relation.difference, nudged, other):
-            sides[nudge > 0].append(other)
-    if bool(sides[True]) == bool(sides[False]):
-        return None  # a hole ((x^2 - 1)/(x - 1) at 1, defined on both sides), or undefined around it
-    nearby = sides[True] or sides[False]
-    if abs(nearby[0]) > NOISE_FACTOR * (max(nearby) - min(nearby)):
-        return None
-    return 0.0, 0.0
+        return False, None
+    step = EDGE_STEP * abs(point)
+    below, above = _value(function, point - step), _value(function, point + step)
+    if (below is None) == (above is None):
+        return False, None
+    far = above if below is None else below
+    inward = step if below is None else -step
+    middle = _value(function, point + inward / EDGE_RATIO)
+    near = _value(function, point + inward / EDGE_RATIO**2)
+    if far is None or middle is None or near is None or not all(map(math.isfinite, (far, middle, near))):
+        return True, None
+    first, second = middle - far, near - middle
+    if abs(second) <= 1e-12 * (1 + abs(far)):
+        return True, (near, abs(second))
+    if abs(second) > EDGE_SETTLES * abs(first):
+        return True, None
+    limit = near - second * second / (second - first)  # exact for a power, which most ends are
+    return True, (limit, abs(near - limit) / 10)
 
 
 def _is_pole(function: RealFunction, point: float, value: float) -> bool:
@@ -1044,12 +1073,12 @@ def _snapped(relations: Sequence[Relation], value: float, low: float, high: floa
     Bisection stops at a computed sign change, which within the noise around a root can be
     anywhere in it: sin(x) < x at 1.5e-7 (the root is 0), the expanded (x - 1)^3 at 0.99999
     (1), x^2 > 1e-12 just beside 1e-06; at a pole it stops where the values overflow (1/sin(x)
-    at 5.6e-309, the pole is 0). A candidate within NICE_TOLERANCE (relative) is taken as it
+    at 5.6e-309, the pole is 0). A candidate within NICE_TOLERANCE (relative) and NICE_DISTANCE is taken as it
     is: the printed digits cannot tell them apart, and math.js's floor and ceil read a number
     within 1e-12 of an integer as that integer (floor(x) > 1 changes at 1.999999999998).
     """
     for candidate in _snap_candidates(value, seeds, LOOSE_TOLERANCE):
-        if low <= candidate <= high or abs(candidate - value) <= NICE_TOLERANCE * abs(value):
+        if low <= candidate <= high or abs(candidate - value) <= min(NICE_TOLERANCE * abs(value), NICE_DISTANCE):
             return candidate
         if _noise_between(relations, value, candidate) or _pole_between(relations, value, candidate):
             return candidate
@@ -1059,7 +1088,9 @@ def _snapped(relations: Sequence[Relation], value: float, low: float, high: floa
 def _snap_candidates(value: float, seeds: Sequence[float], tolerance: float) -> List[float]:
     """The nearest nice number (p/q or p*pi/q in lowest terms, 0 included; none beyond
     NICE_LIMIT) and the nearest seed (a numeric root, off by rounding at a multiple root)
-    within tolerance (relative to max(1, |value|)) of value, in that order."""
+    within tolerance (relative to max(1, |value|)) of value, in that order; after them a
+    decimal of twelve digits that only rounding tells from value: sqrt(x - 0.41) is defined
+    at 0.41, not at 0.40999999999999998."""
     allowed = tolerance * max(1.0, abs(value))
     nice: Optional[float] = None
     if abs(value) < NICE_LIMIT:
@@ -1074,7 +1105,11 @@ def _snap_candidates(value: float, seeds: Sequence[float], tolerance: float) -> 
     seed = min(near, key=lambda item: abs(item - value)) if near else None
     candidates = [nice] if nice is not None else []
     if seed is not None and (nice is None or not _same_point(seed, nice)):
-        candidates.append(seed)
+        # Far out some p/q is near everything
+        candidates.insert(0 if abs(value) > GRID_LIMIT**2 else 1, seed)
+    decimal = float(format(value, ".12g"))
+    if decimal != value and abs(decimal - value) <= DECIMAL_TOLERANCE * abs(value):
+        candidates.append(decimal)
     return candidates
 
 

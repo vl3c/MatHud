@@ -277,7 +277,10 @@ Where did I go wrong: -2x > 6, x > -3? (The sign was not turned: x < -3.)
 Check this: sqrt(x+2) = x, x+2 = x^2, x = 2 or x = -1, x = 2. (Right: squaring gained x = -1 and the last step drops it.)
 Check my solution on 0 <= x <= 2pi: sin(x)cos(x) = cos(x), sin(x) = 1. (Loses x = 3pi/2, where cos(x) = 0.)
 For a triangle with b = 6 and h = 4, is this right: A = b*h/2, A = 6*4/2, A = 24? (Step 3 is wrong: 12.)
-Before you present the solution of an equation, check your own steps with check_steps. (All steps are equations or inequalities in one unknown; conditions such as x > 0 go in given.)
+Before you present the solution of an equation, check your own steps with check_steps. (Conditions such as x > 0 go in given.)
+Did I rearrange v = u + a*t to t = v - u/a correctly? (Step 2 is wrong: (v - u)/a.)
+Is this right: A = pi*r^2, r^2 = A/pi, r = sqrt(A/pi), where r is a length? (Right with r > 0 in given; without it undecided, as -sqrt(A/pi) solves it too.)
+Where is the mistake: 1/f = 1/u + 1/v, f = u + v?
 
 # Numeric Solver (Transcendental and Nonlinear Systems)
 Numerically solve sin(x) = 0.5.

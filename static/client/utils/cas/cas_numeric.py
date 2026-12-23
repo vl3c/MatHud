@@ -176,12 +176,15 @@ def polynomial_roots(coefficients_low_to_high: Sequence[float]) -> List[complex]
     while coefficients[0] == 0:
         coefficients.pop(0)
         zero_roots += 1
+    shifted_power = _shifted_power_roots(coefficients)
+    if shifted_power is not None:
+        return shifted_power + [0j] * zero_roots
     roots: List[complex] = []
     high_to_low = [complex(c / coefficients[-1]) for c in reversed(coefficients)]
     if len(coefficients) - 1 <= MAX_EXACT_SPLIT_DEGREE:
         # Decimal coefficients (0.3) are not exact in binary: read them as the fractions they
         # stand for, or (x-0.3)^3 looks square-free and its triple root scatters
-        exact = [Fraction(c).limit_denominator(_EXACT_DENOMINATOR) for c in coefficients]
+        exact = [_nearest_fraction(c) for c in coefficients]
         for factor, multiplicity in square_free_factors(exact):
             roots.extend(root for root in _simple_roots(factor) for _ in range(multiplicity))
     elif len(coefficients) > 1:
@@ -189,6 +192,48 @@ def polynomial_roots(coefficients_low_to_high: Sequence[float]) -> List[complex]
     if len(coefficients) > 1:
         roots = _merge_multiple_roots(high_to_low, roots)
     return [_realify(root) for root in roots] + [0j] * zero_roots
+
+
+def _nearest_fraction(value: float) -> Fraction:
+    """The fraction a decimal coefficient stands for; 1e-15 is no 0."""
+    scale = 1
+    while 0 < abs(value) * scale < 1e-3 and scale < 10**300:
+        scale *= 10
+    return Fraction(value * scale).limit_denominator(_EXACT_DENOMINATOR) / scale
+
+
+# Degree from which c*(x - s)^n + d is solved directly
+_MIN_SHIFTED_POWER = 3
+
+
+def _shifted_power_roots(coefficients: Sequence[float]) -> Optional[List[complex]]:
+    """The roots of c*(x - s)^n + d, else None: 1000*(1 + x)^20 = 5000 of compound interest,
+    whose expanded form takes seconds and loses digits."""
+    degree = len(coefficients) - 1
+    lead = coefficients[-1]
+    if degree < _MIN_SHIFTED_POWER:
+        return None
+    shift = -coefficients[-2] / (degree * lead)
+    power = lead  # lead * C(degree, k) * (-shift)^(degree - k), from k = degree down
+    for k in range(degree - 1, -1, -1):
+        power = power * (-shift * (k + 1)) / (degree - k)  # exact for whole numbers
+        if k > 0 and abs(coefficients[k] - power) > 1e-11 * abs(power):
+            return None
+    rest = coefficients[0] - power
+    # (x - 1000)^5 = 1 is computed exactly, 0.7*(x - 0.3)^5 = 0 is not
+    whole = shift == round(shift) and all(c == round(c) and abs(c) < 2**53 for c in coefficients)
+    if abs(rest) <= (0 if whole else 1e-13) * abs(power):
+        return [complex(shift)] * degree
+    size = abs(rest / lead) ** (1 / degree)
+    turn = 2 * math.pi / degree
+    first = 0.0 if rest / lead < 0 else turn / 2
+    roots: List[complex] = []
+    for index in range(degree):
+        angle = first + index * turn
+        sine = math.sin(angle)
+        # an angle of 0 or pi is a real root
+        roots.append(complex(shift + size * math.cos(angle), 0.0 if abs(sine) < 1e-9 else size * sine))
+    return roots
 
 
 def _simple_roots(factor: List[Fraction]) -> List[complex]:

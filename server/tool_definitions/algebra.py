@@ -138,12 +138,13 @@ ALGEBRA_TOOLS: List[Dict[str, Any]] = [
                 "Checks a derivation: given the steps of a worked solution in order, says for each step whether it "
                 "is equivalent to the previous one and names the first wrong step with a reason and a point where the "
                 "two differ. Steps are all expressions, each a rewrite of the one before (['(x+1)^2 - 1', "
-                "'x^2 + 2x', 'x(x+2)']), or all equations and inequalities with one unknown (['x^2 = 4x', 'x = 4'], "
-                "['-2x > 6', 'x < -3']). Equations are compared by the values of the unknown they hold for, so it "
+                "'x^2 + 2x', 'x(x+2)']), or all equations and inequalities (['x^2 = 4x', 'x = 4'], ['-2x > 6', "
+                "'x < -3']), or a rearranged formula (['v = u + a*t', 't = (v - u)/a']). Equations are compared by "
+                "the values of the unknown they hold for, a formula at sample values of its other letters, so it "
                 "catches a solution lost by dividing, one gained by squaring and never checked, and an inequality "
                 "not turned. Verdicts: equivalent, not_equivalent, undecided (the reason says how to settle it), "
                 "loses_solutions, gains_solutions (allowed if a later step drops the extra one). Also returns "
-                "the set step 1 holds for. 2 to 12 steps. Use it to check a user's working, or your own multi-step "
+                "the set step 1 holds for (one unknown). 2 to 12 steps. Use it to check a user's working, or your own multi-step "
                 "algebra before presenting it."
             ),
             "strict": True,
@@ -159,7 +160,8 @@ ALGEBRA_TOOLS: List[Dict[str, Any]] = [
                             "equation or inequality per step, with several solutions as 'x = 2 or x = 3' or "
                             "'x = 1 ± sqrt(2)', a range as '-1 < x <= 2', conditions together as 'x > 0 and x < 5', "
                             "a rounded value as 'x ≈ 1.41', and an empty or full set as 'no solution' or 'all real "
-                            "numbers'; no commas, and no side computations such as the discriminant. Example: "
+                            "numbers'; no commas, no side computations such as the discriminant, and no systems of equations. "
+                            "Formulas: write a*t, not at. Example: "
                             "['sqrt(x+2) = x', 'x + 2 = x^2', 'x = 2 or x = -1', 'x = 2']. Standard syntax only: call "
                             "every function with parentheses (sin(x), ln(x), log10(x)), write products with * or a "
                             "number before a letter (2x, x*e^x), use e^x or exp(x), and |x| or abs(x); other "
@@ -172,8 +174,9 @@ ALGEBRA_TOOLS: List[Dict[str, Any]] = [
                         "type": ["array", "null"],
                         "description": (
                             "For equations and inequalities: what holds in the whole derivation. Conditions on the "
-                            "unknown ('x > 0' for a length, '0 <= x <= 2*pi' for the interval of a trig equation), "
-                            "and values of the other letters or of a substitution ('b = 6', 'u = x^2'). Example: "
+                            "unknown or the other letters ('x > 0' for a length, '0 <= x <= 2*pi' for the interval of "
+                            "a trig equation, 'r > 0' for r = sqrt(A/pi)), and the values that a step puts in for "
+                            "letters or a substitution ('b = 6', 'u = x^2'). Example: "
                             "['0 <= x <= 2*pi']. null when nothing is given, and for expressions."
                         ),
                         "items": {"type": "string"},

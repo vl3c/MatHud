@@ -313,6 +313,26 @@ class SymbolicChecks:
         value = float(value)
         return value if math.isfinite(value) else None
 
+    @staticmethod
+    def function_of_letters(text: str) -> Callable[[Dict[str, float]], Optional[float]]:
+        """text as a function of the values of its letters, compiled once: a finite real number,
+        or None where it has none or math.js cannot read it."""
+        try:
+            compiled = compiled_evaluator(str(text).replace("**", "^"))
+        except Exception:
+            return lambda values: None
+
+        def evaluate(values: Dict[str, float]) -> Optional[float]:
+            try:
+                value = compiled(values)
+            except Exception:
+                return None
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                return None
+            return float(value) if math.isfinite(float(value)) else None
+
+        return evaluate
+
     # ----- limits -----------------------------------------------------------------------
 
     # Bounded oscillation test: f sampled at _OSCILLATION_SAMPLES points on each of three

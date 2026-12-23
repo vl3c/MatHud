@@ -48,8 +48,11 @@ SAME_CONSTANT = 1e-9
 BESIDE = 1e-6
 # Nearer 0 than this, powers of the variable underflow
 UNDERFLOW = 1e-100
-# When no root is found on the usual grid, one is looked for this far out
-FAR_SEED = 1e28
+# Sign changes are looked for from FAR_START to FAR_END, two points to a power of ten; more than
+# FAR_ROOTS on a side are those of a periodic function
+FAR_START = 1e4
+FAR_END = 1e28
+FAR_ROOTS = 4
 
 
 class Unreadable(ValueError):
@@ -190,6 +193,8 @@ class SignReading:
     def _read_chart(self, sign: str, window: Optional[Window], clock: Clock) -> None:
         self.exact = False
         self.window = window
+        if window is None:
+            self._seeds = self._seeds + self._far_roots()
         self._undefined = [seed for seed in self._seeds if self.difference(seed) is None]
         if sign not in ("=", "!="):
             ends = self._chart_ends(self._charted(sign, window, self._seeds, clock))
@@ -199,7 +204,7 @@ class SignReading:
             self._equal = _common(below, above)
             ends = self._chart_ends(below) + self._chart_ends(above)
             if window is None and not self._equal and not any(self._reads_zero(end) for end in ends):
-                ends += self._far_roots(clock)
+                ends += self._far_ends(clock)
         self.breakpoints = sorted(set(ends + self._undefined))
 
     def _charted(self, sign: str, window: Optional[Window], seeds: Sequence[float], clock: Clock) -> List[Piece]:
@@ -216,15 +221,40 @@ class SignReading:
     def _chart_ends(pieces: Sequence[Piece]) -> List[float]:
         return [end for piece in pieces for end in (piece.lower, piece.upper) if math.isfinite(end)]
 
-    def _far_roots(self, clock: Clock) -> List[float]:
-        """Roots beyond the usual grid, taken only where lhs - rhs changes sign: rounding hides
-        everything else out there."""
-        seeds = list(self._seeds) + [FAR_SEED]
+    def _far_roots(self) -> List[float]:
+        """Roots near and beyond the end of the usual grid, as of ln(x) = 20."""
+        roots: List[float] = []
+        points = [FAR_START]
+        while points[-1] < FAR_END:
+            points.append(points[-1] * 3.1)
+        for side in (-1.0, 1.0):
+            read = [(side * point, _value(self.difference, side * point)) for point in points]
+            known = [(point, value) for point, value in read if value is not None and value == value and value != 0]
+            changes = [
+                (before[0], after[0]) for before, after in zip(known, known[1:]) if (before[1] > 0) != (after[1] > 0)
+            ]
+            if len(changes) <= FAR_ROOTS:
+                roots += [self._bisected(first, second) for first, second in changes]
+        return [root for root in roots if self._changes_sign_at(root)]
+
+    def _far_ends(self, clock: Clock) -> List[float]:
+        """Roots found on a grid out to FAR_END, for two that _far_roots steps over: |x - 1e8| = 5e4."""
         try:
-            ends = self._chart_ends(self._charted("<=", None, seeds, clock))
+            ends = self._chart_ends(self._charted("<=", None, self._seeds + [FAR_END], clock))
         except SignChartFailure:
             return []
         return [end for end in ends if self._changes_sign_at(end)]
+
+    def _bisected(self, first: float, second: float) -> float:
+        """Where lhs - rhs changes sign between two points at which it differs in sign."""
+        above = (_value(self.difference, first) or 0.0) > 0
+        for _ in range(60):
+            middle = (first + second) / 2
+            if ((_value(self.difference, middle) or 0.0) > 0) == above:
+                first = middle
+            else:
+                second = middle
+        return second
 
     # ----- the sign -----------------------------------------------------------------------
 

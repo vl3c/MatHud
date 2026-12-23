@@ -98,8 +98,10 @@ def real_roots(coefficients: Sequence[float]) -> List[float]:
     if len(values) == 3:
         return _quadratic_roots(values[2], values[1], values[0])
     roots: List[float] = []
-    for root in polynomial_roots(values):
-        size = 1e-9 * max(1.0, abs(root))
+    found = polynomial_roots(values)
+    largest = max(abs(root) for root in found) if found else 0.0
+    for root in found:
+        size = 1e-9 * (max(1.0, abs(root)) if largest > 1e-6 else largest)
         if abs(root.imag) <= size and not any(abs(root.real - other) <= 1e-12 * abs(other) for other in roots):
             roots.append(root.real)
     return sorted(roots)

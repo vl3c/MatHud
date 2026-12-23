@@ -28,6 +28,7 @@ class TestRelationSteps(unittest.TestCase):
             (["x^2 - 2x - 1 = 0", "x = 1 ± sqrt(2)", "x ≈ 2.41 or x ≈ -0.41"], None),
             (["sqrt(x+2) = x", "x + 2 = x^2", "x = 2 or x = -1", "x = 2"], None),
             (["x/(x-1) = 1/(x-1)", "x = 1", "no solution"], None),
+            (["ln(A) = 20", "A = e^20"], None),
             (["e^(2x) - 4e^x + 4 = 0", "(e^x - 2)^2 = 0", "x = ln(2)"], None),
             (["|2x + 1| < 7", "-7 < 2x+1 < 7", "-4 < x < 3"], None),
             (["sin(x) = 1/2", "x = π/6 or x = 5π/6"], ["0 <= x <= 2π"]),
@@ -79,6 +80,32 @@ class TestRelationSteps(unittest.TestCase):
             result = _check(steps)
             self.assertEqual(result["verdict"], "undecided", f"{steps}: {result['summary']}")
             self.assertIn(reason, result["summary"])
+
+    def test_formulas(self) -> None:
+        for steps, given, verdict in (
+            (["v = u + a*t", "v - u = a*t", "t = (v - u)/a"], None, "equivalent"),
+            (["v = u + a*t", "t = v - u/a"], None, "not_equivalent"),
+            (["A = pi*r^2", "r = sqrt(A/pi)"], None, "undecided"),
+            (["A = pi*r^2", "r = sqrt(A/pi)"], ["r > 0"], "equivalent"),
+            (["y = e^(k*x)", "ln(y) = k*x", "x = ln(y)/k"], None, "equivalent"),
+            (["p = 1/(1 + e^(-(a + b*x)))", "ln(p/(1 - p)) = a + b*x"], None, "equivalent"),
+            (["|x - a| < b", "x < a + b"], None, "not_equivalent"),
+            (["a*x^2 + b*x + c = 0", "x = (-b ± sqrt(b^2 - 4*a*c))/(2*a)"], None, "equivalent"),
+            (["1/f = 1/u + 1/v", "f = u + v"], None, "not_equivalent"),
+            (["a*x > b", "x < b/a"], ["a < 0"], "equivalent"),
+            (["x*y = 2*y", "x = 2"], None, "not_equivalent"),
+            (["x + y = 5", "x - y = 1", "2x = 6"], None, "undecided"),
+            (["A = pi*r^2", "A = pi*2^2", "A = 4*pi"], None, "undecided"),
+            (["f(x) = 2x + 1", "f(x) = 7", "x = 3"], None, "undecided"),
+            (["y = 2x + 3", "x = 2y + 3", "y = (x - 3)/2"], None, "undecided"),
+            (["a^2 = b^2", "a = b"], ["a > 0", "b > 0"], "equivalent"),
+            (["x*y = x^2", "y = x"], None, "not_equivalent"),
+            (["y = |x - 3|", "y = x - 3"], None, "not_equivalent"),
+            (["y = |x - 3|", "y = x - 3"], ["x >= 3"], "equivalent"),
+        ):
+            result = _check(steps, given)
+            self.assertEqual(result["verdict"], verdict, f"{steps}: {result['summary']}")
+            json.dumps(result)
 
     def test_refusals(self) -> None:
         for steps, given, message in (
