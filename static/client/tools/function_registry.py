@@ -23,13 +23,14 @@ import re
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple, cast
 
 from tools import canvas_name_tools
+from tools import flat_shapes
 from tools import no_op_tools
 from tools import parameter_tools
 from tools import relation_tools
 from tools.creation_report import CreationReport
 from tools.no_change_result import NoChangeResult
 from utils.geometry.points import polar_to_rectangular, rectangular_to_polar
-from expressions.mathjs_functions import convert
+from expressions.unit_conversion import convert
 from utils.calculus.derivatives import derivative
 from utils.calculus.integrals import integral, numeric_integrate
 from utils.calculus.limits import limit
@@ -149,14 +150,17 @@ class FunctionRegistry:
 
     @staticmethod
     def _create_polygon_tool(canvas: "Canvas") -> Callable[..., Any]:
-        """Build the create_polygon tool: PolygonManager.create_polygon, but vertices moved to fit a subtype are reported."""
+        """Build the create_polygon tool: PolygonManager.create_polygon, but vertices moved to fit a subtype are
+        reported, and vertices on one line refused."""
+        polygon_manager = canvas.drawable_manager.polygon_manager
 
         def create_polygon(**arguments: Any) -> Any:
+            flat_shapes.refuse_flat_polygon(polygon_manager.vertex_coordinates(arguments.get("vertices")))
             return FunctionRegistry._create_with_notes(
                 canvas,
                 "create_polygon",
                 arguments,
-                canvas.drawable_manager.polygon_manager.create_polygon,
+                polygon_manager.create_polygon,
                 "polygon_manager",
                 "last_adjustment_notes",
             )
@@ -297,7 +301,7 @@ class FunctionRegistry:
                 canvas, "update_segment", managers.segment_manager.update_segment
             ),
             # ===== VECTOR OPERATIONS =====
-            "create_vector": managers.vector_manager.create_vector,
+            "create_vector": flat_shapes.create_vector_tool(managers.vector_manager.create_vector),
             "delete_vector": managers.vector_manager.delete_vector,
             "update_vector": no_op_tools.update_tool(canvas, "update_vector", managers.vector_manager.update_vector),
             # ===== POLYGON OPERATIONS =====

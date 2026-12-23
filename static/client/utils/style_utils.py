@@ -12,7 +12,7 @@ Key Features:
 
 Supported Color Formats:
     - Named colors: Standard CSS color names (red, blue, etc.)
-    - Hex colors: #RGB and #RRGGBB formats
+    - Hex colors: #RGB and #RRGGBB formats, with an optional alpha (#RGBA, #RRGGBBAA)
     - Functional colors: rgb(), rgba(), hsl(), hsla() formats
 
 Validation Features:
@@ -188,7 +188,7 @@ class StyleUtils:
             return True
 
         # Hex colors
-        if color.startswith("#") and len(color) in [4, 7]:  # #RGB or #RRGGBB
+        if color.startswith("#") and len(color) in [4, 5, 7, 9]:  # #RGB or #RRGGBB, each with an optional alpha
             try:
                 int(color[1:], 16)
                 return True

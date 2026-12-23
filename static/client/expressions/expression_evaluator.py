@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Dict, Optional, Union, cast
 
+import math
 import re
 
 from expressions.mathjs_evaluation import evaluate
@@ -108,6 +109,13 @@ class ExpressionEvaluator:
         return any(function.name.lower() == function_name for function in functions)
 
     @staticmethod
+    def _defined(result: Any) -> Union[float, str]:
+        """The result, or an error message in place of the "not a number" that 0/0 gives."""
+        if isinstance(result, float) and math.isnan(result):
+            return "Error: Result is undefined (such as 0/0, infinity - infinity, or a value outside the domain)"
+        return cast(Union[float, str], result)
+
+    @staticmethod
     def evaluate_expression(
         expression: str, variables: Optional[Dict[str, Any]] = None, canvas: Optional["Canvas"] = None
     ) -> Union[float, str]:
@@ -133,7 +141,7 @@ class ExpressionEvaluator:
                 if isinstance(numeric_result, str):
                     numeric_error = numeric_result
                 raise ValueError("Error evaluating numeric expression")
-            return numeric_result
+            return ExpressionEvaluator._defined(numeric_result)
         except Exception as e:
             bad_result_msg: str = "Sorry, that's not a supported mathematical expression."
             try:
@@ -150,7 +158,7 @@ class ExpressionEvaluator:
                     function_result: float = ExpressionEvaluator.evaluate_function(expression, canvas)
                     if function_result is None:
                         return bad_result_msg
-                    return function_result
+                    return ExpressionEvaluator._defined(function_result)
                 else:
                     # Without a canvas there are no canvas functions to try: report the numeric error
                     # itself (e.g. "Result is infinite" for 1/0, "Undefined symbol x" for 3x)
