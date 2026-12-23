@@ -9,12 +9,22 @@ from __future__ import annotations
 import re
 from typing import List, Sequence, Set
 
+from utils.cas.misread_names import variables_in
 from utils.cas.relation_input import RelationStep
 from utils.cas.step_relations import relations_of
 
 # A side that is one call: f(x), P(10), h(-2)
 _CALL_SIDE = re.compile(r"^([A-Za-z])\(\s*-?\s*(?:[A-Za-z]|[0-9.]+)\s*\)$")
 _TRIG = re.compile(r"(?:sin|cos|tan|cot|sec|csc)\s*\(")
+_TRIG_ANGLE = re.compile(r"(?:^|[^a-z])(?:sin|cos|tan)\(([^()]*)\)")
+_INVERSE_RANGES = (
+    ("asin", "-pi/2 <= angle <= pi/2"),
+    ("arcsin", "-pi/2 <= angle <= pi/2"),
+    ("acos", "0 <= angle <= pi"),
+    ("arccos", "0 <= angle <= pi"),
+    ("atan", "-pi/2 < angle < pi/2"),
+    ("arctan", "-pi/2 < angle < pi/2"),
+)
 _DEGREES = re.compile(r"(?:^|[^0-9.])(?:30|45|60|90|180|270|360)(?![0-9.°])")
 
 
@@ -117,3 +127,14 @@ def letters_changed(steps: Sequence[RelationStep], number: int) -> str:
 def brought_in(steps: Sequence[RelationStep], number: int) -> List[str]:
     """The letters of step number that no step before has."""
     return sorted(set(steps[number - 1].variables) - {name for one in steps[: number - 1] for name in one.variables})
+
+
+def angle_range(steps: Sequence[RelationStep], target: str) -> str:
+    """The range to pass for the angle that an inverse function gives: '-pi/2 <= w*t <= pi/2'."""
+    parts = [part for step in steps for part in written_parts(step)]
+    angles = [angle.strip() for part in parts for angle in _TRIG_ANGLE.findall(part)]
+    angle = next((one for one in angles if target in variables_in(one)), "")
+    for inverse, limits in _INVERSE_RANGES:
+        if angle and any(inverse in part for part in parts):
+            return limits.replace("angle", angle)
+    return ""

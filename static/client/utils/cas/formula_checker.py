@@ -17,6 +17,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Set
 from utils.cas.equivalence import EQUIVALENT, NOT_EQUIVALENT, UNDECIDED, value_text
 from utils.cas.formula_doubts import (
     FunctionCalls,
+    angle_range,
     brought_in,
     degrees_meant,
     glued_product,
@@ -33,6 +34,8 @@ from utils.cas.step_relations import Relation, relations_of
 
 # Letters that are unknowns when several of them appear, not constants of a formula
 _UNKNOWNS = {"x", "y", "z"}
+# The advice for one unknown, whose interval would come from the sample values
+_OWN_INTERVAL = "pass the interval that is meant in given"
 _WRONG = (NOT_EQUIVALENT, LOSES, GAINS)
 _NUMBER = re.compile(r"(?<![\w.])(?:\d+\.?\d*|\.\d+)")
 _DIVISOR = re.compile(r"/\s*(\((?:[^()]|\([^()]*\))*\)|[A-Za-z_]\w*)")
@@ -47,11 +50,13 @@ class FormulaChecker:
         check: check_steps with other facts, for values that leave one letter.
     """
 
-    def __init__(self, steps: Sequence[RelationStep], given: Given, check: Callable[[Given], Dict[str, Any]]) -> None:
+    def __init__(
+        self, steps: Sequence[RelationStep], given: Given, check: Callable[[Given, float], Dict[str, Any]]
+    ) -> None:
         self._steps = list(steps)
         self.target = self._solved_letter()
         used = [float(text) for step in self._steps for part in written_parts(step) for text in _NUMBER.findall(part)]
-        self._samples = FormulaSamples(self._steps, self.target, given, used, check)
+        self._samples = FormulaSamples(self._steps, self.target, given, used, check, self.target in _UNKNOWNS)
         self._others = self._samples.others
         self._calls = FunctionCalls(self._steps)
         for condition in self._samples.conditions:
@@ -85,8 +90,7 @@ class FormulaChecker:
             return misread
         if self._calls.several:
             return self._all_undecided(self._calls.reason)
-        numbers = range(2, len(self._steps) + 1)
-        samples = [] if all(brought_in(self._steps, number) for number in numbers) else self._samples.positive()
+        samples = self._samples.positive()
         if not samples:
             return self._not_compared()
         if all(sample.result["verdict"] == EQUIVALENT for sample in samples):
@@ -95,22 +99,40 @@ class FormulaChecker:
         if shown is None:
             shown = next(one for one in samples if one.result["verdict"] != EQUIVALENT)
         elif self._has_inequalities():
-            for other in self._samples.mixed():
+            for other in samples + self._samples.mixed(count=8):
                 if other.result["verdict"] == EQUIVALENT:
-                    return self._all_undecided(_depends_on_signs(other, shown))
+                    return self._all_undecided(_depends_on_signs(other, shown, self._new_divisors()))
+        return self._wrong(shown)
+
+    def _wrong(self, shown: Sample) -> Dict[str, Any]:
+        """The result when the steps differ for a sample."""
         records = [self._doubted(self._record(record, shown), shown) for record in shown.result["steps"]]
         return self._whole(self._with_system(records), shown, [])
 
     def _right(self, sample: Sample) -> Dict[str, Any]:
         """The result when the steps agree for positive letters: what else they need."""
-        zeros = self._dropped_factors()
-        unknown = next((name for name in zeros if {name, self.target} <= _UNKNOWNS), None)
+        zeros = self._zero_factors()
+        unknown = next((text for text in zeros if {text.split(" != ")[0], self.target} <= _UNKNOWNS), None)
         if unknown is not None:  # x*y = 0 does not give x = 0
             shown = zeros[unknown]
             return self._whole([self._record(record, shown) for record in shown.result["steps"]], shown, [])
-        records = self._with_signs([self._record(record, sample) for record in sample.result["steps"]])
-        excluded = [f"{name} != {value_text(zeros[name].values[name])}" for name in sorted(zeros)]
-        return self._whole(records, sample, excluded)
+        records = [self._record(record, sample) for record in sample.result["steps"]]
+        mixed = self._samples.mixed()
+        differing = self._differing(mixed)
+        if differing:
+            names = self._enough_positive()
+            if not names:
+                wrong = next(one for one in mixed if self._differing([one]))
+                if self._has_inequalities():
+                    return self._all_undecided(_depends_on_signs(sample, wrong, self._new_divisors()))
+                return self._wrong(wrong)
+            condition = ", ".join(f"'{name} > 0'" for name in names)
+            reason = (
+                "it follows when the letters are positive, but not for all numbers; if that is meant, pass "
+                f"[{condition}] in given"
+            )
+            records = [undecided(one["step"], reason) if one["step"] in differing else one for one in records]
+        return self._whole(records, sample, list(zeros))
 
     def _has_inequalities(self) -> bool:
         signs = {sign for step in self._steps for relation in relations_of(step.statement) for sign in relation.signs}
@@ -124,7 +146,8 @@ class FormulaChecker:
         doubt = self._calls.reason or swapped_letters(self._steps[number - 2], self._steps[number - 1])
         if not doubt and (brought_in(self._steps, number) or not self._left_out_do_not_matter(number, sample)):
             doubt = letters_changed(self._steps, number)
-        doubt = doubt or degrees_meant(self._steps)
+        glued = glued_names(self._steps[number - 2], self._steps[number - 1])
+        doubt = doubt or degrees_meant(self._steps) or (glued[0].reason if glued else "")
         return dict(undecided(number, doubt)) if doubt else record
 
     def _left_out_do_not_matter(self, number: int, sample: Sample) -> bool:
@@ -151,7 +174,7 @@ class FormulaChecker:
         ]
         advice = (
             "if it is another equation of a system, solve that with solve_system_of_equations, and check the steps "
-            "for each unknown with what the others stand for in given"
+            "for each unknown with what the others stand for in given, without the equation that says so"
         )
         return [
             dict(undecided(record["step"], f"it is no rewrite of the step before ({record['reason']}); {advice}"))
@@ -164,7 +187,8 @@ class FormulaChecker:
         """The result when a step is not read as it was written, or cannot be read."""
         records: List[Dict[str, Any]] = []
         for previous, step in zip(self._steps, self._steps[1:]):
-            glued = glued_names(previous, step)
+            shared = set(previous.variables) & set(step.variables)
+            glued = [one for one in glued_names(previous, step) if one.name not in shared]
             unread = step if step.problem else previous
             reason = misread_pair(previous, step) or (glued[0].reason if glued else "")
             reason = reason or glued_product(previous, step)
@@ -195,6 +219,12 @@ class FormulaChecker:
         shown = dict(record)
         if "reason" in shown and where:
             shown["reason"] = f"with {where}: {shown['reason']}"
+        if _OWN_INTERVAL in str(shown.get("reason", "")):
+            meant = angle_range(self._steps, self.target)
+            advice = (
+                f"pass the angle that is meant in given, such as '{meant}'" if meant else "pass its interval in given"
+            )
+            shown["reason"] = f"{shown['reason'].split(_OWN_INTERVAL)[0]}{advice}"
         if str(shown.get("note", "")).startswith("the numbers are rounded"):
             shown["note"] = "the numbers are rounded"
         elif "drops" in str(shown.get("note", "")) and where:
@@ -205,35 +235,25 @@ class FormulaChecker:
         names = set(self._steps[0].variables + self._steps[number - 2].variables + self._steps[number - 1].variables)
         return [name for name in self._others if name in names]
 
-    def _with_signs(self, records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        """The records, undecided where a step differs for some negative values."""
-        differing = self._differing(self._samples.mixed())
-        if not differing:
-            return records
-        condition = ", ".join(f"'{name} > 0'" for name in self._enough_positive())
-        reason = (
-            "it follows when the letters are positive, but not for all numbers; if that is meant, pass "
-            f"[{condition}] in given"
-        )
-        return [undecided(record["step"], reason) if record["step"] in differing else record for record in records]
-
     def _enough_positive(self) -> List[str]:
-        """The letters that have to be positive: one when that is enough, else all that may be negative."""
+        """The letters that have to be positive: one when that is enough, else all that may be
+        negative; [] when that does not settle it either."""
         free = [name for name in [self.target] + self._others if self._samples.range_of(name)[0] < 0]
         first = [name for name in free if name != self.target] if self._has_inequalities() else [self.target]
         for name in [name for name in first if name in free][:3]:
             samples = self._samples.mixed(frozenset({name}))
             if samples and not self._samples.out_of_time() and not self._differing(samples):
                 return [name]
-        return free
+        return [] if self._differing(self._samples.mixed(frozenset(free))) else free
 
     @staticmethod
     def _differing(samples: Sequence[Sample]) -> Set[int]:
-        """The steps that are not equivalent in some sample that does not end right."""
+        """The steps that are wrong in some sample that does not end right. A step that has no real
+        value there, ln(a) - ln(b) for ln(a/b), is not counted."""
         found: Set[int] = set()
         for sample in samples:
             if sample.result["verdict"] != EQUIVALENT:
-                steps = [record["step"] for record in sample.result["steps"] if record["verdict"] != EQUIVALENT]
+                steps = [record["step"] for record in sample.result["steps"] if record["verdict"] in _WRONG]
                 found |= set(steps)
         return found
 
@@ -256,7 +276,7 @@ class FormulaChecker:
     def _notes(self, excluded: Sequence[str]) -> List[str]:
         notes = [f"Checked for {self.target}, with sample values for {listed(self._others)}."]
         assumed = [f"{divisor} != 0" for divisor in self._new_divisors()]
-        assumed += [text for text in excluded if text not in assumed]
+        assumed += [text for text in excluded if text not in assumed and not _same_difference(text, assumed)]
         if assumed:
             notes.append("Assumes " + " and ".join(assumed) + ".")
         return notes
@@ -276,28 +296,32 @@ class FormulaChecker:
     def _cannot_be_zero(self, factor: str, names: Sequence[str]) -> bool:
         """Whether given says so: r != 0, or every letter of a sum or product is above 0."""
         for condition in self._samples.conditions:
-            if isinstance(condition, Relation) and condition.signs == ("!=",):
+            if isinstance(condition, Relation) and condition.signs in (("!=",), ("<",), (">",)):
                 if {part.strip() for part in condition.parts} == {factor, "0"}:
                     return True
         ranges = [self._samples.range_of(name) for name in names]
         return "-" not in factor and all(low >= 0 for low, _ in ranges)
 
-    def _dropped_factors(self) -> Dict[str, Sample]:
-        """The letters a step leaves out with a factor that may be 0 (a*x = a*y gives x = y unless
-        a = 0), and for each a sample in which it is: 0 or a number of the step, for y - 5."""
+    def _zero_factors(self) -> Dict[str, Sample]:
+        """What the steps divide by without showing it, as "a != 0" for a*x = a*y to x = y and
+        "a != b" for (a - b)*x = a^2 - b^2 to x = a + b, each with a sample in which it is 0."""
         found: Dict[str, Sample] = {}
         values = self._samples.draw(0, False)
-        for previous, step in zip(self._steps, self._steps[1:]):
-            for name in set(previous.variables) - set(step.variables) - {self.target}:
-                low, high = self._samples.range_of(name)
-                numbers = [float(text) for part in written_parts(previous) for text in _NUMBER.findall(part)][:3]
-                for value in [0.0] + numbers + [-number for number in numbers]:
-                    if values is None or name in found or not (low < value < high) or self._samples.out_of_time():
-                        continue
-                    zero = {**values, name: value}
-                    result = self._samples.compared(zero, [])
-                    if result is not None and result["verdict"] == NOT_EQUIVALENT:
-                        found[name] = Sample(zero, result)
+        if values is None or self._samples.hold_for_every_target(values):
+            return found
+        parts = [part for step in self._steps[:-1] for part in written_parts(step)]
+        numbers = sorted({float(text) for part in parts for text in _NUMBER.findall(part)})[:4]
+        for index, name in enumerate(self._others):
+            low, high = self._samples.range_of(name)
+            tried = [(value, value_text(value)) for value in [0.0] + numbers + [-number for number in numbers]]
+            tried += [(values[other], other) for other in self._others[:index]]
+            for value, text in tried:
+                zero = {**values, name: value}
+                if not low < value < high or not self._samples.hold_for_every_target(zero):
+                    continue
+                result = None if self._samples.out_of_time() else self._samples.compared(zero, [])
+                if result is not None and result["verdict"] == NOT_EQUIVALENT:
+                    found[f"{name} != {text}"] = Sample(zero, result)
         return found
 
 
@@ -311,15 +335,22 @@ def _divided_by(part: str) -> List[str]:
     return found
 
 
-def _depends_on_signs(right: Sample, wrong: Sample) -> str:
+def _same_difference(text: str, assumed: Sequence[str]) -> bool:
+    """Whether "a != c" is among assumed as "a - c != 0"."""
+    first, second = text.split(" != ")
+    shown = {one.replace(" ", "") for one in assumed}
+    return f"{first}-{second}!=0" in shown or f"{second}-{first}!=0" in shown
+
+
+def _depends_on_signs(right: Sample, wrong: Sample, divisors: Sequence[str]) -> str:
     """Why an inequality with letters is not settled: dividing by a needs the sign of a."""
     names = [name for name in right.values if (right.values[name] > 0) != (wrong.values[name] > 0)]
     shown = names[:1] if len(names) == 1 else list(right.values)
     values = [", ".join(f"{name} = {value_text(one.values[name])}" for name in shown) for one in (right, wrong)]
-    return (
-        f"it is right for {values[0]} but not for {values[1]}; pass the signs of the letters in given, "
-        f"such as '{(names or shown)[0]} < 0'"
-    )
+    advice = f"pass the signs of the letters in given, such as '{(names or shown)[0]} < 0'"
+    if divisors:
+        advice = f"pass the sign of what it is divided by in given, such as '{divisors[0]} > 0' or '{divisors[0]} < 0'"
+    return f"it is right for {values[0]} but not for {values[1]}; {advice}"
 
 
 def _bare(text: str) -> str:

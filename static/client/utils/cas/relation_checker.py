@@ -83,15 +83,16 @@ class Reference(NamedTuple):
 class RelationChecker:
     """The verdicts on one derivation; result() is what check_steps returns for it.
 
-    sampled: given holds sample values for the letters of a formula, so solutions are written as
-    numbers, not as the expression with the samples in it.
+    sample_time: given when given holds sample values for the letters of a formula: the seconds
+        for this check. Solutions are then written as numbers, not as the expression with the
+        samples in it.
     """
 
     def __init__(
-        self, texts: Sequence[str], statements: Sequence[Statement], given: Given, sampled: bool = False
+        self, texts: Sequence[str], statements: Sequence[Statement], given: Given, sample_time: Optional[float] = None
     ) -> None:
-        self._sampled = sampled
-        self._clock = Clock(TIME_LIMIT_S)
+        self._sampled = sample_time is not None
+        self._clock = Clock(TIME_LIMIT_S if sample_time is None else sample_time)
         self._given = given
         self._conditions = [with_parts(condition, given.put_into) for condition in given.conditions]
         self.steps = [
@@ -483,7 +484,7 @@ def check_relations(texts: Sequence[str], statements: Sequence[Statement], given
     if checker.variable is not None:
         return checker.result()
 
-    def check(more: Given) -> Dict[str, Any]:
-        return RelationChecker(texts, statements, more, sampled=True).result()
+    def check(more: Given, seconds: float) -> Dict[str, Any]:
+        return RelationChecker(texts, statements, more, sample_time=seconds).result()
 
     return dict(FormulaChecker(checker.steps, facts, check).result())

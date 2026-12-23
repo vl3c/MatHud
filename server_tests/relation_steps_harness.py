@@ -32,6 +32,17 @@ def _real_function(expression: str, variable: str, others: Optional[Sequence[str
     return function
 
 
+def _function_of_letters(text: str) -> Callable[[Dict[str, float]], Optional[float]]:
+    def evaluate(values: Dict[str, float]) -> Optional[float]:
+        put_in = text
+        for name, value in values.items():
+            put_in = str(substitute_variable(put_in, name, f"({value!r})"))
+        result: Optional[float] = harness._numeric_value(put_in)
+        return result
+
+    return evaluate
+
+
 def _variables(expression: str) -> List[str]:
     try:
         return sorted(compile_expression(expression, ()).free_names)
@@ -49,6 +60,7 @@ def evaluated_here() -> Iterator[None]:
     replaced: Dict[str, Callable[..., Any]] = {
         "numeric_value": harness._numeric_value,
         "real_function": _real_function,
+        "function_of_letters": _function_of_letters,
         "expression_variables": _variables,
     }
     saved = {name: SymbolicChecks.__dict__[name] for name in replaced}

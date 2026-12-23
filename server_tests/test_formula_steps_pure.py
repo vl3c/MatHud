@@ -35,6 +35,15 @@ RIGHT: List[Tuple[Steps, Given]] = [
     (["a*x > b", "x > b/a"], ["a > 0"]),
     (["a*x > b", "x < b/a"], ["a < 0"]),
     (["3x - 4y < 8", "-4y < 8 - 3x", "y > -2 + 3x/4"], None),
+    (["a*x - b < c*x + d", "x < (b+d)/(a-c)"], ["a - c > 0"]),
+    (["a > b", "a - c > b - c"], None),
+    (["y = |x - 3|", "y = x - 3"], ["x >= 3"]),
+    (["d = |v1 - v2|", "d = v1 - v2"], ["v1 > v2"]),
+    (["q*v*B = m*v^2/r", "q*B = m*v/r", "v = q*B*r/m"], ["v > 0"]),
+    (["y = A*sin(w*t)", "t = asin(y/A)/w"], ["-pi/2 <= w*t <= pi/2"]),
+    # names, not products with e or cos(t)
+    (["ve = sqrt(2*G*M/r)", "ve^2 = 2*G*M/r", "r = 2*G*M/ve^2"], None),
+    (["profit = revenue - cost", "cost = revenue - profit"], None),
     # values put in at the end
     (["v = u + a*t", "v = 2 + 3*4", "v = 14"], ["u = 2", "a = 3", "t = 4"]),
 ]
@@ -58,12 +67,22 @@ WRONG: List[Tuple[Steps, Given, int, str]] = [
     (["a*x^2 = b*x", "a*x = b", "x = b/a"], None, 2, "loses_solutions"),
     (["x*y = 2*y", "x = 2"], None, 2, "loses_solutions"),
     (["(x-1)*(y-5) = 0", "x = 1"], None, 2, "loses_solutions"),
+    (["x*y = x^2", "y = x"], None, 2, "loses_solutions"),
+    (["x^2 + x*y = 0", "x*(x+y) = 0", "x + y = 0", "y = -x"], None, 3, "loses_solutions"),
+    (["(x-2)*y = (x-2)*(x+1)", "y = x + 1"], None, 2, "loses_solutions"),
+    # sqrt(f^2) and |f| are f only where f is not negative
+    (["y = |x - 3|", "y = x - 3"], None, 2, "loses_solutions"),
+    (["y = |2x - 1|", "y = 2x - 1"], ["x > 0"], 2, "loses_solutions"),
+    (["y = sqrt(x^2 - 6x + 9)", "y = sqrt((x-3)^2)", "y = x - 3"], None, 3, "loses_solutions"),
 ]
 
 UNDECIDED: List[Tuple[Steps, Given, str]] = [
     (["A = pi*r^2", "r = sqrt(A/pi)"], None, "pass ['r > 0'] in given"),
     (["a*x > b", "x > b/a"], None, "pass ['a > 0'] in given"),
-    (["a*x > b", "x < b/a"], None, "pass the signs of the letters in given"),
+    (["a*x > b", "x < b/a"], None, "such as 'a > 0' or 'a < 0'"),
+    (["a*x - b < c*x + d", "x < (b+d)/(a-c)"], None, "such as 'a-c > 0' or 'a-c < 0'"),
+    (["q*v*B = m*v^2/r", "q*B = m*v/r", "v = q*B*r/m"], None, "pass ['v > 0'] in given"),
+    (["y = A*sin(w*t)", "t = asin(y/A)/w"], None, "such as '-pi/2 <= w*t <= pi/2'"),
     (["v = u + a*t", "v = 2 + 3*4", "v = 14"], None, "if a value was put in, pass it in given"),
     (["y = m*x + b", "x = (y - q)/m"], None, "q is not in the steps before"),
     # the value put in is a number of the formula already
@@ -141,6 +160,8 @@ class TestFormulaSteps(unittest.TestCase):
             (["Q = m*c*(T2 - T1)", "T2 = Q/(m*c) + T1"], None, "Assumes m != 0 and c != 0."),
             (["a*x = a*y", "x = y"], None, "Assumes a != 0."),
             (["a*x - c*x = d", "x = d/(a - c)"], None, "Assumes a - c != 0."),
+            (["a*b = a^2", "b = a"], None, "Assumes a != 0."),
+            (["(a - b)*x = a^2 - b^2", "x = a + b"], None, "Assumes b != a."),
         ):
             with self.subTest(steps=steps):
                 self.assertIn(note, _judged(steps, given)["notes"])

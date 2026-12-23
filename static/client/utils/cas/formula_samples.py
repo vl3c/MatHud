@@ -18,17 +18,26 @@ from utils.cas.misread_names import variables_in
 from utils.cas.relation_input import Given, Refused, RelationStep, names_of
 from utils.cas.relation_readings import Clock, Unreadable
 from utils.cas.solution_sets import Reach, StepSet, cells_of, pieces_of
+from utils.cas.symbolic_checks import SymbolicChecks
 from utils.cas.step_relations import Relation, Statement, isolated, relations_of, with_parts
 
-# Samples compared for each choice of signs, the draws tried to find them, and how many may
+# Samples compared for each choice of signs, the draws they are picked from, and how many may
 # be compared in vain
 _SAMPLES = 3
-_DRAWS = 60
+_DRAWS = 40
 _MISSES = 4
-# Time after which no further sample is started, seconds
+# Times after which no further sample is started, for positive letters and for all, and the
+# time for comparing one, seconds
+_POSITIVE_TIME_S = 3.0
 _TIME_LIMIT_S = 6.0
+_SAMPLE_TIME_S = 5.0
+_OUT_OF_TIME = "the time for this check ran out"
+# Solved sides that differ by more tell a wrong step from a rounded one
+_TELLING = 0.01
 # Sizes of the sample values; the first ones make a readable example
 _SIZES = (2.0, 3.0, 5.0, 7.0, 11.0, 13.0, 1.5, 0.4, 2.3, 0.7, 4.1, 1.2, 6.3, 0.25, 8.6, 3.4, 1.7)
+
+LettersFunction = Callable[[Dict[str, float]], Optional[float]]
 
 
 class Sample(NamedTuple):
@@ -47,7 +56,9 @@ class FormulaSamples:
         given: the facts passed in given.
         used: the numbers written in the steps, which are no sample values: y = 2 hides a slip
             in (x - 1)*(y - 2) = 0.
-        check: check_steps with other facts, for values that leave one letter.
+        check: check_steps with other facts, for values that leave one letter, in some seconds.
+        zero_counts: whether a solution 0 lost by a step is a loss for positive letters too, as
+            it is for an unknown x but not for a radius or a time.
     """
 
     def __init__(
@@ -56,22 +67,29 @@ class FormulaSamples:
         target: str,
         given: Given,
         used: Sequence[float],
-        check: Callable[[Given], Dict[str, Any]],
+        check: Callable[[Given, float], Dict[str, Any]],
+        zero_counts: bool,
     ) -> None:
         self._steps = steps
         self._target = target
         self._given = given
         self._check = check
         self._sizes = [size for size in _SIZES if size not in used]
-        self._end = time.time() + _TIME_LIMIT_S
+        self._start = time.time()
+        self._above_zero = Relation((target, "0"), (">=" if zero_counts else ">",))
+        self._solved = [
+            [SymbolicChecks.function_of_letters(side) for name, side in solved_sides(step) if name == target]
+            for step in steps
+        ]
         self._ranges: Dict[str, Tuple[float, float]] = {}
+        self._equations: Optional[List[List[List[LettersFunction]]]] = None
         self.conditions = [with_parts(condition, given.put_into) for condition in given.conditions]
         names = {name for step in steps for name in step.variables}
         names |= {name for condition in self.conditions for name in names_of(condition)}
         self.others: List[str] = sorted(names - {target})
 
     def out_of_time(self) -> bool:
-        return time.time() > self._end
+        return time.time() > self._start + _TIME_LIMIT_S
 
     def range_of(self, name: str) -> Tuple[float, float]:
         """The least and greatest value the conditions on name alone allow."""
@@ -91,7 +109,7 @@ class FormulaSamples:
     def _pieces(statement: Statement, name: str) -> List[Any]:
         """The intervals and points of name for which statement holds."""
         try:
-            allowed = StepSet(statement, name, Reach(), Clock(_TIME_LIMIT_S))
+            allowed = StepSet(statement, name, Reach(), Clock(_SAMPLE_TIME_S))
         except Unreadable as error:
             raise Refused(f"the conditions in given cannot be used: {error}.") from None
         cells = cells_of(allowed.breakpoints, (), None)
@@ -101,20 +119,17 @@ class FormulaSamples:
 
     def positive(self) -> List[Sample]:
         """Samples with positive letters, the unknown too when it can be; [] when none were found."""
-        above_zero = [Relation((self._target, "0"), (">=",))]
+        above_zero = [self._above_zero]
         return self._drawn(above_zero) or self._worked_out(above_zero) or self._drawn([]) or self._worked_out([])
 
-    def mixed(self, positive: FrozenSet[str] = frozenset()) -> List[Sample]:
-        """Samples with some negative letters, but none of positive."""
+    def mixed(self, positive: FrozenSet[str] = frozenset(), count: int = _SAMPLES) -> List[Sample]:
+        """Up to count samples with some negative letters, but none of positive."""
         found: List[Sample] = []
         extra = [Relation((self._target, "0"), (">",))] if self._target in positive else []
         misses = 0
-        for number in range(_DRAWS):
-            if len(found) == _SAMPLES or misses > _MISSES or self.out_of_time():
+        for values in self._ordered_draws(True, positive, False):
+            if len(found) == count or misses > _MISSES or self.out_of_time():
                 break
-            values = self.draw(number, True, positive)
-            if values is None or not self._solved_value_exists(values, False):
-                continue
             result = self.compared(values, extra)
             if result is None:
                 misses += 1
@@ -126,12 +141,10 @@ class FormulaSamples:
         """Draws for which the solved step has a value. extra: conditions beside the given ones."""
         found: List[Sample] = []
         misses = 0
-        for number in range(_DRAWS):
-            if len(found) == _SAMPLES or misses > _MISSES or self.out_of_time():
+        for values in self._ordered_draws(False, frozenset(), bool(extra)):
+            late = found and time.time() > self._start + _POSITIVE_TIME_S
+            if len(found) == _SAMPLES or misses > _MISSES or late or self.out_of_time():
                 break
-            values = self.draw(number, False)
-            if values is None or not self._solved_value_exists(values, bool(extra)):
-                continue
             result = self.compared(values, extra)
             if result is None and extra:
                 # The solved step has a solution above 0 and step 1 has none: a sign slip shows below 0
@@ -203,7 +216,11 @@ class FormulaSamples:
         """The values of one draw, None when it is of no use. signs: some negative, but none of positive."""
         values: Dict[str, float] = {}
         for index, name in enumerate(self.others):
-            size = self._sizes[(index + number * (3 + index % 4) + number // 5) % len(self._sizes)]
+            count = len(self._sizes)
+            stride = next(step for step in range(3 + index % 4, 3 * count) if math.gcd(step, count) == 1)
+            size = self._sizes[(index + number * stride + number // count) % count]
+            if number % 5 >= 3 and index == number // 5 % len(self.others):
+                size = float(format(size * (10 if number % 5 == 4 else 0.1), ".4g"))  # |x - 12|, |2x - 1|
             low, high = self.range_of(name)
             if name in positive:
                 low = max(low, 0.0)
@@ -222,24 +239,61 @@ class FormulaSamples:
         """The result with these values; None when they break a condition or step 1 has no solution."""
         texts = [(name, value_text(value)) for name, value in values.items()]
         try:
-            result = self._check(Given(self._given.values + texts, self._given.conditions + list(extra)))
+            result = self._check(
+                Given(self._given.values + texts, self._given.conditions + list(extra)), _SAMPLE_TIME_S
+            )
         except ValueError:
+            return None
+        if _OUT_OF_TIME in result["summary"]:
             return None
         solutions = str(result["solutions"] or "no real solution")
         return None if solutions.startswith("no real solution") else result
 
-    def _solved_value_exists(self, values: Dict[str, float], positive: bool) -> bool:
-        """A quick look at the last step solved for the unknown, before the steps are compared:
-        whether its other side is a real number, and not negative."""
-        from utils.cas.symbolic_checks import SymbolicChecks
+    def _ordered_draws(self, signs: bool, positive: FrozenSet[str], above_zero: bool) -> List[Dict[str, float]]:
+        """The draws for which some solved step has a real value (above 0, for above_zero), those
+        first for which two solved steps differ: x = 2 tells |x - 3| from x - 3."""
+        telling: List[Dict[str, float]] = []
+        others: List[Dict[str, float]] = []
+        for number in range(_DRAWS):
+            values = self.draw(number, signs, positive)
+            if values is None:
+                continue
+            solved = [[side(values) for side in sides] for sides in self._solved if sides]
+            real = [[value for value in row if value is not None] for row in solved]
+            if solved and not any(value >= 0 or not above_zero for row in real for value in row):
+                continue
+            whole = [sorted(row) for row, sides in zip(real, solved) if len(row) == len(sides)]
+            if any(_differ(before, after) for before, after in zip(whole, whole[1:])):
+                telling.append(values)
+            else:
+                others.append(values)
+        return telling + others
 
-        put_in = Given([(name, value_text(value)) for name, value in values.items()], []).put_into
-        for step in reversed(self._steps):
-            solved = [side for name, side in solved_sides(step) if name == self._target]
-            if solved:
-                numbers = [SymbolicChecks.numeric_value(put_in(side)) for side in solved]
-                return any(number is not None and (number >= 0 or not positive) for number in numbers)
+    def hold_for_every_target(self, values: Dict[str, float]) -> bool:
+        """Whether a step before the last is true for any value of the unknown: a*x = a*y with a = 0."""
+        if self._equations is None:
+            self._equations = [
+                [
+                    [SymbolicChecks.function_of_letters(part) for part in relation.parts]
+                    for relation in relations_of(step.statement)
+                ]
+                for step in self._steps[:-1]
+            ]
+        for relations in self._equations:
+            rows = [
+                [part({**values, self._target: point}) for part in parts]
+                for parts in relations
+                for point in (1.37, -2.91, 4.73)
+            ]
+            if all(None not in row and not _differ(row[:-1], row[1:], 1e-9) for row in rows):
+                return True
+        return False
+
+
+def _differ(before: Sequence[Any], after: Sequence[Any], tolerance: float = _TELLING) -> bool:
+    if len(before) != len(after):
         return True
+    return any(abs(one - two) > tolerance * max(abs(one), abs(two), 1e-9) for one, two in zip(before, after))
 
 
 def solved_sides(step: RelationStep) -> List[Tuple[str, str]]:

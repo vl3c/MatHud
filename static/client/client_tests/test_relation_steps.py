@@ -96,6 +96,9 @@ class TestRelationSteps(unittest.TestCase):
             (["f(x) = 2x + 1", "f(x) = 7", "x = 3"], None, "undecided"),
             (["y = 2x + 3", "x = 2y + 3", "y = (x - 3)/2"], None, "undecided"),
             (["a^2 = b^2", "a = b"], ["a > 0", "b > 0"], "equivalent"),
+            (["x*y = x^2", "y = x"], None, "not_equivalent"),
+            (["y = |x - 3|", "y = x - 3"], None, "not_equivalent"),
+            (["y = |x - 3|", "y = x - 3"], ["x >= 3"], "equivalent"),
         ):
             result = _check(steps, given)
             self.assertEqual(result["verdict"], verdict, f"{steps}: {result['summary']}")

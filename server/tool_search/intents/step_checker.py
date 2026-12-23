@@ -83,7 +83,7 @@ _BARE_VALUE_RE = re.compile(r"(?<![\d^*/+\-])(?<![*/+\-] )\b[a-z]\s*=\s*-?[\d.]+
 _LETTER_RE = re.compile(r"(?<![a-z])(?:[b-df-hj-z](?![a-z])|a(?=\s*(?:[=<>≤≥^*/+),;-]|$)))")
 # A formula solved for another letter: "did I rearrange A = b*h/2 to h = 2A/b correctly?"
 _REARRANGED_RE = re.compile(
-    r"\b(?:i|we|my|your|his|her|their|the|this|student['’]?s?)\s+(?:formula\s+)?"
+    r"\b(?:i|we|my|your|his|her|their|student['’]?s?)\s+(?:formula\s+)?"
     r"(?:rearrang(?:e|ed|ing|ements?)|transpos(?:e|ed|ing|itions?)|isolated?|made\s+\w+\s+the\s+subject)\b"
     r"|\bformula\s+(?:rearrangement|transposition)\b"
 )
@@ -114,7 +114,7 @@ def checks_a_solution(query: SearchQuery) -> bool:
     if _BOTH_SIDES_RE.search(query.lower) is not None:
         return True
     if not query.words & _OTHER_EQUATION_WORDS:
-        if query.words & (_WORK_CHECK_WORDS | {"find"}) and _REARRANGED_RE.search(query.lower) is not None:
+        if query.words & _WORK_CHECK_WORDS and _REARRANGED_RE.search(query.lower) is not None:
             return True
         if query.words & _WORK_CHECK_WORDS and _shows_rearrangement(query.lower):
             return True
