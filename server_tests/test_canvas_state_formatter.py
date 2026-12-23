@@ -319,6 +319,47 @@ class TestRenderTextBuckets(unittest.TestCase):
         )
         self.assertIn("e = Ellipse(center O, rx 3, ry 2, rotation 30 deg)  area 18.8496", text)
 
+    def test_constructions_say_what_follows_what(self) -> None:
+        def record(op: str, inputs: str, outputs: List[Any], **params: Any) -> Dict[str, Any]:
+            placed = [None if name is None else [kind, name] for kind, name in outputs]
+            return {
+                "name": op,
+                "args": {"op": op, "inputs": [["Point", p] for p in inputs], "outputs": placed, **params},
+            }
+
+        text = self.render(
+            Points=[point("A", 0, 0), point("B", 4, 0), point("M", 2, 0)],
+            Constructions=[
+                record("midpoint", "AB", [("Point", "M")]),
+                record("perpendicular_bisector", "AB", [("Point", "D"), ("Point", None)], length=6),
+                record("perpendicular_foot", "CAB", [("Point", "F")]),
+                record("angle_bisector", "ABC", [("Point", "G")], length=6, reflex=True),
+                record("parallel_line", "CAB", [("Point", "H"), ("Point", "I")], length=2.5, mirrored=True),
+                record("circumcircle", "ABC", [("Point", "O"), ("Circle", "k")], undefined=True),
+                record("incircle", "ABC", [("Point", None), ("Circle", "c")]),
+                record("nine_point_circle", "ABC", [("Circle", "n")]),
+            ],
+        )
+        for line in (
+            "M = midpoint of A and B",
+            "D = ends of the perpendicular bisector of A and B, length 6",
+            "F = foot of the perpendicular from C to line AB",
+            "G = end of the bisector of angle BAC, length 6, on the reflex side",
+            "H, I = ends of the parallel to AB through C, length 2.5",
+            "k (centre O) = circumcircle of A, B, C  (not defined now, so hidden)",
+            "c = incircle of A, B, C",
+            "n = nine_point_circle of A, B, C",
+        ):
+            self.assertIn(line + "\n", text + "\n")
+
+    def test_objects_of_a_construction_that_is_not_defined_now(self) -> None:
+        circle = {"name": "k", "args": {"center": "O", "radius": 2, "undefined": True}}
+        center = point("O", 1, 1)
+        center["args"]["undefined"] = True
+        text = self.render(Points=[center], Circles=[circle])
+        self.assertEqual(text.count("not defined now, so hidden; these are its last values"), 2)
+        self.assertNotIn("area", text)
+
     def test_circle_arc_sweep_and_length(self) -> None:
         arc_args = {
             "point1_name": "P",

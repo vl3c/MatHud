@@ -49,8 +49,9 @@ DRAWN_BY_PARTS = {
     "DiscretePlots",
     "BarsPlots",
 }
-# Drawables never drawn on the canvas: parameters are shown by the slider panel.
-NOT_DRAWN = {"Parameters"}
+# Drawables never drawn on the canvas: parameters are shown by the slider panel, and a
+# construction is only the record of how other objects were placed.
+NOT_DRAWN = {"Parameters", "Constructions"}
 
 
 def _drawable_buckets() -> Set[str]:

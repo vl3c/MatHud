@@ -55,6 +55,7 @@ EXPECTED_DRAWABLE_KEYS: Tuple[str, ...] = (
     "UndirectedGraphs",
     "DirectedGraphs",
     "Trees",
+    "Constructions",
 )
 
 
@@ -232,6 +233,18 @@ def _build_parameters(c: Canvas) -> None:
     circle.regenerate_name(c.drawable_manager.drawables.names_in_use(exclude=circle))
 
 
+def _build_constructions(c: Canvas) -> None:
+    c.create_polygon([(0, 0), (6, 0), (2, 4)], polygon_type="triangle", name="ABC", extra_graphics=False)
+    constructions = c.drawable_manager.construction_manager
+    constructions.create_midpoint(segment_name="AB")
+    constructions.create_perpendicular_bisector("AB", length=3)
+    constructions.create_perpendicular_from_point("C", "AB")
+    constructions.create_angle_bisector("A", "B", "C")
+    constructions.create_parallel_line("AB", "C")
+    constructions.create_circumcircle(triangle_name="ABC")
+    constructions.create_incircle("ABC", name="c1")
+
+
 SCENES: Tuple[Tuple[str, Callable[[Canvas], None]], ...] = (
     ("primitives", _build_primitives),
     ("small_polygons", _build_small_polygons),
@@ -247,6 +260,7 @@ SCENES: Tuple[Tuple[str, Callable[[Canvas], None]], ...] = (
     ("plots", _build_plots),
     ("graphs", _build_graphs),
     ("parameters", _build_parameters),
+    ("constructions", _build_constructions),
 )
 
 
