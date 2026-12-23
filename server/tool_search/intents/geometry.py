@@ -108,40 +108,56 @@ _COLLINEAR_RE = re.compile(
 # -- The path of a point --
 _THE_POINT = (
     r"(?:(?:the\s+|a\s+|this\s+)?(?:\w+\s+)?(?:point|midpoint|cent(?:er|re)|vertex|corner|foot|intersection|orthocent(?:er|re)"
-    rf"|centroid|circumcent(?:er|re)|incent(?:er|re)|end)\b|{_POINT_NAME}\b)"
+    rf"|centroid|circumcent(?:er|re)|incent(?:er|re)|end)\b(?:\s+{_POINT_NAME}\b)?|{_POINT_NAME}\b)"
 )
+# "the circumcentre of triangle ABP"
+_THE_POINT_OF_SOMETHING = rf"{_THE_POINT}(?:\s+of\s+(?:\S+\s+){{1,4}}?|\s+)"
 # "as P moves along the circle", "when the slider a changes"
 _WHILE_IT_MOVES = r"\b(?:as|when|while|if|for)\s+[^.;?]*?\b(?:mov|var(?:y|ie)|chang|run|slid|go|travel|rotat|turn|roll|walk|animat)\w*"
 _A_PATH = r"(?:path|trail|trajectory|track|curve|shape|figure)"
+_A_POINTS_PATH = r"(?:path|trace|trail|trajectory|movement|motion|locus)"
 _LOCUS_RE = re.compile(
     "|".join(
         (
             r"\bloc(?:us|i)\b",
-            # "the path of M as P moves", "what path does M follow when a changes", "where does M go when P moves"
+            # "the path of M", "M's path"
+            rf"\b(?:path|trace|trail|trajectory)\s+(?:of|for)\s+{_THE_POINT}(?!\s+(?:from|to)\b)",
+            rf"\b{_POINT_NAME}['’]s\s+{_A_POINTS_PATH}\b",
+            # "what path does M follow when a changes", "where does M go when P moves"
             rf"\b(?:path|trace|trail|trajectory|positions?)\s+(?:of\s+)?(?:(?:does|do|will|would)\s+)?{_THE_POINT}[^.;?]*?"
             + _WHILE_IT_MOVES,
             rf"\bwhere\s+(?:does|will|would)\s+{_THE_POINT}\s+(?:go|move|travel|run)\b[^.;?]*?" + _WHILE_IT_MOVES,
-            # "the curve traced by M", "the curve that M describes"
+            # "the curve traced by M", "the curve that M describes", "what M traces", "M traces a curve"
             rf"\btraced\s+(?:out\s+)?by\s+{_THE_POINT}",
             rf"\b{_A_PATH}\s+(?:(?:that\s+)?is\s+)?(?:described|drawn|followed|left|made|taken)\s+by\s+{_THE_POINT}",
-            rf"\b{_A_PATH}\s+(?:(?:that|which|does|do|will|would)\s+)?{_THE_POINT}\s+(?:trac|describ|draw|follow|leav|tak|sketch)\w*",
-            # "trace M", "trace the path of point M", "turn on the trace of M"
-            rf"^\s*(?:please\s+)?trace\s+(?:out\s+)?(?:the\s+(?:path|movement|motion)\s+of\s+)?{_THE_POINT}(?!\s+of\s+(?:the\s+)?matri)",
-            rf"\b(?:draw|show|plot|turn\s+on|switch\s+on|display|visuali[sz]e|sketch)\s+(?:the\s+|a\s+)?(?:trace|trail)\s+of\s+{_THE_POINT}",
-            r"\bleaves?\s+a\s+(?:trail|trace)\b",
+            rf"\b{_A_PATH}\s+(?:(?:that|which|does|do|will|would)\s+)?{_THE_POINT_OF_SOMETHING}"
+            r"(?:trac|describ|draw|follow|leav|tak|mak|sketch)\w*",
+            rf"\bwhat\s+(?:does\s+)?{_THE_POINT_OF_SOMETHING}(?:trac|describ)\w*",
+            rf"\b{_THE_POINT_OF_SOMETHING}(?:traces|describes)\s+(?:out\s+)?(?:an?|the|some)\b",
+            # "trace M", "and trace the path of point M", "turn on the trace of M"
+            r"(?:^|[.,;:]|\b(?:and|then|now|please|to|you))\s*trace\s+(?:out\s+)?"
+            rf"(?:(?:the\s+)?{_A_POINTS_PATH}\s+of\s+)?{_THE_POINT}(?!\s+of\s+(?:the\s+)?matri|\s+(?:to|and|with)\b)",
+            r"\bleav(?:es?|ing)\s+a\s+(?:trail|trace)\b",
         )
     ),
     re.IGNORECASE,
 )
 # "the locus of points equidistant from A and B": given by a condition, not by a point that moves
 _BY_A_CONDITION_RE = re.compile(
-    r"\b(?:equidistant|such\s+that|satisf\w*|whose|same\s+distance|equation)\b|[=<>|]", re.IGNORECASE
+    r"\b(?:equidistant|such\s+that|satisf\w*|whose|same\s+distance|equation|loc(?:us|i)\s+of\s+(?:all\s+)?(?:the\s+)?points)\b"
+    rf"(?!\s+{_POINT_NAME}\b)|[=<>|]",
+    re.IGNORECASE,
 )
 # The path is there already, or it is one of another kind
 _NO_LOCUS_WORDS = frozenset(
     {"delete", "remove", "hide", "erase", "shortest", "projectile", "matrix", "length", "distance", "speed", "velocity"}
     | {"edges", "nodes", "vertices", "graph", "circuit", "area", "recolor", "colour", "color", "rename"}
 )
+_LOCUS_WORDS = frozenset(
+    {"locus", "loci", "path", "paths", "trace", "traces", "traced", "tracing", "trail", "trajectory"}
+)
+# Enough to come after the tools that fit better
+_A_LOCUS_PERHAPS = 1.5
 
 
 def boost_locus(query: SearchQuery, scores: Scores) -> None:
@@ -149,9 +165,13 @@ def boost_locus(query: SearchQuery, scores: Scores) -> None:
     if "trace_locus" in query.lower:
         return
     words = set(re.findall(r"[a-z]+", query.lower))
-    if _LOCUS_RE.search(query.raw) and not words & _NO_LOCUS_WORDS:
-        if re.search(_WHILE_IT_MOVES, query.lower) or not _BY_A_CONDITION_RE.search(query.raw):
-            scores["trace_locus"] += 18.0
+    is_another_path = bool(words & _NO_LOCUS_WORDS)
+    is_made_by_moving = "construct" in words or re.search(_WHILE_IT_MOVES, query.lower)
+    is_by_a_condition = _BY_A_CONDITION_RE.search(query.raw) and not is_made_by_moving
+    if _LOCUS_RE.search(query.raw) and not is_another_path and not is_by_a_condition:
+        scores["trace_locus"] += 18.0
+    elif words & _LOCUS_WORDS and not is_another_path and not is_by_a_condition:
+        scores["trace_locus"] = min(scores["trace_locus"], _A_LOCUS_PERHAPS)
     else:
         scores.pop("trace_locus", None)
 

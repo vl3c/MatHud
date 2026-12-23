@@ -979,6 +979,13 @@ class TestCreativePrompts:
             "where does M go when P moves along the circle",
             "draw the locus of P = (a, a^2) as a varies",
             "turn on the trace of point M",
+            "P runs round the circle c1 and M is the midpoint of P and Q. Trace the path of M.",
+            "What curve does the circumcentre of triangle ABP follow while P moves along the segment?",
+            "draw the path of M",
+            "as P moves on the circle, trace M",
+            "draw M's path as P moves",
+            "draw the curve that point M follows",
+            "let P run round the circle and draw what M traces",
         ):
             assert _top_n(self.service, query)[0] == "trace_locus", query
 
@@ -989,6 +996,9 @@ class TestCreativePrompts:
             "what is the trace of the matrix [[1,2],[3,4]]",
             "trace the function f",
             "delete the path L1",
+            "locus of points equidistant from A and B",
+            "trace A to B with a segment",
+            "find a path from node A to node B",
             "animate point P along the circle",
             "draw a triangle followed by its centroid",
             "circle drawn by center and radius",
