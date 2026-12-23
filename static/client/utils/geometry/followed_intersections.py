@@ -103,8 +103,9 @@ def intersection_place(inputs: Sequence[Any], params: Mapping[str, Any]) -> Poin
         inputs: The two objects, a line given by two points
         params: ``which`` intersection it is and ``of`` how many (see the module); ``extended``, the
             positions (0, 1) of the objects that are whole lines and not segments; ``x_range`` for
-            functions without bounds of their own; ``placed_together``, (which, place) of every point placed with this one, itself included;
-            ``nearby``, True while a slider moves; ``hidden``, whether the point has no place now
+            functions without bounds of their own; ``placed_together``,
+            (which, place) of every point placed with this one, itself included; ``nearby``, True
+            while a slider moves; ``hidden``, whether the point has no place now
 
     Raises:
         ValueError: If the objects do not meet there now (why, for the middle of a sentence)
