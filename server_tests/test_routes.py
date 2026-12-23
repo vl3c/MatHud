@@ -111,6 +111,17 @@ class TestRoutes(unittest.TestCase):
 
         self.assertTrue(os.path.exists(os.path.join(workspaces_dir, "keep_me.json")))
 
+    def test_workspace_name_with_a_space_is_refused_with_the_rule(self) -> None:
+        self._use_temp_workspaces_dir()
+        for response in (
+            self.client.post("/save_workspace", json={"state": {"test": "data"}, "name": "My Project"}),
+            self.client.post("/delete_workspace", json={"name": "My Project"}),
+        ):
+            self.assertEqual(response.status_code, 400)
+            self.assertIn("letters, digits, underscores and hyphens", response.get_json()["message"])
+        response = self.client.get("/load_workspace?name=My%20Project")
+        self.assertIn("letters, digits, underscores and hyphens", response.get_json()["message"])
+
     @patch("server.openai_completions_api.OpenAIChatCompletionsAPI.create_chat_completion")
     def test_send_message(self, mock_chat: Mock) -> None:
         """Test the send_message route."""
