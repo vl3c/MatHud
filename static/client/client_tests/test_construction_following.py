@@ -230,7 +230,7 @@ class TestConstructingAgain(_FollowingCase):
 
     def test_a_deleted_circle_is_drawn_again_on_its_centre(self) -> None:
         self.ok("construct_circumcircle", triangle_name="ABC", name="O")
-        self.ok("delete_circle", name="circumcircle_ABC")
+        self.ok("delete_object", name="circumcircle_ABC", object_type="circle")
         self.assertIn("centre of the circumcircle", describe_construction(self.follower.records[0]))
         self.ok("construct_circumcircle", triangle_name="ABC", name="O")
         self.assertIs(self.circle("circumcircle_ABC").center, self.point("O"))
@@ -374,7 +374,7 @@ class TestRunsOfMoves(_FollowingCase):
 
     def test_points_given_new_coordinates_with_the_midpoint_worked_out(self) -> None:
         places = {"A": (0.5, 1), "B": (5.12, 0), "M": (2.81, 0.5)}
-        self.ok("delete_polygon", name="ABC")
+        self.ok("delete_object", name="ABC", object_type="polygon")
         self.results_of(
             *(("update_point", {"point_name": name, "new_x": x, "new_y": y}) for name, (x, y) in places.items())
         )
@@ -422,7 +422,7 @@ class TestRunsOfMoves(_FollowingCase):
     def test_deleted_by_name_after_it_followed(self) -> None:
         self.results_of(
             ("translate_object", {"name": "A", "x_offset": 2, "y_offset": 2}),
-            ("delete_point", {"x": 3, "y": 0, "name": "M"}),
+            ("delete_object", {"name": "M", "object_type": "point"}),
         )
         self.assertIsNone(self.canvas.get_point_by_name("M"))
 
@@ -453,7 +453,7 @@ class TestRunsOfMoves(_FollowingCase):
 class TestDeletedPartsOfConstructions(_FollowingCase):
     def test_without_an_input_the_rest_stays(self) -> None:
         self.ok("construct_midpoint", segment_name="AB", name="M")
-        result = self.ok("delete_point", x=0, y=0)
+        result = self.ok("delete_object", name="A", object_type="point")
         self.assertIn("M no longer follows as the midpoint of A and B: A was deleted.", result)
         self.assert_at("M", 3, 0)
 
@@ -465,14 +465,14 @@ class TestDeletedPartsOfConstructions(_FollowingCase):
 
     def test_a_deleted_circle_leaves_its_centre_following(self) -> None:
         self.ok("construct_circumcircle", triangle_name="ABC", name="O")
-        self.assertNotIn("follow", self.ok("delete_circle", name="circumcircle_ABC"))
+        self.assertNotIn("follow", self.ok("delete_object", name="circumcircle_ABC", object_type="circle"))
         self.reload()
         self.move("B", 2, 0)
         self.assertAlmostEqual(self.point("O").x, 4)
 
     def test_deleting_the_constructed_point_drops_the_record(self) -> None:
         self.ok("construct_midpoint", segment_name="AB", name="M")
-        self.assertNotIn("follow", self.ok("delete_point", x=3, y=0))
+        self.assertNotIn("follow", self.ok("delete_object", name="M", object_type="point"))
         self.assertEqual(self.follower.records, [])
         self.assertNotIn("Constructions", self.state())
 
@@ -532,7 +532,7 @@ class TestUndefinedConstructions(_FollowingCase):
 
     def test_freed_while_hidden_the_note_says_it_is_shown(self) -> None:
         self._flatten()
-        result = self.ok("delete_point", x=self.point("C").x, y=self.point("C").y, name="C")
+        result = self.ok("delete_object", name="C", object_type="point")
         self.assertIn("C was deleted; shown again at their last places", result)
 
     def test_moved_while_hidden_it_is_free_and_visible(self) -> None:
@@ -629,13 +629,13 @@ class TestArcsOnFollowingCircles(_FollowingCase):
     def test_an_end_moved_in_the_same_batch(self) -> None:
         for names in (("A", "B", "C", "D"), ("D", "C", "B", "A")):
             self._square_with_an_arc_to_its_fourth_corner()
-            self.ok("delete_polygon", name="ABCD")
+            self.ok("delete_object", name="ABCD", object_type="polygon")
             self.run_batch(*(("translate_object", {"name": name, "x_offset": 4, "y_offset": 0}) for name in names))
             self.assert_at("D", 4, 4)
 
     def test_an_end_that_two_arcs_share_is_carried_once(self) -> None:
         self._square_with_an_arc_to_its_fourth_corner()
-        self.ok("delete_polygon", name="ABCD")
+        self.ok("delete_object", name="ABCD", object_type="polygon")
         self.managers.arc_manager.create_circle_arc(point1_name="D", point2_name="A", circle_name="c1")
         self.run_batch(*(("translate_object", {"name": name, "x_offset": 4, "y_offset": 0}) for name in "ABC"))
         self.assert_at("D", 4, 4)

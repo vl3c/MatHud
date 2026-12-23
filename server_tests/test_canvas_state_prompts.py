@@ -397,10 +397,10 @@ class TestCanvasChangesAfterToolCalls(CanvasFormatEnv):
         api.add_prompt_to_history(user_prompt())
         api.store_reply("", TWO_CALLS)
         api.add_prompt_to_history(results_prompt(STATE_AFTER))
-        api.store_reply("", [{"id": "call_c", "function": {"name": "delete_point", "arguments": "{}"}}])
+        api.store_reply("", [{"id": "call_c", "function": {"name": "delete_object", "arguments": "{}"}}])
         final_state = json.loads(json.dumps(STATE_AFTER))
         final_state["Points"].pop()
-        entries = [{"tool_call_id": "call_c", "result": {"delete_point(point_name:C)": "Call successful!"}}]
+        entries = [{"tool_call_id": "call_c", "result": {"delete_object(name:C)": "Deleted the point C."}}]
         prompt = json.loads(results_prompt(final_state))
         prompt["tool_call_results"] = json.dumps(entries)
         api.add_prompt_to_history(json.dumps(prompt))

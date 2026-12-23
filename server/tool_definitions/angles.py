@@ -47,22 +47,6 @@ ANGLE_TOOLS: List[Dict[str, Any]] = [
     {
         "type": "function",
         "function": {
-            "name": "delete_angle",
-            "description": "Removes an angle by its name, with its arm segments unless another polygon, angle, graph or other object still uses them. Points stay.",
-            "strict": True,
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "name": {"type": "string", "description": "The name of the angle to remove (e.g., 'angle_ABC')."}
-                },
-                "required": ["name"],
-                "additionalProperties": False,
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
             "name": "update_angle",
             "description": "Updates editable properties of an existing angle (currently just its color).",
             "strict": True,

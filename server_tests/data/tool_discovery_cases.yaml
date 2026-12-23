@@ -2,8 +2,8 @@
   "metadata": {
     "schema_version": 1,
     "description": "Tool discovery benchmark cases for search_tools semantic routing.",
-    "expected_tool_count": 116,
-    "expected_tool_hash": "efab8cfa88fdc1823290f02d1853769fb4a65e04628a9f42054b9f4eec8edb4c",
+    "expected_tool_count": 99,
+    "expected_tool_hash": "b89f11ddea294a579ac1a9942eb6a7aaa0bea9d6d32173f483405a92d0367d03",
     "confusion_clusters": {
       "convert_cluster": [
         "convert",
@@ -54,7 +54,7 @@
       "parameter_cluster": [
         "set_parameter",
         "animate_parameter",
-        "delete_parameter",
+        "delete_object",
         "draw_function"
       ]
     },
@@ -535,7 +535,7 @@
       "id": "m_delete_angle",
       "query": "Delete the existing angle from the drawing.",
       "expected_any": [
-        "delete_angle"
+        "delete_object"
       ],
       "forbidden": [
         "search_tools"
@@ -547,7 +547,7 @@
       "id": "m_delete_circle",
       "query": "Delete the existing circle from the drawing.",
       "expected_any": [
-        "delete_circle"
+        "delete_object"
       ],
       "forbidden": [
         "search_tools"
@@ -559,7 +559,7 @@
       "id": "m_delete_circle_arc",
       "query": "Delete the existing circle arc from the drawing.",
       "expected_any": [
-        "delete_circle_arc"
+        "delete_object"
       ],
       "forbidden": [
         "search_tools"
@@ -571,7 +571,7 @@
       "id": "m_delete_colored_area",
       "query": "Delete the existing colored area from the drawing.",
       "expected_any": [
-        "delete_colored_area"
+        "delete_object"
       ],
       "forbidden": [
         "search_tools"
@@ -583,7 +583,7 @@
       "id": "m_delete_ellipse",
       "query": "Delete the existing ellipse from the drawing.",
       "expected_any": [
-        "delete_ellipse"
+        "delete_object"
       ],
       "forbidden": [
         "search_tools"
@@ -595,7 +595,7 @@
       "id": "m_delete_function",
       "query": "Delete the existing function from the drawing.",
       "expected_any": [
-        "delete_function"
+        "delete_object"
       ],
       "forbidden": [
         "search_tools"
@@ -607,7 +607,7 @@
       "id": "m_delete_graph",
       "query": "Delete the existing graph from the drawing.",
       "expected_any": [
-        "delete_graph"
+        "delete_object"
       ],
       "forbidden": [
         "search_tools"
@@ -619,7 +619,7 @@
       "id": "m_delete_label",
       "query": "Delete the existing label from the drawing.",
       "expected_any": [
-        "delete_label"
+        "delete_object"
       ],
       "forbidden": [
         "search_tools"
@@ -631,7 +631,7 @@
       "id": "m_delete_parametric_function",
       "query": "Delete the existing parametric function from the drawing.",
       "expected_any": [
-        "delete_parametric_function"
+        "delete_object"
       ],
       "forbidden": [
         "search_tools"
@@ -643,7 +643,7 @@
       "id": "m_delete_piecewise_function",
       "query": "Delete the existing piecewise function from the drawing.",
       "expected_any": [
-        "delete_piecewise_function"
+        "delete_object"
       ],
       "forbidden": [
         "search_tools"
@@ -655,7 +655,7 @@
       "id": "m_delete_plot",
       "query": "Delete the existing plot from the drawing.",
       "expected_any": [
-        "delete_plot"
+        "delete_object"
       ],
       "forbidden": [
         "search_tools"
@@ -667,7 +667,7 @@
       "id": "m_delete_point",
       "query": "Delete the existing point from the drawing.",
       "expected_any": [
-        "delete_point"
+        "delete_object"
       ],
       "forbidden": [
         "search_tools"
@@ -679,7 +679,7 @@
       "id": "m_delete_polygon",
       "query": "Delete the existing polygon from the drawing.",
       "expected_any": [
-        "delete_polygon"
+        "delete_object"
       ],
       "forbidden": [
         "search_tools"
@@ -691,7 +691,7 @@
       "id": "m_delete_segment",
       "query": "Delete the existing segment from the drawing.",
       "expected_any": [
-        "delete_segment"
+        "delete_object"
       ],
       "forbidden": [
         "search_tools"
@@ -703,7 +703,7 @@
       "id": "m_delete_vector",
       "query": "Delete the existing vector from the drawing.",
       "expected_any": [
-        "delete_vector"
+        "delete_object"
       ],
       "forbidden": [
         "search_tools"
@@ -3674,7 +3674,7 @@
       "id": "polar_delete",
       "query": "Delete the polar curve f_polar.",
       "expected_any": [
-        "delete_polar_function"
+        "delete_object"
       ],
       "forbidden": [
         "search_tools"
@@ -4516,7 +4516,7 @@
       "id": "delete_cobweb_plot",
       "query": "Remove the cobweb diagram.",
       "expected_any": [
-        "delete_plot"
+        "delete_object"
       ],
       "forbidden": [
         "search_tools"
@@ -4687,7 +4687,7 @@
       "id": "delete_implicit_curve_by_name",
       "query": "Delete the implicit curve c1.",
       "expected_any": [
-        "delete_implicit_curve"
+        "delete_object"
       ],
       "forbidden": [
         "search_tools"
@@ -4711,7 +4711,7 @@
       "id": "delete_shaded_region",
       "query": "Delete the shaded region R1.",
       "expected_any": [
-        "delete_colored_area"
+        "delete_object"
       ],
       "forbidden": [
         "search_tools"
@@ -4911,7 +4911,7 @@
       "id": "c_parameter_delete",
       "query": "Delete the slider k.",
       "expected_any": [
-        "delete_parameter"
+        "delete_object"
       ],
       "forbidden": [
         "search_tools"
@@ -5016,7 +5016,7 @@
       "id": "c_parameter_delete_bare",
       "query": "Delete k.",
       "expected_any": [
-        "delete_parameter"
+        "delete_object"
       ],
       "forbidden": [
         "search_tools"

@@ -62,11 +62,11 @@ def test_destructive_tools_rank_after_other_matches_without_destructive_verb(ser
 @pytest.mark.parametrize(
     "query, expected",
     [
-        ("delete the function f", "delete_function"),
-        ("remove point A", "delete_point"),
+        ("delete the function f", "delete_object"),
+        ("remove point A", "delete_object"),
         ("clear the canvas", "clear_canvas"),
         ("wipe everything clean and start fresh", "clear_canvas"),
-        ("get rid of the circle", "delete_circle"),
+        ("get rid of the circle", "delete_object"),
     ],
 )
 def test_destructive_verbs_still_find_destructive_tools(service: ToolSearchService, query: str, expected: str) -> None:
@@ -86,11 +86,11 @@ def test_run_tests_only_offered_for_test_queries(service: ToolSearchService) -> 
 @pytest.mark.parametrize(
     "query, expected",
     [
-        ("deletes the function f", "delete_function"),
-        ("deleting the circle", "delete_circle"),
-        ("erasing segment AB", "delete_segment"),
-        ("drop the triangle", "delete_polygon"),
-        ("removing point A", "delete_point"),
+        ("deletes the function f", "delete_object"),
+        ("deleting the circle", "delete_object"),
+        ("erasing segment AB", "delete_object"),
+        ("drop the triangle", "delete_object"),
+        ("removing point A", "delete_object"),
         ("clearing the canvas", "clear_canvas"),
     ],
 )
@@ -109,12 +109,12 @@ def test_drop_a_perpendicular_is_not_a_delete(service: ToolSearchService) -> Non
 def test_confidence_is_best_raw_score_even_when_demoted(
     service: ToolSearchService, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def boost_delete_circle(query: SearchQuery, scores: Scores) -> None:
-        scores["delete_circle"] += 50.0
+    def boost_delete_object(query: SearchQuery, scores: Scores) -> None:
+        scores["delete_object"] += 50.0
 
-    monkeypatch.setattr("server.tool_search.local_search.INTENT_RULES", (boost_delete_circle,))
+    monkeypatch.setattr("server.tool_search.local_search.INTENT_RULES", (boost_delete_object,))
     names = _names(service, "show the circle")
-    assert names[0] != "delete_circle"
+    assert names[0] != "delete_object"
     assert service._last_local_top_score >= 50.0
 
 

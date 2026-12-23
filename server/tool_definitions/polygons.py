@@ -77,40 +77,6 @@ POLYGON_TOOLS: List[Dict[str, Any]] = [
     {
         "type": "function",
         "function": {
-            "name": "delete_polygon",
-            "description": "Deletes a polygon by name or by matching a set of vertex coordinates. Specify polygon_type to limit the search. Its vertex points stay, and so do edges that another polygon, angle, graph or other object still uses.",
-            "strict": True,
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "polygon_type": {
-                        "type": ["string", "null"],
-                        "description": "Optional polygon classification (triangle, quadrilateral, rectangle, square, pentagon, hexagon, heptagon, octagon, nonagon, decagon, or generic).",
-                    },
-                    "name": {"type": ["string", "null"], "description": "Existing name of the polygon to delete."},
-                    "vertices": {
-                        "type": "array",
-                        "minItems": 3,
-                        "description": "Ordered list of polygon vertex coordinates used for lookup.",
-                        "items": {
-                            "type": "object",
-                            "properties": {
-                                "x": {"type": "number", "description": "X coordinate of the vertex."},
-                                "y": {"type": "number", "description": "Y coordinate of the vertex."},
-                            },
-                            "required": ["x", "y"],
-                            "additionalProperties": False,
-                        },
-                    },
-                },
-                "required": ["polygon_type", "name", "vertices"],
-                "additionalProperties": False,
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
             "name": "update_polygon",
             "description": "Updates editable properties of an existing polygon (currently just color). Provide null for fields that should remain unchanged.",
             "strict": True,

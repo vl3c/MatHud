@@ -174,20 +174,23 @@ class TestPlotToolSchemas(unittest.TestCase):
         name = _require_dict(props.get("name"), "name")
         self.assertEqual(name.get("type"), ["string", "null"])
 
-    def test_delete_plot_schema(self) -> None:
-        tool = _find_tool("delete_plot")
+    def test_delete_object_schema(self) -> None:
+        tool = _find_tool("delete_object")
         fn = _require_dict(tool.get("function"), "function")
         self.assertTrue(fn.get("strict"))
 
-        params = self._get_params("delete_plot")
-        props = _require_dict(params.get("properties"), "delete_plot.properties")
-        required = _require_list(params.get("required"), "delete_plot.required")
+        params = self._get_params("delete_object")
+        props = _require_dict(params.get("properties"), "delete_object.properties")
+        required = _require_list(params.get("required"), "delete_object.required")
 
-        self.assertEqual(list(props.keys()), ["name"])
-        self.assertEqual(required, ["name"])
+        self.assertEqual(list(props.keys()), ["name", "object_type"])
+        self.assertEqual(required, ["name", "object_type"])
 
-        name = _require_dict(props.get("name"), "delete_plot.name")
+        name = _require_dict(props.get("name"), "delete_object.name")
         self.assertEqual(name.get("type"), "string")
+        object_type = _require_dict(props.get("object_type"), "delete_object.object_type")
+        self.assertEqual(object_type.get("type"), ["string", "null"])
+        self.assertIn("plot", _require_list(object_type.get("enum"), "delete_object.object_type.enum"))
 
     def test_compute_descriptive_statistics_schema(self) -> None:
         tool = _find_tool("compute_descriptive_statistics")

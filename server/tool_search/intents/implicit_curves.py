@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import re
-from typing import Optional
 
 from server.tool_search.intents.polar_curves import POLAR_EDIT_WORDS, POLAR_UPDATE_VERBS
 from server.tool_search.intents.relations_in_x_and_y import (
@@ -26,19 +25,20 @@ def boost_implicit_tools(query: SearchQuery, scores: Scores) -> None:
     """Implicit curves and inequality regions: drawing them, and editing them by name.
 
     A relation in x and y (implicit_intent) puts draw_implicit_curve or shade_inequality
-    first; "delete the implicit curve c1" and "make implicit curve c1 blue" go to its delete
-    and update tools; deleting or recolouring a shaded region or area goes to the colored
-    area tools, which edit shaded inequality regions too.
+    first; "make implicit curve c1 blue" goes to its update tool; recolouring a shaded region
+    or area goes to update_colored_area, which edits shaded inequality regions too. A query
+    that deletes one of them is left to delete_object (boost_deletion).
     """
     if "implicit" in query.words and query.words & {"differentiation", "differentiate", "derivative", "dy"}:
         # Implicit differentiation: derivatives of F(x, y), not a curve to draw
         scores["derive"] += 8.0
-        for name in ("draw_implicit_curve", "update_implicit_curve", "delete_implicit_curve"):
+        for name in ("draw_implicit_curve", "update_implicit_curve"):
             scores.pop(name, None)
         return
-    edit_tool = _implicit_curve_edit_tool(query)
-    if edit_tool is not None:
-        scores[edit_tool] += 12.0
+    if _deletes(query) and (_names_implicit_curve(query) or implicit_intent(query.lower) is not None):
+        return
+    if _updates_implicit_curve(query):
+        scores["update_implicit_curve"] += 12.0
         return
     if _asks_for_implicit_curve(query):
         scores["draw_implicit_curve"] += 8.0
@@ -48,10 +48,9 @@ def boost_implicit_tools(query: SearchQuery, scores: Scores) -> None:
         return
     if explicit_function(query.lower):
         _keep_function_tool_first(scores)
-    area_tool = _colored_area_edit_tool(query)
-    if area_tool is not None:
+    if _updates_colored_area(query):
         # An existing area, so above the create tools that "region" and "shaded" boost
-        scores[area_tool] = max(scores[area_tool], _leading_score(scores)) + 2.0
+        scores["update_colored_area"] = max(scores["update_colored_area"], _leading_score(scores)) + 2.0
 
 
 def _deletes(query: SearchQuery) -> bool:
@@ -70,13 +69,9 @@ def _names_implicit_curve(query: SearchQuery) -> bool:
     return "implicit" in query.words and bool(query.words & {"curve", "curves", "plot", "graph"})
 
 
-def _implicit_curve_edit_tool(query: SearchQuery) -> Optional[str]:
-    """The tool that deletes or updates an implicit curve called one, if a query asks for that."""
-    if not _names_implicit_curve(query):
-        return None
-    if _deletes(query):
-        return "delete_implicit_curve"
-    return "update_implicit_curve" if _edits(query) and not query.words & GRAPH_VERBS else None
+def _updates_implicit_curve(query: SearchQuery) -> bool:
+    """Whether a query asks to change an implicit curve called one."""
+    return _names_implicit_curve(query) and _edits(query) and not query.words & GRAPH_VERBS
 
 
 def _asks_for_implicit_curve(query: SearchQuery) -> bool:
@@ -97,9 +92,6 @@ def _keep_function_tool_first(scores: Scores) -> None:
 
 def _boost_relation(intent: str, query: SearchQuery, scores: Scores) -> None:
     """The tools for an equation ("curve") or an inequality ("region") in x and y."""
-    if _deletes(query):
-        scores["delete_implicit_curve" if intent == "curve" else "delete_colored_area"] += 12.0
-        return
     drawn = "shade_inequality" if intent == "region" else "draw_implicit_curve"
     leading = _leading_score(scores)
     if intent == "curve" and "implicit" not in query.words and query.words & {"circle", "ellipse"}:
@@ -126,19 +118,16 @@ def _boost_measured_relation(drawn: str, leading: float, scores: Scores) -> None
             scores[name] = scores[drawn] - 0.005
 
 
-def _colored_area_edit_tool(query: SearchQuery) -> Optional[str]:
-    """The tool that deletes or updates a shaded region already drawn, if a query asks for that:
-    "delete the shaded region R1", "make the region R1 red"."""
-    if not _names_shaded_area(query) or _asks_for_new_area(query) or _deletes_another_object(query):
-        return None
-    if _deletes(query):
-        return "delete_colored_area"
+def _updates_colored_area(query: SearchQuery) -> bool:
+    """Whether a query asks to change a shaded region already drawn: "make the region R1 red"."""
+    if not _names_shaded_area(query) or _asks_for_new_area(query) or _deletes(query):
+        return False
     # "change the opacity of the shaded region", "make the region R1 red"; not "color
     # the region enclosed by AB, BC" (a new area)
     names_object = re.search(r"\b[a-z]\w*\d+\b", query.lower) is not None
-    if query.words & (POLAR_UPDATE_VERBS | {"set", "opacity", "transparency"}) or (_edits(query) and names_object):
-        return "update_colored_area"
-    return None
+    return bool(query.words & (POLAR_UPDATE_VERBS | {"set", "opacity", "transparency"})) or (
+        _edits(query) and names_object
+    )
 
 
 def _names_shaded_area(query: SearchQuery) -> bool:
@@ -156,12 +145,3 @@ def _asks_for_new_area(query: SearchQuery) -> bool:
         return True
     names_area = re.search(r"\b(?:region|area)\s+[a-z]\w*\d", query.lower) is not None
     return not names_area and bool(query.words & {"create", "draw", "plot", "graph", "sketch", "fill", "shade"})
-
-
-def _deletes_another_object(query: SearchQuery) -> bool:
-    """ "delete point P in the shaded region": the point goes, not the region."""
-    pattern = (
-        r"\b(?:delete|remove|erase)\s+(?:the\s+)?(?:point|segment|vector|triangle|circle|ellipse|polygon"
-        r"|rectangle|function|graph|label|angle|line|curve)s?\b"
-    )
-    return re.search(pattern, query.lower) is not None

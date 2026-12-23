@@ -89,6 +89,5 @@ def boost_function_graphs(query: SearchQuery, scores: Scores) -> None:
         # Penalize graph-theory tools to avoid confusion
         scores["generate_graph"] -= 3.0
         scores["analyze_graph"] -= 3.0
-        scores["delete_graph"] -= 3.0
     if query.words & {"curve", "plot"} and not (query.words & {"bar", "bars", "distribution"}):
         scores["draw_function"] += 3.0

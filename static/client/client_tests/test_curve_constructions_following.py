@@ -213,7 +213,7 @@ class TestIntersectionsFollow(_CurveCase):
     def test_without_one_of_the_objects_the_point_stays(self) -> None:
         self.draw("f", "x - 2")
         [crossing] = self.meet("AB", "f")
-        self.assertIn("no longer follows as the intersection of AB and f", self.ok("delete_function", name="f"))
+        self.assertIn("no longer follows as the intersection of AB and f", self.ok("delete_object", name="f", object_type="function"))
         self.assert_at(crossing, 2, 0)
 
     def test_reflected_as_a_whole_the_points_go_on_following(self) -> None:
@@ -369,5 +369,5 @@ class TestTangentsFollow(_CurveCase):
     def test_deleting_a_curve_frees_its_tangent(self) -> None:
         self.ok("draw_parametric_function", name="p1", x_expression="t", y_expression="t^2")
         self.ok("draw_tangent_line", curve_name="p1", parameter=1, name="PQ")
-        self.assertIn("p1 was deleted", self.ok("delete_parametric_function", name="p1"))
+        self.assertIn("p1 was deleted", self.ok("delete_object", name="p1", object_type="parametric_function"))
         self.assertEqual(self.follower.records, [])
