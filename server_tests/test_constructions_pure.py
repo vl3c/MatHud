@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Sequence
 
 import pytest
 
-from server_tests import python_path_setup  # noqa: F401  # adds static/client to the path
+from server_tests import client_renderer  # noqa: F401  # a browser stub, and static/client on the path
 
 from utils.geometry.constructions import (
     CONSTRUCTIONS,
