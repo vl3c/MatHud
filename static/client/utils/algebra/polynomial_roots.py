@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import math
 import re
-from typing import Any, List, Optional, Sequence
+from typing import Any, List, Optional, Sequence, Tuple
 
 from browser import window
 
 from expressions.expression_functions import rename_for_mathjs
 from expressions.expression_validator import ExpressionValidator
 from utils.algebra.polynomials import coefficients as tree_coefficients
+from utils.algebra.polynomials import ratio_coefficients
 from utils.cas.cas_numeric import polynomial_roots
 from utils.cas.symbolic_checks import SAMPLE_POINTS, SymbolicChecks
 
@@ -58,6 +59,63 @@ def _polynomial_coefficients(expression: str, variable: str) -> Optional[List[fl
         if expected is None or not math.isfinite(expected) or abs(expected - actual) > 1e-6 * max(1.0, abs(expected)):
             return None
     return values
+
+
+def rational_coefficients(expression: str, variable: str) -> Optional[Tuple[List[float], List[float]]]:
+    """(numerator, denominator), each [c0, c1, ...], when the expression is a ratio of polynomials
+    in variable with numeric coefficients, else None; confirmed at sample points like
+    _polynomial_coefficients."""
+    try:
+        ratio: Optional[Tuple[List[float], List[float]]] = ratio_coefficients(_math_tree(expression, variable))
+    except Exception:
+        return None
+    if ratio is None:
+        return None
+    function = SymbolicChecks.real_function(expression, variable)
+    if function is None:
+        return None
+    for point in SAMPLE_POINTS[:3]:
+        expected = function(point)
+        top, bottom = (sum(c * point**k for k, c in enumerate(values)) for values in ratio)
+        if expected is None or not math.isfinite(expected) or bottom == 0:
+            return None
+        size = max(abs(expected), sum(abs(c * point**k) for k, c in enumerate(ratio[0])) / abs(bottom))
+        if abs(expected - top / bottom) > 1e-6 * size:
+            return None
+    return ratio
+
+
+def real_roots(coefficients: Sequence[float]) -> List[float]:
+    """The distinct real roots of c0 + c1 x + ..., sorted; [] for a constant. Degrees 1 and 2
+    are solved directly, so coefficients of any size (6.63e-34) keep their roots."""
+    values = [float(c) for c in coefficients]
+    while len(values) > 1 and values[-1] == 0:
+        values.pop()
+    if len(values) == 2:
+        return [-values[0] / values[1] + 0.0]
+    if len(values) == 3:
+        return _quadratic_roots(values[2], values[1], values[0])
+    roots: List[float] = []
+    for root in polynomial_roots(values):
+        size = 1e-9 * max(1.0, abs(root))
+        if abs(root.imag) <= size and not any(abs(root.real - other) <= 1e-12 * abs(other) for other in roots):
+            roots.append(root.real)
+    return sorted(roots)
+
+
+# A discriminant this small next to its terms is 0 up to rounding: a double root
+_DOUBLE_ROOT = 1e-14
+
+
+def _quadratic_roots(a: float, b: float, c: float) -> List[float]:
+    half, product = b / 2 / a, c / a
+    discriminant = half * half - product
+    if abs(discriminant) <= _DOUBLE_ROOT * max(half * half, abs(product)):
+        return [-half + 0.0]
+    if discriminant < 0:
+        return []
+    far = -half - math.sqrt(discriminant) if half >= 0 else -half + math.sqrt(discriminant)
+    return sorted([far, product / far + 0.0])
 
 
 _OPERATOR_NODES = ("add", "subtract", "multiply", "divide", "pow", "unaryMinus", "unaryPlus")
