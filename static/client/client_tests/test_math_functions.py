@@ -51,7 +51,21 @@ from utils.geometry.segments import (
     segment_has_end_point,
     segment_matches_coordinates,
 )
-from utils.math_utils import MathUtils
+from expressions.mathjs_evaluation import evaluate
+from expressions.mathjs_functions import convert, det, pow, random, round, sqrt
+from utils.calculus.asymptotes import (
+    calculate_asymptotes_and_discontinuities,
+    calculate_corner_points,
+    calculate_horizontal_asymptotes,
+    calculate_point_discontinuities,
+    calculate_vertical_asymptotes,
+)
+from utils.calculus.derivatives import derivative
+from utils.calculus.integrals import integral, numeric_integrate
+from utils.calculus.limits import limit
+from utils.cas.equation_systems import solve_system_of_equations
+from utils.cas.equations import solve
+from utils.cas.rewrites import expand, factor, simplify
 from utils.statistics.list_statistics import mean, median, mode, pstdev, pvariance, stdev, variance
 from drawables.drawables_aggregator import Position
 from .simple_mock import SimpleMock
@@ -713,100 +727,96 @@ class TestMathFunctions(unittest.TestCase):
         self.assertEqual(get_ellipse_formula(0, 0, 1, 2), "((x - 0)**2)/1**2 + ((y - 0)**2)/2**2 = 1")
 
     def test_sqrt(self) -> None:
-        result = MathUtils.sqrt(-4)
+        result = sqrt(-4)
         self.assertEqual(result, "2i")
-        result = MathUtils.sqrt(4)
+        result = sqrt(4)
         self.assertEqual(int(result), 2)
 
     def test_pow(self) -> None:
-        result = MathUtils.pow(2, 3)
+        result = pow(2, 3)
         self.assertEqual(int(result), 8)
         matrix = [[-1, 2], [3, 1]]
-        result = MathUtils.pow(matrix, 2)
+        result = pow(matrix, 2)
         self.assertEqual(result, "[[7, 0], [0, 7]]")
 
     def test_evaluate_conversion(self) -> None:
-        result = MathUtils.convert(12.7, "cm", "inch")
+        result = convert(12.7, "cm", "inch")
         self.assertEqual(result, "5 inch")
 
     def test_evaluate_addition(self) -> None:
-        result = MathUtils.evaluate("7 + 3")
+        result = evaluate("7 + 3")
         self.assertEqual(int(result), 10)
 
     def test_evaluate_division(self) -> None:
-        result = MathUtils.evaluate("12 / (2.3 + 0.7)")
+        result = evaluate("12 / (2.3 + 0.7)")
         self.assertEqual(int(result), 4)
 
     def test_evaluate_sin(self) -> None:
-        result = MathUtils.evaluate("sin(45 deg) ^ 2")
+        result = evaluate("sin(45 deg) ^ 2")
         print(f"sin(45 deg) ^ 2 = {result}")
         self.assertAlmostEqual(float(result), 0.5, places=9)
 
     def test_evaluate_js_power_symbol(self) -> None:
-        result = MathUtils.evaluate("9^2 / 3")
+        result = evaluate("9^2 / 3")
         self.assertEqual(int(result), 27)
 
     def test_evaluate_py_power_symbol(self) -> None:
-        result = MathUtils.evaluate("9**2 / 3")
+        result = evaluate("9**2 / 3")
         self.assertEqual(int(result), 27)
 
     def test_evaluate_complex(self) -> None:
-        result = MathUtils.evaluate("1 + 2i + 1j")
+        result = evaluate("1 + 2i + 1j")
         self.assertEqual(result, "1 + 3i")
 
     def test_evaluate_scientific_notation(self) -> None:
-        self.assertAlmostEqual(float(MathUtils.evaluate("1e-5")), 1e-5)
-        self.assertAlmostEqual(float(MathUtils.evaluate("2.5E+3")), 2500.0)
-        self.assertAlmostEqual(float(MathUtils.evaluate("6.02e23*2")) / 1.204e24, 1.0)
-        self.assertAlmostEqual(float(MathUtils.evaluate("2x + 1e3", {"x": 2})), 1004.0)
+        self.assertAlmostEqual(float(evaluate("1e-5")), 1e-5)
+        self.assertAlmostEqual(float(evaluate("2.5E+3")), 2500.0)
+        self.assertAlmostEqual(float(evaluate("6.02e23*2")) / 1.204e24, 1.0)
+        self.assertAlmostEqual(float(evaluate("2x + 1e3", {"x": 2})), 1004.0)
 
     def test_evaluate_population_and_sample_spread(self) -> None:
         data = "[2, 4, 4, 4, 5, 5, 7, 9]"
         # pstdev and pvariance are python-only; the Python path's stdev is the sample figure too
-        self.assertEqual(float(MathUtils.evaluate(f"pstdev({data})")), 2.0)
-        self.assertEqual(float(MathUtils.evaluate(f"pvariance({data})")), 4.0)
-        self.assertAlmostEqual(
-            float(MathUtils.evaluate(f"stdev({data}) - pstdev({data})")), 0.13808993529939517, places=12
-        )
-        self.assertAlmostEqual(float(MathUtils.evaluate(f"2pvariance({data})")), 8.0)
+        self.assertEqual(float(evaluate(f"pstdev({data})")), 2.0)
+        self.assertEqual(float(evaluate(f"pvariance({data})")), 4.0)
+        self.assertAlmostEqual(float(evaluate(f"stdev({data}) - pstdev({data})")), 0.13808993529939517, places=12)
+        self.assertAlmostEqual(float(evaluate(f"2pvariance({data})")), 8.0)
 
     def test_evaluate_stdev_matches_the_statistics_tool(self) -> None:
         from utils.statistics.descriptive import compute_descriptive_statistics
 
         data = [2, 4, 4, 4, 5, 5, 7, 9]
         tool = compute_descriptive_statistics(data)
-        math_js = float(MathUtils.evaluate("stdev([2, 4, 4, 4, 5, 5, 7, 9])"))
+        math_js = float(evaluate("stdev([2, 4, 4, 4, 5, 5, 7, 9])"))
         self.assertAlmostEqual(math_js, tool["sample_standard_deviation"], delta=1e-12)
-        self.assertEqual(
-            float(MathUtils.evaluate("pstdev([2, 4, 4, 4, 5, 5, 7, 9])")), tool["population_standard_deviation"]
-        )
+        self.assertEqual(float(evaluate("pstdev([2, 4, 4, 4, 5, 5, 7, 9])")), tool["population_standard_deviation"])
 
     def test_evaluate_stdev_of_one_value_is_zero_in_mathjs(self) -> None:
         # Known divergence: math.js gives 0, the statistics tool reports null and Python's stdev raises
-        self.assertEqual(float(MathUtils.evaluate("stdev([5])")), 0.0)
-        self.assertEqual(float(MathUtils.evaluate("variance([5])")), 0.0)
+        self.assertEqual(float(evaluate("stdev([5])")), 0.0)
+        self.assertEqual(float(evaluate("variance([5])")), 0.0)
 
     def test_evaluate_refuses_a_normalization_argument(self) -> None:
         # math.js's "biased" divides by n + 1; the population figures are pstdev and pvariance
         for text in ('stdev([1, 2, 3, 4], "biased")', 'std([1, 2, 3, 4], "uncorrected")', "var([1, 2], 'unbiased')"):
-            result = str(MathUtils.evaluate(text))
+            result = str(evaluate(text))
             self.assertTrue(result.startswith("Error"), f"{text}: {result}")
             self.assertIn("use pstdev or pvariance", result)
 
     def test_evaluate_large_integer_valued_results(self) -> None:
         # Results >= 2^53 used to fail converting from JavaScript ("not a big int")
-        self.assertAlmostEqual(float(MathUtils.evaluate("2^60")) / 2**60, 1.0)
-        self.assertAlmostEqual(float(MathUtils.evaluate("factorial(25)")) / math.factorial(25), 1.0)
-        self.assertAlmostEqual(float(MathUtils.evaluate("1e9^2")) / 1e18, 1.0)
-        self.assertAlmostEqual(float(MathUtils.evaluate("x^2", {"x": 1e9})) / 1e18, 1.0)
+        self.assertAlmostEqual(float(evaluate("2^60")) / 2**60, 1.0)
+        self.assertAlmostEqual(float(evaluate("factorial(25)")) / math.factorial(25), 1.0)
+        self.assertAlmostEqual(float(evaluate("1e9^2")) / 1e18, 1.0)
+        self.assertAlmostEqual(float(evaluate("x^2", {"x": 1e9})) / 1e18, 1.0)
 
     def test_evaluate_advertised_statistics_and_rounding_functions(self) -> None:
-        self.assertAlmostEqual(float(MathUtils.evaluate("stdev([2, 4, 6, 8, 10])")), 3.16227766, places=6)
-        self.assertAlmostEqual(float(MathUtils.evaluate("std([2, 4, 6, 8, 10])")), 3.16227766, places=6)
-        self.assertEqual(float(MathUtils.evaluate("trunc(2.7)")), 2.0)
-        self.assertEqual(float(MathUtils.evaluate("trunc(-2.7)")), -2.0)
+        self.assertAlmostEqual(float(evaluate("stdev([2, 4, 6, 8, 10])")), 3.16227766, places=6)
+        self.assertAlmostEqual(float(evaluate("std([2, 4, 6, 8, 10])")), 3.16227766, places=6)
+        self.assertEqual(float(evaluate("trunc(2.7)")), 2.0)
+        self.assertEqual(float(evaluate("trunc(-2.7)")), -2.0)
         for _ in range(10):
-            value = MathUtils.evaluate("randint(1, 6)")
+            value = evaluate("randint(1, 6)")
             self.assertNotIn("Error", str(value))
             self.assertEqual(float(value), int(float(value)))
             self.assertTrue(1 <= float(value) <= 6, f"randint(1, 6) out of range: {value}")
@@ -814,7 +824,7 @@ class TestMathFunctions(unittest.TestCase):
     def test_evaluate_infinite_result_message(self) -> None:
         for expr in ["exp(1000)", "log(0)", "1/0"]:
             with self.subTest(expr=expr):
-                result = MathUtils.evaluate(expr)
+                result = evaluate(expr)
                 self.assertIsInstance(result, str)
                 self.assertIn("Error", result)
                 self.assertIn("infinite", result)
@@ -825,81 +835,81 @@ class TestMathFunctions(unittest.TestCase):
         cases = {"7 % -3": -2, "-7 % 3": 2, "17 % 5": 2, "2^7 % 5": 3, "2*7 % 3": 2, "x % 3": 1.5}
         for text, expected in cases.items():
             with self.subTest(text=text):
-                self.assertEqual(float(MathUtils.evaluate(text, {"x": 7.5})), expected)
+                self.assertEqual(float(evaluate(text, {"x": 7.5})), expected)
         # A zero divisor gives the dividend, like mod() (plots drop the sample instead)
-        self.assertEqual(float(MathUtils.evaluate("5 % 0")), 5)
-        self.assertEqual(float(MathUtils.evaluate("mod(7, 0)")), 7)
+        self.assertEqual(float(evaluate("5 % 0")), 5)
+        self.assertEqual(float(evaluate("mod(7, 0)")), 7)
         for text in ("50%", "100 + 5%"):
             with self.subTest(text=text):
-                self.assertIn("Error", str(MathUtils.evaluate(text)))
+                self.assertIn("Error", str(evaluate(text)))
 
     def test_evaluate_roots_and_angles(self) -> None:
-        self.assertEqual(float(MathUtils.evaluate("nthroot(-8, 3)")), -2)
-        self.assertEqual(float(MathUtils.evaluate("nthRoot(32, 5)")), 2)
-        self.assertAlmostEqual(float(MathUtils.evaluate("nthroot(16, -2)")), 0.25)
-        self.assertIn("Error", str(MathUtils.evaluate("nthroot(-8, 2)")))  # no real even root
-        self.assertEqual(float(MathUtils.evaluate("cbrt(-27)")), -3)
+        self.assertEqual(float(evaluate("nthroot(-8, 3)")), -2)
+        self.assertEqual(float(evaluate("nthRoot(32, 5)")), 2)
+        self.assertAlmostEqual(float(evaluate("nthroot(16, -2)")), 0.25)
+        self.assertIn("Error", str(evaluate("nthroot(-8, 2)")))  # no real even root
+        self.assertEqual(float(evaluate("cbrt(-27)")), -3)
         quadrants = {(1, 1): math.pi / 4, (1, -1): 3 * math.pi / 4, (-1, -1): -3 * math.pi / 4, (-1, 1): -math.pi / 4}
         for (y, x), expected in quadrants.items():
             with self.subTest(y=y, x=x):
-                self.assertAlmostEqual(float(MathUtils.evaluate(f"atan2({y}, {x})")), expected)
-        self.assertEqual([float(MathUtils.evaluate(f"sign({v})")) for v in (-2.5, 0, 3)], [-1, 0, 1])
-        self.assertEqual(float(MathUtils.evaluate("sgn(-4)")), -1)
+                self.assertAlmostEqual(float(evaluate(f"atan2({y}, {x})")), expected)
+        self.assertEqual([float(evaluate(f"sign({v})")) for v in (-2.5, 0, 3)], [-1, 0, 1])
+        self.assertEqual(float(evaluate("sgn(-4)")), -1)
 
     def test_evaluate_gamma_and_erf(self) -> None:
-        self.assertEqual(float(MathUtils.evaluate("gamma(5)")), 24)
-        self.assertAlmostEqual(float(MathUtils.evaluate("gamma(0.5)")), math.sqrt(math.pi))
-        self.assertIn("infinite", str(MathUtils.evaluate("gamma(0)")))  # a pole
-        self.assertAlmostEqual(float(MathUtils.evaluate("erf(0.5)")), 0.5204998778130465)
+        self.assertEqual(float(evaluate("gamma(5)")), 24)
+        self.assertAlmostEqual(float(evaluate("gamma(0.5)")), math.sqrt(math.pi))
+        self.assertIn("infinite", str(evaluate("gamma(0)")))  # a pole
+        self.assertAlmostEqual(float(evaluate("erf(0.5)")), 0.5204998778130465)
 
     def test_evaluate_complex_parts(self) -> None:
-        self.assertEqual(float(MathUtils.evaluate("re(3 + 4i)")), 3)
-        self.assertEqual(float(MathUtils.evaluate("im(3 + 4i)")), 4)
-        self.assertEqual(float(MathUtils.evaluate("real(2 - i) + imag(2 - i)")), 1)
-        self.assertAlmostEqual(float(MathUtils.evaluate("arg(1 + i)")), math.pi / 4)
-        self.assertAlmostEqual(float(MathUtils.evaluate("arg(-1)")), math.pi)
-        self.assertEqual(MathUtils.evaluate("conj(3 + 4i)"), "3 - 4i")
-        self.assertEqual(MathUtils.evaluate("conjugate(3 + 4i)"), "3 - 4i")
+        self.assertEqual(float(evaluate("re(3 + 4i)")), 3)
+        self.assertEqual(float(evaluate("im(3 + 4i)")), 4)
+        self.assertEqual(float(evaluate("real(2 - i) + imag(2 - i)")), 1)
+        self.assertAlmostEqual(float(evaluate("arg(1 + i)")), math.pi / 4)
+        self.assertAlmostEqual(float(evaluate("arg(-1)")), math.pi)
+        self.assertEqual(evaluate("conj(3 + 4i)"), "3 - 4i")
+        self.assertEqual(evaluate("conjugate(3 + 4i)"), "3 - 4i")
 
     def test_evaluate_string_results_have_no_json_quotes(self) -> None:
-        self.assertEqual(MathUtils.evaluate("bin(10)"), "0b1010")
-        self.assertEqual(MathUtils.evaluate("bin(5)"), "0b101")
+        self.assertEqual(evaluate("bin(10)"), "0b1010")
+        self.assertEqual(evaluate("bin(5)"), "0b101")
 
     def test_evaluate_mode_single_and_multiple(self) -> None:
-        self.assertEqual(float(MathUtils.evaluate("mode([1, 1, 2])")), 1.0)
-        self.assertEqual(MathUtils.evaluate("mode([1, 1, 2, 2, 3])"), "[1, 2]")
-        self.assertEqual(MathUtils.evaluate("[5]"), "[5]")
+        self.assertEqual(float(evaluate("mode([1, 1, 2])")), 1.0)
+        self.assertEqual(evaluate("mode([1, 1, 2, 2, 3])"), "[1, 2]")
+        self.assertEqual(evaluate("[5]"), "[5]")
 
     def test_evaluate_factorial_expression(self) -> None:
-        result = MathUtils.evaluate("10!/(3!*(10-3)!)")
+        result = evaluate("10!/(3!*(10-3)!)")
         expected = math.factorial(10) // (math.factorial(3) * math.factorial(7))
         self.assertAlmostEqual(float(result), expected)
 
     def test_evaluate_det(self) -> None:
         matrix = [[-1, 2], [3, 1]]
-        result = MathUtils.det(matrix)
+        result = det(matrix)
         self.assertEqual(int(result), -7)
 
     def test_random(self) -> None:
-        result = MathUtils.random()
+        result = random()
         self.assertTrue(0 <= result <= 1)
 
     def test_round(self) -> None:
-        result = MathUtils.round(1.2345, 2)
+        result = round(1.2345, 2)
         self.assertEqual(result, 1.23)
 
     def test_round_matches_mathjs_on_halves(self) -> None:
         # Half away from zero, like math.js, not Python's half to even
-        self.assertEqual(MathUtils.round(2.5), 3.0)
-        self.assertEqual(MathUtils.round(-2.5), -3.0)
-        self.assertEqual(MathUtils.round(1234.5, -2), 1200.0)
-        self.assertEqual(MathUtils.round(-1250, -2), -1300.0)
-        self.assertEqual(MathUtils.round(10**20 + 1), 10**20 + 1)
-        self.assertEqual(MathUtils.evaluate("round(2.5)"), MathUtils.evaluate("round(2.5) + 0*is_prime(7)"))
+        self.assertEqual(round(2.5), 3.0)
+        self.assertEqual(round(-2.5), -3.0)
+        self.assertEqual(round(1234.5, -2), 1200.0)
+        self.assertEqual(round(-1250, -2), -1300.0)
+        self.assertEqual(round(10**20 + 1), 10**20 + 1)
+        self.assertEqual(evaluate("round(2.5)"), evaluate("round(2.5) + 0*is_prime(7)"))
 
     def test_python_only_functions_get_every_variable(self) -> None:
-        self.assertEqual(MathUtils.evaluate("mod_pow(a, 2, 7)", {"a": 3}), 2)
-        self.assertEqual(MathUtils.evaluate("is_prime(y)", {"y": 7}), "True")
+        self.assertEqual(evaluate("mod_pow(a, 2, 7)", {"a": 3}), 2)
+        self.assertEqual(evaluate("is_prime(y)", {"y": 7}), "True")
 
     def test_gcd(self) -> None:
         result = gcd(48, 18)
@@ -948,13 +958,13 @@ class TestMathFunctions(unittest.TestCase):
             arrangements(True, 2)
 
     def test_evaluate_combinatorics_functions(self) -> None:
-        result = MathUtils.evaluate("arrangements(6, 3)")
+        result = evaluate("arrangements(6, 3)")
         self.assertEqual(int(result), math.perm(6, 3))
-        result = MathUtils.evaluate("permutations(5, 2)")
+        result = evaluate("permutations(5, 2)")
         self.assertEqual(int(result), math.perm(5, 2))
-        result = MathUtils.evaluate("permutations(5)")
+        result = evaluate("permutations(5)")
         self.assertEqual(int(result), math.factorial(5))
-        result = MathUtils.evaluate("combinations(7, 4)")
+        result = evaluate("combinations(7, 4)")
         self.assertEqual(int(result), math.comb(7, 4))
 
     def test_median(self) -> None:
@@ -1010,7 +1020,7 @@ class TestMathFunctions(unittest.TestCase):
 
         # Test all zero division cases
         for expr in zero_division_cases:
-            result = MathUtils.evaluate(expr)
+            result = evaluate(expr)
             self.assertTrue(
                 isinstance(result, str) and "Error" in result, f"Expected error for expression: {expr}, got {result}"
             )
@@ -1018,7 +1028,7 @@ class TestMathFunctions(unittest.TestCase):
         # Test nested zero division cases
         # Note: The result of 0.0 for these cases is not typical and might be due to JavaScript's handling.
         for expr in nested_zero_division_cases:
-            result = MathUtils.evaluate(expr)
+            result = evaluate(expr)
             if expr in ["1/(2/(1-1))", "1/9*(3-3)", "1/9*3*(1-1)", "1/3*2*(5-5)*4", "2/(1/(1-1))"]:
                 self.assertEqual(result, 0.0, f"Expected 0.0 for expression: {expr}, got {result}")
             elif expr == "1/((3-3)/(4-4))":  # JavaScript returns nan for this case
@@ -1030,7 +1040,7 @@ class TestMathFunctions(unittest.TestCase):
                 )
 
         # Test with variables
-        result = MathUtils.evaluate("10/(x-2)", {"x": 2})
+        result = evaluate("10/(x-2)", {"x": 2})
         self.assertTrue(
             isinstance(result, str) and "Error" in result, f"Expected error for expression with x=2, got {result}"
         )
@@ -1060,7 +1070,7 @@ class TestMathFunctions(unittest.TestCase):
 
         # Test all valid division cases
         for expr in valid_division_cases:
-            result = MathUtils.evaluate(expr, {"x": 5})  # Using x=5 for variable cases
+            result = evaluate(expr, {"x": 5})  # Using x=5 for variable cases
             self.assertFalse(
                 isinstance(result, str) and "Error" in result,
                 f"Unexpected error for valid expression: {expr}, got {result}",
@@ -1070,7 +1080,7 @@ class TestMathFunctions(unittest.TestCase):
             )
 
         # Test with different variable values
-        result = MathUtils.evaluate("1/(x+1)", {"x": -1})  # Should raise error
+        result = evaluate("1/(x+1)", {"x": -1})  # Should raise error
         self.assertTrue(
             isinstance(result, str) and "Error" in result, f"Expected error for expression with x=-1, got {result}"
         )
@@ -1085,7 +1095,7 @@ class TestMathFunctions(unittest.TestCase):
         ]
 
         for expr, should_raise in edge_cases:
-            result = MathUtils.evaluate(expr)
+            result = evaluate(expr)
             if should_raise:
                 self.assertTrue(
                     isinstance(result, str) and "Error" in result, f"Expected error for edge case: {expr}, got {result}"
@@ -1100,37 +1110,37 @@ class TestMathFunctions(unittest.TestCase):
                 )
 
     def test_limit(self) -> None:
-        result = MathUtils.limit("sin(x) / x", "x", 0)
+        result = limit("sin(x) / x", "x", 0)
         result = float(result)  # convert result to float
         self.assertEqual(result, 1.0)
 
     def test_derivative(self) -> None:
-        result = MathUtils.derivative("x^2", "x")
+        result = derivative("x^2", "x")
         self.assertEqual(result, "2*x")
 
     def test_integral_indefinite(self) -> None:
-        result = MathUtils.integral("x^2", "x")
-        result = MathUtils.simplify(result)  # simplify the result
+        result = integral("x^2", "x")
+        result = simplify(result)  # simplify the result
         self.assertEqual(result, "x^3/3")
 
     def test_integral(self) -> None:
-        self.assertEqual(MathUtils.integral("x^2", "x", 0, 1), "1/3")
+        self.assertEqual(integral("x^2", "x", 0, 1), "1/3")
         with WithoutSympy():
-            self.assertAlmostEqual(value_of(MathUtils.integral("x^2", "x", 0, 1)), 1 / 3, places=9)
+            self.assertAlmostEqual(value_of(integral("x^2", "x", 0, 1)), 1 / 3, places=9)
 
     def test_numeric_integrate_simpson(self) -> None:
-        result = MathUtils.numeric_integrate("x^2", "x", 0, 1, "simpson", 200)
+        result = numeric_integrate("x^2", "x", 0, 1, "simpson", 200)
         self.assertAlmostEqual(float(result["value"]), 1.0 / 3.0, places=8)
         self.assertGreaterEqual(float(result["error_estimate"]), 0.0)
 
     def test_numeric_integrate_equal_and_reversed_bounds(self) -> None:
-        self.assertEqual(float(MathUtils.numeric_integrate("x", "x", 1, 1, "trapezoid", 10)["value"]), 0.0)
-        forward = MathUtils.numeric_integrate("x^2", "x", 0, 1, "simpson", 50)
-        backward = MathUtils.numeric_integrate("x^2", "x", 1, 0, "simpson", 50)
+        self.assertEqual(float(numeric_integrate("x", "x", 1, 1, "trapezoid", 10)["value"]), 0.0)
+        forward = numeric_integrate("x^2", "x", 0, 1, "simpson", 50)
+        backward = numeric_integrate("x^2", "x", 1, 0, "simpson", 50)
         self.assertAlmostEqual(float(backward["value"]), -float(forward["value"]), places=12)
 
     def test_numeric_integrate_none_method_and_steps_use_defaults(self) -> None:
-        result = MathUtils.numeric_integrate("x^2", "x", 0, 1, None, None)
+        result = numeric_integrate("x^2", "x", 0, 1, None, None)
         self.assertEqual(result["steps"], 400)
         self.assertAlmostEqual(float(result["value"]), 1.0 / 3.0, places=8)
 
@@ -1138,11 +1148,11 @@ class TestMathFunctions(unittest.TestCase):
         for expression, lower, upper in (("1/x", -1, 2), ("1/x^2", -1, 1), ("tan(x)", 0, 2)):
             with self.subTest(expression=expression):
                 with self.assertRaises(ValueError) as ctx:
-                    MathUtils.numeric_integrate(expression, "x", lower, upper, "simpson", 100)
+                    numeric_integrate(expression, "x", lower, upper, "simpson", 100)
                 self.assertIn("singular or undefined", str(ctx.exception))
 
     def test_numeric_integrate_endpoint_singularity_falls_back_to_midpoint(self) -> None:
-        result = MathUtils.numeric_integrate("log(x)", "x", 0, 1, "simpson", 200)
+        result = numeric_integrate("log(x)", "x", 0, 1, "simpson", 200)
         self.assertAlmostEqual(float(result["value"]), -1.0, places=2)
         self.assertIn("midpoint", result["warning"])
 
@@ -1150,65 +1160,65 @@ class TestMathFunctions(unittest.TestCase):
         # ln, x(x+1) and |x| as math.js cannot read them
         for expression, expected in (("ln(x)", 2 * math.log(2) - 1), ("x(x+1)", 23 / 6), ("|x-2|", 0.5)):
             with self.subTest(expression=expression):
-                result = MathUtils.numeric_integrate(expression, "x", 1, 2, "simpson", 200)
+                result = numeric_integrate(expression, "x", 1, 2, "simpson", 200)
                 self.assertAlmostEqual(float(result["value"]), expected, places=8)
 
     def test_numeric_integrate_rejects_too_many_steps(self) -> None:
         with self.assertRaises(ValueError):
-            MathUtils.numeric_integrate("x", "x", 0, 1, "midpoint", 10001)
+            numeric_integrate("x", "x", 0, 1, "midpoint", 10001)
 
     def test_simplify(self) -> None:
-        self.assertEqual(MathUtils.simplify("x^2 + 2*x + 1"), "x^2+2*x+1")
-        self.assertEqual(MathUtils.simplify("(n+1)!/n!"), "n+1")
+        self.assertEqual(simplify("x^2 + 2*x + 1"), "x^2+2*x+1")
+        self.assertEqual(simplify("(n+1)!/n!"), "n+1")
 
     def test_simplify_gives_exact_arithmetic(self) -> None:
-        self.assertEqual(MathUtils.simplify("1/3 + 1/4"), "7/12")
-        self.assertEqual(MathUtils.simplify("sqrt(12)"), "2*sqrt(3)")
-        self.assertEqual(MathUtils.simplify("0.1 + 0.2"), "3/10")
+        self.assertEqual(simplify("1/3 + 1/4"), "7/12")
+        self.assertEqual(simplify("sqrt(12)"), "2*sqrt(3)")
+        self.assertEqual(simplify("0.1 + 0.2"), "3/10")
 
     def test_simplify_remainder(self) -> None:
-        self.assertEqual(MathUtils.simplify("mod(-7, 3)"), "2")
-        self.assertEqual(MathUtils.simplify("17 % 5"), "2")
+        self.assertEqual(simplify("mod(-7, 3)"), "2")
+        self.assertEqual(simplify("17 % 5"), "2")
 
     def test_expand(self) -> None:
-        self.assertEqual(MathUtils.expand("(x + 1)^2"), "x^2+2*x+1")
-        self.assertEqual(MathUtils.expand("x(x+1)"), "x^2+x")
-        self.assertEqual(MathUtils.expand("(x-y)(x+y)"), "x^2-y^2")
+        self.assertEqual(expand("(x + 1)^2"), "x^2+2*x+1")
+        self.assertEqual(expand("x(x+1)"), "x^2+x")
+        self.assertEqual(expand("(x-y)(x+y)"), "x^2-y^2")
 
     def test_factor(self) -> None:
-        self.assertEqual(MathUtils.factor("x^2 - 1"), "(x-1)*(x+1)")
-        self.assertEqual(MathUtils.factor("x^3 - x"), "x*(x-1)*(x+1)")
-        self.assertEqual(MathUtils.factor("360"), "2^3*3^2*5")
-        self.assertEqual(MathUtils.factor("-3/4"), "-3/2^2")
+        self.assertEqual(factor("x^2 - 1"), "(x-1)*(x+1)")
+        self.assertEqual(factor("x^3 - x"), "x*(x-1)*(x+1)")
+        self.assertEqual(factor("360"), "2^3*3^2*5")
+        self.assertEqual(factor("-3/4"), "-3/2^2")
 
     def test_solve1(self) -> None:
-        self.assertEqual(real_roots(MathUtils.solve("x^2 - 4", "x")), [-2.0, 2.0])
+        self.assertEqual(real_roots(solve("x^2 - 4", "x")), [-2.0, 2.0])
 
     def test_solve2(self) -> None:
-        roots = real_roots(MathUtils.solve("0.4 * x + 37.2 = -0.9 * x - 8", "x"))
+        roots = real_roots(solve("0.4 * x + 37.2 = -0.9 * x - 8", "x"))
         self.assertEqual(len(roots), 1)
         self.assertAlmostEqual(roots[0], -34.7692307692308, places=5)
 
     def test_unicode_notation_reaches_math_engines(self) -> None:
         # Symbols typed by users or copied by models are rewritten before SymPy and math.js see them
-        self.assertAlmostEqual(MathUtils.evaluate("2πr", {"r": 1}), 2 * math.pi)
-        self.assertAlmostEqual(MathUtils.evaluate("x² + 3×x − 1", {"x": 3}), 17)
-        self.assertAlmostEqual(MathUtils.evaluate("2θ", {"θ": 1.5}), 3)
-        self.assertAlmostEqual(MathUtils.evaluate("1/∞"), 0)
-        self.assertEqual(MathUtils.derivative("x³ − 2x", "x"), "3*x^2-2")
-        self.assertEqual(MathUtils.derivative("sin²(θ)", "θ"), "sin(2*θ)")
-        self.assertEqual(MathUtils.simplify("sin²(x) + cos²(x)"), "1")
-        self.assertEqual(MathUtils.expand("(x+1)²"), "x^2+2*x+1")
-        self.assertEqual(MathUtils.limit("1/x", "x", "∞"), "0")
-        self.assertEqual(MathUtils.integral("3x²", "x"), "x^3")
-        self.assertAlmostEqual(value_of(MathUtils.integral("cos(x)", "x", 0, "π/2")), 1)
-        self.assertEqual(real_roots(MathUtils.solve("x² − 4 = 0", "x")), [-2.0, 2.0])
+        self.assertAlmostEqual(evaluate("2πr", {"r": 1}), 2 * math.pi)
+        self.assertAlmostEqual(evaluate("x² + 3×x − 1", {"x": 3}), 17)
+        self.assertAlmostEqual(evaluate("2θ", {"θ": 1.5}), 3)
+        self.assertAlmostEqual(evaluate("1/∞"), 0)
+        self.assertEqual(derivative("x³ − 2x", "x"), "3*x^2-2")
+        self.assertEqual(derivative("sin²(θ)", "θ"), "sin(2*θ)")
+        self.assertEqual(simplify("sin²(x) + cos²(x)"), "1")
+        self.assertEqual(expand("(x+1)²"), "x^2+2*x+1")
+        self.assertEqual(limit("1/x", "x", "∞"), "0")
+        self.assertEqual(integral("3x²", "x"), "x^3")
+        self.assertAlmostEqual(value_of(integral("cos(x)", "x", 0, "π/2")), 1)
+        self.assertEqual(real_roots(solve("x² − 4 = 0", "x")), [-2.0, 2.0])
 
     def test_evaluate_renames_greek_variant_variables(self) -> None:
         # Regression: the expression's ϕ became φ but the scope still said ϕ ("Undefined symbol φ")
-        self.assertAlmostEqual(MathUtils.evaluate("sin(ϕ)", {"ϕ": 0.5}), math.sin(0.5))
-        self.assertAlmostEqual(MathUtils.evaluate("ϑ + ϵ", {"ϑ": 1, "ϵ": 2}), 3)
-        self.assertAlmostEqual(MathUtils.evaluate("2µ", {"µ": 4}), 8)
+        self.assertAlmostEqual(evaluate("sin(ϕ)", {"ϕ": 0.5}), math.sin(0.5))
+        self.assertAlmostEqual(evaluate("ϑ + ϵ", {"ϑ": 1, "ϵ": 2}), 3)
+        self.assertAlmostEqual(evaluate("2µ", {"µ": 4}), 8)
 
     def test_every_palette_symbol_through_the_engines(self) -> None:
         # Every symbol the chat input inserts, through Brython's Python evaluation, math.js
@@ -1253,111 +1263,107 @@ class TestMathFunctions(unittest.TestCase):
             namespace.update(variables)
             python_value = eval(compile(ast.parse(fixed, mode="eval"), "<symbol>", "eval"), namespace)
             self.assertAlmostEqual(python_value, expected, msg=f"Python: {symbol} in {expression}")
-            self.assertAlmostEqual(
-                MathUtils.evaluate(expression, variables), expected, msg=f"math.js: {symbol} in {expression}"
-            )
+            self.assertAlmostEqual(evaluate(expression, variables), expected, msg=f"math.js: {symbol} in {expression}")
         for symbol in passthrough | set(comparisons):
             expression = comparisons.get(symbol, f"2{symbol}")
-            result = MathUtils.evaluate(expression, {"x": 1})
+            result = evaluate(expression, {"x": 1})
             self.assertTrue(str(result).startswith("Error"), msg=f"{symbol}: {result}")
 
         # SymPy receives the same rewrites
-        self.assertEqual(MathUtils.derivative("xⁿ", "x"), "n*x^n/x")
-        self.assertEqual(MathUtils.derivative("x⁻¹", "x"), "-1/x^2")
-        self.assertEqual(MathUtils.simplify("x²·x³"), "x^5")
-        self.assertEqual(MathUtils.integral("x⁴", "x"), "x^5/5")
-        self.assertEqual(MathUtils.derivative("sin(30°)·x", "x"), "1/2")
-        self.assertEqual(MathUtils.derivative("x√y", "y"), "x/(2*sqrt(y))")
-        self.assertEqual(MathUtils.simplify("6÷4"), "3/2")
-        self.assertEqual(MathUtils.simplify("2π/π"), "2")
-        self.assertEqual(MathUtils.derivative("2θ+1", "θ"), "2")
+        self.assertEqual(derivative("xⁿ", "x"), "n*x^n/x")
+        self.assertEqual(derivative("x⁻¹", "x"), "-1/x^2")
+        self.assertEqual(simplify("x²·x³"), "x^5")
+        self.assertEqual(integral("x⁴", "x"), "x^5/5")
+        self.assertEqual(derivative("sin(30°)·x", "x"), "1/2")
+        self.assertEqual(derivative("x√y", "y"), "x/(2*sqrt(y))")
+        self.assertEqual(simplify("6÷4"), "3/2")
+        self.assertEqual(simplify("2π/π"), "2")
+        self.assertEqual(derivative("2θ+1", "θ"), "2")
         self.assertEqual(ExpressionValidator.fix_math_expression("lim(sin(x)/x, x, 0)"), "limit(sin(x)/x, x, 0)")
-        self.assertEqual(MathUtils.limit("sin(x)/x", "x", 0), "1")
+        self.assertEqual(limit("sin(x)/x", "x", 0), "1")
 
     def test_evaluate_reciprocal_and_inverse_hyperbolic_functions(self) -> None:
         # Regression: these passed math.js but failed the Python validation step first
-        self.assertAlmostEqual(MathUtils.evaluate("sinh⁻¹(1)"), math.asinh(1))
-        self.assertAlmostEqual(MathUtils.evaluate("atanh(0.5)"), math.atanh(0.5))
-        self.assertAlmostEqual(MathUtils.evaluate("acot(-1)"), -math.pi / 4)
-        self.assertAlmostEqual(MathUtils.evaluate("sec(0)"), 1)
+        self.assertAlmostEqual(evaluate("sinh⁻¹(1)"), math.asinh(1))
+        self.assertAlmostEqual(evaluate("atanh(0.5)"), math.atanh(0.5))
+        self.assertAlmostEqual(evaluate("acot(-1)"), -math.pi / 4)
+        self.assertAlmostEqual(evaluate("sec(0)"), 1)
 
     def test_functions_without_parentheses_reach_sympy_as_calls(self) -> None:
         # Regression: sin²x reached the CAS as sin^2*x
-        self.assertEqual(MathUtils.simplify("sin²x + cos²x"), "1")
-        self.assertEqual(MathUtils.derivative("sin⁻¹x", "x"), MathUtils.derivative("asin(x)", "x"))
-        self.assertAlmostEqual(MathUtils.evaluate("cos⁻¹0.5"), math.pi / 3)
+        self.assertEqual(simplify("sin²x + cos²x"), "1")
+        self.assertEqual(derivative("sin⁻¹x", "x"), derivative("asin(x)", "x"))
+        self.assertAlmostEqual(evaluate("cos⁻¹0.5"), math.pi / 3)
 
     def test_superscripts_on_spelled_out_function_names(self) -> None:
         # Regression: sine²(1) became sin(e^2)*(1)
-        self.assertAlmostEqual(float(MathUtils.evaluate("sine²(1)")), math.sin(1) ** 2)
-        self.assertAlmostEqual(float(MathUtils.evaluate("hyperbolic sine²(1)")), math.sinh(1) ** 2)
-        self.assertAlmostEqual(float(MathUtils.evaluate("sine⁻¹(0.5)")), math.pi / 6)
-        self.assertAlmostEqual(value_of(MathUtils.simplify("sine²(x) + cosine²(x)")), 1.0)
+        self.assertAlmostEqual(float(evaluate("sine²(1)")), math.sin(1) ** 2)
+        self.assertAlmostEqual(float(evaluate("hyperbolic sine²(1)")), math.sinh(1) ** 2)
+        self.assertAlmostEqual(float(evaluate("sine⁻¹(0.5)")), math.pi / 6)
+        self.assertAlmostEqual(value_of(simplify("sine²(x) + cosine²(x)")), 1.0)
 
     def test_caret_powers_on_function_names(self) -> None:
         # Regression: sin^2(x) validated as sin**2*(x) and failed when evaluated
-        self.assertAlmostEqual(float(MathUtils.evaluate("sin^2(1)")), math.sin(1) ** 2)
-        self.assertAlmostEqual(float(MathUtils.evaluate("sin^-1(0.5)")), math.pi / 6)
-        self.assertAlmostEqual(float(MathUtils.evaluate("tan^(-1)(1)")), math.pi / 4)
-        self.assertAlmostEqual(float(MathUtils.evaluate("log^-1(x)", {"x": 2})), 1 / math.log(2))
+        self.assertAlmostEqual(float(evaluate("sin^2(1)")), math.sin(1) ** 2)
+        self.assertAlmostEqual(float(evaluate("sin^-1(0.5)")), math.pi / 6)
+        self.assertAlmostEqual(float(evaluate("tan^(-1)(1)")), math.pi / 4)
+        self.assertAlmostEqual(float(evaluate("log^-1(x)", {"x": 2})), 1 / math.log(2))
         # The CAS tools read them the same way: derive("sin^2(x)") answered for sin^2*x before
-        caret = MathUtils.derivative("sin^2(x)", "x")
-        plain = MathUtils.derivative("sin(x)^2", "x")
+        caret = derivative("sin^2(x)", "x")
+        plain = derivative("sin(x)^2", "x")
         self.assertNotIn("Error", caret)
         for point in (0.3, 1.1):
-            self.assertAlmostEqual(
-                float(MathUtils.evaluate(caret, {"x": point})), float(MathUtils.evaluate(plain, {"x": point}))
-            )
-        self.assertNotIn("Error", MathUtils.derivative("sin^-1(x)", "x"))
+            self.assertAlmostEqual(float(evaluate(caret, {"x": point})), float(evaluate(plain, {"x": point})))
+        self.assertNotIn("Error", derivative("sin^-1(x)", "x"))
 
     def test_degrees_reach_sympy_as_radians(self) -> None:
         # Regression: the CAS received the ° sign itself
-        self.assertAlmostEqual(value_of(MathUtils.simplify("sin(30°)")), 0.5)
-        self.assertAlmostEqual(value_of(MathUtils.integral("1", "x", 0, "180°")), math.pi)
+        self.assertAlmostEqual(value_of(simplify("sin(30°)")), 0.5)
+        self.assertAlmostEqual(value_of(integral("1", "x", 0, "180°")), math.pi)
         with WithoutSympy():
-            self.assertAlmostEqual(value_of(MathUtils.integral("1", "x", 0, "180°")), math.pi)
+            self.assertAlmostEqual(value_of(integral("1", "x", 0, "180°")), math.pi)
 
     def test_delta_names_stay_whole(self) -> None:
         # Regression: "Δx" was split into Δ*x, even in the variable argument
-        self.assertEqual(MathUtils.simplify("Δx/Δt"), "Δx/Δt")
-        self.assertEqual(MathUtils.integral("Δx", "Δx"), "Δx^2/2")
-        self.assertEqual(MathUtils.derivative("Δx^2", "Δx"), "2*Δx")
-        self.assertEqual(MathUtils.derivative("δt²", "δt"), "2*δt")
-        self.assertEqual(real_roots(MathUtils.solve("Δx² = 4", "Δx")), [-2.0, 2.0])
-        self.assertEqual(MathUtils.derivative("ϕ²", "ϕ"), "2*φ")
+        self.assertEqual(simplify("Δx/Δt"), "Δx/Δt")
+        self.assertEqual(integral("Δx", "Δx"), "Δx^2/2")
+        self.assertEqual(derivative("Δx^2", "Δx"), "2*Δx")
+        self.assertEqual(derivative("δt²", "δt"), "2*δt")
+        self.assertEqual(real_roots(solve("Δx² = 4", "Δx")), [-2.0, 2.0])
+        self.assertEqual(derivative("ϕ²", "ϕ"), "2*φ")
         # Other Greek letters are still single-letter factors
-        self.assertEqual(MathUtils.derivative("sin(ωt)", "t"), "ω*cos(t*ω)")
+        self.assertEqual(derivative("sin(ωt)", "t"), "ω*cos(t*ω)")
 
     def test_solve_system_needs_a_list_of_equations(self) -> None:
         with self.assertRaises(ValueError):
-            MathUtils.solve_system_of_equations("y = 2*x + 3")
+            solve_system_of_equations("y = 2*x + 3")
 
     def test_solve_system_line_and_parabola_without_real_intersection(self) -> None:
-        result = MathUtils.solve_system_of_equations(["y = 2*x + 3", "y = x^2 + 4*x + 5"])
+        result = solve_system_of_equations(["y = 2*x + 3", "y = x^2 + 4*x + 5"])
         self.assertEqual(result, "No real solution (the equations have 2 complex solutions).")
 
     def test_solve_system_line_tangent_to_parabola(self) -> None:
-        self.assertEqual(MathUtils.solve_system_of_equations(["y = 2x - 1", "y = x^2"]), "x = 1, y = 1")
+        self.assertEqual(solve_system_of_equations(["y = 2x - 1", "y = x^2"]), "x = 1, y = 1")
 
     def test_solve_system_line_and_parabola(self) -> None:
-        result = MathUtils.solve_system_of_equations(["y = x + 1", "y = x^2 + 2x + 1"])
+        result = solve_system_of_equations(["y = x + 1", "y = x^2 + 2x + 1"])
         self.assertEqual(result, "x1 = -1, y1 = 0, x2 = 0, y2 = 1")
 
     def test_solve_system_of_equations_linear(self) -> None:
-        result = MathUtils.solve_system_of_equations(["x + y = 4", "x - y = 2"])
+        result = solve_system_of_equations(["x + y = 4", "x - y = 2"])
         result = dict(item.split(" = ") for item in result.split(", "))  # parse result from string to dictionary
         result = {k: float(v) for k, v in result.items()}  # convert results to floats
         self.assertEqual(result, {"x": 3.0, "y": 1.0})
 
     def test_solve_system_of_equations_quadratic_linear(self) -> None:
-        result = MathUtils.solve_system_of_equations(["x^2 = y", "-x + 2 = y"])
+        result = solve_system_of_equations(["x^2 = y", "-x + 2 = y"])
         result = dict(item.split(" = ") for item in result.split(", "))  # parse result from string to dictionary
         result = {k: float(v) for k, v in result.items()}  # convert results to floats
         self.assertEqual(result, {"x1": -2.0, "y1": 4.0, "x2": 1.0, "y2": 1.0})
 
     def test_solve_system_of_equations_with_high_order(self) -> None:
         equations = ["x^3 + x - 4 = y", "x^5 - x^4 + x^3 - x^2 + x - 1 = y"]
-        result = MathUtils.solve_system_of_equations(equations)
+        result = solve_system_of_equations(equations)
         result = dict(item.split(" = ") for item in result.split(", "))  # parse result from string to dictionary
         result = {k: float(v) for k, v in result.items()}  # convert results to floats
         self.assertEqual(result, {"x": -1.0, "y": -6.0})
@@ -1366,49 +1372,49 @@ class TestMathFunctions(unittest.TestCase):
         # The analysis reads the stored text, which keeps the bars; 1/|x| was missed on main too
         for expression in ("ln|x|", "1/|x|", "log(|x|)"):
             with self.subTest(expression=expression):
-                self.assertEqual(MathUtils.calculate_vertical_asymptotes(expression, -5, 5), [0])
+                self.assertEqual(calculate_vertical_asymptotes(expression, -5, 5), [0])
 
     def test_evaluate_absolute_bars(self) -> None:
         # math.js cannot read |x|: it raised "Value expected" after the Python form validated
-        self.assertEqual(float(MathUtils.evaluate("|-3|")), 3)
-        self.assertEqual(float(MathUtils.evaluate("|x - 3|", {"x": 1})), 2)
-        self.assertAlmostEqual(float(MathUtils.evaluate("ln|-e|")), 1.0)
-        self.assertAlmostEqual(float(MathUtils.evaluate("2ln|x|", {"x": -math.e})), 2.0)
-        self.assertAlmostEqual(float(MathUtils.evaluate("sin|x|", {"x": -1})), math.sin(1))
-        self.assertEqual(float(MathUtils.evaluate("|x| % |y|", {"x": -7, "y": 3})), 1)
+        self.assertEqual(float(evaluate("|-3|")), 3)
+        self.assertEqual(float(evaluate("|x - 3|", {"x": 1})), 2)
+        self.assertAlmostEqual(float(evaluate("ln|-e|")), 1.0)
+        self.assertAlmostEqual(float(evaluate("2ln|x|", {"x": -math.e})), 2.0)
+        self.assertAlmostEqual(float(evaluate("sin|x|", {"x": -1})), math.sin(1))
+        self.assertEqual(float(evaluate("|x| % |y|", {"x": -7, "y": 3})), 1)
 
     def test_evaluate_call_aliases_before_absolute_bars(self) -> None:
         # The alias was left in the math.js text: cosine|-1| became cosine(abs(-1)), unknown to math.js
-        self.assertAlmostEqual(float(MathUtils.evaluate("cosine|-1|")), math.cos(1))
-        self.assertAlmostEqual(float(MathUtils.evaluate("sine|-0.5|")), math.sin(0.5))
-        self.assertEqual(float(MathUtils.evaluate("sgn|-3|")), 1)
-        self.assertAlmostEqual(float(MathUtils.evaluate("arcsine|-0.5|")), math.asin(0.5))
-        self.assertAlmostEqual(float(MathUtils.evaluate("hyperbolic sine|x|", {"x": -1})), math.sinh(1))
-        self.assertEqual(float(MathUtils.evaluate("real|-2|")), 2)
-        self.assertEqual(float(MathUtils.evaluate("imag|-2|")), 0)
-        self.assertEqual(float(MathUtils.evaluate("conjugate|-2|")), 2)
+        self.assertAlmostEqual(float(evaluate("cosine|-1|")), math.cos(1))
+        self.assertAlmostEqual(float(evaluate("sine|-0.5|")), math.sin(0.5))
+        self.assertEqual(float(evaluate("sgn|-3|")), 1)
+        self.assertAlmostEqual(float(evaluate("arcsine|-0.5|")), math.asin(0.5))
+        self.assertAlmostEqual(float(evaluate("hyperbolic sine|x|", {"x": -1})), math.sinh(1))
+        self.assertEqual(float(evaluate("real|-2|")), 2)
+        self.assertEqual(float(evaluate("imag|-2|")), 0)
+        self.assertEqual(float(evaluate("conjugate|-2|")), 2)
 
     def test_vertical_asymptotes_behind_call_aliases_and_bars(self) -> None:
-        expected = MathUtils.calculate_asymptotes_and_discontinuities("1/sin(abs(x))", -4, 4)[0]
+        expected = calculate_asymptotes_and_discontinuities("1/sin(abs(x))", -4, 4)[0]
         self.assertEqual(len(expected), 3)  # -pi, 0, pi
-        self.assertEqual(MathUtils.calculate_asymptotes_and_discontinuities("1/sine|x|", -4, 4)[0], expected)
+        self.assertEqual(calculate_asymptotes_and_discontinuities("1/sine|x|", -4, 4)[0], expected)
 
     def test_calculate_vertical_asymptotes(self) -> None:
         # Test logarithmic function
-        result = MathUtils.calculate_vertical_asymptotes("log(x)")
+        result = calculate_vertical_asymptotes("log(x)")
         self.assertEqual(result, [0], "log(x) should have vertical asymptote at x=0")
 
         # Test rational function
-        result = MathUtils.calculate_vertical_asymptotes("1/(x-2)")
+        result = calculate_vertical_asymptotes("1/(x-2)")
         self.assertEqual(result, [2], "1/(x-2) should have vertical asymptote at x=2")
 
         # Test rational function with asymptote in middle of range
-        result = MathUtils.calculate_vertical_asymptotes("1/(x-3)", 0, 6)
+        result = calculate_vertical_asymptotes("1/(x-3)", 0, 6)
         self.assertEqual(result, [3], "1/(x-3) should have vertical asymptote at x=3")
 
         # Test tangent function with different bounds
         # Test case 1: [-10, 10]
-        result = MathUtils.calculate_vertical_asymptotes("tan(x)", -10, 10)
+        result = calculate_vertical_asymptotes("tan(x)", -10, 10)
         # For tan(x), asymptotes occur at x = π/2 + nπ
         # In range [-10, 10], we need to find n where (-π/2 + nπ) is in range
         # Solving: -10 ≤ -π/2 + nπ ≤ 10
@@ -1420,7 +1426,7 @@ class TestMathFunctions(unittest.TestCase):
         self.assertEqual(actual, expected, "tan(x) should have correct asymptotes in [-10, 10]")
 
         # Test case 2: [-5, 5]
-        result = MathUtils.calculate_vertical_asymptotes("tan(x)", -5, 5)
+        result = calculate_vertical_asymptotes("tan(x)", -5, 5)
         # Solving: -5 ≤ -π/2 + nπ ≤ 5
         # (-5 + π/2)/π ≤ n ≤ (5 + π/2)/π
         # -1.41 ≤ n ≤ 2.07
@@ -1430,7 +1436,7 @@ class TestMathFunctions(unittest.TestCase):
         self.assertEqual(actual, expected, "tan(x) should have correct asymptotes in [-5, 5]")
 
         # Test case 3: [-3, 3]
-        result = MathUtils.calculate_vertical_asymptotes("tan(x)", -3, 3)
+        result = calculate_vertical_asymptotes("tan(x)", -3, 3)
         # Solving: -3 ≤ -π/2 + nπ ≤ 3
         # (-3 + π/2)/π ≤ n ≤ (3 + π/2)/π
         # -0.77 ≤ n ≤ 1.43
@@ -1440,45 +1446,45 @@ class TestMathFunctions(unittest.TestCase):
         self.assertEqual(actual, expected, "tan(x) should have correct asymptotes in [-3, 3]")
 
         # Test complex function with multiple asymptotes
-        result = MathUtils.calculate_vertical_asymptotes("1/(x^2-4)")
+        result = calculate_vertical_asymptotes("1/(x^2-4)")
         self.assertEqual(sorted(result), [-2, 2], "1/(x^2-4) should have vertical asymptotes at x=-2 and x=2")
 
         # Test function with no vertical asymptotes
-        result = MathUtils.calculate_vertical_asymptotes("x^2 + 1")
+        result = calculate_vertical_asymptotes("x^2 + 1")
         self.assertEqual(result, [], "x^2 + 1 should have no vertical asymptotes")
 
     def test_calculate_horizontal_asymptotes(self) -> None:
         # Test rational function approaching constant
-        result = MathUtils.calculate_horizontal_asymptotes("(x^2+1)/(x^2+2)")
+        result = calculate_horizontal_asymptotes("(x^2+1)/(x^2+2)")
         self.assertEqual(sorted(list(set(result))), [1], "(x^2+1)/(x^2+2) should approach 1 as x approaches infinity")
 
         # Test function with no horizontal asymptotes
-        result = MathUtils.calculate_horizontal_asymptotes("x^2")
+        result = calculate_horizontal_asymptotes("x^2")
         self.assertEqual(result, [], "x^2 should have no horizontal asymptotes")
 
         # Test function with y=0 as horizontal asymptote
-        result = MathUtils.calculate_horizontal_asymptotes("1/x")
+        result = calculate_horizontal_asymptotes("1/x")
         self.assertEqual(sorted(list(set(result))), [0], "1/x should have y=0 as horizontal asymptote")
 
         # Test rational function with degree numerator < degree denominator
-        result = MathUtils.calculate_horizontal_asymptotes("x/(x^2+1)")
+        result = calculate_horizontal_asymptotes("x/(x^2+1)")
         self.assertEqual(sorted(list(set(result))), [0], "x/(x^2+1) should approach 0 as x approaches infinity")
 
     def test_calculate_asymptotes(self) -> None:
         # Test function with both vertical and horizontal asymptotes
-        vert, horiz, disc = MathUtils.calculate_asymptotes_and_discontinuities("1/x", -10, 10)
+        vert, horiz, disc = calculate_asymptotes_and_discontinuities("1/x", -10, 10)
         self.assertEqual(vert, [0], "1/x should have vertical asymptote at x=0")
         self.assertEqual(sorted(list(set(horiz))), [0], "1/x should have horizontal asymptote at y=0")
         self.assertEqual(disc, [], "1/x should have no point discontinuities")
 
         # Test logarithmic function
-        vert, horiz, disc = MathUtils.calculate_asymptotes_and_discontinuities("log(x)")
+        vert, horiz, disc = calculate_asymptotes_and_discontinuities("log(x)")
         self.assertEqual(vert, [0], "log(x) should have vertical asymptote at x=0")
         self.assertEqual(horiz, [], "log(x) should have no horizontal asymptotes")
         self.assertEqual(disc, [], "log(x) should have no point discontinuities")
 
         # Test tangent function with bounds
-        vert, horiz, disc = MathUtils.calculate_asymptotes_and_discontinuities("tan(x)", -5, 5)
+        vert, horiz, disc = calculate_asymptotes_and_discontinuities("tan(x)", -5, 5)
         # For tan(x), asymptotes occur at x = π/2 + nπ
         # In range [-5, 5], we need to find n where (-π/2 + nπ) is in range
         # Solving: -5 ≤ -π/2 + nπ ≤ 5
@@ -1494,67 +1500,67 @@ class TestMathFunctions(unittest.TestCase):
         self.assertEqual(disc, [], "tan(x) should have no point discontinuities")
 
         # Test rational function with both vertical and horizontal asymptotes
-        vert, horiz, disc = MathUtils.calculate_asymptotes_and_discontinuities("(x^2+1)/(x^2+2)")
+        vert, horiz, disc = calculate_asymptotes_and_discontinuities("(x^2+1)/(x^2+2)")
         self.assertEqual(vert, [], "(x^2+1)/(x^2+2) should have no vertical asymptotes")
         self.assertEqual(sorted(list(set(horiz))), [1], "(x^2+1)/(x^2+2) should approach 1 as x approaches infinity")
         self.assertEqual(disc, [], "(x^2+1)/(x^2+2) should have no point discontinuities")
 
         # Test function with no asymptotes
-        vert, horiz, disc = MathUtils.calculate_asymptotes_and_discontinuities("sin(x)")
+        vert, horiz, disc = calculate_asymptotes_and_discontinuities("sin(x)")
         self.assertEqual(vert, [], "sin(x) should have no vertical asymptotes")
         self.assertEqual(horiz, [], "sin(x) should have no horizontal asymptotes")
         self.assertEqual(disc, [], "sin(x) should have no point discontinuities")
 
     def test_calculate_point_discontinuities(self) -> None:
         # Test piecewise function with conditions
-        result = MathUtils.calculate_point_discontinuities("x if x < 2 else x + 1")
+        result = calculate_point_discontinuities("x if x < 2 else x + 1")
         self.assertEqual(result, [2], "Piecewise function should have discontinuity at transition point")
 
         # Test multiple conditions
-        result = MathUtils.calculate_point_discontinuities("1 if x <= -1 else 2 if x <= 1 else 3")
+        result = calculate_point_discontinuities("1 if x <= -1 else 2 if x <= 1 else 3")
         self.assertEqual(result, [-1, 1], "Multiple conditions should give multiple discontinuities")
 
         # Test floor function with bounds
-        result = MathUtils.calculate_point_discontinuities("floor(x)", -2, 2)
+        result = calculate_point_discontinuities("floor(x)", -2, 2)
         self.assertEqual(
             result, [-2, -1, 0, 1, 2], "Floor function should have discontinuities at integers within bounds"
         )
 
         # Test ceil function with bounds
-        result = MathUtils.calculate_point_discontinuities("ceil(x)", -1.5, 1.5)
+        result = calculate_point_discontinuities("ceil(x)", -1.5, 1.5)
         self.assertEqual(result, [-1, 0, 1], "Ceil function should have discontinuities at integers within bounds")
 
         # An absolute value is continuous: its corner is not a discontinuity
-        result = MathUtils.calculate_point_discontinuities("abs(x)")
+        result = calculate_point_discontinuities("abs(x)")
         self.assertEqual(result, [], "abs(x) is continuous at its corner x=0")
-        self.assertEqual(MathUtils.calculate_corner_points("abs(x)"), [0])
+        self.assertEqual(calculate_corner_points("abs(x)"), [0])
 
         # Test absolute value with shifted input
-        result = MathUtils.calculate_corner_points("abs(x-2)")
+        result = calculate_corner_points("abs(x-2)")
         self.assertEqual(result, [2], "Shifted absolute value should have its corner at x=2")
 
         # Test function with no discontinuities
-        result = MathUtils.calculate_point_discontinuities("x^2 + 2*x + 1")
+        result = calculate_point_discontinuities("x^2 + 2*x + 1")
         self.assertEqual(result, [], "Continuous function should have no point discontinuities")
 
         # Test multiple absolute value terms
-        result = MathUtils.calculate_corner_points("abs(x) + abs(x-1)")
+        result = calculate_corner_points("abs(x) + abs(x-1)")
         self.assertEqual(result, [0, 1], "Multiple absolute values should give multiple corners")
-        self.assertEqual(MathUtils.calculate_point_discontinuities("abs(x) + abs(x-1)"), [])
-        self.assertEqual(MathUtils.calculate_corner_points("|x - 3|", 0, 2), [], "corners outside the bounds")
+        self.assertEqual(calculate_point_discontinuities("abs(x) + abs(x-1)"), [])
+        self.assertEqual(calculate_corner_points("|x - 3|", 0, 2), [], "corners outside the bounds")
 
         # floor/ceil steps are listed only when few enough (a huge range listed 2e9 integers)
-        self.assertEqual(MathUtils.calculate_point_discontinuities("floor(x)", -1e9, 1e9), [])
+        self.assertEqual(calculate_point_discontinuities("floor(x)", -1e9, 1e9), [])
         # Integers are steps of floor(x) only, not of floor(x + 0.5) or floor(x/2)
-        self.assertEqual(MathUtils.calculate_point_discontinuities("floor(x + 0.5)", -2, 2), [])
-        self.assertEqual(MathUtils.calculate_point_discontinuities("floor(x/2)", -2, 2), [])
+        self.assertEqual(calculate_point_discontinuities("floor(x + 0.5)", -2, 2), [])
+        self.assertEqual(calculate_point_discontinuities("floor(x/2)", -2, 2), [])
 
         # Test with bounds filtering
-        result = MathUtils.calculate_point_discontinuities("floor(x)", 0, 2)
+        result = calculate_point_discontinuities("floor(x)", 0, 2)
         self.assertEqual(result, [0, 1, 2], "Should only include discontinuities within bounds")
 
         # Test complex piecewise with multiple operators
-        result = MathUtils.calculate_point_discontinuities("1 if x < 0 else 2 if x <= 1 else 3 if x >= 2 else 4")
+        result = calculate_point_discontinuities("1 if x < 0 else 2 if x <= 1 else 3 if x >= 2 else 4")
         self.assertEqual(sorted(result), [0, 1, 2], "Complex piecewise should identify all transition points")
 
     def test_function_vertical_asymptote_path_breaking(self) -> None:
@@ -2031,96 +2037,96 @@ class TestNumberTheory(unittest.TestCase):
         with self.assertRaises(ValueError):
             divisors(-10)
 
-    # ========== MathUtils.evaluate() integration tests ==========
-    # These tests verify the AI path works (MathUtils.evaluate -> Python functions)
+    # ========== evaluate() integration tests ==========
+    # These tests verify the AI path works (evaluate -> Python functions)
     # This catches the bug where Python-only functions weren't accessible via evaluate()
 
     def test_evaluate_is_prime(self) -> None:
-        """Test is_prime is accessible via MathUtils.evaluate()."""
-        result = MathUtils.evaluate("is_prime(97)")
+        """Test is_prime is accessible via evaluate()."""
+        result = evaluate("is_prime(97)")
         self.assertEqual(result, "True", "is_prime(97) via evaluate() should return 'True'")
 
-        result = MathUtils.evaluate("is_prime(100)")
+        result = evaluate("is_prime(100)")
         self.assertEqual(result, "False", "is_prime(100) via evaluate() should return 'False'")
 
-        result = MathUtils.evaluate("is_prime(2)")
+        result = evaluate("is_prime(2)")
         self.assertEqual(result, "True", "is_prime(2) via evaluate() should return 'True'")
 
     def test_evaluate_prime_factors(self) -> None:
-        """Test prime_factors is accessible via MathUtils.evaluate()."""
-        result = MathUtils.evaluate("prime_factors(12)")
+        """Test prime_factors is accessible via evaluate()."""
+        result = evaluate("prime_factors(12)")
         self.assertEqual(result, "[2, 2, 3]", "prime_factors(12) via evaluate()")
 
-        result = MathUtils.evaluate("prime_factors(360)")
+        result = evaluate("prime_factors(360)")
         self.assertEqual(result, "[2, 2, 2, 3, 3, 5]", "prime_factors(360) via evaluate()")
 
-        result = MathUtils.evaluate("prime_factors(17)")
+        result = evaluate("prime_factors(17)")
         self.assertEqual(result, "[17]", "prime_factors(17) via evaluate()")
 
     def test_evaluate_mod_pow(self) -> None:
-        """Test mod_pow is accessible via MathUtils.evaluate()."""
-        result = MathUtils.evaluate("mod_pow(2, 10, 1000)")
+        """Test mod_pow is accessible via evaluate()."""
+        result = evaluate("mod_pow(2, 10, 1000)")
         self.assertEqual(int(result), 24, "mod_pow(2, 10, 1000) via evaluate()")
 
-        result = MathUtils.evaluate("mod_pow(3, 5, 7)")
+        result = evaluate("mod_pow(3, 5, 7)")
         self.assertEqual(int(result), 5, "mod_pow(3, 5, 7) via evaluate()")
 
-        result = MathUtils.evaluate("mod_pow(2, 100, 1000000007)")
+        result = evaluate("mod_pow(2, 100, 1000000007)")
         self.assertEqual(int(result), 976371285, "mod_pow with large exponent via evaluate()")
 
     def test_evaluate_mod_inverse(self) -> None:
-        """Test mod_inverse is accessible via MathUtils.evaluate()."""
-        result = MathUtils.evaluate("mod_inverse(3, 7)")
+        """Test mod_inverse is accessible via evaluate()."""
+        result = evaluate("mod_inverse(3, 7)")
         self.assertEqual(int(result), 5, "mod_inverse(3, 7) via evaluate()")
 
-        result = MathUtils.evaluate("mod_inverse(2, 5)")
+        result = evaluate("mod_inverse(2, 5)")
         self.assertEqual(int(result), 3, "mod_inverse(2, 5) via evaluate()")
 
     def test_evaluate_next_prime(self) -> None:
-        """Test next_prime is accessible via MathUtils.evaluate()."""
-        result = MathUtils.evaluate("next_prime(14)")
+        """Test next_prime is accessible via evaluate()."""
+        result = evaluate("next_prime(14)")
         self.assertEqual(int(result), 17, "next_prime(14) via evaluate()")
 
-        result = MathUtils.evaluate("next_prime(17)")
+        result = evaluate("next_prime(17)")
         self.assertEqual(int(result), 17, "next_prime(17) should return 17 (already prime)")
 
     def test_evaluate_prev_prime(self) -> None:
-        """Test prev_prime is accessible via MathUtils.evaluate()."""
-        result = MathUtils.evaluate("prev_prime(14)")
+        """Test prev_prime is accessible via evaluate()."""
+        result = evaluate("prev_prime(14)")
         self.assertEqual(int(result), 13, "prev_prime(14) via evaluate()")
 
-        result = MathUtils.evaluate("prev_prime(13)")
+        result = evaluate("prev_prime(13)")
         self.assertEqual(int(result), 13, "prev_prime(13) should return 13 (already prime)")
 
     def test_evaluate_totient(self) -> None:
-        """Test totient is accessible via MathUtils.evaluate()."""
-        result = MathUtils.evaluate("totient(100)")
+        """Test totient is accessible via evaluate()."""
+        result = evaluate("totient(100)")
         self.assertEqual(int(result), 40, "totient(100) via evaluate()")
 
-        result = MathUtils.evaluate("totient(12)")
+        result = evaluate("totient(12)")
         self.assertEqual(int(result), 4, "totient(12) via evaluate()")
 
     def test_evaluate_divisors(self) -> None:
-        """Test divisors is accessible via MathUtils.evaluate()."""
-        result = MathUtils.evaluate("divisors(12)")
+        """Test divisors is accessible via evaluate()."""
+        result = evaluate("divisors(12)")
         self.assertEqual(result, "[1, 2, 3, 4, 6, 12]", "divisors(12) via evaluate()")
 
-        result = MathUtils.evaluate("divisors(60)")
+        result = evaluate("divisors(60)")
         self.assertEqual(result, "[1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60]", "divisors(60) via evaluate()")
 
     def test_evaluate_number_theory_returns_proper_types(self) -> None:
         """Test that evaluate() returns proper string types for booleans and lists."""
         # Boolean results should be "True" or "False" strings
-        result = MathUtils.evaluate("is_prime(7)")
+        result = evaluate("is_prime(7)")
         self.assertIsInstance(result, str, "is_prime via evaluate() should return a string")
         self.assertIn(result, ["True", "False"], "Boolean result should be 'True' or 'False'")
 
         # List results should be string representations
-        result = MathUtils.evaluate("prime_factors(8)")
+        result = evaluate("prime_factors(8)")
         self.assertIsInstance(result, str, "prime_factors via evaluate() should return a string")
         self.assertTrue(result.startswith("["), "List result should start with '['")
 
-        result = MathUtils.evaluate("divisors(6)")
+        result = evaluate("divisors(6)")
         self.assertIsInstance(result, str, "divisors via evaluate() should return a string")
         self.assertTrue(result.startswith("["), "List result should start with '['")
 
@@ -2138,7 +2144,7 @@ class TestNumberTheory(unittest.TestCase):
             "divisors(10)",
         ]
         for func in functions_to_test:
-            result = MathUtils.evaluate(func)
+            result = evaluate(func)
             self.assertNotIn("Error", str(result), "{} should not return an error".format(func))
             self.assertNotIn("not a supported", str(result).lower(), "{} accessible via evaluate".format(func))
 
@@ -2178,10 +2184,10 @@ class TestSequencesAndSeries(unittest.TestCase):
         # math.js's scope overrides its constants i and e (a CAS reads i^2 as -1)
         self.assertEqual(summation("i^2", "i", 1, 3), 14)
         self.assertEqual(summation("e", "e", 1, 3), 6)
-        self.assertEqual(str(MathUtils.evaluate("summation('i^2','i',1,3)")), "14")
+        self.assertEqual(str(evaluate("summation('i^2','i',1,3)")), "14")
         # numbers, not text: 3*summation(...) is not "555555"
-        self.assertEqual(str(MathUtils.evaluate("3*summation('k','k',1,10)")), "165")
-        self.assertEqual(str(MathUtils.evaluate("summation('k','k',1,10) + product('k','k',1,3)")), "61")
+        self.assertEqual(str(evaluate("3*summation('k','k',1,10)")), "165")
+        self.assertEqual(str(evaluate("summation('k','k',1,10) + product('k','k',1,3)")), "61")
 
     def test_summation_reads_python_powers(self) -> None:
         # evaluate_expression passes the quoted term on in Python syntax
@@ -2365,39 +2371,39 @@ class TestSequencesAndSeries(unittest.TestCase):
 
 
 class TestSequencesAndSeriesEvaluate(unittest.TestCase):
-    """Tests for sequence/series functions accessed via MathUtils.evaluate()."""
+    """Tests for sequence/series functions accessed via evaluate()."""
 
     def test_evaluate_summation(self) -> None:
-        """Test summation is accessible via MathUtils.evaluate()."""
-        result = MathUtils.evaluate("summation('n^2', 'n', 1, 5)")
+        """Test summation is accessible via evaluate()."""
+        result = evaluate("summation('n^2', 'n', 1, 5)")
         self.assertEqual(str(result), "55", "summation('n^2', 'n', 1, 5) via evaluate()")
 
     def test_evaluate_product(self) -> None:
-        """Test product is accessible via MathUtils.evaluate()."""
-        result = MathUtils.evaluate("product('n', 'n', 1, 5)")
+        """Test product is accessible via evaluate()."""
+        result = evaluate("product('n', 'n', 1, 5)")
         self.assertEqual(str(result), "120", "product('n', 'n', 1, 5) via evaluate()")
 
     def test_evaluate_arithmetic_sum(self) -> None:
-        """Test arithmetic_sum is accessible via MathUtils.evaluate()."""
-        result = MathUtils.evaluate("arithmetic_sum(1, 2, 5)")
+        """Test arithmetic_sum is accessible via evaluate()."""
+        result = evaluate("arithmetic_sum(1, 2, 5)")
         self.assertEqual(int(result), 25, "arithmetic_sum(1, 2, 5) via evaluate()")
 
     def test_evaluate_geometric_sum(self) -> None:
-        """Test geometric_sum is accessible via MathUtils.evaluate()."""
-        result = MathUtils.evaluate("geometric_sum(1, 2, 5)")
+        """Test geometric_sum is accessible via evaluate()."""
+        result = evaluate("geometric_sum(1, 2, 5)")
         self.assertEqual(int(result), 31, "geometric_sum(1, 2, 5) via evaluate()")
 
     def test_evaluate_geometric_sum_infinite(self) -> None:
-        """Test geometric_sum_infinite is accessible via MathUtils.evaluate()."""
-        result = MathUtils.evaluate("geometric_sum_infinite(1, 0.5)")
+        """Test geometric_sum_infinite is accessible via evaluate()."""
+        result = evaluate("geometric_sum_infinite(1, 0.5)")
         self.assertEqual(float(result), 2.0, "geometric_sum_infinite(1, 0.5) via evaluate()")
 
     def test_evaluate_p_series_test(self) -> None:
-        """Test p_series_test is accessible via MathUtils.evaluate()."""
-        result = MathUtils.evaluate("p_series_test(2)")
+        """Test p_series_test is accessible via evaluate()."""
+        result = evaluate("p_series_test(2)")
         self.assertEqual(result, "Converges", "p_series_test(2) via evaluate()")
 
-        result = MathUtils.evaluate("p_series_test(0.5)")
+        result = evaluate("p_series_test(0.5)")
         self.assertEqual(result, "Diverges", "p_series_test(0.5) via evaluate()")
 
     def test_evaluate_sequences_not_error(self) -> None:
@@ -2411,6 +2417,6 @@ class TestSequencesAndSeriesEvaluate(unittest.TestCase):
             "p_series_test(2)",
         ]
         for func in functions_to_test:
-            result = MathUtils.evaluate(func)
+            result = evaluate(func)
             self.assertNotIn("Error", str(result), "{} should not return an error".format(func))
             self.assertNotIn("not a supported", str(result).lower(), "{} accessible via evaluate".format(func))

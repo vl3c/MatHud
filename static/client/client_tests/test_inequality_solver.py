@@ -12,7 +12,7 @@ import math
 import unittest
 
 from utils.cas.inequality_solver import InequalitySolver
-from utils.math_utils import MathUtils
+from utils.cas.equations import solve
 from utils.cas.real_sets import Piece, format_solution, nice_number, number_text, verify_solution_set
 
 from .cas_engines import WithoutSympy
@@ -21,7 +21,7 @@ NUMERIC = "(found numerically because SymPy was not available"
 
 
 def _solve(text: str, interval: object = None) -> str:
-    return str(MathUtils.solve(text, "x", interval))
+    return str(solve(text, "x", interval))
 
 
 EVERYWHERE = "; interval notation: (-Infinity, Infinity)"
@@ -222,7 +222,7 @@ class TestInequalitySolverSympy(unittest.TestCase):
             ("y > 2", None, "x"): "x does not appear in the inequality",
         }
         for (text, interval, variable), reason in refused.items():
-            self.assertEqual(str(MathUtils.solve(text, variable, interval)), f"Error: {reason}.", text)
+            self.assertEqual(str(solve(text, variable, interval)), f"Error: {reason}.", text)
         # the standard forms are solved
         cases = {
             ("sin(x) > 1/2", "[0, 2*pi]"): "pi/6 < x < 5*pi/6 (on [0, 2*pi]); interval notation: (pi/6, 5*pi/6); "
@@ -244,15 +244,15 @@ class TestInequalitySolverSympy(unittest.TestCase):
         for (text, interval), expected in cases.items():
             self.assertEqual(_solve(text, interval), expected, f"{text} on {interval}")
         # a glued name holding no variable of the equation is a variable, as on main
-        self.assertEqual(str(MathUtils.solve("profit = revenue - cost", "revenue")), "[cost+profit]")
-        self.assertEqual(str(MathUtils.solve("profit = revenue - costs", "revenue")), "[costs+profit]")
-        self.assertEqual(str(MathUtils.solve("x = x0 + v*t", "x")), "[t*v+x0]")
-        self.assertEqual(str(MathUtils.solve("y = m*x + b", "x")), "[-(b-y)/m]")
+        self.assertEqual(str(solve("profit = revenue - cost", "revenue")), "[cost+profit]")
+        self.assertEqual(str(solve("profit = revenue - costs", "revenue")), "[costs+profit]")
+        self.assertEqual(str(solve("x = x0 + v*t", "x")), "[t*v+x0]")
+        self.assertEqual(str(solve("y = m*x + b", "x")), "[-(b-y)/m]")
         self.assertTrue(_solve("sin(x)*e^x = 1", "[0, 1]").startswith("[0.5885327439"))
-        self.assertEqual(str(MathUtils.solve("cost < 1", "cost")), "cost < 1; interval notation: (-Infinity, 1)")
-        self.assertEqual(str(MathUtils.solve("ex > 1", "ex")), "ex > 1; interval notation: (1, Infinity)")
-        self.assertEqual(str(MathUtils.solve("cost = 5", "cost")), "[5]")
-        self.assertEqual(str(MathUtils.solve("costs > 5", "costs")), "costs > 5; interval notation: (5, Infinity)")
+        self.assertEqual(str(solve("cost < 1", "cost")), "cost < 1; interval notation: (-Infinity, 1)")
+        self.assertEqual(str(solve("ex > 1", "ex")), "ex > 1; interval notation: (1, Infinity)")
+        self.assertEqual(str(solve("cost = 5", "cost")), "[5]")
+        self.assertEqual(str(solve("costs > 5", "costs")), "costs > 5; interval notation: (5, Infinity)")
 
     def test_identities_without_an_exact_answer(self) -> None:
         result = _solve("sin(x)^2 + cos(x)^2 > 1")

@@ -16,7 +16,7 @@ import unittest
 from types import SimpleNamespace
 from typing import Any, Dict, List
 
-from server_tests import client_renderer  # noqa: F401  (browser stub, so MathUtils resolves)
+from server_tests import client_renderer  # noqa: F401  (browser stub, so math.js modules import)
 from drawables.cobweb_plot import CobwebPlot
 from drawables.sequence_plot import SequencePlot
 from managers.drawables_container import DrawablesContainer

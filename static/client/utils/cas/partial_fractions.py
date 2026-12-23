@@ -19,6 +19,7 @@ import re
 from typing import Any, Dict, List, Optional, cast
 
 from utils.cas.equivalence import NOT_EQUIVALENT, compare
+from utils.cas.tool_input import normalize_variable
 
 # Appended when the result is a single fraction: 1/(x^2 - 2) does not split over the
 # rationals, and (x-1)/(x^2-1) cancels to 1/(x+1).
@@ -35,9 +36,7 @@ class PartialFractions:
     @staticmethod
     def expand(expression: Any, variable: Any) -> str:
         """The partial fractions of expression in variable, else its ordinary expansion; "Error: ..." on failure."""
-        from utils.math_utils import MathUtils
-
-        name = MathUtils._normalize_variable(variable)
+        name = normalize_variable(variable)
         if not isinstance(name, str) or not name.strip().isidentifier():
             return PartialFractions._ordinary(expression)
         name = name.strip()
@@ -82,9 +81,9 @@ class PartialFractions:
 
     @staticmethod
     def _ordinary(expression: Any) -> str:
-        from utils.math_utils import MathUtils
+        from utils.cas.rewrites import checked_rewrite
 
-        return str(MathUtils._checked_rewrite("expand", expression))
+        return str(checked_rewrite("expand", expression))
 
     @staticmethod
     def _prepared(expression: Any) -> str:

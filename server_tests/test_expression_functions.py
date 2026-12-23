@@ -18,7 +18,7 @@ from importlib.util import find_spec
 from typing import Any, Dict, Optional, Set, Tuple
 
 from server_tests import python_path_setup
-from server_tests import client_renderer  # noqa: F401  (browser stub, so MathUtils resolves)
+from server_tests import client_renderer  # noqa: F401  (browser stub, so math.js modules import)
 import expressions.expression_functions as ef
 from server_tests.test_expression_function_tables import GOLDEN_PATH, _label
 

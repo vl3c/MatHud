@@ -6,7 +6,7 @@ import os
 import unittest
 from typing import Any, Dict, List
 
-from server_tests import client_renderer  # noqa: F401  (stubs the browser module for math_utils)
+from server_tests import client_renderer  # noqa: F401  (browser stub, so math.js modules import)
 
 from drawables.bars_plot import BarsPlot
 from drawables.box_plot import BoxPlot

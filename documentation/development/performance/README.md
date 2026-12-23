@@ -18,4 +18,4 @@ What stands out:
 - **Expressions:**
   - `Function(...)` construction, which also runs asymptote, discontinuity and periodicity analysis, costs about 70 ms.
   - Evaluating a function costs about 0.02 ms per sample.
-  - A `MathUtils.evaluate` call (math.js) costs about 6 ms.
+  - An `evaluate` call (math.js) costs about 6 ms.

@@ -8,7 +8,7 @@ every section equal; a deliberate behaviour change regenerates the golden and sa
 entries changed.
 
 The sample points are floats, as the renderers pass them (``x!`` at 3 gives 6.0 but
-raises at 3.0). Rows backed by MathUtils (sqrt, pow, det, mean...) evaluate through the
+raises at 3.0). Rows backed by function_implementations (sqrt, pow, det, mean...) evaluate through the
 server stub's fake ``window.math`` (``server_tests/client_renderer``), so their values
 are the stub's, not the browser's; ``client_tests/test_compiled_expression.py`` checks
 real values in the browser. Messages are normalised where they quote Python's own

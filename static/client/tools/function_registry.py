@@ -13,7 +13,7 @@ Function Categories:
     - Special features: colored areas, angle measurement, testing
 
 Dependencies:
-    - utils.math_utils: Mathematical computation functions
+    - utils: The math behind the calculation tools
     - process_function_calls: Expression evaluation facade
 """
 
@@ -28,7 +28,13 @@ from tools import parameter_tools
 from tools.creation_report import CreationReport
 from tools.no_change_result import NoChangeResult
 from utils.geometry.points import polar_to_rectangular, rectangular_to_polar
-from utils.math_utils import MathUtils
+from expressions.mathjs_functions import convert
+from utils.calculus.derivatives import derivative
+from utils.calculus.integrals import integral, numeric_integrate
+from utils.calculus.limits import limit
+from utils.cas.equation_systems import solve_numeric, solve_system_of_equations
+from utils.cas.equations import solve
+from utils.cas.rewrites import expand, factor, simplify
 from utils.statistics.distribution_tool import compute_distribution_tool
 from utils.statistics.inference_tool import chi_squared_test_tool, confidence_interval_tool, hypothesis_test_tool
 from utils.statistics.tool import compute_descriptive_statistics_tool
@@ -364,18 +370,18 @@ class FunctionRegistry:
                 canvas, parameter_tools.evaluate_expression_tool(ProcessFunctionCalls.evaluate_expression)
             ),
             "evaluate_linear_algebra_expression": ProcessFunctionCalls.evaluate_linear_algebra_expression,
-            "convert": MathUtils.convert,
-            "limit": reads_names("limit", MathUtils.limit),
-            "derive": reads_names("derive", MathUtils.derivative),
-            "integrate": reads_names("integrate", MathUtils.integral),
-            "numeric_integrate": reads_names("numeric_integrate", MathUtils.numeric_integrate),
+            "convert": convert,
+            "limit": reads_names("limit", limit),
+            "derive": reads_names("derive", derivative),
+            "integrate": reads_names("integrate", integral),
+            "numeric_integrate": reads_names("numeric_integrate", numeric_integrate),
             "arc_length": canvas.drawable_manager.function_manager.arc_length,
-            "simplify": reads_names("simplify", MathUtils.simplify),
-            "expand": reads_names("expand", MathUtils.expand),
-            "factor": reads_names("factor", MathUtils.factor),
-            "solve": reads_names("solve", MathUtils.solve),
-            "solve_system_of_equations": reads_names("solve_system_of_equations", MathUtils.solve_system_of_equations),
-            "solve_numeric": reads_names("solve_numeric", MathUtils.solve_numeric),
+            "simplify": reads_names("simplify", simplify),
+            "expand": reads_names("expand", expand),
+            "factor": reads_names("factor", factor),
+            "solve": reads_names("solve", solve),
+            "solve_system_of_equations": reads_names("solve_system_of_equations", solve_system_of_equations),
+            "solve_numeric": reads_names("solve_numeric", solve_numeric),
             "check_steps": reads_names("check_steps", StepChecker.check_steps),
             "taylor_polynomial": reads_names("taylor_polynomial", Taylor.taylor_polynomial),
             # ===== CANVAS HISTORY =====

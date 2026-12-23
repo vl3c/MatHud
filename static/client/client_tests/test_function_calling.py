@@ -11,7 +11,7 @@ from tools.process_function_calls import ProcessFunctionCalls
 from .simple_mock import SimpleMock
 from utils.algebra.linear_algebra_utils import LinearAlgebraUtils
 from utils.algebra.linear_algebra_utils import LinearAlgebraResult
-from utils.math_utils import MathUtils
+from utils.calculus.integrals import numeric_integrate
 from workspace.workspace_manager import WorkspaceManager
 
 
@@ -169,7 +169,7 @@ class TestProcessFunctionCalls(unittest.TestCase):
         self.assertTrue("Sorry" in result)
 
     def test_numeric_integrate_function_call(self) -> None:
-        available_functions = {"numeric_integrate": MathUtils.numeric_integrate}
+        available_functions = {"numeric_integrate": numeric_integrate}
         calls = [
             {
                 "function_name": "numeric_integrate",
@@ -192,7 +192,7 @@ class TestProcessFunctionCalls(unittest.TestCase):
         self.assertIn("error_estimate", payload)
 
     def test_numeric_integrate_function_call_uses_defaults_when_optional_args_omitted(self) -> None:
-        available_functions = {"numeric_integrate": MathUtils.numeric_integrate}
+        available_functions = {"numeric_integrate": numeric_integrate}
         calls = [
             {
                 "function_name": "numeric_integrate",

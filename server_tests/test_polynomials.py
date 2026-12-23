@@ -1,6 +1,6 @@
 """Tests for utils.algebra.polynomials, the expander behind the asymptote analysis and the sign chart's seeds.
 
-The trees are built from Python's ast by real_sets_harness.ast_tree, as MathUtils._math_tree
+The trees are built from Python's ast by real_sets_harness.ast_tree, as _math_tree
 builds them from math.js's parse tree in the browser.
 """
 

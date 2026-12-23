@@ -10,7 +10,7 @@ from view.canvas import Canvas
 from drawables.segment import Segment
 from utils.geometry.circles import circle_tangent_slope_at_angle
 from utils.geometry.ellipses import ellipse_tangent_slope_at_angle
-from utils.math_utils import MathUtils
+from utils.calculus.derivatives import numerical_derivative_at
 
 
 class TestTangentManager(unittest.TestCase):
@@ -275,8 +275,8 @@ class TestTangentToParametricFunction(TestTangentManager):
             self.canvas.create_normal_line("p1", 1, length=0)
 
 
-class TestMathUtilsTangentFunctions(unittest.TestCase):
-    """Tests for MathUtils tangent/normal helper functions."""
+class TestTangentFunctions(unittest.TestCase):
+    """Tests for the tangent slope and derivative functions."""
 
     def test_numerical_derivative_at_polynomial(self) -> None:
         """Test numerical derivative of x^2 at x=3."""
@@ -285,14 +285,14 @@ class TestMathUtilsTangentFunctions(unittest.TestCase):
         def func(x):
             return x**2
 
-        deriv = MathUtils.numerical_derivative_at(func, 3.0)
+        deriv = numerical_derivative_at(func, 3.0)
         self.assertIsNotNone(deriv)
         self.assertAlmostEqual(deriv, 6.0, places=4)
 
     def test_numerical_derivative_at_trig(self) -> None:
         """Test numerical derivative of sin(x) at x=0."""
         # y = sin(x), y' = cos(x), y'(0) = 1
-        deriv = MathUtils.numerical_derivative_at(math.sin, 0.0)
+        deriv = numerical_derivative_at(math.sin, 0.0)
         self.assertIsNotNone(deriv)
         self.assertAlmostEqual(deriv, 1.0, places=4)
 

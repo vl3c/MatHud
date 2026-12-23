@@ -13,7 +13,7 @@ import math
 import unittest
 from typing import Any, Dict, List, Tuple
 
-from server_tests import client_renderer  # noqa: F401  (browser stub, so MathUtils resolves)
+from server_tests import client_renderer  # noqa: F401  (browser stub, so math.js modules import)
 from drawables.polar_function import PolarFunction
 from utils.geometry.object_intersections import (
     FunctionShape,

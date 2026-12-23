@@ -19,6 +19,7 @@ import math
 import re
 from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple, cast
 
+from utils.calculus.expression_parts import find_denominators
 from utils.cas.cas_text import (
     insert_implicit_products,
     insert_letter_call_products,
@@ -42,6 +43,7 @@ from utils.cas.real_sets import (
     chart,
     verify_solution_set,
 )
+from utils.cas.tool_input import cas_input, normalize_symbols, normalize_variable
 
 _TRIG_CALL = re.compile(r"(?<![A-Za-z_])(?:sin|cos|tan|sec|csc|cot)\s*\(")
 # Without an interval, an inequality with trig functions is solved numerically on this window.
@@ -61,10 +63,8 @@ class InequalitySolver:
     @staticmethod
     def solve(inequality: str, variable: str, interval: Optional[str] = None) -> str:
         """The real solution set of an inequality in one variable, as format_solution writes it, or "Error: ..."."""
-        from utils.math_utils import MathUtils
-
         try:
-            variable = str(MathUtils._normalize_variable(variable))
+            variable = str(normalize_variable(variable))
             InequalitySolver.refuse_misspellings(inequality, variable)
             parts, signs = split_relation(InequalitySolver.prepared(inequality))
             window = InequalitySolver.window(interval)
@@ -99,17 +99,16 @@ class InequalitySolver:
     @staticmethod
     def prepared(text: str) -> str:
         """text read the same way by SymPy and math.js: call aliases as their names (arctan(x)
-        as atan(x)), bars as abs(), MathUtils._cas_input (after the bars, so ln|x| becomes
+        as atan(x)), bars as abs(), cas_input (after the bars, so ln|x| becomes
         log(abs(x))), x(x+2) as x*(x+2), and (x-1)(x+2), (x+1)2 and (x-2)^2 (x+1) as products.
         Calculator spellings (sin x, sinx, xe^x) are not rewritten; refuse_misspellings refuses
         them."""
         from expressions.expression_functions import BY_NAME, CALL_ALIASES, replace_absolute_bars, replace_call_aliases
-        from utils.math_utils import MathUtils
 
         if not isinstance(text, str):
             raise ValueError("The expression must be given as text.")
-        prepared = replace_absolute_bars(replace_call_aliases(str(MathUtils._normalize_symbols(text))))
-        prepared = str(MathUtils._cas_input(prepared))
+        prepared = replace_absolute_bars(replace_call_aliases(str(normalize_symbols(text))))
+        prepared = str(cas_input(prepared))
         prepared = insert_letter_call_products(prepared, list(BY_NAME) + list(CALL_ALIASES))
         return str(insert_implicit_products(prepared))
 
@@ -118,9 +117,8 @@ class InequalitySolver:
         """The calculator spellings in text that the tools refuse (cas_text.misspellings):
         sin x, sinx, xlnx, xe^x, xpi, log2x. Names in keep are never misspellings."""
         from expressions.expression_functions import CALCULATOR_SPELLINGS, ENGINE_FUNCTION_NAMES, GLUED_CALL_NAMES
-        from utils.math_utils import MathUtils
 
-        normalized = str(MathUtils._normalize_symbols(text))
+        normalized = str(normalize_symbols(text))
         return list(misspellings(normalized, CALCULATOR_SPELLINGS, GLUED_CALL_NAMES, ENGINE_FUNCTION_NAMES, keep))
 
     @staticmethod
@@ -201,11 +199,9 @@ class InequalitySolver:
         Raises:
             ValueError: when it is not two real ends with the lower one first.
         """
-        from utils.math_utils import MathUtils
-
         if interval is None or not str(interval).strip():
             return None
-        lower_text, upper_text, lower_closed, upper_closed = parse_interval(str(MathUtils._cas_input(str(interval))))
+        lower_text, upper_text, lower_closed, upper_closed = parse_interval(str(cas_input(str(interval))))
         lower, upper = InequalitySolver._end_value(lower_text), InequalitySolver._end_value(upper_text)
         if lower is None or upper is None:
             raise ValueError(f"the interval's ends must be real numbers, not {interval!r}.")
@@ -303,7 +299,6 @@ class InequalitySolver:
         by zero there, so it is undefined, though math.js may give a finite value (exp(-1/x) is
         exp(-Infinity) = 0 at 0) or one that looks like an overflow (exp(1/x^2) at 0)."""
         from expressions.compiled_expression import substitute_variable
-        from utils.math_utils import MathUtils
         from utils.cas.symbolic_checks import SymbolicChecks
 
         zeros: Set[float] = set()
@@ -312,7 +307,7 @@ class InequalitySolver:
         difference = f"({left})-({right})"
         if variable != "x":
             difference = substitute_variable(difference, variable, "x")
-        for denominator in MathUtils._denominators(difference):
+        for denominator in find_denominators(difference):
             function = SymbolicChecks.real_function(denominator, "x")
             if function is None:
                 continue
@@ -401,18 +396,18 @@ class InequalitySolver:
         """Real roots of the polynomial pieces of lhs - rhs (its denominators, and its numerator with them
         cleared): points a grid could step over (a double root, a pole of 1/(x-1)^2)."""
         from expressions.compiled_expression import substitute_variable
-        from utils.math_utils import MathUtils
+        from utils.algebra.polynomial_roots import polynomial_root_values
 
         seeds: List[float] = []
         for index in range(len(signs)):
             difference = f"({parts[index]})-({parts[index + 1]})"
             if variable != "x":
                 difference = substitute_variable(difference, variable, "x")
-            denominators = MathUtils._denominators(difference)
+            denominators = find_denominators(difference)
             cleared = "*".join([f"({difference})"] + [f"({denominator})" for denominator in denominators])
             for polynomial in [difference, cleared] + denominators:
                 try:
-                    roots = MathUtils._polynomial_root_values([polynomial], "x") or []
+                    roots = polynomial_root_values([polynomial], "x") or []
                 except Exception:
                     continue
                 seeds.extend(root.real for root in roots if abs(root.imag) <= 1e-9 * max(1.0, abs(root.real)))

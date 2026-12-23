@@ -7,7 +7,8 @@ import re
 from typing import List, Optional, Union, cast
 
 from utils.algebra import number_theory
-from utils.math_utils import MathUtils
+from utils.calculus.limits import limit
+from utils.calculus.mathjs_probes import compiled_evaluator
 
 Number = Union[int, float]
 
@@ -56,7 +57,7 @@ def _series_terms(name: str, expression: str, variable: str, start: int, end: in
         text = str(InequalitySolver.prepared(text))
     except Exception:
         pass  # math.js says what it cannot read
-    evaluate = MathUtils._compiled_evaluator(text)
+    evaluate = compiled_evaluator(text)
     terms: List[float] = []
     for index in range(start, end + 1):
         value = evaluate({variable: index})
@@ -229,10 +230,10 @@ def _classify_series_limit(expression: str, abs_expression: str, n_var: str) -> 
     The limit of ``expression`` is taken first and its absolute value used; the limit of
     ``abs_expression`` (already wrapped in abs) is the fallback when that is not numeric.
     """
-    limit_result = MathUtils.limit(expression, n_var, "inf")
+    limit_result = limit(expression, n_var, "inf")
     value = _numeric_limit_value(limit_result)
     if value is None:
-        limit_result = MathUtils.limit(abs_expression, n_var, "inf")
+        limit_result = limit(abs_expression, n_var, "inf")
         if "Error" in limit_result:
             return f"Error computing limit: {limit_result}"
         value = _numeric_limit_value(limit_result)

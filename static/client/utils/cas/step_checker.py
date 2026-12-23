@@ -55,6 +55,7 @@ from utils.cas.equivalence import (
     json_number,
     point_text,
 )
+from utils.cas.tool_input import normalize_symbols
 
 MIN_STEPS = 2
 MAX_STEPS = 12
@@ -238,9 +239,7 @@ class StepChecker:
     @staticmethod
     def _normalized(text: str) -> str:
         """text with Unicode notation (≤, ≠, ...) rewritten, as the solve tool reads it."""
-        from utils.math_utils import MathUtils
-
-        return str(MathUtils._normalize_symbols(text))
+        return str(normalize_symbols(text))
 
     @staticmethod
     def _prepare(number: int, text: str) -> PreparedStep:

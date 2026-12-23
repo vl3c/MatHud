@@ -15,7 +15,11 @@ from view.canvas import Canvas
 from tools.function_registry import FunctionRegistry
 from tools.process_function_calls import ProcessFunctionCalls
 from utils.calculus.series import ratio_test
-from utils.math_utils import MathUtils
+from utils.calculus.asymptotes import calculate_asymptotes_and_discontinuities, calculate_horizontal_asymptotes
+from utils.calculus.limits import limit
+from utils.calculus.pole_probes import merge_close_points
+from utils.calculus.zero_scan import _MAX_SCANNED_ZEROS
+from utils.cas.rewrites import expand
 from workspace.workspace_manager import WorkspaceManager
 
 from .cas_engines import WithoutSympy
@@ -431,14 +435,12 @@ class TestRemovableDiscontinuities(_FunctionToolTestCase):
     def test_singularities_are_classified(self) -> None:
         for expression, left, right, asymptotes, holes in _SINGULARITY_CASES:
             with self.subTest(expression=expression):
-                vertical, _, discontinuities = MathUtils.calculate_asymptotes_and_discontinuities(
-                    expression, left, right
-                )
+                vertical, _, discontinuities = calculate_asymptotes_and_discontinuities(expression, left, right)
                 self.assertEqual(_rounded(vertical), asymptotes)
                 self.assertEqual(_rounded(discontinuities), holes)
 
     def test_hole_and_asymptotes_of_the_same_denominator_are_told_apart(self) -> None:
-        vertical, _, discontinuities = MathUtils.calculate_asymptotes_and_discontinuities("x/sin(x)", -7, 7)
+        vertical, _, discontinuities = calculate_asymptotes_and_discontinuities("x/sin(x)", -7, 7)
 
         self.assertEqual(_rounded(discontinuities), [0.0])
         self.assertNotIn(0.0, _rounded(vertical))
@@ -448,19 +450,19 @@ class TestRemovableDiscontinuities(_FunctionToolTestCase):
 
     def test_every_tan_pole_is_classified(self) -> None:
         """Without bounds tan() has about 640 poles in [-1000, 1000]; x/tan(x) is bounded at every one."""
-        vertical, _, discontinuities = MathUtils.calculate_asymptotes_and_discontinuities("x/tan(x)")
+        vertical, _, discontinuities = calculate_asymptotes_and_discontinuities("x/tan(x)")
 
         for pole in (-math.pi / 2, math.pi / 2, 101 * math.pi / 2):
             self.assertFalse(any(abs(x - pole) < 1e-6 for x in vertical), f"{pole} listed as an asymptote")
             self.assertTrue(any(abs(x - pole) < 1e-6 for x in discontinuities), f"{pole} not listed as a hole")
         self.assertTrue(any(abs(x - math.pi) < 1e-6 for x in vertical), "x/tan(x) blows up at pi")
 
-        vertical, _, _ = MathUtils.calculate_asymptotes_and_discontinuities("tan(x)")
+        vertical, _, _ = calculate_asymptotes_and_discontinuities("tan(x)")
         self.assertGreater(len(vertical), 600)
 
     def test_a_single_bounded_tan_pole_among_many(self) -> None:
         """tan(x)*(x - 101*pi/2) tends to -1 at 101*pi/2 and grows at every other pole."""
-        vertical, _, discontinuities = MathUtils.calculate_asymptotes_and_discontinuities("tan(x)*(x-101*pi/2)")
+        vertical, _, discontinuities = calculate_asymptotes_and_discontinuities("tan(x)*(x-101*pi/2)")
 
         pole = 101 * math.pi / 2
         self.assertFalse(any(abs(x - pole) < 1e-6 for x in vertical), "101*pi/2 listed as an asymptote")
@@ -471,7 +473,7 @@ class TestRemovableDiscontinuities(_FunctionToolTestCase):
         """tan(10*x) without bounds has about 6400 poles; merging them was quadratic (minutes)."""
         started = _now_seconds()
 
-        vertical, _, _ = MathUtils.calculate_asymptotes_and_discontinuities("tan(10*x)")
+        vertical, _, _ = calculate_asymptotes_and_discontinuities("tan(10*x)")
 
         elapsed = _now_seconds() - started
         self.assertGreater(len(vertical), 6000)
@@ -480,23 +482,23 @@ class TestRemovableDiscontinuities(_FunctionToolTestCase):
     def test_dense_denominator_zeros_near_zero_are_all_listed(self) -> None:
         """Without bounds the zero scan keeps the zeros nearest 0, and rescans finely where they
         are closer than its samples: every pole of 1/sin(10x) in [-5, 5] is listed."""
-        vertical, _, _ = MathUtils.calculate_asymptotes_and_discontinuities("1/sin(10*x)")
+        vertical, _, _ = calculate_asymptotes_and_discontinuities("1/sin(10*x)")
 
         near = [point for point in vertical if -5 <= point <= 5]
         self.assertEqual(len(near), 31)
         for point in near:
             self.assertAlmostEqual(point * 10 / math.pi, round(point * 10 / math.pi), places=6)
-        self.assertLessEqual(len(vertical), MathUtils._MAX_SCANNED_ZEROS)
-        sine_poles, _, _ = MathUtils.calculate_asymptotes_and_discontinuities("1/sin(x)")
+        self.assertLessEqual(len(vertical), _MAX_SCANNED_ZEROS)
+        sine_poles, _, _ = calculate_asymptotes_and_discontinuities("1/sin(x)")
         self.assertAlmostEqual(min(sine_poles), -max(sine_poles), delta=math.pi + 1e-6)
 
     def test_merging_close_points_keeps_the_one_nearest_zero(self) -> None:
         points = [6.2e-9, 3.0, 1.4e-9, 0.0, 9.7e-9, 3.0 + 1e-8, -2.0, -2.0 - 1e-9]
 
-        self.assertEqual(MathUtils._merge_close_points(points), [-2.0, 0.0, 3.0])
+        self.assertEqual(merge_close_points(points), [-2.0, 0.0, 3.0])
 
     def test_holes_outside_the_bounds_are_not_listed(self) -> None:
-        _, _, discontinuities = MathUtils.calculate_asymptotes_and_discontinuities("(x^2-1)/(x-1)", 2, 5)
+        _, _, discontinuities = calculate_asymptotes_and_discontinuities("(x^2-1)/(x-1)", 2, 5)
 
         self.assertEqual(discontinuities, [])
 
@@ -621,12 +623,12 @@ class TestLimitsCannotHang(_FunctionToolTestCase):
         for expression, expected in _HORIZONTAL_ASYMPTOTE_CASES:
             with self.subTest(expression=expression):
                 started = _now_seconds()
-                asymptotes = MathUtils.calculate_horizontal_asymptotes(expression)
+                asymptotes = calculate_horizontal_asymptotes(expression)
                 self.assert_quick(started, expression)
                 self.assertEqual(_rounded(asymptotes), expected)
 
     def test_a_large_offset_keeps_the_limit_digits(self) -> None:
-        asymptotes = MathUtils.calculate_horizontal_asymptotes("atan(x)+10^6")
+        asymptotes = calculate_horizontal_asymptotes("atan(x)+10^6")
 
         self.assertEqual(len(asymptotes), 2)
         self.assertAlmostEqual(asymptotes[0], 10**6 - math.pi / 2, delta=1e-4)
@@ -693,7 +695,7 @@ class TestLimitsCannotHang(_FunctionToolTestCase):
         ]
         for expression, target, expected in cases:
             with self.subTest(expression=expression, target=target):
-                self.assertEqual(MathUtils.limit(expression, "x", target), expected)
+                self.assertEqual(limit(expression, "x", target), expected)
 
     def test_series_tests_on_abs_quotients_finish(self) -> None:
         started = _now_seconds()
@@ -705,7 +707,7 @@ class TestLimitsCannotHang(_FunctionToolTestCase):
         """nerdamer spent 37 s on this limit between two derivative steps."""
         started = _now_seconds()
 
-        result = MathUtils.limit("x/(abs(x)/x+abs(sin(x))/sin(x))", "x", "0")
+        result = limit("x/(abs(x)/x+abs(sin(x))/sin(x))", "x", "0")
 
         self.assert_quick(started, "the limit")
         self.assertEqual(result.split(" (")[0], "0")
@@ -713,8 +715,8 @@ class TestLimitsCannotHang(_FunctionToolTestCase):
     def test_large_expansions_are_refused_quickly(self) -> None:
         started = _now_seconds()
 
-        result = MathUtils.expand("(x+y+z)^25")
+        result = expand("(x+y+z)^25")
 
         self.assert_quick(started, "expand((x+y+z)^25)")
         self.assertTrue(result.startswith("Error: "), result)
-        self.assertEqual(MathUtils.expand("(x+1)^2"), "x^2+2*x+1")
+        self.assertEqual(expand("(x+1)^2"), "x^2+2*x+1")

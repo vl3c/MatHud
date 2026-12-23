@@ -1,14 +1,14 @@
 """The functions expressions may call, one row per function.
 
 ExpressionValidator (the whitelist, aliases, superscript notation and both Python
-evaluation namespaces) and MathUtils (Python-only routing and the names math.js knows)
+evaluation namespaces) and mathjs_evaluation (Python-only routing and the names math.js knows)
 derive their tables from the rows below, so a function is described in one place.
 
 Adding a function:
     1. Add a row to ``FUNCTIONS``. ``python`` is the callable, or its name in
        ``function_implementations`` as a string (resolved on first use, so this module never
        imports the browser). Set ``mathjs`` when math.js knows it under another name and
-       ``None`` when math.js lacks it; mark it ``python_only`` when MathUtils.evaluate must use Python.
+       ``None`` when math.js lacks it; mark it ``python_only`` when Python must compute it.
     2. When ``described`` is true (the default), also name it in the hand-written
        ``evaluate_expression`` description in ``server/tool_definitions/evaluation.py``;
        ``server_tests/test_expression_functions.py`` fails until both agree.
@@ -49,7 +49,7 @@ class ExpressionFunction:
             compiled_expression). Function and piecewise plots still use the full namespace.
         superscript: sin²(x) means sin(x)^2 (the word aliases follow the row).
         inverse: The function a superscript ⁻¹ names (sin⁻¹ -> asin), if any.
-        python_only: MathUtils.evaluate must use Python (math.js lacks it).
+        python_only: Python must compute it (math.js lacks it).
         sympy: The server's SymPy parser (sympy_cas) accepts it.
         described: Named in the evaluate_expression tool description.
     """
@@ -333,7 +333,7 @@ INVERSE_NAMES: Dict[str, str] = {row.name: row.inverse for row in FUNCTIONS if r
 CALL_ALIASES: Dict[str, str] = {alias: row.name for row in FUNCTIONS for alias in row.aliases}
 WORD_ALIASES: Dict[str, str] = {alias: row.name for row in FUNCTIONS for alias in row.word_aliases}
 
-# Functions MathUtils.evaluate computes in Python because math.js lacks them
+# Functions computed in Python because math.js lacks them
 PYTHON_ONLY_NAMES: FrozenSet[str] = frozenset(row.name for row in FUNCTIONS if row.python_only)
 
 # Names math.js knows under another name (arrangements -> permutations, stdev -> std, trunc -> fix,
@@ -626,7 +626,7 @@ def rename_for_mathjs(text: str) -> str:
 
 
 def calls_python_only(text: str) -> bool:
-    """True when text calls a function MathUtils.evaluate must compute in Python.
+    """True when text calls a function that Python must compute.
 
     The name must be a whole token followed by "(" (spaces allowed): is_prime(7) and
     randint (1, 2) do; cross_product(a, b) and a variable named product do not.

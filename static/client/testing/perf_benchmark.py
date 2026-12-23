@@ -132,7 +132,8 @@ def _expression_benchmarks(perf_api: Any, scale: int) -> Dict[str, Dict[str, flo
     from drawables.function import Function
     from drawables.parametric_function import ParametricFunction
     from expressions.expression_validator import ExpressionValidator
-    from utils.math_utils import MathUtils
+    from expressions.mathjs_evaluation import evaluate
+    from utils.calculus.asymptotes import calculate_asymptotes_and_discontinuities
 
     results: Dict[str, Dict[str, float]] = {}
     expressions = _FUNCTION_EXPRESSIONS
@@ -193,16 +194,14 @@ def _expression_benchmarks(perf_api: Any, scale: int) -> Dict[str, Dict[str, flo
     results["xy_eval"] = _time_loop(perf_api, grid_samples, eval_xy)
 
     def evaluate_mathjs() -> None:
-        MathUtils.evaluate(_MATHJS_EXPRESSIONS[counter["i"] % len(_MATHJS_EXPRESSIONS)])
+        evaluate(_MATHJS_EXPRESSIONS[counter["i"] % len(_MATHJS_EXPRESSIONS)])
         counter["i"] += 1
 
     results["mathutils_evaluate"] = _time_loop(perf_api, 30 * scale, evaluate_mathjs)
 
     def analyse_function() -> None:
         # Asymptotes and discontinuities of a function drawn without bounds
-        MathUtils.calculate_asymptotes_and_discontinuities(
-            _ANALYSIS_EXPRESSIONS[counter["i"] % len(_ANALYSIS_EXPRESSIONS)]
-        )
+        calculate_asymptotes_and_discontinuities(_ANALYSIS_EXPRESSIONS[counter["i"] % len(_ANALYSIS_EXPRESSIONS)])
         counter["i"] += 1
 
     results["function_analysis"] = _time_loop(perf_api, 3 * scale, analyse_function)

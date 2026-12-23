@@ -6,7 +6,7 @@ wrong symbolic answer (a parsing slip, an engine bug) is refused rather than rep
 - derivatives against central differences, antiderivatives by differentiating them back,
   simplify/expand/factor by comparing values at sample points;
 - definite integrals against adaptive Gauss-Kronrod quadrature (utils.cas.cas_numeric);
-- limits against samples on each side (MathUtils' asymptote probes).
+- limits against samples on each side (pole_probes).
 
 A check that cannot run (a parameter without a value, a function math.js lacks) neither
 confirms nor rejects a result.
@@ -20,6 +20,9 @@ from typing import Any, Callable, Dict, List, Optional, Sequence
 from browser import window
 
 from expressions.expression_functions import rename_for_mathjs
+from utils.calculus.mathjs_probes import compiled_evaluator, mathjs_probe_evaluator
+from utils.calculus.numeric_limits import aitken, limit_at_infinity, settled_value
+from utils.calculus.pole_probes import PROBE_START, probe_side, probe_side_verdict
 from utils.cas import equivalence
 from utils.cas.cas_numeric import IntegralEstimate, adaptive_integral
 
@@ -58,10 +61,8 @@ class SymbolicChecks:
         expression is infinite or 0/0), or None where the value is not real or math.js cannot
         evaluate it (an unknown function such as Si).
         """
-        from utils.math_utils import MathUtils
-
         try:
-            compiled = MathUtils._compiled_evaluator(str(expression).replace("**", "^"))
+            compiled = compiled_evaluator(str(expression).replace("**", "^"))
         except Exception:
             return None
         names = [name for name in (others or []) if name != variable]
@@ -124,10 +125,8 @@ class SymbolicChecks:
         f returns a float (inf or nan where the expression is infinite or 0/0), or None where
         the value is not real (log(-1)) or math.js cannot evaluate it.
         """
-        from utils.math_utils import MathUtils
-
         try:
-            compiled = MathUtils._compiled_evaluator(str(expression).replace("**", "^"))
+            compiled = compiled_evaluator(str(expression).replace("**", "^"))
         except Exception:
             return None
 
@@ -305,10 +304,8 @@ class SymbolicChecks:
     @staticmethod
     def numeric_value(text: Any) -> Optional[float]:
         """text evaluated by math.js as a finite real number, else None."""
-        from utils.math_utils import MathUtils
-
         try:
-            value = MathUtils._compiled_evaluator(str(text).replace("**", "^"))({})
+            value = compiled_evaluator(str(text).replace("**", "^"))({})
         except Exception:
             return None
         if isinstance(value, bool) or not isinstance(value, (int, float)):
@@ -335,9 +332,7 @@ class SymbolicChecks:
         "unclear" when the samples settle on nothing. "one_sided" is True when f is not real
         on one side of a finite target, so the answer is the limit from the other side.
         """
-        from utils.math_utils import MathUtils
-
-        evaluate = MathUtils._mathjs_probe_evaluator(expression, variable)
+        evaluate = mathjs_probe_evaluator(expression, variable)
         if evaluate is None or [name for name in SymbolicChecks.free_variables(expression) if name != variable]:
             return {"kind": "unclear"}
         if target in ("Infinity", "-Infinity"):
@@ -345,17 +340,15 @@ class SymbolicChecks:
         x0 = SymbolicChecks.numeric_value(target)
         if x0 is None:
             return {"kind": "unclear"}
-        start = MathUtils._PROBE_START * max(1.0, abs(x0))
+        start = PROBE_START * max(1.0, abs(x0))
         sides = [SymbolicChecks._side_verdict(evaluate, x0, side, start) for side in (-1.0, 1.0)]
         return SymbolicChecks._combine_sides(sides[0], sides[1])
 
     @staticmethod
     def _side_verdict(evaluate: RealFunction, x0: float, side: float, start: float) -> Dict[str, Any]:
         """One side's behaviour: kind "value", "+inf", "-inf", "undefined", "oscillates" or "unclear"."""
-        from utils.math_utils import MathUtils
-
-        values = MathUtils._probe_side(evaluate, x0, side, start)
-        verdict = MathUtils._probe_side_verdict(values)
+        values = probe_side(evaluate, x0, side, start)
+        verdict = probe_side_verdict(values)
         if verdict == "undefined" or values is None:
             return {"kind": "undefined"}
         if verdict == "grow":
@@ -367,7 +360,7 @@ class SymbolicChecks:
                 return {"kind": "unclear"}
             return {"kind": "oscillates"}
         if verdict == "converge":
-            settled = MathUtils._settled_value(values)
+            settled = settled_value(values)
             if settled is None:
                 settled = SymbolicChecks._extrapolated(values)
             if settled is not None:
@@ -402,16 +395,14 @@ class SymbolicChecks:
 
     @staticmethod
     def _extrapolated(values: List[float]) -> Optional[float]:
-        """The limit of converging samples too few for MathUtils._settled_value (float noise cut them short).
+        """The limit of converging samples too few for settled_value (float noise cut them short).
 
         Aitken's extrapolation of the last three, rounded to the digits the last step supports.
         (1-cos(x))/x^2 near 0 gives three clean samples before cancellation takes over.
         """
-        from utils.math_utils import MathUtils
-
         if len(values) < 3:
             return None
-        estimate = MathUtils._aitken(values[-3], values[-2], values[-1])
+        estimate = aitken(values[-3], values[-2], values[-1])
         if estimate is None or not math.isfinite(estimate):
             return None
         tolerance = max(abs(values[-1] - values[-2]), 1e-12 * max(1.0, abs(estimate)))
@@ -476,13 +467,11 @@ class SymbolicChecks:
 
     @staticmethod
     def _verdict_at_infinity(evaluate: RealFunction, sign: float) -> Dict[str, Any]:
-        from utils.math_utils import MathUtils
-
-        value = MathUtils._limit_at_infinity(evaluate, sign)
+        value = limit_at_infinity(evaluate, sign)
         if value is not None:
             return {"kind": "value", "value": value}
         # f(sign / t) as t -> 0+ is f as x -> sign * infinity: reuse the one-sided tests.
-        side = SymbolicChecks._side_verdict(lambda t: evaluate(sign / t), 0.0, 1.0, MathUtils._PROBE_START)
+        side = SymbolicChecks._side_verdict(lambda t: evaluate(sign / t), 0.0, 1.0, PROBE_START)
         if side["kind"] in ("+inf", "-inf", "value"):
             return side
         if side["kind"] == "oscillates":

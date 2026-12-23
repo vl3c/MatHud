@@ -10,7 +10,7 @@ import unittest
 from types import SimpleNamespace
 from typing import Any, Dict, List, Mapping, Optional, Sequence
 
-from server_tests import client_renderer  # noqa: F401  (browser stub, so MathUtils resolves)
+from server_tests import client_renderer  # noqa: F401  (browser stub, so math.js modules import)
 import expressions.compiled_expression as ce
 from tools.canvas_name_tools import evaluate_with_canvas_names, reading_canvas_names
 from expressions.canvas_names import CanvasNames, PlottedFunction, plotted_function

@@ -1,4 +1,4 @@
-"""Tests for MathUtils._scanned_zeros, the zero scan behind the asymptote analysis of drawn functions.
+"""Tests for scanned_zeros, the zero scan behind the asymptote analysis of drawn functions.
 
 It finds the zeros of non-polynomial denominators, log arguments and abs arguments in the
 drawing bounds, so it runs for every function drawn; the functions here are plain Python.
@@ -10,8 +10,8 @@ import math
 import unittest
 from typing import Callable, List, Optional
 
-from server_tests import client_renderer  # noqa: F401  (browser stub, so MathUtils imports)
-from utils.math_utils import MathUtils
+from server_tests import client_renderer  # noqa: F401  (browser stub, so math.js modules import)
+from utils.calculus.zero_scan import _MAX_SCANNED_ZEROS, scanned_zeros
 
 
 def _safe(function: Callable[[float], float]) -> Callable[[float], Optional[float]]:
@@ -26,7 +26,7 @@ def _safe(function: Callable[[float], float]) -> Callable[[float], Optional[floa
 
 
 def _zeros(function: Callable[[float], float], left: float, right: float) -> List[float]:
-    return MathUtils._scanned_zeros(_safe(function), left, right)
+    return scanned_zeros(_safe(function), left, right)
 
 
 class TestZeroScan(unittest.TestCase):
@@ -55,7 +55,7 @@ class TestZeroScan(unittest.TestCase):
 
     def test_the_number_of_zeros_is_capped(self) -> None:
         found = _zeros(lambda x: math.sin(50 * x), -1000, 1000)
-        self.assertLessEqual(len(found), MathUtils._MAX_SCANNED_ZEROS)
+        self.assertLessEqual(len(found), _MAX_SCANNED_ZEROS)
 
     def test_empty_or_infinite_ranges(self) -> None:
         self.assertEqual(_zeros(math.sin, 1, 1), [])

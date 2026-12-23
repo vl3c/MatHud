@@ -12,7 +12,7 @@ from typing import Any, List, Optional
 from browser import window
 
 from utils.cas.cas_text import top_level_items
-from utils.math_utils import MathUtils
+from utils.cas.equations import complex_value
 from utils.cas.sympy_client import SympyClient
 
 
@@ -43,7 +43,7 @@ def roots_of(result: str) -> List[complex]:
     for text in top_level_items(listed[1:-1]):
         if not text:
             continue
-        value = MathUtils._complex_value(text)
+        value = complex_value(text)
         if value is None:
             raise AssertionError(f"cannot evaluate root {text} in {result}")
         roots.append(value)

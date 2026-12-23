@@ -1,6 +1,6 @@
 """simplify's closed forms of sums: summation(term, k, a, b), from the server's SymPy engine.
 
-1. MathUtils.simplify hands over any input that cas_text.sum_call reads as one sum (or
+1. simplify hands over any input that cas_text.sum_call reads as one sum (or
    refuses as a sum written another way). The term is read as the solve tool reads it
    (InequalitySolver.prepared), with calculator spellings and ambiguous divisions refused;
    an index named like a constant (i, e, pi) is renamed in the term first, so no engine
@@ -33,6 +33,7 @@ from utils.cas.series_checks import (
     series_verdict,
     symbolic_sum_verdict,
 )
+from utils.cas.tool_input import cas_input, normalize_variable
 
 MAX_EXPRESSION_LENGTH = 1000
 # An index named like a constant (or j, Python's imaginary unit, which the client's
@@ -125,11 +126,10 @@ class ClosedFormSums:
         """
         from expressions.expression_validator import ExpressionValidator
         from utils.cas.inequality_solver import InequalitySolver
-        from utils.math_utils import MathUtils
 
         if len(text) > MAX_EXPRESSION_LENGTH:
             raise ValueError(f"the expression is longer than {MAX_EXPRESSION_LENGTH} characters.")
-        name = MathUtils._normalize_variable(index)
+        name = normalize_variable(index)
         if not isinstance(name, str) or not name.strip().isidentifier():
             raise ValueError(f"the index must be a variable name such as k, not {index!r}.")
         name = name.strip()
@@ -173,9 +173,7 @@ class ClosedFormSums:
     @staticmethod
     def _bound_text(bound: str) -> str:
         """A bound as the engines read it, with every spelling of infinity as Infinity."""
-        from utils.math_utils import MathUtils
-
-        text = str(MathUtils._cas_input(str(bound).strip())).replace(" ", "")
+        text = str(cas_input(str(bound).strip())).replace(" ", "")
         sign, body = (text[0], text[1:]) if text[:1] in "+-" else ("", text)
         if body.lower() in _INFINITY_SPELLINGS:  # infinity, Inf, infty: never a bound symbol named so
             return f"{'-' if sign == '-' else ''}Infinity"

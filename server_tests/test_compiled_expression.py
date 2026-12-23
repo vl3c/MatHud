@@ -15,7 +15,7 @@ import re
 import unittest
 from typing import Sequence, Tuple
 
-from server_tests import client_renderer  # noqa: F401  (browser stub, so MathUtils resolves)
+from server_tests import client_renderer  # noqa: F401  (browser stub, so math.js modules import)
 import expressions.compiled_expression as ce
 from expressions.compiled_expression import FUNCTIONS_ALL, FUNCTIONS_CURVE, compile_expression, substitute_variable
 from expressions.expression_validator import ExpressionValidator

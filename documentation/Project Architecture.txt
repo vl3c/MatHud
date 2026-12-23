@@ -263,9 +263,11 @@ static/client/
 │   ├── canvas_names.py               # f(3) and A.x of drawings, read in tool expressions
 │   ├── compiled_expression.py        # Expressions compiled once, bound to named variables
 │   ├── expression_evaluator.py       # Mathematical expression evaluation
-│   ├── expression_functions.py       # Function rows the validator and MathUtils derive from
+│   ├── expression_functions.py       # Function rows the validator and the evaluator derive from
 │   ├── expression_validator.py       # Expression syntax validation
-│   ├── function_implementations.py   # The implementations function rows name as text (they need the browser)
+│   ├── function_implementations.py   # The implementations function rows name as text 
+│   ├── mathjs_evaluation.py          # evaluate: math.js, or Python for the functions it lacks
+│   ├── mathjs_functions.py           # sqrt, pow, det, round, ... computed by math.js
 │   └── parameter_expressions.py      # Coordinates and radii written in parameters
 ├── tools/                            # The AI tools: registry, execution, results
 │   ├── canvas_name_tools.py          # Math tools that read names of drawings
@@ -388,7 +390,6 @@ static/client/
 │   ├── sequence_plot_manager.py       # plot_sequence, plot_cobweb
 │   └── polygon_type.py                # Polygon type enumeration
 ├── utils/                             # Utility modules
-│   ├── math_utils.py                 # Evaluation, CAS answers, equations, limits, integrals, asymptotes
 │   ├── computation_utils.py          # Computational helper functions
 │   ├── style_utils.py                # Style and UI utility functions
 │   ├── algebra/                      # Linear algebra, polynomials, number theory
@@ -397,29 +398,45 @@ static/client/
 │   │   ├── linear_systems.py         # Linear systems without SymPy
 │   │   ├── matrix_rref.py            # Row reduction
 │   │   ├── number_theory.py          # Primality, factors, exact series sums
+│   │   ├── polynomial_roots.py       # A polynomial's coefficients and numeric roots
 │   │   └── polynomials.py            # Polynomial coefficients read exactly from math.js's parse tree
 │   ├── calculus/                     # Integration, arc length, features, sequences
 │   │   ├── arc_length.py             # Arc length of a curve: adaptive Romberg chords, an error estimate, breaks refused
 │   │   ├── arc_length_tool.py        # arc_length tool: curve by expression or by name, bounds, retracing, rounding
+│   │   ├── asymptotes.py             # Asymptotes, discontinuities and corners of a function's text
 │   │   ├── curve_pair_intersections.py # Crossings of two plotted curves
+│   │   ├── derivatives.py            # derive tool, numeric derivative
+│   │   ├── expression_parts.py       # Denominators and call arguments in the text
 │   │   ├── function_features.py      # Zeros, extrema, inflections, discontinuities
+│   │   ├── integrals.py              # integrate tool, numeric_integrate tool
+│   │   ├── limits.py                 # limit tool: SymPy reconciled with samples
+│   │   ├── mathjs_probes.py          # Fast evaluators at many points, compiled by math.js
 │   │   ├── numeric_integration.py    # Adaptive quadrature
+│   │   ├── numeric_limits.py         # Where samples settle, limits at infinity
+│   │   ├── periodicity.py            # Whether a function repeats
+│   │   ├── pole_probes.py            # Growth beside a point, sampled from each side
 │   │   ├── sequences.py              # Sequence terms, orbits of x -> g(x) and their classification
-│   │   └── series.py                 # Finite sums and products, standard series, convergence tests
+│   │   ├── series.py                 # Finite sums and products, standard series, convergence tests
+│   │   └── zero_scan.py              # Zeros on a grid of samples
 │   ├── cas/                          # Symbolic tools: SymPy requests and checks
 │   │   ├── cas_numeric.py            # Adaptive quadrature, polynomial roots, tidy number text
 │   │   ├── cas_text.py               # Reading tool input: relations, intervals, products, sums
 │   │   ├── closed_form_sums.py       # simplify of summation(term, k, a, b): SymPy's closed form, checked
+│   │   ├── equation_systems.py       # solve_system_of_equations, solve_numeric tools
+│   │   ├── equations.py              # solve tool: SymPy's roots, checked, or numeric ones
 │   │   ├── equivalence.py            # Numeric equivalence of two expressions in every variable
 │   │   ├── inequality_solver.py      # Inequalities in solve: SymPy's set checked, else a numeric sign chart
 │   │   ├── numeric_equations.py      # solve without a closed form: real roots from the sign chart
 │   │   ├── partial_fractions.py      # expand with a variable: SymPy's partial fractions, checked
 │   │   ├── real_sets.py              # Real solution sets: checks, the sign chart, interval notation
+│   │   ├── rewrites.py               # simplify, expand and factor tools
 │   │   ├── series_checks.py          # Taylor polynomials (error ratios) and sums (terms, partial sums) checked numerically
 │   │   ├── step_checker.py           # check_steps: each step of a derivation against the one before
 │   │   ├── symbolic_checks.py        # Numeric checks of symbolic answers
+│   │   ├── sympy_answers.py          # Messages for missing or rejected SymPy answers
 │   │   ├── sympy_client.py           # Synchronous POST /api/cas requests to the server's SymPy engine
-│   │   └── taylor.py                 # taylor_polynomial: SymPy's Taylor polynomial, checked numerically
+│   │   ├── taylor.py                 # taylor_polynomial: SymPy's Taylor polynomial, checked numerically
+│   │   └── tool_input.py             # Expressions and variables given to the symbolic tools
 │   ├── geometry/                     # Points, segments, circles, polygons, intersections, relations, areas
 │   │   ├── angles.py                 # The angle three points form
 │   │   ├── arcs.py                   # Points sampled on circular and elliptical arcs

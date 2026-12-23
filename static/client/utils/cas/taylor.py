@@ -21,6 +21,7 @@ from __future__ import annotations
 from typing import Any, Dict, Optional, Tuple, cast
 
 from utils.cas.series_checks import taylor_matches
+from utils.cas.tool_input import cas_input, normalize_variable
 
 MAX_ORDER = 10
 MAX_EXPRESSION_LENGTH = 1000
@@ -80,9 +81,7 @@ class Taylor:
 
     @staticmethod
     def _variable(variable: Any) -> str:
-        from utils.math_utils import MathUtils
-
-        name = MathUtils._normalize_variable(variable)
+        name = normalize_variable(variable)
         if not isinstance(name, str) or not name.strip().isidentifier():
             raise ValueError("variable must be the function's variable, such as x.")
         return name.strip()
@@ -131,13 +130,12 @@ class Taylor:
         Raises:
             ValueError: unless it is a finite real number.
         """
-        from utils.math_utils import MathUtils
         from utils.cas.symbolic_checks import SymbolicChecks
 
         if isinstance(point, (int, float)) and not isinstance(point, bool):
             text = repr(point)
         elif isinstance(point, str) and point.strip():
-            text = str(MathUtils._cas_input(point.strip()))
+            text = str(cas_input(point.strip()))
         else:
             raise ValueError("point must be a real number, such as 0, 1 or pi/4.")
         value = SymbolicChecks.numeric_value(text)
