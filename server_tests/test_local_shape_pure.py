@@ -93,6 +93,11 @@ class TestGraphs(unittest.TestCase):
             with self.subTest(case=index):
                 self.assertKind(SMOOTH, f, x)
 
+    def test_bend_that_changes_sign_beside_x_is_smooth(self) -> None:
+        self.assertKind(SMOOTH, _signed_square, 1e-7)
+        self.assertKind(SMOOTH, lambda x: _signed_square(math.sin(x)), 3.1415927)
+        self.assertKind(SMOOTH, lambda x: _signed_square(x - 1 / 3), 0.33333333)
+
     def test_vertical_tangent_is_smooth(self) -> None:
         for root in (3, 5, 7):
             self.assertKind(SMOOTH, lambda x: math.copysign(abs(x) ** (1 / root), x), 0)

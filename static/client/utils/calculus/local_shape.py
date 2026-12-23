@@ -71,6 +71,10 @@ _VANISHING_VELOCITY_STEPS = (1e-4, 1e-3, 1e-2)
 _MIN_GRAPH_CORNER_SINE = 1e-8
 _MIN_CURVE_CORNER_SINE = 1e-5
 
+# Smallest change of velocity at a corner, as a part of the slower side's speed. x*abs(x) is
+# smooth, but beside 0 its slope changes by up to four times the distance to 0.
+_MIN_VELOCITY_CHANGE = 1e-5
+
 
 class LocalShape(NamedTuple):
     """The kind of point, the travel direction before and after it, and a cusp's tangent direction."""
@@ -219,6 +223,8 @@ def _is_corner(secants: List[_Secants], sines: List[float], min_corner_sine: flo
     if min(_dot(changes[0], changes[1]), _dot(changes[1], changes[2])) <= 0.0:
         return False
     sizes = [math.hypot(change[0], change[1]) for change in changes]
+    if sizes[1] < _MIN_VELOCITY_CHANGE * min(math.hypot(*secants[1].before), math.hypot(*secants[1].after)):
+        return False
     return _is_steady(sizes, _STEADY_FACTOR) and (
         _is_steady(sizes[:2], _STEADY_DECADE_FACTOR) or _is_steady(sizes[1:], _STEADY_DECADE_FACTOR)
     )
