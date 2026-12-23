@@ -121,12 +121,14 @@ _LOCUS_RE = re.compile(
         (
             r"\bloc(?:us|i)\b",
             # "the path of M", "M's path"
-            rf"\b(?:path|trace|trail|trajectory)\s+(?:of|for)\s+{_THE_POINT}(?!\s+(?:from|to)\b)",
-            rf"\b{_POINT_NAME}['’]s\s+{_A_POINTS_PATH}\b",
+            rf"\b(?:path|trail|trajectory)\s+(?:of|for)\s+{_THE_POINT}(?!\s+(?:from|to)\b)",
+            rf"\b(?:draw|show|plot|turn\s+on|switch\s+on|display|visuali[sz]e|sketch)\s+(?:the\s+|a\s+)?trace\s+(?:of|for)\s+{_THE_POINT}",
+            rf"\b{_THE_POINT}['’]s\s+{_A_POINTS_PATH}\b",
             # "what path does M follow when a changes", "where does M go when P moves"
             rf"\b(?:path|trace|trail|trajectory|positions?)\s+(?:of\s+)?(?:(?:does|do|will|would)\s+)?{_THE_POINT}[^.;?]*?"
             + _WHILE_IT_MOVES,
             rf"\bwhere\s+(?:does|will|would)\s+{_THE_POINT}\s+(?:go|move|travel|run)\b[^.;?]*?" + _WHILE_IT_MOVES,
+            rf"\bhow\s+(?:does|will|would)\s+{_THE_POINT_OF_SOMETHING}(?:move|travel|run)\b[^.;?]*?" + _WHILE_IT_MOVES,
             # "the curve traced by M", "the curve that M describes", "what M traces", "M traces a curve"
             rf"\btraced\s+(?:out\s+)?by\s+{_THE_POINT}",
             rf"\b{_A_PATH}\s+(?:(?:that\s+)?is\s+)?(?:described|drawn|followed|left|made|taken)\s+by\s+{_THE_POINT}",
@@ -135,8 +137,8 @@ _LOCUS_RE = re.compile(
             rf"\bwhat\s+(?:does\s+)?{_THE_POINT_OF_SOMETHING}(?:trac|describ)\w*",
             rf"\b{_THE_POINT_OF_SOMETHING}(?:traces|describes)\s+(?:out\s+)?(?:an?|the|some)\b",
             # "trace M", "and trace the path of point M", "turn on the trace of M"
-            r"(?:^|[.,;:]|\b(?:and|then|now|please|to|you))\s*trace\s+(?:out\s+)?"
-            rf"(?:(?:the\s+)?{_A_POINTS_PATH}\s+of\s+)?{_THE_POINT}(?!\s+of\s+(?:the\s+)?matri|\s+(?:to|and|with)\b)",
+            r"(?:^|[.,;:]|\b(?:and|then|now|please|to|you|by))\s*trac(?:e|ing)\s+(?:out\s+)?"
+            rf"(?:(?:the\s+)?(?:{_A_POINTS_PATH}|curve)\s+of\s+)?{_THE_POINT}(?!\s+of\s+(?:the\s+)?matri|\s+(?:to|and|with)\b)",
             r"\bleav(?:es?|ing)\s+a\s+(?:trail|trace)\b",
         )
     ),

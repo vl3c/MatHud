@@ -105,7 +105,8 @@ class LocusCurve(Drawable):
         if path.is_endless:
             result["goes_to_infinity"] = True
         else:
-            result["x"], result["y"] = _rounded(path.x_range), _rounded(path.y_range)
+            size = max(end - start for start, end in (path.x_range, path.y_range))
+            result["x"], result["y"] = _rounded(path.x_range, size), _rounded(path.y_range, size)
         if len(path.runs) > 1:
             result["pieces"] = len(path.runs)
         return result
@@ -127,7 +128,7 @@ class LocusCurve(Drawable):
         """Nothing to turn: the figure says where the path is."""
 
 
-def _rounded(ends: Tuple[float, float]) -> List[float]:
+def _rounded(ends: Tuple[float, float], size: float) -> List[float]:
     """Both ends with 4 digits: a turning point of the path lies between two sampled places."""
-    size = max(abs(ends[0]), abs(ends[1]), ends[1] - ends[0])
-    return [0.0 if abs(end) < 1e-4 * size else float(f"{end:.4g}") for end in ends]
+    own_size = max(abs(ends[0]), abs(ends[1]))
+    return [0.0 if abs(end) < max(1e-4 * own_size, 1e-9 * size) else float(f"{end:.4g}") for end in ends]

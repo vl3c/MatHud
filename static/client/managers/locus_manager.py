@@ -88,7 +88,7 @@ class LocusManager:
             raise ValueError(f"Invalid CSS color: {color}")
         present = self._find(point, mover)
         if present is not None:
-            return self._given_color(present, color)
+            return self._traced_again(present, color)
         locus = LocusCurve(self._free_name(name), point, mover, self._visible_range(mover), color or point.color)
         locus.show_path(self._sampled(locus), self._figure_text(locus))
         if locus.path is None:
@@ -121,36 +121,41 @@ class LocusManager:
     # Keeping up to date
     # ------------------------------------------------------------------
 
-    def refresh(self, live: bool = False) -> None:
+    def refresh(self, live: bool = False) -> bool:
         """Sample the paths again whose figure has changed; delete those whose point is gone.
 
         Args:
             live: A slider drag or an animation frame: look only now and then, at a few places, and
                 leave no notes. The change that ends it asks again without ``live``
+
+        Returns:
+            Whether any path changed
         """
         loci = self._loci()
         if not loci or (live and self._now() < self._next_live_look and all(locus.figure_text for locus in loci)):
-            return
+            return False
         started = self._now()
+        has_changed = False
         for locus in loci:
             try:
-                self._refresh_one(locus, live)
+                has_changed = self._refresh_one(locus, live) or has_changed
             except Exception as exc:
                 print(f"Warning: the path {locus.name} could not follow: {exc}")
         taken = self._now() - started
         self._next_live_look = started + taken + max(_LIVE_PAUSE_SECONDS, taken * (1 / _LIVE_SHARE - 1))
+        return has_changed
 
-    def _refresh_one(self, locus: LocusCurve, live: bool) -> None:
+    def _refresh_one(self, locus: LocusCurve, live: bool) -> bool:
         gone = [part.name for part in (locus.point, locus.mover) if not self._is_on_canvas(part)]
         if gone:
             self.drawables.remove(locus)
             self._note(f"The path {locus.name} of {locus.point.name} was deleted with {gone[0]}.", live)
-            return
+            return True
         text = self._figure_text(locus)
         is_rough = live and bool(locus.figure_text)
         is_slow = self._seconds_per_move.get(locus.name, 0.0) * ROUGH_MOVES > _LIVE_MOST_SECONDS
         if locus.figure_text in ((text, _ROUGH + text) if is_rough else (text,)) or (is_rough and is_slow):
-            return
+            return False
         was_hidden = locus.undefined
         locus.show_path(self._sampled(locus, is_rough), _ROUGH + text if is_rough else text)
         if locus.undefined:
@@ -160,6 +165,7 @@ class LocusManager:
                 self._note(f"The path {locus.name} of {locus.point.name} is hidden now, because {reason}.", live)
         elif was_hidden:
             self._note(f"The path {locus.name} of {locus.point.name} is shown again.", live)
+        return True
 
     def _note(self, text: str, live: bool) -> None:
         if not live:
@@ -278,10 +284,13 @@ class LocusManager:
     def _find(self, point: Any, mover: Any) -> Optional[LocusCurve]:
         return next((locus for locus in self._loci() if locus.point is point and locus.mover is mover), None)
 
-    def _given_color(self, locus: LocusCurve, color: Optional[str]) -> Dict[str, Any]:
-        if color and color != locus.color:
+    def _traced_again(self, locus: LocusCurve, color: Optional[str]) -> Dict[str, Any]:
+        """The path that is there already, in the color asked for and over the x values in view now."""
+        x_range = self._visible_range(locus.mover)
+        if x_range != locus.x_range or (color and color != locus.color):
             self.canvas.undo_redo_manager.archive()
-            locus.update_color(color)
+            locus.x_range = x_range
+            locus.update_color(color or locus.color)
             redraw_if_enabled(self.canvas)
         return {**self._report(locus), "note": f"{locus.name} was there already; it follows every change by itself."}
 

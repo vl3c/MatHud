@@ -20,14 +20,15 @@ def redraw_if_enabled(canvas: "Canvas") -> None:
 
 def settle_constructions(
     canvas: "Canvas", live: bool = False, nearby: bool = False, by_parameter: bool = False
-) -> None:
+) -> bool:
     """Put the constructed objects of the canvas where their constructions say (ConstructionFollower),
-    and bring the paths of points up to date (LocusManager)."""
+    and bring the paths of points up to date (LocusManager). True if anything changed."""
     managers = getattr(canvas, "drawable_manager", None)
     follower = getattr(managers, "construction_follower", None)
     if follower is None:
-        return
-    follower.settle(live=live, nearby=nearby, by_parameter=by_parameter)
+        return False
+    has_moved = bool(follower.settle(live=live, nearby=nearby, by_parameter=by_parameter))
     loci = getattr(managers, "locus_manager", None)
     if loci is not None and not follower.held:
-        loci.refresh(live=live)
+        return bool(loci.refresh(live=live)) or has_moved
+    return has_moved

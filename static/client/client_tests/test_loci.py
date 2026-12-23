@@ -226,6 +226,29 @@ class TestLoci(_FollowingCase):
             away = min(math.hypot(x - hit.x, y - hit.y) for x, y in places)
             self.assertLess(away, 0.6, f"at {angle}")
 
+    def test_a_point_that_stands_still_at_the_origin_has_no_path(self) -> None:
+        """The inscribed angle's circle keeps its centre, which only trembles by rounding."""
+        self.ok("create_circle", center_x=0, center_y=0, radius=3, name="c9")
+        for name, angle in (("U", 0), ("V", math.pi)):
+            self.ok("create_point_on_curve", curve_name="c9", parameter=angle, name=name)
+        self.ok("create_point_on_curve", curve_name="c9", parameter=1.4, name="P")
+        result = self.ok("construct_circumcircle", triangle_name=None, p1_name="U", p2_name="V", p3_name="P")
+        self.assertIsNotNone(result)
+        centre = self.canvas.get_drawables_by_class_name("Circle")[-1].center.name
+        self.assertIn("has no path", str(self.run_single("trace_locus", point_name=centre, moving="P")))
+
+    def test_traced_again_over_the_present_view(self) -> None:
+        self.ok("draw_function", name="f", function_string="x^2/4")
+        self.ok("create_point_on_curve", curve_name="f", parameter=1, name="P")
+        self.ok("construct_midpoint", p1_name="P", p2_name="A", name="M")
+        self.trace("M", "P")
+        first = self.locus().x_range
+        self.canvas.coordinate_mapper.set_visible_bounds(-50, 50, 50, -50)
+        self.trace("M", "P")
+        second = self.locus().x_range
+        self.assertLess(second[0], first[0] - 10)
+        self.assertGreater(self.locus().path.x_range[1], 20)
+
     def test_undo_brings_a_path_back_for_the_slider_as_it_was(self) -> None:
         """What was archived during an animation holds a path that was behind the slider."""
         self.set("a", 1)

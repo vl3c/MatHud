@@ -35,7 +35,7 @@ class _Formula:
 
 
 def _path(place_at: Callable[[float], Vec], start: float, low: float, high: float) -> SampledPath:
-    path = sample_path(_Formula(place_at), start, low, high)
+    path = sample_path(_Formula(place_at), start, low, high, 20)
     assert path is not None
     return path
 
@@ -137,6 +137,25 @@ def test_the_highest_and_the_lowest_place(height_at: Callable[[float], float], l
     assert not path.is_endless and describe_path(path) == ""
 
 
+@pytest.mark.parametrize(
+    "place_at, tip",
+    [
+        (lambda t: (t, abs(t * t - 3)), (-math.sqrt(3), 0)),
+        (lambda t: (t, 10 * abs(t - 1.1)), (1.1, 0)),
+        (lambda t: (t, 2 * math.sqrt(abs(t - 1.1))), (1.1, 0)),
+        (lambda t: (t, 3 * math.exp(-50 * (t - 1.1) ** 2)), (1.1, 3)),
+    ],
+)
+def test_sharp_corners_and_narrow_peaks_are_drawn_to_the_tip(place_at: Callable[[float], Vec], tip: Vec) -> None:
+    [run] = _path(place_at, 1, -10, 10).runs
+    assert min(_distance(tip, a, b) for a, b in zip(run, run[1:])) < 0.05
+
+
+def test_a_single_missing_value_is_no_gap() -> None:
+    assert len(_path(lambda t: (t, math.sin(t) / t), 1, -10, 10).runs) == 1
+    assert len(_path(lambda t: (t, t if abs(t) > 0.1 else math.sqrt(-1)), 1, -10, 10).runs) == 2
+
+
 def test_the_seam_of_a_closed_path_is_no_gap() -> None:
     """Round a circle, of which a part is missing: one piece, wherever the walk begins."""
 
@@ -147,13 +166,15 @@ def test_the_seam_of_a_closed_path_is_no_gap() -> None:
 
 
 def test_a_point_that_does_not_move_has_no_path() -> None:
-    assert sample_path(_Formula(lambda t: (1.0 + 1e-16 * math.sin(1e5 * t), 2.0)), 0, -1, 1) is None
-    assert sample_path(_Formula(lambda t: (math.sqrt(-1), 0.0)), 0, -1, 1) is None
+    assert sample_path(_Formula(lambda t: (1.0 + 1e-16 * math.sin(1e5 * t), 2.0)), 0, -1, 1, 20) is None
+    assert sample_path(_Formula(lambda t: (math.sqrt(-1), 0.0)), 0, -1, 1, 20) is None
+    at_the_origin = _Formula(lambda t: (math.cos(t) ** 2 + math.sin(t) ** 2 - 1, 0.0))
+    assert sample_path(at_the_origin, 1, -10, 10, 20) is None
 
 
 def test_a_wild_path_does_not_take_forever() -> None:
     figure = _Formula(lambda t: (t, math.sin(300 * t)))
-    path = sample_path(figure, 0, -10, 10)
+    path = sample_path(figure, 0, -10, 10, 20)
     assert path is not None and figure.moves < 4500
 
 
@@ -178,7 +199,7 @@ def test_a_figure_that_remembers_its_way_is_walked_in_order() -> None:
         def return_to(self, state: Any) -> None:
             self.last, self.side = state
 
-    path = sample_path(_Remembers(), 0, -3, 3)
+    path = sample_path(_Remembers(), 0, -3, 3, 20)
     assert path is not None
     assert [all(y > 0 for _, y in run) for run in path.runs] == [True, False]
 

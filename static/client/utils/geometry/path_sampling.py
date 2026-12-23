@@ -27,24 +27,28 @@ class _Detail:
         bend_halvings: How often a step is halved where the path bends or moves fast
         end_halvings: The same where it begins, ends or jumps
         deep_moves: How many halvings beyond ``bend_halvings`` there may be in all
+        corner_moves: The same for those that look for a corner
     """
 
-    def __init__(self, steps: int, bend_halvings: int, end_halvings: int, deep_moves: int) -> None:
+    def __init__(self, steps: int, bend_halvings: int, end_halvings: int, deep_moves: int, corner_moves: int) -> None:
         self.steps = steps
         self.bend_halvings = bend_halvings
         self.end_halvings = end_halvings
         self.deep_moves = deep_moves
+        self.corner_moves = corner_moves
 
 
-_FINE = _Detail(80, 5, 14, 1500)
+_FINE = _Detail(80, 5, 14, 1500, 400)
 # Each halving of a figure that remembers its way costs two moves
-_FINE_WITH_MEMORY = _Detail(80, 4, 14, 600)
-_ROUGH = _Detail(30, 1, 5, 40)
+_FINE_WITH_MEMORY = _Detail(80, 4, 14, 600, 100)
+_ROUGH = _Detail(30, 1, 5, 40, 0)
 # About how many moves a rough look takes
 ROUGH_MOVES = 60
 # How far a drawn stretch may be from the bent path, for the size of the path or, if that is smaller,
 # of what the screen shows
 _FLATNESS = 6e-4
+# A turn of more than this (in radians) may be a corner, which a step can cut off far more than a bend
+_SHARP_TURN = 0.5
 # A step longer than this part of the size is looked at more closely
 _LONG_STEP = 0.06
 # A halving that leaves more than this part of a step on one side found no way through it. After
@@ -52,6 +56,8 @@ _LONG_STEP = 0.06
 _BARELY_SHORTER = 0.8
 _JUMP_HALVINGS = 4
 _LEFT_OF_A_JUMP = 0.6
+# A gap narrower than this part of an even step is a single missing value
+_PINHOLE = 1e-3
 # Waves that fit between the evenly spaced places are found by asking off the middle of some steps
 _PROBED_STEPS = 6
 _PROBE = 0.382
@@ -122,14 +128,15 @@ def sample_path(
     start: float,
     low: float,
     high: float,
-    view_size: float = math.inf,
+    view_size: float,
     is_rough: bool = False,
 ) -> Optional[SampledPath]:
     """The path of the figure's point for the values from low to high.
 
     Args:
         figure: At ``start`` now, if that is between low and high
-        view_size: How much the screen shows, so that a much larger path is not drawn coarsely there
+        view_size: How much the screen shows, so that a much larger path is not drawn coarsely there, and
+            a point that only trembles by rounding is known to stand still
         is_rough: Ask for a few places only
 
     Returns:
@@ -142,14 +149,17 @@ def sample_path(
     upward = _chain(figure, first, [value for value in values if value > start])
     downward = _chain(figure, first, [value for value in reversed(values) if value < start])
     places = [sample.place for chain in (downward, upward) for sample in chain if sample.place is not None]
-    if not _moves_at_all(places):
+    if not _moves_at_all(places, view_size):
         return None
     box = _middle_box(places)
     closer = _CloserLook(figure, box, detail, _FLATNESS * min(1.0, view_size / box.size))
     if not is_rough:
         closer.look_for_waves(downward)
         closer.look_for_waves(upward)
-    sampled = _joined(closer.runs_along(downward), closer.runs_along(upward), first.place is not None)
+    ways = closer.runs_along(downward, upward[1:2]), closer.runs_along(upward, downward[1:2])
+    sampled = _without_pinholes(
+        _joined(*ways, first.place is not None), _FLATNESS * box.size, (high - low) / detail.steps * _PINHOLE
+    )
     if not sampled:
         return None
     is_endless = any(
@@ -189,6 +199,19 @@ def _joined(downward: List[_SampleRun], upward: List[_SampleRun], share_start: b
         runs[-1] = runs[-1] + upward[0][1:]
         upward = upward[1:]
     return [run for run in runs + upward if len(run) > 1]
+
+
+def _without_pinholes(runs: List[_SampleRun], length: float, width: float) -> List[_SampleRun]:
+    """The runs, joined where only a single value is missing and the path goes on at the same place."""
+    result = runs[:1]
+    for run in runs[1:]:
+        end, start = result[-1][-1], run[0]
+        is_near = end.place is not None and start.place is not None and _distance(end.place, start.place) <= length
+        if is_near and start.value - end.value <= width:
+            result[-1] = result[-1] + run
+        else:
+            result.append(run)
+    return result
 
 
 def _closed(runs: List[Run], size: float) -> List[Run]:
@@ -233,15 +256,17 @@ class _Step:
     """From one sample to the next, and what halving it has shown so far.
 
     Attributes:
+        turn_after: The angle by which the path turns where the step ends, as far as known
         halvings: How often an even step was halved to get here
         length: From place to place; 0 where one is missing
         stuck: How many halvings in a row hardly made it shorter
         stuck_length: How long it was before those
     """
 
-    def __init__(self, here: _Sample, there: _Sample, parent: Optional["_Step"] = None) -> None:
+    def __init__(self, here: _Sample, there: _Sample, turn_after: float, parent: Optional["_Step"] = None) -> None:
         self.here = here
         self.there = there
+        self.turn_after = turn_after
         self.length: float = _distance(here.place, there.place) if here.place and there.place else 0.0
         self.halvings: int = 0
         self.stuck: int = 0
@@ -265,9 +290,10 @@ class _CloserLook:
         self._detail = detail
         self._flatness = flatness
         self._deep_moves_left = detail.deep_moves
+        self._corner_moves_left = detail.corner_moves
         self._least_halvings = 0
         self._runs: List[_SampleRun] = []
-        self._turns_after = False  # whether the path bends where the present even step ends
+        self._before: Optional[_Sample] = None  # the one before the first one of a way
 
     def look_for_waves(self, chain: Sequence[_Sample]) -> None:
         """Halve every step if some of the evenly spaced places hide a wave between them."""
@@ -280,30 +306,37 @@ class _CloserLook:
                 self._least_halvings = _WAVE_HALVINGS
                 return
 
-    def runs_along(self, chain: Sequence[_Sample]) -> List[_SampleRun]:
-        """The runs of one way, from its first sample on."""
+    def runs_along(self, chain: Sequence[_Sample], other_way: Sequence[_Sample]) -> List[_SampleRun]:
+        """The runs of one way, from its first sample on; the other way begins with ``other_way``."""
         self._runs = [[]]
+        self._before = other_way[0] if other_way else None
         self._add(chain[0], False)
         previous = current = chain[0]
         for index, known in enumerate(chain[1:], 2):
-            self._turns_after = index < len(chain) and self._bends(chain[index].place, known.place, current.place)
+            turn_after = _turn(current.place, known.place, chain[index].place) if index < len(chain) else 0.0
             following = known
             if current is not previous:  # looked at more closely: does the figure still get there?
                 following = self._again(current, known)
-            previous, current = known, self._go(_Step(current, following))
+            previous, current = known, self._go(_Step(current, following, turn_after))
         return [run for run in self._runs if run]
 
     def _go(self, step: _Step) -> _Sample:
         """Add the path of a step, whose beginning is drawn already; the figure at its end."""
         here, there = step.here, step.there
         if self._needs_middle(step):
-            if step.halvings >= self._detail.bend_halvings:
-                self._deep_moves_left -= 1
+            self._count(step)
             middle = _asked_from(self._figure, here, (here.value + there.value) / 2)
-            reached = self._go(_Step(here, middle, step))
-            return self._go(_Step(reached, self._again(reached, there), step))
+            turn = _turn(here.place, middle.place, there.place)
+            reached = self._go(_Step(here, middle, turn, step))
+            return self._go(_Step(reached, self._again(reached, there), _turn_after_half(step), step))
         self._add(there, self._is_joined(step))
         return there
+
+    def _count(self, step: _Step) -> None:
+        if step.halvings >= self._detail.bend_halvings:
+            is_at_a_corner = step.length > 0 and not step.stuck
+            self._corner_moves_left -= is_at_a_corner
+            self._deep_moves_left -= not is_at_a_corner
 
     def _again(self, here: _Sample, known: _Sample) -> _Sample:
         """The known sample, or the figure's other one at its value when it comes from here."""
@@ -323,33 +356,38 @@ class _CloserLook:
         if step.halvings >= self._detail.end_halvings or (here is None and there is None):
             return False
         is_deep = step.halvings >= self._detail.bend_halvings
-        if is_deep and self._deep_moves_left <= 0:
-            return False
         if here is None or there is None:
-            return True
+            return not is_deep or self._deep_moves_left > 0
         if step.halvings < self._least_halvings:
             return True
         if step.length <= self._flatness * self._box.scale_of(here, there):
             return False
         if self._box.is_far(here) and self._box.is_far(there):
             return False
-        if is_deep or step.stuck:
-            return step.stuck > 0
-        return step.length > _LONG_STEP * self._box.scale_of(here, there) or self._bends_in(step, here, there)
+        if step.stuck:
+            return not is_deep or self._deep_moves_left > 0
+        length, turn = self._length_and_turn(step)
+        is_sharp = turn > _SHARP_TURN
+        leaves_the_line = length * turn / (4 if is_sharp else 8) > self._flatness * self._box.scale_of(here, there)
+        if is_deep:
+            return is_sharp and leaves_the_line and self._corner_moves_left > 0
+        return leaves_the_line or step.length > _LONG_STEP * self._box.scale_of(here, there)
 
-    def _bends_in(self, step: _Step, here: Vec, there: Vec) -> bool:
+    def _length_and_turn(self, step: _Step) -> Tuple[float, float]:
+        """About how far the path runs in the step, and by which angle it turns there."""
         run = self._runs[-1]
-        before = run[-2].place if len(run) > 1 else None
-        return self._bends(before, here, there) or (self._turns_after and step.halvings == 0)
-
-    def _bends(self, before: Optional[Vec], here: Optional[Vec], there: Optional[Vec]) -> bool:
-        """Whether the path may leave the straight line from here to there, as it turns at ``here``."""
-        if before is None or here is None or there is None:
-            return False
-        length, length_before = _distance(here, there), _distance(before, here)
-        # On a circle the turn here is for half of both steps, so a long step after a short one turns more
-        turn = _turn(before, here, there) * max(1.0, 2 * length / (length + length_before)) if length > 0 else 0.0
-        return length * turn / 8 > self._flatness * self._box.scale_of(here, there)
+        before = run[-2] if len(run) > 1 else self._before if len(self._runs) == 1 else None
+        if before is None or before.place is None or step.here.place is None or step.length == 0:
+            return step.length, step.turn_after
+        length_before = _distance(before.place, step.here.place)
+        turn = _turn(before.place, step.here.place, step.there.place)
+        # On a circle this turn is for half of both steps, so a long step after a short one turns more
+        turn = max(turn * max(1.0, 2 * step.length / (step.length + length_before)), step.turn_after)
+        if turn <= _SHARP_TURN:
+            return step.length, turn
+        # Into a corner and back out of it, the two ends are close together: it runs on as fast as before
+        share = abs(step.there.value - step.here.value) / abs(step.here.value - before.value)
+        return max(step.length, length_before * share), turn
 
     def _is_joined(self, step: _Step) -> bool:
         here, there = step.here.place, step.there.place
@@ -408,14 +446,22 @@ class _Top:
         return result
 
 
+def _turn_after_half(step: _Step) -> float:
+    """The turn at the end of a step's second half: a bend turns by half as much between steps of
+    half the length, a corner by as much as before."""
+    return step.turn_after if step.turn_after > _SHARP_TURN else step.turn_after / 2
+
+
 def _is_same(first: Optional[Vec], second: Optional[Vec], size: float) -> bool:
     if first is None or second is None:
         return first is second
     return _distance(first, second) <= _SAME_SHAPE * size
 
 
-def _turn(before: Vec, here: Vec, there: Vec) -> float:
-    """The angle by which the path turns here, from 0 to pi."""
+def _turn(before: Optional[Vec], here: Optional[Vec], there: Optional[Vec]) -> float:
+    """The angle by which the path turns here, from 0 to pi; 0 if a place is missing."""
+    if before is None or here is None or there is None:
+        return 0.0
     ax, ay, bx, by = here[0] - before[0], here[1] - before[1], there[0] - here[0], there[1] - here[1]
     return abs(math.atan2(ax * by - ay * bx, ax * bx + ay * by))
 
@@ -428,12 +474,12 @@ def _extent(places: Sequence[Vec]) -> Tuple[Vec, Vec]:
     return (min(xs), max(xs)), (min(ys), max(ys))
 
 
-def _moves_at_all(places: Sequence[Vec]) -> bool:
-    """Whether the places are more than one place and rounding."""
+def _moves_at_all(places: Sequence[Vec], view_size: float) -> bool:
+    """Whether the places are more than one place and rounding, in a figure about as large as the view."""
     if not places:
         return False
     (left, right), (bottom, top) = _extent(places)
-    largest = max(abs(left), abs(right), abs(bottom), abs(top), _NO_SIZE)
+    largest = max(abs(left), abs(right), abs(bottom), abs(top), view_size)
     return max(right - left, top - bottom) > _NO_SIZE * largest
 
 

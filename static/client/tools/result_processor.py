@@ -39,7 +39,7 @@ from constants import (
     successful_call_message,
 )
 from expressions.expression_functions import uses_base_ten_log
-from managers.redraw import redraw_if_enabled
+from managers.redraw import redraw_if_enabled, settle_constructions
 from tools.creation_report import CreationReport, CreationSnapshot
 from tools.json_safe import ensure_json_safe, is_json_plain, to_json_safe
 from tools.no_change_result import NoChangeResult
@@ -275,7 +275,7 @@ class ResultProcessor:
         follower = ResultProcessor._follower(canvas)
         if follower is None or follower.held:
             return
-        if follower.settle():
+        if settle_constructions(canvas):
             redraw_if_enabled(canvas)
         ResultProcessor._add_following_notes(call_results, follower.take_notes())
 
