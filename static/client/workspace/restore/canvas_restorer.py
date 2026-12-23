@@ -6,11 +6,13 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, List, Tuple
 
 from managers.plot_kinds import PLOT_KINDS
 from managers.polygon_type import PolygonType
+from managers.redraw import settle_constructions
 from workspace.restore.colored_areas import (
     restore_bounded_area,
     restore_closed_shape_area,
     restore_inequality_area,
 )
+from workspace.restore.constructions import restore_construction
 from workspace.restore.curves import (
     restore_circle,
     restore_circle_arc,
@@ -79,6 +81,8 @@ RESTORE_STEPS: Tuple[Tuple[str, RestoreFunction], ...] = (
     ("ColoredAreas", restore_bounded_area),
     *((kind.bucket, plot_restorer(kind)) for kind in PLOT_KINDS),
     ("Angles", restore_angle),
+    # Last, once everything they place and depend on is there.
+    ("Constructions", restore_construction),
 )
 
 # Every list in a saved state that the restore reads. Bars are rebuilt from their plots. A saved
@@ -109,6 +113,7 @@ class CanvasRestorer:
             self._restore_view(state)
             for bucket, restore_item in RESTORE_STEPS:
                 self._restore_items(bucket, state.get(bucket), restore_item)
+            self._settle()
             self._draw()
             self._restore_computations(state)
         finally:
@@ -144,6 +149,10 @@ class CanvasRestorer:
             except Exception as exc:
                 name = item.get("name", "") if isinstance(item, dict) else ""
                 self._report(f"'{name}' in {bucket} ({exc})")
+
+    def _settle(self) -> None:
+        """Hide what the constructions do not place now; the model did not cause it, so no notes."""
+        settle_constructions(self.canvas, live=True)
 
     def _draw(self) -> None:
         if self.canvas.draw_enabled:
