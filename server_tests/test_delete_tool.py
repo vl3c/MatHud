@@ -184,7 +184,7 @@ class TestNames:
         _graph(canvas, "G", ["A", "B"], directed=True)
         with pytest.raises(ValueError, match="nothing on the canvas is named 'B->A'"):
             _delete(canvas, "B->A")
-        assert _delete(canvas, "A->B") == "Deleted the vector AB."
+        assert _delete(canvas, "A->B", "edge") == "Deleted the vector AB."
 
     @pytest.mark.parametrize("directed", [False, True])
     def test_two_edges_whose_ends_spell_one_name(self, canvas: Canvas, directed: bool) -> None:
@@ -232,6 +232,8 @@ class TestNames:
         polygons.create_polygon(corners, polygon_type="quadrilateral", name="ABCD")
         polygons.create_polygon(corners, polygon_type="rectangle", name="ABCD")
         assert _names(canvas, "Quadrilateral", "Rectangle") == ["ABCD", "ABCD"]
+        with pytest.raises(ValueError, match=r"give object_type \(quadrilateral or rectangle\) to say which"):
+            _delete(canvas, "ABCD", "polygon")
         assert (
             _delete(canvas, "ABCD", "rectangle")
             == "Deleted the rectangle ABCD. Another object with this name is still there: the quadrilateral ABCD."
@@ -350,6 +352,12 @@ class TestToolSearch:
             ("delete everything", "clear_canvas"),
             ("remove all the shapes from the canvas", "clear_canvas"),
             ("clear the graph", "clear_canvas"),
+            ("clear the graph and plot y = x^2", "clear_canvas"),
+            ("clear graph g1", "delete_object"),
+            ("clear the box plot", "delete_object"),
+            ("take away the slider a", "delete_object"),
+            ("find the area of the square after removing the circle", "calculate_area"),
+            ("remove the grid lines", "set_grid_visible"),
             ("delete the workspace homework", "delete_workspace"),
             ("remove the grid", "set_grid_visible"),
             ("undo deleting the circle", "undo"),
@@ -394,9 +402,21 @@ class TestToolSearch:
         assert "delete_object" in names
 
     def test_the_word_match_used_when_the_api_search_finds_nothing(self) -> None:
-        for query in ("delete the circle", "remove point A", "erase the function f"):
+        for query in ("delete the circle", "removing point A", "get rid of f", "wipe segment AB", "drop the octagon"):
             assert fallback_tool_names(query, 5)[0] == "delete_object", query
         assert fallback_tool_names("delete the workspace homework", 5)[0] == "delete_workspace"
+        assert fallback_tool_names("clear the canvas", 5)[0] == "clear_canvas"
+
+    @pytest.mark.parametrize("query", ["get rid of f", "get rid of the diagonal", "remove it", "delete k"])
+    def test_hybrid_search_needs_no_model_for_a_deletion(
+        self, service: ToolSearchService, monkeypatch: pytest.MonkeyPatch, query: str
+    ) -> None:
+        def fail(*args: Any, **kwargs: Any) -> Any:
+            raise AssertionError("asked a model")
+
+        monkeypatch.setenv("TOOL_SEARCH_MODE", "hybrid")
+        monkeypatch.setattr(service, "_ask_model_for_tools", fail)
+        assert service.search_tools(query, None, 5)[0]["function"]["name"] == "delete_object"
 
     def test_the_intent_rules_name_only_tools_that_exist(self) -> None:
         offered = {tool["function"]["name"] for tool in FUNCTIONS}

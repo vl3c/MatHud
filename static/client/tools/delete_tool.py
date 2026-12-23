@@ -14,7 +14,8 @@ One name can fit two kinds (the segment and the vector AB): the call is refused 
 type. Two objects of one kind can share a name too. When one of them is the vector AB from before a
 point was renamed, the one whose points spell the name now goes first, and the answer says that
 another is left. When the points of both spell it (the edges 1-12 and 11-2 are both named 112), the
-call is refused until it names the end points.
+call is refused until it names the end points; so it is for the quadrilateral and the rectangle ABCD
+until it gives that type.
 
 No browser imports, so server-side pytest can import it.
 """
@@ -95,6 +96,7 @@ _CLASS_WORDS: Dict[str, Tuple[str, ...]] = {
     **{entry.words: (name,) for name, entry in DELETABLE_CLASSES.items() if entry.object_type == "polygon"},
     "quadrilateral": ("Quadrilateral", "Rectangle"),
     "square": ("Rectangle",),
+    "edge": ("Segment", "Vector"),
     "piecewise_function": ("PiecewiseFunction",),
     "parametric_function": ("ParametricFunction",),
     "polar_function": ("PolarFunction",),
@@ -241,7 +243,7 @@ def _best(found: List[Any], name: str, wanted_type: Optional[Wanted]) -> Any:
     The class asked for goes first, then the exact name, then points that spell it now.
 
     Raises:
-        ValueError: Several fit equally well, and their end points tell them apart
+        ValueError: Several fit equally well, and their end points or polygon types tell them apart
     """
 
     def rank(drawable: Any) -> Tuple[int, bool, bool]:
@@ -254,6 +256,9 @@ def _best(found: List[Any], name: str, wanted_type: Optional[Wanted]) -> Any:
     ends = [_ends(drawable) for drawable in best if _ends(drawable)]
     if len(set(ends)) > 1:
         raise ValueError(f"'{name}' names {_listed(best, with_ends=True)}; give {' or '.join(ends)} as the name.")
+    words = list(dict.fromkeys(DELETABLE_CLASSES[drawable.get_class_name()].words for drawable in best))
+    if len(words) > 1 and set(words) <= set(_CLASS_WORDS):
+        raise ValueError(f"'{name}' names {_listed(best)}; give object_type ({' or '.join(words)}) to say which.")
     return best[0]
 
 

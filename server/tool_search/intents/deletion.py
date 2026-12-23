@@ -12,6 +12,11 @@ _DELETE_WORDS = frozenset({"delete", "remove", "erase", "destroy", "rid"})
 _CLEARING_WORDS = frozenset({"clear", "wipe"})
 # "clear the graph" mostly means the canvas, so the clearing words leave clear_canvas ahead of these
 _WHOLE_PICTURE_WORDS = frozenset({"graph", "graphs", "plot", "plots", "drawing", "diagram", "chart", "picture"})
+# "clear the graph", not "clear graph G" or "clear the box plot"
+_WHOLE_PICTURE_RE = re.compile(
+    r"\b(?:clear|wip)\w*\s+(?:(?:the|my|this|whole|entire|out|off|up)\s+)*"
+    r"(?:graphs?|plots?|drawing|diagram|chart|picture)\b(?!\s+[b-z]\d*\b(?!\s*=))"
+)
 _OBJECT_WORDS = _WHOLE_PICTURE_WORDS | frozenset(
     {"object", "objects", "shape", "shapes", "figure", "figures"}
     | {"point", "points", "midpoint", "segment", "segments", "line", "lines", "vector", "vectors"}
@@ -27,7 +32,7 @@ _OBJECT_WORDS = _WHOLE_PICTURE_WORDS | frozenset(
 # "get rid of circle A(5)"; not "remove the outliers and draw a circle"
 _NAMED_OBJECT_RE = re.compile(
     r"\b(?:delet(?:e|es|ing)|remov(?:e|es|ing)|eras(?:e|es|ing)|destroy(?:s|ing)?|clear(?:s|ing)?|wip(?:e|es|ing)"
-    r"|drop(?:s|ping)?|rid\s+of)\s+(?:(?!and\b|then\b|from\b|of\b|in\b|on\b|to\b|for\b)[\w'-]+\s+){0,4}?"
+    r"|drop(?:s|ping)?|rid\s+of|take\s+away)\s+(?:(?!grid\b|and\b|then\b|from\b|of\b|in\b|on\b|to\b|for\b)[\w'-]+\s+){0,4}?"
     rf"(?:{'|'.join(sorted(_OBJECT_WORDS))})\b"
 )
 # "clear the canvas", "remove everything": clear_canvas
@@ -39,19 +44,23 @@ _WHOLE_CANVAS_RE = re.compile(
     r"(?:canvas|board|screen|page|drawing|graph))\b)"
     r"|all(?:\s+(?:the\s+)?(?:objects|drawings|shapes|figures|things))?\s*(?:$|[.!?]|from\b|on\b|off\b))"
 )
-# "a clear graph", "make it clear", "is it clear that ...", "a line that clears the circle"
+# "a clear graph", "make it clear", "is it clear that ...", "a ball clears the fence"
 _CLEAR_IS_NO_VERB_RE = re.compile(
     r"\b(?:an?|the\s+most|more|very|not|is|it's|isn't|become)\s+(?:it\s+)?clear\b|\bmake\b[^.,;]*\bclear\b"
     r"|\bclear\s+(?:that|why|how|what|to|steps?|explanations?|instructions?|solutions?|proofs?)\b"
-    r"|\bdoes\b[^.,;]*\bclear\b|\bthat\s+clears\b"
+    r"|\bdoes\b[^.,;]*\bclear\b|\bclears\b"
 )
 # "the square with the circle removed", "a ball dropped from a tower" describe a figure; "I want the circle removed" asks
 _DESCRIBED_AS_REMOVED_RE = re.compile(r"\b(?:removed|erased|deleted|dropped|destroyed)\b")
+# "if we remove the edge BC", "the area after removing the circle"
+_SUPPOSED_REMOVED_RE = re.compile(
+    r"\bif\s+(?:we|i|you|one)\s+(?:remove|delete|erase|drop)\b|\bafter\s+(?:remov|delet|eras)ing\b"
+)
 _ASKS_TO_DELETE_RE = re.compile(
     r"\b(?:delet(?:e|es|ing)|remov(?:e|es|ing)|eras(?:e|es|ing)|destroy(?:s|ing)?|rid|drop(?:ping)?|want|need|like"
     r"|please|should|get)\b"
 )
-# "remove the outliers": from the data
+# "remove the outliers" from the data
 _OUTLIERS_RE = re.compile(r"\b(?:remov|delet|eras|drop)\w*\s+(?:(?:the|any|all)\s+)*outliers?\b")
 _EXCEPT_RE = re.compile(r"\b(?:except|but|besides|other\s+than|apart\s+from)\b")
 # "delete the workspace", "undo deleting the circle": another tool's job
@@ -66,6 +75,8 @@ _ON_THE_WORKSPACE_RE = re.compile(
 _OBJECT_TOOL_PREFIXES = ("create_", "draw_", "update_", "construct_", "plot_", "generate_", "shade_", "fit_")
 _OBJECT_TOOLS = frozenset({"set_parameter", "animate_parameter", "analyze_graph", "get_current_canvas_state"})
 _MARGIN = 2.0
+# Enough for hybrid search to answer without asking a model (CONFIDENCE_THRESHOLD): "get rid of f"
+_SURE = 7.0
 
 
 def boost_deletion(query: SearchQuery, scores: Scores) -> None:
@@ -87,14 +98,18 @@ def boost_deletion(query: SearchQuery, scores: Scores) -> None:
     named = query.words & _OBJECT_WORDS
     if not named and not _asks_to_delete(query):
         return
-    whole_picture = clears and named <= _WHOLE_PICTURE_WORDS
+    whole_picture = clears and _WHOLE_PICTURE_RE.search(lower) is not None
     leads_all = not whole_picture and names_object
     rivals = [score for name, score in scores.items() if leads_all or _handles_objects(name)]
     _lift_above(scores, "delete_object", max(rivals, default=0.0))
+    if whole_picture:
+        _lift_above(scores, "clear_canvas", scores["delete_object"])
+    elif scores["delete_object"] >= max(scores.values()):
+        scores["delete_object"] = max(scores["delete_object"], _SURE)
 
 
 def _asks_to_delete(query: SearchQuery) -> bool:
-    if not query.words & _DELETE_WORDS or _OUTLIERS_RE.search(query.lower):
+    if not query.words & _DELETE_WORDS or _OUTLIERS_RE.search(query.lower) or _SUPPOSED_REMOVED_RE.search(query.lower):
         return False
     return not _DESCRIBED_AS_REMOVED_RE.search(query.lower) or bool(_ASKS_TO_DELETE_RE.search(query.lower))
 

@@ -5,8 +5,11 @@ from __future__ import annotations
 from typing import Any, Dict, List, Tuple
 
 from server.ai_model import PROVIDER_LOCAL_AGENT, PROVIDER_OPENAI, AIModel
+from server.tool_search.destructive_tools import fold_destructive_verbs
 from server.tool_search.query import tokenize
 from server.tool_search.tool_index import SEARCHABLE_TOOLS
+
+_DELETE_WORDS = frozenset({"delete", "remove", "erase", "rid", "destroy", "clear", "wipe"})
 
 TOOL_SELECTOR_PROMPT = """You are a tool selector. Given a user's description of what they want to accomplish, select the most relevant tools from the list below. Return ONLY a JSON array of tool names, ordered by relevance (most relevant first).
 
@@ -99,7 +102,7 @@ def _word_match_score(query_tokens: List[str], tool_name: str, description: str)
         score += 4.0
     if any(t in query_tokens for t in ("undo", "redo", "history")) and tool_name in {"undo", "redo"}:
         score += 4.0
-    deletes = any(t in query_tokens for t in ("delete", "remove", "erase"))
+    deletes = "canvas" not in query_tokens and any(t in _DELETE_WORDS for t in fold_destructive_verbs(query_tokens))
     if deletes and tool_name == ("delete_workspace" if "workspace" in query_tokens else "delete_object"):
         score += 6.0
     return score

@@ -16,6 +16,8 @@ _STOPWORDS = frozenset(
 
 # "delete_circle", a tool that delete_object replaced, asks to delete a circle
 _RETIRED_TOOL_RE = re.compile(rf"\b(?:{'|'.join(RETIRED_DELETE_TOOLS)})\b")
+# "take away the circle"; "take away 3 from 8" subtracts
+_TAKE_AWAY_RE = re.compile(r"\btake\s+away\b(?!\s+[\d-])")
 
 
 def _as_words(name: re.Match[str]) -> str:
@@ -25,7 +27,8 @@ def _as_words(name: re.Match[str]) -> str:
 def tokenize(text: str) -> List[str]:
     """The lowercase words of a text, without stopwords and single letters."""
     # "limaçon" is one word, as "limacon"
-    tokens = re.findall(r"[a-z0-9_]+", _RETIRED_TOOL_RE.sub(_as_words, text.lower().replace("ç", "c")))
+    lower = _TAKE_AWAY_RE.sub("remove", _RETIRED_TOOL_RE.sub(_as_words, text.lower().replace("ç", "c")))
+    tokens = re.findall(r"[a-z0-9_]+", lower)
     return [token for token in tokens if token not in _STOPWORDS and len(token) > 1]
 
 

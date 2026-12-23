@@ -13,7 +13,7 @@ DELETION_TOOLS: List[Dict[str, Any]] = [
             "description": (
                 "Delete (remove) an object by name: point, segment, vector, polygon, angle, circle, arc, ellipse, "
                 "label, function, curve, area, graph, plot, slider. One undo step. Deleting a point also deletes the "
-                "figures built on it; deleting a figure keeps its points, and the edges other objects still use. "
+                "figures built on it, and deleting a segment the polygons and angles that use it; deleting a figure keeps its points, and the edges other objects still use. "
                 "A graph takes the points and edges it created with it, a plot its curve, area and bars. A parameter "
                 "(slider) that objects use is refused, and the error names them. To empty the canvas use clear_canvas."
             ),
