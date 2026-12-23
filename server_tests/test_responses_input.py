@@ -41,6 +41,15 @@ class TestResponsesInput(unittest.TestCase):
             ],
         )
 
+    def test_text_written_with_tool_calls_is_kept(self) -> None:
+        call = {**_tool_call_message(), "content": "Let me draw it."}
+        result = {"role": "tool", "tool_call_id": "call_1", "content": "ok"}
+        spoken = {"role": "assistant", "content": "Let me draw it."}
+
+        self.assertEqual(responses_input([call]), [spoken])
+        self.assertEqual(responses_input([call, result])[0], spoken)
+        self.assertEqual(len(responses_input([call, result])), 3)
+
     def test_calls_without_a_result_are_left_out(self) -> None:
         placeholder = {"role": "tool", "tool_call_id": "call_1", "content": TOOL_RESULT_PLACEHOLDER}
         for messages in ([_tool_call_message()], [_tool_call_message(), placeholder]):

@@ -6,8 +6,10 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 from server.ai_model import AIModel, PROVIDER_OPENAI
 from server.conversation.tool_set import get_configured_tool_mode
+from server.conversation.transcript import chat_record_of
 from server.openai_api_base import OpenAIAPIBase
 from server.providers import create_provider_instance, is_local_provider
+from server.workspace_chat import build_restored_history
 
 if TYPE_CHECKING:
     from server.app_manager import MatHudFlask
@@ -111,3 +113,21 @@ def conversation_apis(app: MatHudFlask, model_id: Optional[str] = None) -> List[
         if all(api is not seen for seen in unique):
             unique.append(api)
     return unique
+
+
+def hand_over_conversation(app: MatHudFlask, api: OpenAIAPIBase) -> None:
+    """Make *api* the one that answers from now on, with the conversation so far.
+
+    Every provider instance keeps its own history. When the user switches to a model
+    of another one, the new instance gets the conversation as plain text (with the
+    limits of a chat restored from a workspace), and a request the old one still runs
+    is abandoned.
+    """
+    previous = app.conversation_api
+    app.conversation_api = api
+    if previous is None or previous is api:
+        return
+    with previous.conversation.lock:
+        previous.conversation.abandon_requests_in_flight()
+        chat = chat_record_of(previous.messages)
+    api.restore_conversation(build_restored_history(chat, keep_unanswered=True))

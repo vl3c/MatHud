@@ -35,8 +35,8 @@ def responses_input(messages: Sequence[MessageDict]) -> List[Dict[str, Any]]:
     """Convert chat messages to Responses API input.
 
     The Responses API doesn't support tool_calls in input messages, so tool calls and
-    their results become a pair of assistant and user messages. Calls without any
-    result yet are left out.
+    their results become a pair of assistant and user messages, after any text the
+    model wrote with the calls. Calls without any result yet are left out.
     """
     converted: List[Dict[str, Any]] = []
     index = 0
@@ -46,6 +46,8 @@ def responses_input(messages: Sequence[MessageDict]) -> List[Dict[str, Any]]:
         index += 1
         if role == "assistant" and message.get("tool_calls"):
             results, index = _tool_results_from(messages, index)
+            if message.get("content"):
+                converted.append({"role": "assistant", "content": message["content"]})
             if results:
                 converted.append(_described_tool_calls(message["tool_calls"]))
                 converted.append({"role": "user", "content": "Function results: " + " | ".join(results)})

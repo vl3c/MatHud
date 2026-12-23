@@ -189,6 +189,7 @@ server/
 │   ├── tool_set.py                    # Tools the model can call; loading the ones search_tools finds
 │   ├── tool_results.py                # Writing tool results and [canvas changes]
 │   ├── user_message.py                # User message: canvas block, text, images
+│   ├── transcript.py                  # The conversation as plain text, for a switch to another provider
 │   ├── system_prompt.py               # System prompt texts
 │   ├── canvas_settings.py             # Canvas format and token budget
 │   ├── prompt_json.py                 # Reading the browser's prompt JSON
@@ -604,6 +605,7 @@ server_tests/
 - **AI Communication (`server/openai_api_base.py` and `server/providers/`)**:
   - `OpenAIAPIBase` holds what every provider shares: the client and model, request metrics, and its parts from `server/conversation/`: the message history and turns (`Conversation`), the system prompt, tool exposure (`ToolSet`; `MATHUD_TOOL_EXPOSURE`: `search` starts the model with `search_tools` plus essentials, `full` sends every tool), the user message with its canvas block (`UserMessageBuilder`) and tool results (`ToolResultWriter`).
   - It also runs every request the same way (`create_chat_completion_stream`): add the prompt, read the reply, store it, send the final event, report failures. A provider only sends its request and feeds what comes back to a `StreamedReply` (`_read_stream`, with a stream reader per API), then says how the reply ended (`ReplyOutcome`: finish reason, tool calls to run, a note for the user).
+  - Each provider instance keeps its own history. When a user message goes to another instance than the last one, `hand_over_conversation` (`server/provider_lookup.py`) gives it the conversation as plain text, within the limits of a restored chat.
   - `OpenAIChatCompletionsAPI` and `OpenAIResponsesAPI` (reasoning models) talk to OpenAI; `server/providers/` adds Anthropic, OpenRouter and LocalAgent (`providers/local/`, a local `llama-server` whose model is read from `/v1/models`). `ProviderRegistry` reports which providers are available (API key present, or local server reachable).
   - Tool definitions come from `server.functions_definitions`. Each result the client returns is written into the tool message of its own call (matched by tool-call id); calls dropped by `search_tools` filtering get an explicit error, and small return values of canvas-mutating tools (strings, or dicts up to 2000 characters of JSON) are passed through instead of a bare success message.
   - If vision is enabled and the prompt carries the browser's `canvas_snapshot`, the image is included in the request for vision-capable models; the canvas block stays in the text part. LocalAgent sends text only.

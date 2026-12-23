@@ -85,20 +85,21 @@ def sanitize_chat_record(raw: object) -> Optional[ChatRecord]:
     return {"messages": kept, "truncated": _non_negative_int(raw.get("truncated")) + dropped}
 
 
-def build_restored_history(chat: Optional[ChatRecord]) -> List[HistoryTurn]:
+def build_restored_history(chat: Optional[ChatRecord], keep_unanswered: bool = False) -> List[HistoryTurn]:
     """Rebuild a plain-text AI conversation history from a saved chat.
 
     Each saved message becomes one user or assistant text turn; consecutive turns
     of the same role are merged so roles alternate. Only the newest turns that fit
     the restored-history caps are kept. The history starts with a user turn and
-    ends with an assistant turn, so the next live user message follows naturally.
+    ends with an assistant turn, so the next live user message follows naturally;
+    ``keep_unanswered`` keeps user messages at the end that never got a reply.
     """
     if chat is None:
         return []
     turns = _merge_consecutive_roles([turn for turn in map(_history_turn, chat["messages"]) if turn["content"]])
     kept = _keep_newest_within_history_caps(turns)
     omitted = chat["truncated"] > 0 or len(kept) < len(turns)
-    kept = _trim_to_user_first_assistant_last(kept)
+    kept = _trim_to_user_first(kept) if keep_unanswered else _trim_to_user_first_assistant_last(kept)
     if omitted and kept:
         kept[0] = {"role": "user", "content": f"{OMITTED_HISTORY_NOTE}\n\n{kept[0]['content']}"}
     return kept
@@ -162,7 +163,7 @@ def _with_image_note(text: str, images: int) -> str:
     if not images:
         return text
     noun = "image was" if images == 1 else "images were"
-    note = f"({images} attached {noun} not kept in the saved conversation.)"
+    note = f"({images} attached {noun} not kept in this conversation.)"
     return f"{text}\n{note}" if text else note
 
 
@@ -197,13 +198,17 @@ def _keep_newest_within_history_caps(turns: List[HistoryTurn]) -> List[HistoryTu
 
 
 def _trim_to_user_first_assistant_last(turns: List[HistoryTurn]) -> List[HistoryTurn]:
+    end = len(turns)
+    while end > 0 and turns[end - 1]["role"] != "assistant":
+        end -= 1
+    return _trim_to_user_first(turns[:end])
+
+
+def _trim_to_user_first(turns: List[HistoryTurn]) -> List[HistoryTurn]:
     start = 0
     while start < len(turns) and turns[start]["role"] != "user":
         start += 1
-    end = len(turns)
-    while end > start and turns[end - 1]["role"] != "assistant":
-        end -= 1
-    return turns[start:end]
+    return turns[start:]
 
 
 def _truncate(text: str, limit: int) -> str:
