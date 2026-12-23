@@ -19,7 +19,9 @@ from __future__ import annotations
 import math
 from typing import Any, List, Optional, Sequence, Tuple
 
-from utils.geometry.intersections.tolerances import Point2
+from utils.geometry.figure_motions import Motion
+from utils.geometry.intersections.curve_shapes import pair_size
+from utils.geometry.intersections.tolerances import Point2, distance_between
 from utils.geometry.intersections.walks import Crossing, Walk
 
 # Tracked intersections without a point beyond the outermost points
@@ -40,6 +42,8 @@ _SURELY_TURNED = 0.5
 # As parts of the cost and of the way of the points otherwise: a graph has turned upside down
 _CLEARLY_CHEAPER = 0.5
 _CLEARLY_NEARER = 0.25
+# How far from where the figure's motion takes it an intersection may be, for the figure's size
+_CARRIED_SLACK = 1e-6
 # What it costs to match a crossing with a vanished intersection, as a part of leaving it over
 _COMING_BACK = 0.5
 
@@ -101,17 +105,55 @@ def _turned_over(tracks: Sequence[Track]) -> List[Track]:
     return [track.crossed_from_behind() for track in tracks]
 
 
+# ------------------- After the whole figure moved -------------------
+
+
+def carried(
+    tracks: Sequence[Track], motion: Motion, crossings: Sequence[Crossing], walk: Walk
+) -> Optional[List[Track]]:
+    """The tracks where the motion of both objects takes them; None if there is no intersection for a point."""
+    size = pair_size(walk.walked, walk.other)
+    result = tracks_of(crossings)
+    hidden: List[Track] = []
+    for track in tracks:
+        if track.label is None:
+            continue
+        x, y = motion.moved(track.x, track.y)
+        if not track.alive:
+            hidden.append(
+                Track(walk.parameter_of(x, y), x, y, 0 if motion.reflects else track.sign, track.label, False)
+            )
+            continue
+        near = [i for i, place in enumerate(result) if place.label is None and _is_there(place, x, y, size)]
+        if not near:
+            return None
+        index = next((i for i in near if result[i].sign == track.sign), near[0])
+        result[index] = result[index].labelled(track.label)
+    return only_near_labels(_merged(hidden, result), walk)
+
+
+def _is_there(place: Track, x: float, y: float, size: float) -> bool:
+    return bool(distance_between((place.x, place.y), (x, y)) <= _CARRIED_SLACK * max(size, abs(x), abs(y)))
+
+
 # ------------------- After any change: with all the new intersections -------------------
 
 
 def matched(
-    tracks: Sequence[Track], crossings: Sequence[Crossing], walk: Walk, sure_of_sides: bool = True
+    tracks: Sequence[Track],
+    crossings: Sequence[Crossing],
+    walk: Walk,
+    sure_of_sides: bool = True,
+    were_all: bool = False,
 ) -> List[Track]:
     """The tracks at the new intersections, which are all there are, in the order of the walk.
 
     Args:
         sure_of_sides: False if the two sides of the other object may have changed places
+        were_all: Whether the tracks were all the intersections there were
     """
+    if were_all and _are_as_many(tracks, crossings) and not walk.period:
+        return only_near_labels([track.at(crossing) for track, crossing in zip(tracks, crossings)], walk)
     tracks, pairs = _paired(tracks, crossings, walk, sure_of_sides)
     tracks = _points_go_on(tracks, pairs)
     if walk.period and pairs:
@@ -138,6 +180,13 @@ def matched(
             result.append(tracks[old].at(crossings[new]))
         old_start, new_start = old + 1, new + 1
     return only_near_labels(result, walk)
+
+
+def _are_as_many(tracks: Sequence[Track], crossings: Sequence[Crossing]) -> bool:
+    """Whether there are as many intersections as before, crossed the same ways: a cubic moved over its line."""
+    if len(tracks) != len(crossings):
+        return False
+    return all(track.alive and _fits(track, crossing) for track, crossing in zip(tracks, crossings))
 
 
 def _paired(
@@ -170,6 +219,19 @@ def _paired(
     (count, way), (turned_count, turned_way) = (_claims_cost(seen, crossings, walk) for seen in (tracks, turned))
     is_better = turned_count > count or (turned_count == count and turned_way < _CLEARLY_NEARER * way)
     return turned if is_better else list(tracks), []
+
+
+def moved_surely(before: Sequence[Track], after: Sequence[Track], walk: Walk) -> bool:
+    """Whether every point is still shown, and moved less than would take it near another intersection."""
+    places = {str(track.label): track for track in before if track.label is not None and track.alive}
+    points = [track for track in after if track.label is not None]
+    if any(not track.alive or str(track.label) not in places for track in points):
+        return False
+    alive = [track for track in after if track.alive]
+    if len(alive) < 2:
+        return True
+    way = max((walk.distance(track, places[str(track.label)]) for track in points), default=0.0)
+    return bool(way <= _CLEARLY_NEARER * _mean_distance(alive, walk))
 
 
 def _went_on(
