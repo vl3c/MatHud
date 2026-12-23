@@ -46,6 +46,13 @@ class TestLines(_Assertions):
         report = find_object_intersections(line_shape("s1", *a, bounded=False), line_shape("s2", *b, bounded=False))
         self.assertEqual(report["points"], [{"x": 1.5, "y": 1.5, "params": {"s1": {"t": 1.5}, "s2": {"t": -1.5}}}])
 
+    def test_a_segment_upright_but_for_rounding(self) -> None:
+        """As a level one is after a rotation by 90 degrees."""
+        report = find_object_intersections(
+            line_shape("s1", (-4.3e-16, -7), (4.3e-16, 7)), FunctionShape("f", lambda x: x * x - 3, -10, 10)
+        )
+        self.assertPoints(report, [(0, -3)])
+
     def test_segment_end_on_the_other_segment(self) -> None:
         report = find_object_intersections(line_shape("s1", (0, 0), (2, 0)), line_shape("s2", (1, 0), (1, 5)))
         self.assertEqual(report["points"], [{"x": 1.0, "y": 0.0, "params": {"s1": {"t": 0.5}, "s2": {"t": 0.0}}}])

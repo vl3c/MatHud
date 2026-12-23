@@ -5,8 +5,9 @@ rule. The construction tools place new objects with it, and ConstructionFollower
 same formula again when an input moves, so placing and following cannot disagree.
 
 Coordinates in, coordinates out: an input is a point's (x, y); an output is a point's (x, y)
-or a circle's (radius,). A formula raises ValueError, with the reason, where the construction
-does not exist (the circumcircle of three points on one line).
+or a circle's (radius,). Tangents and intersections also take curves, as the drawables, which are
+only read for their math. A formula raises ValueError, with the reason, where the construction does
+not exist (the circumcircle of three points on one line).
 """
 
 from __future__ import annotations
@@ -15,12 +16,21 @@ import math
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
+from expressions.parameter_expressions import evaluate_definition
+from utils.geometry.followed_intersections import (
+    are_two_figures,
+    intersection_place,
+    mirrored_identity,
+)
 from utils.geometry.points import EPSILON, perpendicular_foot
 from utils.geometry.polygons import circumcenter, incenter_and_inradius
+from utils.geometry.tangents import TANGENT_CURVES, parameter_of_contact, tangent_at
 
 Vec = Tuple[float, float]
 Values = Tuple[float, ...]
 Params = Mapping[str, Any]
+# A point's (x, y), or a curve's drawable
+Input = Any
 
 # Total length of a constructed line segment, in math units, when the call gives none
 DEFAULT_CONSTRUCTION_LENGTH = 6.0
@@ -31,19 +41,33 @@ class ConstructionRule:
     """One construction.
 
     Attributes:
-        inputs: How many points it is computed from.
+        inputs: How many points it is computed from; 0 when ``accepts`` decides.
         outputs: The classes of the objects it places.
         compute: The outputs for the inputs and the parameters; raises ValueError where there are none.
         interchangeable: Groups of inputs whose order does not matter, by position.
         refit: The parameters that would give outputs somebody moved, as candidates to try with
             ``compute``: a perpendicular bisector made longer about its middle is still one.
+        accepts: Whether it can be computed from objects of these classes, for one that also
+            takes curves.
     """
 
     inputs: int
     outputs: Tuple[str, ...]
-    compute: Callable[[Sequence[Vec], Params], List[Values]]
+    compute: Callable[[Sequence[Input], Params], List[Values]]
     interchangeable: Tuple[Tuple[int, ...], ...]
-    refit: Optional[Callable[[Sequence[Vec], Sequence[Values], Params], List[Dict[str, Any]]]] = None
+    refit: Optional[Callable[[Sequence[Input], Sequence[Values], Params], List[Dict[str, Any]]]] = None
+    accepts: Optional[Callable[[Sequence[str]], bool]] = None
+
+    def fits(self, class_names: Sequence[str]) -> bool:
+        """Whether inputs of these classes are what it is computed from."""
+        if self.accepts is not None:
+            return self.accepts(class_names)
+        return list(class_names) == ["Point"] * self.inputs
+
+
+def input_values(inputs: Sequence[Any]) -> List[Input]:
+    """What a formula takes for these objects: a point's (x, y); any other object is read as it is."""
+    return [(part.x, part.y) if part.get_class_name() == "Point" else part for part in inputs]
 
 
 def unit_vector(start: Vec, end: Vec) -> Vec:
@@ -154,6 +178,31 @@ def _incircle(inputs: Sequence[Vec], params: Params) -> List[Values]:
     return [(cx, cy), (radius,)]
 
 
+def _tangent_line(inputs: Sequence[Input], params: Params) -> List[Values]:
+    contact, direction = tangent_at(inputs[0], _parameter(params))
+    return _centered_ends(contact, direction, params)
+
+
+def _normal_line(inputs: Sequence[Input], params: Params) -> List[Values]:
+    contact, (ux, uy) = tangent_at(inputs[0], _parameter(params))
+    return _centered_ends(contact, (-uy, ux), params)
+
+
+def _parameter(params: Params) -> float:
+    """The place on the curve: a number, or an expression in parameters at their present values."""
+    given = params.get("parameter") or 0.0
+    if not isinstance(given, str):
+        return float(given)
+    value: Optional[float] = evaluate_definition(given)
+    if value is None:
+        raise ValueError(f"{given} is not a finite real number now")
+    return value
+
+
+def _intersection(inputs: Sequence[Input], params: Params) -> List[Values]:
+    return [intersection_place(inputs, params)]
+
+
 def _refit_perpendicular_bisector(
     inputs: Sequence[Vec], outputs: Sequence[Values], params: Params
 ) -> List[Dict[str, Any]]:
@@ -176,6 +225,40 @@ def _refit_angle_bisector(inputs: Sequence[Vec], outputs: Sequence[Values], para
     return [dict(params, length=length, mirrored=mirrored) for mirrored in (False, True)] if length else []
 
 
+def _refit_tangent_line(inputs: Sequence[Input], outputs: Sequence[Values], params: Params) -> List[Dict[str, Any]]:
+    return _refit_at_contact(inputs, outputs, params, normal=False)
+
+
+def _refit_normal_line(inputs: Sequence[Input], outputs: Sequence[Values], params: Params) -> List[Dict[str, Any]]:
+    return _refit_at_contact(inputs, outputs, params, normal=True)
+
+
+def _refit_at_contact(
+    inputs: Sequence[Input], outputs: Sequence[Values], params: Params, normal: bool
+) -> List[Dict[str, Any]]:
+    """The tangent or normal whose point of contact is the middle of the moved segment.
+
+    A place given by a slider keeps it: x = a becomes x = a + 2 when the whole figure moves by 2.
+    """
+    (x1, y1), (x2, y2) = outputs
+    given, parameter = params.get("parameter"), parameter_of_contact(inputs[0], ((x1 + x2) / 2, (y1 + y2) / 2))
+    if parameter is not None and not isinstance(given, str):
+        params = {**params, "parameter": parameter}
+    elif parameter is not None and inputs[0].get_class_name() == "Function":
+        shift = round(parameter - _parameter(params), 10)
+        params = {**params, "parameter": f"{given} {'-' if shift < 0 else '+'} {abs(shift):.10g}"} if shift else params
+    ux, uy = tangent_at(inputs[0], _parameter(params))[1]
+    return _refit_centered((-uy, ux) if normal else (ux, uy), outputs, params)
+
+
+def _refit_intersection(inputs: Sequence[Input], outputs: Sequence[Values], params: Params) -> List[Dict[str, Any]]:
+    return [mirrored_identity(params)]
+
+
+def _is_tangent_curve(class_names: Sequence[str]) -> bool:
+    return len(class_names) == 1 and class_names[0] in TANGENT_CURVES
+
+
 CONSTRUCTIONS: Dict[str, ConstructionRule] = {
     "midpoint": ConstructionRule(2, ("Point",), _midpoint, ((0, 1),)),
     "perpendicular_bisector": ConstructionRule(
@@ -186,10 +269,19 @@ CONSTRUCTIONS: Dict[str, ConstructionRule] = {
     "parallel_line": ConstructionRule(3, ("Point", "Point"), _parallel_line, ((1, 2),), refit=_refit_parallel_line),
     "circumcircle": ConstructionRule(3, ("Point", "Circle"), _circumcircle, ((0, 1, 2),)),
     "incircle": ConstructionRule(3, ("Point", "Circle"), _incircle, ((0, 1, 2),)),
+    "tangent_line": ConstructionRule(
+        0, ("Point", "Point"), _tangent_line, (), refit=_refit_tangent_line, accepts=_is_tangent_curve
+    ),
+    "normal_line": ConstructionRule(
+        0, ("Point", "Point"), _normal_line, (), refit=_refit_normal_line, accepts=_is_tangent_curve
+    ),
+    "intersection": ConstructionRule(
+        0, ("Point",), _intersection, (), refit=_refit_intersection, accepts=are_two_figures
+    ),
 }
 
 
-def compute_construction(op: str, inputs: Sequence[Vec], params: Params) -> List[Values]:
+def compute_construction(op: str, inputs: Sequence[Input], params: Params) -> List[Values]:
     """What the construction places for these inputs.
 
     Raises:

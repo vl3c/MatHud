@@ -251,6 +251,51 @@
           ]
         }
       ]
+    },
+    {
+      "id": "CON-07",
+      "title": "Intersections and a tangent follow",
+      "tags": ["constructions", "circles", "functions", "dependencies"],
+      "smoke": false,
+      "targets": "placed intersections and tangents that follow; a slider expression as the tangent's place",
+      "steps": [
+        {
+          "user": "Draw a circle c1 around (0,0) with radius 5 and the segment AB from (-6,3) to (6,3), and mark where they meet.",
+          "reference": [
+            {"tool": "create_circle", "args": {"center_x": 0, "center_y": 0, "radius": 5, "name": "c1"}},
+            {"tool": "create_segment", "args": {"x1": -6, "y1": 3, "x2": 6, "y2": 3, "name": "AB"}},
+            {"tool": "find_intersections", "args": {"object_names": ["c1", "AB"], "place_points": true}}
+          ],
+          "checks": [
+            {"bind": "Left", "select": {"type": "Point", "new_since": "start", "at": [-4, 3]}},
+            {"bind": "Right", "select": {"type": "Point", "new_since": "start", "at": [4, 3]}}
+          ]
+        },
+        {
+          "user": "Move the circle up by 7.",
+          "reference": [{"tool": "translate_object", "args": {"name": "c1", "x_offset": 0, "y_offset": 7}}],
+          "checks": [
+            {"check": "point_at", "select": "$Left", "at": [-3, 3]},
+            {"check": "point_at", "select": "$Right", "at": [3, 3]}
+          ]
+        },
+        {
+          "user": "Plot f(x) = x^2 with a slider a at 1 and draw the tangent at x = a, named PQ.",
+          "reference": [
+            {"tool": "draw_function", "args": {"function_string": "x^2", "name": "f"}},
+            {"tool": "set_parameter", "args": {"name": "a", "value": 1, "min": null, "max": null, "step": null}},
+            {"tool": "draw_tangent_line", "args": {"curve_name": "f", "parameter": "a", "name": "PQ"}}
+          ],
+          "checks": [{"bind": "Tangent", "select": {"type": "Segment", "name": "PQ", "contains": [1, 1]}}]
+        },
+        {
+          "user": "Set a to 0.",
+          "reference": [
+            {"tool": "set_parameter", "args": {"name": "a", "value": 0, "min": null, "max": null, "step": null}}
+          ],
+          "checks": [{"check": "exists", "select": {"type": "Segment", "ends": [[-2, 0], [2, 0]]}}]
+        }
+      ]
     }
   ]
 }

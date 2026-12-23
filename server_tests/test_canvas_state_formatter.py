@@ -354,6 +354,37 @@ class TestRenderTextBuckets(unittest.TestCase):
         ):
             self.assertIn(line + "\n", text + "\n")
 
+    def test_tangents_and_intersections_say_what_they_follow(self) -> None:
+        def record(op: str, inputs: List[Any], outputs: str, **params: Any) -> Dict[str, Any]:
+            placed = [["Point", name] for name in outputs]
+            return {"name": op + outputs, "args": {"op": op, "inputs": inputs, "outputs": placed, **params}}
+
+        line: List[Any] = [["Point", "A"], ["Point", "B"]]
+        circle, function = ["Circle", "c1"], ["Function", "f"]
+        among = {"which": 1, "sign": 1, "after": 0, "x_range": [-30, 30]}
+        text = self.render(
+            Points=[point("A", 0, 0), point("B", 4, 0)],
+            Constructions=[
+                record("tangent_line", [function], "CD", parameter="a", length=4, mirrored=True),
+                record("normal_line", [["PolarFunction", "r"]], "EF", parameter=0, length=2.5),
+                record("tangent_line", [circle], "GH", parameter=1.5, length=4),
+                record("intersection", [*line, circle], "P", which=0),
+                record("intersection", [*line, function], "R", **among),
+                record("intersection", [*line, circle], "Q", which=1, undefined=True),
+                record("intersection", [["Point", "C"], ["Point", "D"], *line], "S", which=0, extended=[1]),
+            ],
+        )
+        for line_text in (
+            "C, D = ends of the tangent to f at x = a, length 4",
+            "E, F = ends of the normal of r at θ = 0, length 2.5",
+            "G, H = ends of the tangent to c1 at angle = 1.5, length 4",
+            "P, Q (not defined now, so hidden) = intersections of AB and c1",
+            "R = intersection of AB and f",
+            "S = intersection of CD and line AB",
+        ):
+            self.assertIn(line_text + "\n", text + "\n")
+        self.assertEqual(text.count("AB and c1"), 1)
+
     def test_objects_of_a_construction_that_is_not_defined_now(self) -> None:
         circle = {"name": "k", "args": {"center": "O", "radius": 2, "undefined": True}}
         center = point("O", 1, 1)

@@ -14,12 +14,17 @@ from utils.geometry.intersections.shapes import (
     PointShape,
     PolygonShape,
 )
-from utils.geometry.intersections.tolerances import EPS, Point2, round_reported
+from utils.geometry.intersections.tolerances import EPS, ROUNDING_UNITS, Point2, round_reported
 
 
 def line_shape(name: str, start: Point2, end: Point2, bounded: bool = True) -> Shape:
-    """A segment or vector (its whole line unless ``bounded``); a point when it has zero length."""
+    """A segment or vector (its whole line unless ``bounded``); a point when it has zero length.
+
+    One that a rotation left upright but for rounding is made upright: along it, x tells no places apart.
+    """
     line = LineShape(name, start, end, bounded)
+    if 0 < abs(line.dx) <= ROUNDING_UNITS * EPS * min(line.scale(), abs(line.dy)):
+        line = LineShape(name, (start[0], start[1]), (start[0], end[1]), bounded)
     if line.length <= EPS * line.scale():
         return _degenerate_point(name, "zero length", (line.x1, line.y1))
     return line

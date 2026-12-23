@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any, Optional, Tuple
 from constants import default_color
 from drawables.polar_function import PolarFunction
 from managers.dependency_removal import remove_drawable_with_dependencies
+from managers.redraw import redraw_if_enabled
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
@@ -50,11 +51,7 @@ class PolarFunctionManager:
             undo_redo.archive()
 
     def _redraw(self) -> None:
-        if getattr(self.canvas, "draw_enabled", False):
-            try:
-                self.canvas.draw()
-            except Exception:
-                pass
+        redraw_if_enabled(self.canvas)
 
     @staticmethod
     def default_theta_range(theta_min: Optional[float], theta_max: Optional[float]) -> Tuple[float, float]:

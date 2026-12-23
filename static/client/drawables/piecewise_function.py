@@ -76,6 +76,10 @@ class PiecewiseFunction(Drawable):
                 False and keep the given ones, so a copy never evaluates the pieces
         """
         self.intervals: List[PiecewiseFunctionInterval] = []
+        # How far translate() moved the graph, all in all, to tell a figure that moved as a whole
+        self.translated_by: Tuple[float, float] = (0.0, 0.0)
+        # The definition before it moved, which tells a graph that moved from another one
+        self.drawn_as: str = repr(pieces)
         self.is_periodic: bool = False
         self.estimated_period: Optional[float] = None
 
@@ -339,6 +343,8 @@ class PiecewiseFunction(Drawable):
             analyze=False,
         )
         new_function.corner_points = list(self.corner_points)
+        new_function.translated_by = self.translated_by
+        new_function.drawn_as = self.drawn_as
         memo[id(self)] = new_function
         return new_function
 
@@ -373,6 +379,7 @@ class PiecewiseFunction(Drawable):
                 }
             )
 
+        self.translated_by = (self.translated_by[0] + x_offset, self.translated_by[1] + y_offset)
         self.intervals = []
         self._parse_intervals(new_pieces)
         self._sort_intervals()

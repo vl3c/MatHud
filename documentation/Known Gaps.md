@@ -126,7 +126,17 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 
 ## Constructions that follow their points
 
-- Intersection points, tangents and normals are placed once and do not follow (Roadmap, A2 item 11).
+- Points placed where a parametric, polar or implicit curve meets something do not follow (the result says so), and neither do the points of `find_function_features` (roots, extrema) or an intersection placed on a point that was there already.
+- The intersections of a graph, an ellipse or a polygon are matched with their last places, all together. After a large jump of one of the two objects (a wave moved by most of the distance between two of them, or `set_parameter` far away) a point can end up on a neighbouring one, as nothing tells which was meant.
+- A function without bounds is searched for a followed intersection within three widths of the view it was placed in; farther out the point is hidden. Right beside a pole or the edge of a logarithm (`a/x` with `x+3` at a = -0.1) this wide search can miss an intersection that `find_intersections` reports, and the point is hidden there.
+- Where three intersections meet in one point (`x^3 - 3x` with `m*x` at m = -3, the tangent of `x^3` at 0), one of the points on them is shown there and the others are hidden until they part again. After a jump to where a corner lies exactly on the other figure, two points can both be at that corner until the next change.
+- Where a piecewise function jumps past another curve the search can report a false place in the gap, and a followed point can be shown there.
+- A point that already was at one of two intersections keeps it, and the new point marks the other. If the old point is moved off both objects and back in two steps, or the new point was hidden when the drawing was saved, the two can have changed places.
+- What a slider or a move did is remembered only while the drawing is open: after loading a workspace, going back can bring points back in another order, or leave some hidden until `find_intersections` marks them again.
+- A line crosses a circle first or second along its direction, and a point stays the one it was: when a segment that crossed only once is moved to where the other crossing is on it, the point is hidden.
+- While a slider moves, two intersections closer together than the sampling can appear or vanish late; they are right when it rests. With dozens of followed intersections on one graph the frames of a slider take 0.1 s and more.
+- Of two closed figures (circle, ellipse, polygon) a point whose intersection vanishes goes over to one without a point, if there is one, so after several moves two points can have changed places. On a graph with more intersections than points it stays hidden until its own intersection returns, also when a new one comes up elsewhere.
+- Reflecting two circles one after the other, or moving one past the other along the line of their centres, swaps the names of the two points where they meet; of an arc and a line or circle the point can be hidden then, as the other one is on the arc.
 - Constructions in a workspace saved before they followed stay where they are; construct them again to make them follow.
 - A constructed object is an ordinary object: moved by itself it stops following (the tool's result says so), and only undo or constructing it again brings that back.
 - The bisector of an angle keeps its side: when the points move so that the angle passes 180 degrees, it jumps to the smaller angle's side.

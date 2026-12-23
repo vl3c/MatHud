@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Sequence,
 from constants import default_color
 from drawables.undefined import refuse_undefined
 from managers.redraw import redraw_if_enabled
-from utils.geometry.constructions import DEFAULT_CONSTRUCTION_LENGTH, Values, compute_construction
+from utils.geometry.constructions import DEFAULT_CONSTRUCTION_LENGTH, Values, compute_construction, input_values
 from utils.geometry.points import EPSILON
 
 if TYPE_CHECKING:
@@ -150,14 +150,14 @@ class ConstructionManager:
     # ------------------- Placing -------------------
 
     @staticmethod
-    def _compute(op: str, inputs: Sequence["Point"], params: Dict[str, Any]) -> List[Values]:
+    def _compute(op: str, inputs: Sequence[Any], params: Dict[str, Any]) -> List[Values]:
         """Where the construction puts its objects now.
 
         Raises:
             ValueError: If it does not exist for these points
         """
         try:
-            return list(compute_construction(op, [(point.x, point.y) for point in inputs], params))
+            return list(compute_construction(op, input_values(inputs), params))
         except ValueError as exc:
             raise ValueError(f"There is no {op.replace('_', ' ')} here: {exc}.")
 
@@ -278,8 +278,9 @@ class ConstructionManager:
         """
         segment = self._get_segment(segment_name)
         self._require_two_places(segment)
-        return self._construct_line(
-            "perpendicular_bisector", [segment.point1, segment.point2], length, name, color or segment.color
+        params = {"length": self._resolve_length(length)}
+        return self.construct_line(
+            "perpendicular_bisector", [segment.point1, segment.point2], params, name, color or segment.color
         )
 
     def create_parallel_line(
@@ -313,18 +314,22 @@ class ConstructionManager:
         point = self._get_point(point_name)
         self._require_two_places(segment)
         inputs = [point, segment.point1, segment.point2]
-        return self._construct_line("parallel_line", inputs, length, name, color or segment.color)
+        params = {"length": self._resolve_length(length)}
+        return self.construct_line("parallel_line", inputs, params, name, color or segment.color)
 
-    def _construct_line(
+    def construct_line(
         self,
         op: str,
-        inputs: Sequence["Point"],
-        length: Optional[float],
+        inputs: Sequence[Any],
+        params: Dict[str, Any],
         name: Optional[str],
         color: str,
     ) -> "Segment":
-        """A segment both of whose ends the construction places."""
-        params = {"length": self._resolve_length(length)}
+        """A segment both of whose ends the construction places, or the one it placed before.
+
+        Raises:
+            ValueError: If the construction does not exist here
+        """
         existing = self.follower.find(op, inputs, params)
         segment = self.segment_manager.get_segment_by_points(*existing.outputs) if existing is not None else None
         if segment is not None:

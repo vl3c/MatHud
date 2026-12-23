@@ -96,7 +96,7 @@ class TestWhatTheOutputsAre:
         turns = {cross(*side, (center[0], center[1])) > 0 for side in ((a, b), (b, c), (c, a))}
         assert len(turns) == 1, "the centre is not inside"
 
-    @pytest.mark.parametrize("op", sorted(CONSTRUCTIONS))
+    @pytest.mark.parametrize("op", sorted(op for op, rule in CONSTRUCTIONS.items() if rule.inputs))
     def test_order_of_interchangeable_inputs_does_not_matter(self, seed: int, op: str) -> None:
         """Up to which end of a line comes first."""
         rule = CONSTRUCTIONS[op]

@@ -66,6 +66,10 @@ class Function(Drawable):
         self.step: float = step
         self.left_bound: Optional[float] = left_bound
         self.right_bound: Optional[float] = right_bound
+        # How far translate() moved the graph, all in all, to tell a figure that moved as a whole
+        self.translated_by: Tuple[float, float] = (0.0, 0.0)
+        # The definition before it moved, which tells a graph that moved from another one
+        self.drawn_as: str = function_string
         self.is_periodic: bool = False
         self.estimated_period: Optional[float] = None
         self.undefined_at: List[float] = undefined_at or []
@@ -166,6 +170,8 @@ class Function(Drawable):
             undefined_at=self.undefined_at.copy() if self.undefined_at else None,
             corner_points=list(self.corner_points),
         )
+        new_function.translated_by = self.translated_by
+        new_function.drawn_as = self.drawn_as
         memo[id(self)] = new_function
         return new_function
 
@@ -199,6 +205,7 @@ class Function(Drawable):
             self.function_string = ExpressionValidator.fix_math_expression(new_function_string)
             self._base_function = new_base_function
             self._translate_analysis(x_offset, y_offset)
+            self.translated_by = (self.translated_by[0] + x_offset, self.translated_by[1] + y_offset)
 
         except Exception as e:
             # Revert the bounds and holes, then report the failure: swallowing it made
@@ -261,6 +268,7 @@ class Function(Drawable):
             raise ValueError(f"Failed to parse function string '{function_string}': {str(e)}")
         self.function_string = fixed_string
         self._base_function = base_function
+        self.drawn_as, self.translated_by = function_string, (0.0, 0.0)
         self.left_bound = left_bound
         self.right_bound = right_bound
         self.undefined_at = list(undefined_at) if undefined_at else []

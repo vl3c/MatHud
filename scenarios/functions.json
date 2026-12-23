@@ -239,7 +239,7 @@
       "title": "Tangent and normal to a parabola, then move the parabola",
       "tags": ["functions", "tangents", "transforms"],
       "smoke": false,
-      "targets": "tangent math; static-construction semantics",
+      "targets": "tangent math; the lines stay tangent and normal at x = 1",
       "steps": [
         {
           "user": "Plot y = x^2, then draw its tangent and normal lines at x = 1.",
@@ -261,7 +261,6 @@
             }
           ]
         },
-        {"snapshot": "after_t1"},
         {
           "user": "Shift the parabola 2 units to the right.",
           "reference": [{"tool": "translate_object", "args": {"name": "sq", "x_offset": 2, "y_offset": 0}}],
@@ -273,7 +272,14 @@
               "x": 3,
               "y": 1
             },
-            {"check": "unchanged_except", "since": "after_t1", "except": ["$Sq"]}
+            {
+              "check": "relation",
+              "relation": "tangent_to",
+              "select": ["$Tan", "$Sq"],
+              "x": 1,
+              "tol": 1e-06
+            },
+            {"check": "exists", "select": {"type": "Segment", "through": [1, 1], "slope": 0.5, "tol": 1e-06}}
           ]
         }
       ]
