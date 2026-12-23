@@ -618,7 +618,7 @@ _LOG_POWER = re.compile(r"\s*(?:(?:\^|\*\*)\s*(?:\d+|-\d+|\(\s*-?\d+\s*\))|[⁰�
 _OPENING, _CLOSING = "([", ")]"
 
 
-def _argument_count(text: str, start: int) -> int:
+def argument_count(text: str, start: int) -> int:
     """How many arguments the call whose "(" is text[start] has; 0 when it is never closed."""
     depth, count = 0, 1
     for char in text[start:]:
@@ -650,7 +650,7 @@ def with_natural_log(text: str) -> str:
         argument = power.end() if power is not None else match.end()
         following = text[argument : argument + 1]
         if following == "(":
-            without_base = _argument_count(text, argument) == 1
+            without_base = argument_count(text, argument) == 1
         else:  # a bar, a Greek letter or √, or any operand after a raised exponent
             raised = any(ord(char) > 127 for char in text[match.end() : argument])
             without_base = following != "" and (following == "|" or ord(following) > 127 or raised)

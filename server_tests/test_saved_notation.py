@@ -54,7 +54,7 @@ OLD_STATE: Dict[str, Any] = {
     "ClosedShapeColoredAreas": [_item("area_1", circle="A(log(b))", expression="A(log(b)) - A(3)")],
     "Functions": [
         _item("f", function_string="2log(x) + log10(x)", left_bound=None, right_bound=5),
-        _item("g", function_string="log(x, 2) + ln(x)", undefined_at=[0]),
+        _item("g", function_string="log(x, 2) + ln(x) + ln(log(x), 3)", undefined_at=[0]),
     ],
     "PiecewiseFunctions": [
         _item("h", pieces=[{"expression": "log|x|", "left": None, "right": 1, "left_inclusive": False}]),
@@ -83,7 +83,7 @@ class TestOlderStates(unittest.TestCase):
         self.assertEqual(self._args("Points")["x_expression"], "ln(b)")
         self.assertEqual(self._args("Circles")["radius_expression"], "ln(b)")
         self.assertEqual(self._args("Functions")["function_string"], "2ln(x) + log10(x)")
-        self.assertEqual(self._args("Functions", 1)["function_string"], "log(x, 2) + ln(x)")
+        self.assertEqual(self._args("Functions", 1)["function_string"], "log(x, 2) + ln(x) + log(ln(x), 3)")
         self.assertEqual(self._args("PiecewiseFunctions")["pieces"][0]["expression"], "ln|x|")
         self.assertEqual(self._args("ParametricFunctions")["y_expression"], "ln(t)")
         self.assertEqual(self._args("PolarFunctions")["r_expression"], "ln(θ + 1)")

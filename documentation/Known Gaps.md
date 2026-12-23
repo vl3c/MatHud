@@ -381,7 +381,7 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 ## Expressions and drawing
 
 - `evaluate_expression` shows float noise, and `tan(pi/2)` gives 1.6e16 instead of saying that it is undefined.
-- `log(x)` is base 10 since December 2026. A drawing saved before is converted when it is loaded (`log(x)` becomes `ln(x)`), but not the text of its labels, nor the chat saved with it, where an old `log` still means `ln`.
+- `log(x)` is base 10 since December 2026. A drawing saved before is converted when it is loaded (`log(x)` becomes `ln(x)`), but not the text of its labels, nor the chat saved with it, where an old `log` still means `ln`. Loading and `/import` say that they converted; a page reload does not.
 - The note that tells the AI the base goes with a result whose call or answer has `log(...)` written in it, not with one that only reads a plotted function by name (`f(5)` with f = log(x)).
 - SymPy's simplified form of a base 10 logarithm can come back in natural ones: `1/log(x)` as `ln(10)/ln(x)`, `sqrt(log(x))` as `sqrt(ln(x))/sqrt(ln(10))`.
 - Only `draw_function` and the update tools refuse a color name CSS does not know; the other create tools take any text.
