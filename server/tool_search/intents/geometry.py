@@ -111,9 +111,7 @@ _THE_POINT = (
     rf"|centroid|circumcent(?:er|re)|incent(?:er|re)|end)\b|{_POINT_NAME}\b)"
 )
 # "as P moves along the circle", "when the slider a changes"
-_WHILE_IT_MOVES = (
-    r"\b(?:as|when|while|if|for)\s+[^.;?]*?\b(?:mov|var(?:y|ie)|chang|run|slid|go|travel|rotat|turn|roll|walk|animat)\w*"
-)
+_WHILE_IT_MOVES = r"\b(?:as|when|while|if|for)\s+[^.;?]*?\b(?:mov|var(?:y|ie)|chang|run|slid|go|travel|rotat|turn|roll|walk|animat)\w*"
 _A_PATH = r"(?:path|trail|trajectory|track|curve|shape|figure)"
 _LOCUS_RE = re.compile(
     "|".join(

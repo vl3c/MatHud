@@ -822,7 +822,9 @@ def _render_locus(scene: _Scene, item: JsonDict) -> str:
         line += f": {', '.join(looks)}"
     if args.get("undefined"):
         line += "  (not defined now, so hidden)"
-    return line + _color_suffix(args) + _extras_suffix(args, {"point", "moving", "x_range", "path", "undefined", "color"})
+    return (
+        line + _color_suffix(args) + _extras_suffix(args, {"point", "moving", "x_range", "path", "undefined", "color"})
+    )
 
 
 def _is_range(value: Any) -> bool:
