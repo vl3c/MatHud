@@ -479,8 +479,10 @@ class PointManager(BaseDrawableManager):
 
         x_val = float(cast(float, new_x))
         y_val = float(cast(float, new_y))
-        coordinate_conflict = self.get_point(x_val, y_val)
-        if coordinate_conflict and coordinate_conflict is not original_point:
+        occupants = [point for point in points_at(self.drawables.Points, x_val, y_val) if point is not original_point]
+        # A point constructed from this one (its midpoint with another) moves away with the change
+        follower = self.drawable_manager.construction_follower
+        if any(not follower.depends_on(occupant, original_point) for occupant in occupants):
             raise ValueError(f"Another point already exists at ({x_val}, {y_val}).")
 
         return (x_val, y_val)

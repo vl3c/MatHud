@@ -183,7 +183,7 @@ class CircleManager(BaseDrawableManager):
         if not math.isfinite(float(radius)) or float(radius) <= 0:
             raise ValueError(f"Circle radius must be a positive number, got {radius}.")
         requested_name = str(name or "").strip()
-        custom_name = self._custom_name_from_request(requested_name)
+        custom_name = self.custom_name_from_request(requested_name)
 
         # Archive before creation
         self.canvas.undo_redo_manager.archive()
@@ -228,7 +228,7 @@ class CircleManager(BaseDrawableManager):
 
         return new_circle
 
-    def _custom_name_from_request(self, requested_name: str) -> str:
+    def custom_name_from_request(self, requested_name: str) -> str:
         """The requested name when it names the circle itself; "" when it only hints at the centre.
 
         Raises:

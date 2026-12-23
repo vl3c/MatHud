@@ -120,6 +120,7 @@ def update_point_tool(canvas: "Canvas", update_point: Callable[..., Any]) -> Cal
     Numbers move a free point as before (the solitary-point rule applies). Numbers for a
     point defined by parameters make it free at them, even where it stands and even when
     other objects use it, so update_point always frees a point translate_object refuses.
+    The same holds for a point a construction places (a midpoint): numbers free it.
     An expression defines that coordinate on any point, referenced or not (segments on it
     follow); a coordinate not given keeps its number or its expression.
     """
@@ -134,8 +135,8 @@ def update_point_tool(canvas: "Canvas", update_point: Callable[..., Any]) -> Cal
         given = _definitions({"new_x": new_x, "new_y": new_y})
         point = canvas.get_point_by_name(point_name)
         defines = any(definition is not None and definition.expression for definition in given.values())
-        if not defines and point is not None and point.has_definition and None not in given.values():
-            return _free_defined_point(point, given["new_x"], given["new_y"], new_name, new_color)
+        if not defines and point is not None and _is_placed(point) and None not in given.values():
+            return _free_placed_point(point, given["new_x"], given["new_y"], new_name, new_color)
         if not defines:
             return update_point(
                 point_name=point_name,
@@ -167,11 +168,18 @@ def update_point_tool(canvas: "Canvas", update_point: Callable[..., Any]) -> Cal
         if result is not True:  # the name and color were already those: nothing archived
             canvas.undo_redo_manager.archive()
 
-    def _free_defined_point(point: Any, x_definition: Any, y_definition: Any, new_name: Any, new_color: Any) -> Any:
-        """Numbers for a point defined by parameters: it becomes free at them, even where it
-        stands and even when other objects use it (they follow, as with a parameter change)."""
+    def _is_placed(point: Any) -> bool:
+        """Whether parameters or a construction decide where the point is."""
+        follower = canvas.drawable_manager.construction_follower
+        return bool(point.has_definition) or follower.record_placing(point) is not None
+
+    def _free_placed_point(point: Any, x_definition: Any, y_definition: Any, new_name: Any, new_color: Any) -> Any:
+        """Numbers for a point defined by parameters or placed by a construction: it becomes
+        free at them, even where it stands and even when other objects use it (they follow, as
+        with a parameter change)."""
         _rename_or_archive(point.name, new_name, new_color)
         point.clear_definition()
+        canvas.drawable_manager.construction_follower.release(point)
         point.update_position(x_definition.value, y_definition.value)
         canvas.drawable_manager.parameter_manager.refresh_segments_on({id(point)})
         redraw_if_enabled(canvas)

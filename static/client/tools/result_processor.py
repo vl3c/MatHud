@@ -169,6 +169,9 @@ class ResultProcessor:
         # Collect this call's result separately so it can be reported per call
         call_results: Dict[str, Any] = {}
         raw_result: Any = None
+        follower = getattr(getattr(canvas, "drawable_manager", None), "construction_follower", None)
+        if follower is not None:
+            follower.clear_notes()
         try:
             raw_result = ResultProcessor._process_function_call(
                 call,
@@ -178,6 +181,10 @@ class ResultProcessor:
                 canvas,
                 call_results,
             )
+            if follower is not None:
+                # Some tools draw without asking the constructions to follow first
+                follower.settle()
+                ResultProcessor._add_following_notes(call_results, follower.take_notes())
         except Exception as e:
             ResultProcessor._handle_exception(e, function_name, call_results, args)
         # Results go back to the model as JSON: keep them plain data (see json_safe)
@@ -197,6 +204,17 @@ class ResultProcessor:
             "duration_ms": round(duration_ms, 2),
         }
         return traced_call, ResultProcessor._changed_nothing(function_name, raw_result)
+
+    @staticmethod
+    def _add_following_notes(call_results: Dict[str, Any], notes: List[str]) -> None:
+        """Say in the call's result what constructed objects did because of it (see ConstructionFollower)."""
+        if not notes:
+            return
+        for key, value in call_results.items():
+            if isinstance(value, dict):
+                call_results[key] = {**value, "constructions": notes}
+            elif isinstance(value, str) and not ResultProcessor.is_error_result(value):
+                call_results[key] = " ".join([value, *notes])
 
     @staticmethod
     def _changed_nothing(function_name: str, raw_result: Any) -> bool:

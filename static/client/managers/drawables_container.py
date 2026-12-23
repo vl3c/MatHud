@@ -399,6 +399,11 @@ class DrawablesContainer:
         return self.get_by_class_name("Parameter")
 
     @property
+    def Constructions(self) -> List["Drawable"]:
+        """Get all Construction records (never drawn on the canvas)."""
+        return self.get_by_class_name("Construction")
+
+    @property
     def Labels(self) -> List["Drawable"]:
         """Get all Label objects."""
         return self.get_by_class_name("Label")
