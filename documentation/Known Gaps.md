@@ -373,7 +373,11 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 
 ## Drawings built on other drawings
 
-- **Wrong answer:** a tangent at a corner is drawn as if the curve were smooth: `abs(x)` at x = 0 gives a horizontal line (`numerical_derivative_at` in `utils/calculus/derivatives.py` takes a central difference).
+- A tangent up to 2e-7·max(1, |x|) from a corner can be refused as if it were at the corner, so that π or 1/3 written with eight digits works: `abs(x - 1000)` at 999.9999 (`utils/calculus/local_shape.py`).
+- **Wrong answer:** where x is so large that the curve bends or repeats within 2e-5·|x|, a tangent can miss a corner or a jump (`floor(x)` at 1000000) or be vertical at a smooth peak (`cos(2*pi*440*x)` at 1000).
+- A corner whose sides look like one line still gets a tangent (`abs(x - 100) + x^3` at 100, `0.000001*abs(x)` at 0).
+- A parametric or polar tangent within 1e-4·max(1, |t|) of a jump can be refused as a corner (`(t, floor(t))` at t = 1.9999) or point the wrong way (t = 99.995).
+- A smooth point can be refused as a corner beside a sign change of a strong bend: `30*x*abs(x)` at 1e-7.
 - `draw_tangent_line` and `draw_normal_line` do not find piecewise functions ("Curve 'g' not found").
 - Renaming a circle's centre leaves its arcs with the circle's old name, so deleting the circle leaves the arc behind and saving and reloading drops it.
 - Renaming an endpoint of a vector leaves the vector's own name unchanged.

@@ -15,13 +15,23 @@ The manager handles different curve types:
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Union
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union
 
 from constants import default_color
 from managers.implicit_refusals import implicit_refusal
 from utils.geometry.circles import circle_tangent_slope_at_angle
 from utils.geometry.ellipses import ellipse_tangent_slope_at_angle
 from utils.calculus.derivatives import numerical_derivative_at
+from utils.calculus.local_shape import (
+    CORNER,
+    JUMP,
+    LocalShape,
+    Vec,
+    graph_shape,
+    local_shape,
+    turns_where_velocity_vanishes,
+    unit_vector,
+)
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
@@ -78,28 +88,38 @@ _SECANT_STEP = 1e-4
 # and the secants decide the tangent direction
 _VANISHING_VELOCITY_RATIO = 1e-2
 
-Vec = Tuple[float, float]
-
-
-def _unit(vector: Vec) -> Optional[Vec]:
-    """The vector scaled to length 1, or None when it is zero or not finite."""
-    length = math.hypot(vector[0], vector[1])
-    if length == 0.0 or not math.isfinite(length):
-        return None
-    return vector[0] / length, vector[1] / length
-
 
 def _direction_from_slope(slope: Optional[float]) -> Vec:
     """Unit direction of a line with this slope (None for vertical)."""
     if slope is None:
         return 0.0, 1.0
-    direction = _unit((1.0, slope))
+    direction = unit_vector((1.0, slope))
     return direction if direction is not None else (0.0, 1.0)
 
 
 def _slope_of(direction: Vec) -> Optional[float]:
     """Slope of a line along this direction, or None when it is vertical."""
     return None if direction[0] == 0.0 else direction[1] / direction[0]
+
+
+def _side_slopes(shape: LocalShape) -> str:
+    """The slopes to both sides of a graph's corner as messages give them."""
+    slopes = [None if direction is None else _slope_of(direction) for direction in (shape.before, shape.after)]
+    if slopes[0] is None or slopes[1] is None:
+        return ""
+    return f" (slope {round(slopes[0], 4) + 0.0:g} before it, {round(slopes[1], 4) + 0.0:g} after it)"
+
+
+def _refuse_corner_or_jump(what: str, where: str, shape: LocalShape, details: str = "") -> None:
+    """Raise when the curve has no tangent because it turns or breaks at the point.
+
+    Raises:
+        ValueError: At a corner or a jump
+    """
+    if shape.kind == JUMP:
+        raise ValueError(f"{what} breaks at {where} (a jump or a pole); there is no tangent or normal there")
+    if shape.kind == CORNER:
+        raise ValueError(f"{what} has a corner at {where}{details}; there is no tangent or normal there")
 
 
 def _line_data(point: Vec, direction: Vec, length: float) -> Dict[str, Any]:
@@ -277,7 +297,9 @@ class TangentManager:
                 f"above {MAX_TANGENT_MAGNITUDE:g}, next to the vertical asymptote at x={nearby_asymptote}"
             )
 
-        return _line_data((x, y), _direction_from_slope(slope), length)
+        shape = graph_shape(func.function, x)
+        _refuse_corner_or_jump(f"Function '{func.name}'", f"x={x}", shape, _side_slopes(shape))
+        return _line_data((x, y), shape.cusp_direction or _direction_from_slope(slope), length)
 
     @staticmethod
     def _vertical_asymptote_within(func: "Function", x: float, relative_distance: float) -> Optional[float]:
@@ -321,8 +343,13 @@ class TangentManager:
         then the secants to both sides give the limit direction.
 
         Raises:
-            ValueError: If the curve does not move near t (a stationary point)
+            ValueError: If the curve has a corner or a jump at t, or does not move near t
+                (a stationary point)
         """
+        shape = local_shape(pfunc.evaluate, t)
+        _refuse_corner_or_jump(f"'{pfunc.name}'", _parameter_text(pfunc, t), shape)
+        if shape.cusp_direction is not None:
+            return shape.cusp_direction
         step = _SECANT_STEP * max(1.0, abs(t))
         secants: List[Vec] = []
         for neighbour in (t + step, t - step):
@@ -336,17 +363,21 @@ class TangentManager:
         for sx, sy in secants:
             reach = max(reach, math.hypot(sx, sy))
         speed = math.hypot(velocity[0], velocity[1])
-        unit_velocity = _unit(velocity)
+        unit_velocity = unit_vector(velocity)
         if unit_velocity is not None and speed * step >= _VANISHING_VELOCITY_RATIO * reach:
             return unit_velocity
-        units = [unit for unit in (_unit(secant) for secant in secants) if unit is not None]
+        if turns_where_velocity_vanishes(pfunc.evaluate, t):
+            raise ValueError(
+                f"'{pfunc.name}' has a corner at {_parameter_text(pfunc, t)}; there is no tangent or normal there"
+            )
+        units = [unit for unit in (unit_vector(secant) for secant in secants) if unit is not None]
         if len(units) == 2:
             forward, backward = units
             # Opposite secants: the curve passes through; the same way: it turns back (a cusp).
             if forward[0] * backward[0] + forward[1] * backward[1] < 0:
-                combined = _unit((forward[0] - backward[0], forward[1] - backward[1]))
+                combined = unit_vector((forward[0] - backward[0], forward[1] - backward[1]))
             else:
-                combined = _unit((forward[0] + backward[0], forward[1] + backward[1]))
+                combined = unit_vector((forward[0] + backward[0], forward[1] + backward[1]))
             if combined is not None:
                 return combined
         if units:
