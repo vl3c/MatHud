@@ -16,6 +16,7 @@ from copy import deepcopy
 from typing import Any, Dict, List, cast
 
 from constants import default_color
+from drawables.drawable import Drawable
 from drawables.point import Point
 from drawables.segment import Segment
 from drawables.segment_polygon import SegmentPolygon
@@ -59,13 +60,16 @@ class ManySidedPolygon(SegmentPolygon):
         return cast(List[Point], ordered_points)
 
     def is_regular(self) -> bool:
-        return bool(self.get_type_flags()["regular"])
+        return bool(self.get_type_flags().get("regular", False))
 
     def __deepcopy__(self, memo: Dict[int, Any]) -> ManySidedPolygon:
         if id(self) in memo:
             return cast(ManySidedPolygon, memo[id(self)])
-        new_segments = [deepcopy(segment, memo) for segment in self._segments]
-        new_polygon = self.__class__(new_segments, color=self.color)
-        new_polygon.name = self.name
+        # Copy without the constructor's checks: an undo snapshot copies whatever is on the canvas.
+        new_polygon = self.__class__.__new__(self.__class__)
         memo[id(self)] = new_polygon
+        new_polygon._segments = [deepcopy(segment, memo) for segment in self._segments]
+        new_polygon._points = [deepcopy(point, memo) for point in self._points]
+        new_polygon._base_type_labels = list(self._base_type_labels)
+        Drawable.__init__(new_polygon, name=self.name, color=self.color, is_renderable=self.is_renderable)
         return new_polygon

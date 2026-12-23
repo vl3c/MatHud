@@ -43,13 +43,6 @@ class Quadrilateral(SegmentPolygon):
         if ordered_points is None or len(ordered_points) != 4:
             raise ValueError("Unable to determine quadrilateral vertex order")
 
-        area_accumulator = 0.0
-        for index, point in enumerate(ordered_points):
-            next_point = ordered_points[(index + 1) % 4]
-            area_accumulator += float(point.x) * float(next_point.y) - float(next_point.x) * float(point.y)
-        if abs(area_accumulator) <= 1e-9:
-            raise ValueError("Quadrilateral area must be non-zero")
-
         ordered_points = self._align_points_with_segments(ordered_points, segments)
 
         name = "".join(point.name for point in ordered_points)
@@ -95,13 +88,13 @@ class Quadrilateral(SegmentPolygon):
         return GeometryUtils.quadrilateral_type_flags(self._points)
 
     def is_square(self) -> bool:
-        return self.get_type_flags()["square"]
+        return self.get_type_flags().get("square", False)
 
     def is_rectangle(self) -> bool:
-        return self.get_type_flags()["rectangle"]
+        return self.get_type_flags().get("rectangle", False)
 
     def is_rhombus(self) -> bool:
-        return self.get_type_flags()["rhombus"]
+        return self.get_type_flags().get("rhombus", False)
 
     def __deepcopy__(self, memo: Dict[int, Any]) -> Quadrilateral:
         if id(self) in memo:

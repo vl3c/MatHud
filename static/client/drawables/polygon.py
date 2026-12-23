@@ -37,10 +37,10 @@ class Polygon(Drawable):
     with mathematical coordinate transformations.
 
     Subclasses must implement:
-        get_vertices(): Returns set of vertex Point objects for the polygon
+        get_vertices(): Returns the vertex Point objects for the polygon
     """
 
-    def _get_shape_center(self, points: Set[Point]) -> Tuple[float, float]:
+    def _get_shape_center(self, points: List[Point]) -> Tuple[float, float]:
         """Calculate center point of a shape given its vertices"""
         x_coords: list[float] = [p.x for p in points]
         y_coords: list[float] = [p.y for p in points]
@@ -54,8 +54,8 @@ class Polygon(Drawable):
         point.x = center_x + (dx * math.cos(angle_rad) - dy * math.sin(angle_rad))
         point.y = center_y + (dx * math.sin(angle_rad) + dy * math.cos(angle_rad))
 
-    def get_vertices(self) -> Set[Point]:
-        """Abstract method to be implemented by subclasses to return their vertices"""
+    def get_vertices(self) -> List[Point]:
+        """The corners, each point object once. To be implemented by subclasses."""
         raise NotImplementedError("Subclasses must implement get_vertices()")
 
     def translate(self, x_offset: float, y_offset: float) -> None:
@@ -158,7 +158,7 @@ class Polygon(Drawable):
 
         # Math model no longer queries canvas; managers decide group-rotation policies
 
-        points_to_rotate: Set[Point] = self.get_vertices()
+        points_to_rotate: List[Point] = self.get_vertices()
         center_x: float
         center_y: float
         center_x, center_y = self._get_shape_center(points_to_rotate)

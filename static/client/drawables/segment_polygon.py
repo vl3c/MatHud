@@ -10,7 +10,7 @@ Dependencies:
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Set
+from typing import Any, Dict, List
 
 from drawables.point import Point
 from drawables.polygon import Polygon
@@ -23,14 +23,14 @@ class SegmentPolygon(Polygon):
     _segments: List[Segment]
     _points: List[Point]
 
-    def get_vertices(self) -> Set[Point]:
-        return set(self._points)
+    def get_vertices(self) -> List[Point]:
+        return list(self._points)
 
     def get_segments(self) -> List[Segment]:
         return list(self._segments)
 
     def is_irregular(self) -> bool:
-        return bool(self.get_type_flags()["irregular"])
+        return bool(self.get_type_flags().get("irregular", False))
 
     def get_state(self) -> Dict[str, Any]:
         """The vertex names in cyclic order (older saves stored a rectangle's sorted by name)."""
