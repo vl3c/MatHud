@@ -58,6 +58,7 @@ from server.tool_search.intents.function_plots import (
 )
 from server.tool_search.intents.geometry import (
     boost_constructions,
+    boost_locus,
     boost_points_on_curves,
     boost_polygons,
     boost_relation_inspection,
@@ -120,6 +121,7 @@ INTENT_RULES: Tuple[IntentRule, ...] = (
     boost_parameter_tools,
     boost_implicit_tools,
     boost_points_on_curves,
+    boost_locus,
     raise_simplify_beside_leader,
     boost_deletion,
 )

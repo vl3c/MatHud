@@ -969,6 +969,33 @@ class TestCreativePrompts:
         ):
             assert "create_point_on_curve" not in _top_n(self.service, query), query
 
+    def test_paths_of_points(self) -> None:
+        for query in (
+            "draw the locus of M as P moves around the circle",
+            "trace the path of point M as a varies",
+            "what curve does M trace when P moves on the circle",
+            "show the trail of point M when P moves",
+            "draw the cycloid traced by the point P as a changes",
+            "where does M go when P moves along the circle",
+            "draw the locus of P = (a, a^2) as a varies",
+            "turn on the trace of point M",
+        ):
+            assert _top_n(self.service, query)[0] == "trace_locus", query
+
+    def test_other_paths_and_traces_are_not_loci(self) -> None:
+        for query in (
+            "shortest path from A to B",
+            "draw the path of a projectile thrown at 45 degrees",
+            "what is the trace of the matrix [[1,2],[3,4]]",
+            "trace the function f",
+            "delete the path L1",
+            "animate point P along the circle",
+            "draw a triangle followed by its centroid",
+            "circle drawn by center and radius",
+            "where does the point A go when I reflect it in the line y = x",
+        ):
+            assert "trace_locus" not in _top_n(self.service, query)[:1], query
+
     def test_convert_degrees_radians(self) -> None:
         """Convert between angle units."""
         names = _top_n(self.service, "how many radians is 270 degrees?")
