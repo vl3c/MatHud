@@ -68,6 +68,8 @@ class Function(Drawable):
         self.right_bound: Optional[float] = right_bound
         # How far translate() moved the graph, all in all, to tell a figure that moved as a whole
         self.translated_by: Tuple[float, float] = (0.0, 0.0)
+        # The definition before it moved, which tells a graph that moved from another one
+        self.drawn_as: str = function_string
         self.is_periodic: bool = False
         self.estimated_period: Optional[float] = None
         self.undefined_at: List[float] = undefined_at or []
@@ -169,6 +171,7 @@ class Function(Drawable):
             corner_points=list(self.corner_points),
         )
         new_function.translated_by = self.translated_by
+        new_function.drawn_as = self.drawn_as
         memo[id(self)] = new_function
         return new_function
 
@@ -265,6 +268,7 @@ class Function(Drawable):
             raise ValueError(f"Failed to parse function string '{function_string}': {str(e)}")
         self.function_string = fixed_string
         self._base_function = base_function
+        self.drawn_as, self.translated_by = function_string, (0.0, 0.0)
         self.left_bound = left_bound
         self.right_bound = right_bound
         self.undefined_at = list(undefined_at) if undefined_at else []

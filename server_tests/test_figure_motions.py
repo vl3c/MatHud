@@ -55,6 +55,14 @@ def test_no_motion_when_only_one_of_them_moved() -> None:
         assert motion_between([pose_of(value) for value in still], [pose_of(value) for value in after]) is None
 
 
+def test_a_graph_drawn_anew_did_not_move() -> None:
+    graph = Function("x", "f")
+    before = [pose_of(graph), pose_of(SEGMENT)]
+    assert motion_between(before, [pose_of(graph), pose_of(SEGMENT)]) is not None
+    graph.redefine("-x", None, None, None)
+    assert motion_between(before, [pose_of(graph), pose_of(SEGMENT)]) is None
+
+
 def test_graphs_are_shifted() -> None:
     graph = Function("x^2", "f")
     before = [pose_of(graph), pose_of(SEGMENT)]

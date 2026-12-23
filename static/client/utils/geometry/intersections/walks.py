@@ -20,6 +20,8 @@ from utils.geometry.intersections.tolerances import EPS, TWO_PI, Point2, distanc
 # distance to the next crossing
 _SIDE_STEP = 1e-5
 _SIDE_STEP_TO_NEXT = 0.25
+# The least part of a graph's length that counts for this: an upright line leaves no stretch of it
+_LEAST_STRETCH = 1e-3
 # Steps of the secant method, its first one, and when two of its places are one, for the size of s
 _SECANT_STEPS = 25
 _FIRST_STEP = 1e-6
@@ -48,6 +50,7 @@ class Walk:
         first_end, last_end: Where a crossing can leave or come in by itself, as one that slides
             over the end of a segment does. A closed figure has no such place: at the ends of its
             stretch of x only two crossings can meet
+        length: How long the stretch is on which it can
         period: The length of a walk round a closed figure, 0 for any other
         direction: The way the crossed line points, which tells its two sides apart; None if the
             other object is no line, or the walk goes along the line itself
@@ -63,6 +66,7 @@ class Walk:
         self.other = other
         self.low = low
         self.high = high
+        self.length = high - low
         self.first_end = low
         self.last_end = high
 
@@ -96,7 +100,7 @@ class Walk:
         return found
 
     def _side_step(self, ordered: Sequence[Tuple[float, float, float]], index: int) -> float:
-        s, step = ordered[index][0], _SIDE_STEP * (self.high - self.low)
+        s, step = ordered[index][0], _SIDE_STEP * self.length
         for neighbour in (index - 1, index + 1):
             if 0 <= neighbour < len(ordered) and ordered[neighbour][0] != s:
                 step = min(step, _SIDE_STEP_TO_NEXT * abs(ordered[neighbour][0] - s))
@@ -163,6 +167,7 @@ class GraphWalk(Walk):
         super().__init__(graph, other, low, max(low, high))
         if isinstance(other, (CircleShape, EllipseShape, PolygonShape)):
             self.first_end, self.last_end = graph.left, graph.right
+        self.length = max(self.length, _LEAST_STRETCH * (graph.right - graph.left))
         self.may_turn_over = isinstance(other, (LineShape, FunctionShape))
         if isinstance(other, LineShape):
             self.direction = ((other.x2 - other.x1) / other.length, (other.y2 - other.y1) / other.length)

@@ -16,11 +16,14 @@ import cmath
 import math
 from typing import Any, List, Optional, Sequence, Tuple
 
+from expressions.compiled_expression import parameter_values
 from utils.geometry.intersections.drawn_shapes import POLYGON_CLASSES
 from utils.geometry.intersections.tolerances import Point2
 
 # How far a point may be from where the motion takes it, for the size of the figure
 _TOLERANCE = 1e-7
+# The ends of a graph's stretch of x, to notice another stretch
+_ENDS_DECIMALS = 9
 
 
 class Pose:
@@ -32,6 +35,8 @@ class Pose:
         axis: The end of an ellipse's first axis, which may as well be the other end
         only_shifts: Whether the object can only be shifted, as a graph can; then ``points`` holds
             how far it was, all in all
+        shape: What tells a graph from another one that is no shifted copy of it: its definition
+            before it was shifted, its parameters and its ends
     """
 
     def __init__(
@@ -40,11 +45,13 @@ class Pose:
         lengths: Sequence[float] = (),
         axis: Optional[complex] = None,
         only_shifts: bool = False,
+        shape: str = "",
     ) -> None:
         self.points = list(points)
         self.lengths = list(lengths)
         self.axis = axis
         self.only_shifts = only_shifts
+        self.shape = shape
 
 
 class Motion:
@@ -82,7 +89,18 @@ def pose_of(value: Any) -> Pose:
         center = complex(value.center.x, value.center.y)
         axis = center + cmath.rect(value.radius_x, math.radians(value.rotation_angle))
         return Pose([center], [float(value.radius_x), float(value.radius_y)], axis)
-    return Pose([complex(*getattr(value, "translated_by", (0.0, 0.0)))], only_shifts=True)
+    return _graph_pose(value)
+
+
+def _graph_pose(graph: Any) -> Pose:
+    x, y = graph.translated_by
+    values = parameter_values()
+    parameters = [(name, values.get(name)) for name in graph.parameter_names()]
+    ends = [
+        None if end is None else round(end - x, _ENDS_DECIMALS)
+        for end in (getattr(graph, "left_bound", None), getattr(graph, "right_bound", None))
+    ]
+    return Pose([complex(x, y)], only_shifts=True, shape=repr([graph.drawn_as, parameters, ends]))
 
 
 def motion_between(before: Sequence[Pose], after: Sequence[Pose]) -> Optional[Motion]:
@@ -96,8 +114,8 @@ def motion_between(before: Sequence[Pose], after: Sequence[Pose]) -> Optional[Mo
     return min(fitting, key=lambda motion: (motion.reflects, abs(motion.turn - 1)), default=None)
 
 
-def _kind(pose: Pose) -> Tuple[int, int, bool, bool]:
-    return len(pose.points), len(pose.lengths), pose.axis is None, pose.only_shifts
+def _kind(pose: Pose) -> Tuple[int, int, bool, str]:
+    return len(pose.points), len(pose.lengths), pose.axis is None, pose.shape
 
 
 def _candidates(before: Sequence[Pose], after: Sequence[Pose]) -> List[Motion]:
