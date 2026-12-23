@@ -1494,7 +1494,7 @@ Other findings from reading the code only, not yet reproduced in the app, each w
 7. **For a function and a segment, `left_bound`/`right_bound` are ignored** (`managers/colored_area_manager.py:207`), although the schema says they are used.
 8. **A continuous `plot_distribution` that fails after drawing its pdf leaves the function behind** (`managers/statistics_manager.py:182-183`).
 9. **`translate_object` has no type check**, so arcs, angles, graphs and areas fail only after archiving. TR-06 shows this for arcs.
-10. **Tangents at a kink are wrong:** the central difference returns 0 at x = 0 for `abs(x)` (`utils/math_utils.py:3170-3185`). `draw_tangent_line` also does not search piecewise functions (`managers/tangent_manager.py:107-121`).
+10. **Tangents at a kink are wrong:** the central difference returns 0 at x = 0 for `abs(x)` (`numerical_derivative_at` in `utils/calculus/derivatives.py`). `draw_tangent_line` also does not search piecewise functions (`managers/tangent_manager.py:107-121`).
 11. **Each `search_tools` call runs the search twice.** The server intercepts it (`server/tool_loading.py`). The client then also executes it and POSTs `/search_tools` (`function_registry.py:223-293`, `server/routes/tool_search.py`). In `api` or `hybrid` mode each search can call the model, so one search can cost two model requests. Live runs will show this in `requests` per turn.
 
 The client has no cap on tool loops: a model that keeps calling tools never finishes a turn. This is a design gap rather than a bug. The harness enforces its own cap (4.3), and the app could use one too (open question 8.4).

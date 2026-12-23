@@ -80,10 +80,10 @@ class TestCaretFunctionPowers(unittest.TestCase):
 
     def test_cas_input_reads_the_same_forms(self) -> None:
         # The CAS tools get raw text: derive("sin^2(x)") used to reach the CAS as sin^2*x
-        from utils.math_utils import MathUtils
+        from utils.cas.tool_input import cas_input
 
-        self.assertEqual(MathUtils._cas_input("sin^2(x)"), "sin(x)^2")
-        self.assertEqual(MathUtils._cas_input("sin^-1(x) + ln^2(x)"), "asin(x) + log(x)^2")
+        self.assertEqual(cas_input("sin^2(x)"), "sin(x)^2")
+        self.assertEqual(cas_input("sin^-1(x) + ln^2(x)"), "asin(x) + log(x)^2")
         self.assertEqual(ExpressionValidator.convert_caret_function_powers("x^2 + 1"), "x^2 + 1")
 
 

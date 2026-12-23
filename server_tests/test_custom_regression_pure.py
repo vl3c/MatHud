@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 from typing import Callable, Dict, List, Optional
 
-from server_tests import client_renderer  # noqa: F401  (browser stub, so MathUtils resolves)
+from server_tests import client_renderer  # noqa: F401  (browser stub, so math.js modules import)
 from utils.statistics.custom_model import read_model
 from utils.statistics.custom_regression import EVALUATION_LIMIT, fit_custom_model, CustomFit
 from utils.statistics.variable_projection import linear_constants

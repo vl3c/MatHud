@@ -1,4 +1,4 @@
-"""Regression tests for numeric robustness of shape helpers in MathUtils."""
+"""Regression tests for numeric robustness of shape helpers."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from utils.geometry.ellipses import get_ellipse_formula
 from utils.geometry.points import is_right_angle
 from utils.geometry.polygons import circumcenter, is_rectangle
 from utils.geometry.segments import is_point_on_segment
-from utils.math_utils import MathUtils
+from utils.calculus.derivatives import numerical_derivative_at
 
 
 class TestEllipseFormula(unittest.TestCase):
@@ -117,12 +117,12 @@ class TestCircumcenterPrecision(unittest.TestCase):
 class TestNumericalDerivativeScale(unittest.TestCase):
     def test_derivative_at_large_x(self) -> None:
         for x in (1e5, 1e8, 1e10):
-            deriv = MathUtils.numerical_derivative_at(lambda v: v * v, x)
+            deriv = numerical_derivative_at(lambda v: v * v, x)
             self.assertIsNotNone(deriv)
             self.assertAlmostEqual(deriv / (2 * x), 1.0, places=5)
 
     def test_derivative_near_zero_unchanged(self) -> None:
-        deriv = MathUtils.numerical_derivative_at(math.sin, 0.0)
+        deriv = numerical_derivative_at(math.sin, 0.0)
         self.assertAlmostEqual(deriv, 1.0, places=6)
 
 

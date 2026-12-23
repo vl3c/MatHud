@@ -18,7 +18,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 import mpmath
 
-from server_tests import client_renderer  # noqa: F401  (browser stub, so MathUtils resolves)
+from server_tests import client_renderer  # noqa: F401  (browser stub, so math.js modules import)
 from managers.plotted_curves import resolve_plotted_curve
 from utils.calculus.arc_length import arc_length, arc_length_in_pieces, traced_times
 from utils.calculus.arc_length_tool import arc_length_tool

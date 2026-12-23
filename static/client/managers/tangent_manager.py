@@ -21,7 +21,7 @@ from constants import default_color
 from managers.implicit_refusals import implicit_refusal
 from utils.geometry.circles import circle_tangent_slope_at_angle
 from utils.geometry.ellipses import ellipse_tangent_slope_at_angle
-from utils.math_utils import MathUtils
+from utils.calculus.derivatives import numerical_derivative_at
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
@@ -62,7 +62,7 @@ DEFAULT_TANGENT_LENGTH = 4.0
 # vertical asymptote; beyond them the tangent is too large or too steep to draw
 MAX_TANGENT_MAGNITUDE = 1e12
 
-# Step of MathUtils.numerical_derivative_at (relative to max(1, |x|)); a listed vertical
+# Step of numerical_derivative_at (relative to max(1, |x|)); a listed vertical
 # asymptote within two steps of x means there is no tangent at x
 _DERIVATIVE_STEP = 1e-7
 
@@ -267,7 +267,7 @@ class TangentManager:
             )
 
         # Compute derivative numerically
-        slope = MathUtils.numerical_derivative_at(func.function, x)
+        slope = numerical_derivative_at(func.function, x)
         if slope is None or not math.isfinite(slope):
             raise ValueError(f"The derivative of '{func.name}' at x={x} is not finite; there is no tangent there")
         nearby_asymptote = self._vertical_asymptote_within(func, x, _NEAR_ASYMPTOTE)
@@ -303,8 +303,8 @@ class TangentManager:
         x, y = float(point[0]), float(point[1])
 
         # Compute derivatives dx/dt and dy/dt numerically
-        dx_dt = MathUtils.numerical_derivative_at(pfunc.evaluate_x, t)
-        dy_dt = MathUtils.numerical_derivative_at(pfunc.evaluate_y, t)
+        dx_dt = numerical_derivative_at(pfunc.evaluate_x, t)
+        dy_dt = numerical_derivative_at(pfunc.evaluate_y, t)
 
         if dx_dt is None or dy_dt is None:
             raise ValueError(f"Cannot compute derivatives at {_parameter_text(pfunc, t)}")

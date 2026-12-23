@@ -18,7 +18,7 @@ import math
 import unittest
 from typing import Any, Dict, NamedTuple, Optional
 
-from server_tests import client_renderer  # noqa: F401  (browser stub, so MathUtils imports)
+from server_tests import client_renderer  # noqa: F401  (browser stub, so math.js modules import)
 from expressions.expression_validator import ExpressionValidator
 from chat.math_symbols import SYMBOLS
 

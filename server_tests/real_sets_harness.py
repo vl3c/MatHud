@@ -27,7 +27,7 @@ from utils.cas.inequality_solver import _TRIG_CALL, _TRIG_WINDOW, InequalitySolv
 from utils.cas.real_sets import Piece, Relation, SignChartFailure, Window, format_solution, sign_chart
 from utils.cas.symbolic_checks import SymbolicChecks
 
-MAX_SEED_DEGREE = 40  # MathUtils._MAX_NUMERIC_POLYNOMIAL_DEGREE
+MAX_SEED_DEGREE = 40  # _MAX_NUMERIC_POLYNOMIAL_DEGREE
 
 RealFunction = Callable[[float], Optional[float]]
 
@@ -71,7 +71,7 @@ def _ceil(value: float) -> float:
 
 
 def _square_root(function: Callable[[float], float]) -> Callable[[float], float]:
-    """math.js's sqrt of a negative number: complex, so not real (MathUtils.sqrt gives NaN)."""
+    """math.js's sqrt of a negative number: complex, so not real (sqrt gives NaN)."""
 
     def sqrt(value: float) -> float:
         if value < 0:
@@ -162,14 +162,14 @@ def relations(parts: Sequence[str], signs: Sequence[str], roots: Sequence[float]
 
 def seeds(parts: Sequence[str], signs: Sequence[str]) -> List[float]:
     """InequalitySolver._seeds: the real roots of lhs - rhs, of it with its denominators cleared
-    and of the denominators (MathUtils._denominators), each when it is a polynomial of degree 40
+    and of the denominators (find_denominators), each when it is a polynomial of degree 40
     at most, by cas_numeric.polynomial_roots."""
-    from utils.math_utils import MathUtils
+    from utils.calculus.expression_parts import find_denominators
 
     found: List[float] = []
     for index in range(len(signs)):
         difference = f"({parts[index]})-({parts[index + 1]})"
-        denominators = MathUtils._denominators(difference)
+        denominators = find_denominators(difference)
         cleared = "*".join([f"({difference})"] + [f"({denominator})" for denominator in denominators])
         for polynomial in [difference, cleared] + list(denominators):
             coefficients = polynomial_coefficients(polynomial)
@@ -187,7 +187,7 @@ _OPERATORS = {ast.Add: "add", ast.Sub: "subtract", ast.Mult: "multiply", ast.Div
 
 
 def ast_tree(text: str, variable: str = "x") -> Any:
-    """text as the tuples utils.algebra.polynomials reads, built from Python's ast as MathUtils._math_tree
+    """text as the tuples utils.algebra.polynomials reads, built from Python's ast as _math_tree
     builds them from math.js's tree: a part without the variable is a "const" when it evaluates
     to a finite real number."""
     python_text = ce.compile_expression(text, (variable,), ce.FUNCTIONS_ALL).python_text
@@ -215,7 +215,7 @@ def _tree(node: ast.AST, variable: str) -> Any:
 
 
 def polynomial_coefficients(text: str) -> Optional[List[float]]:
-    """[c0, c1, ...] of text as a polynomial in x, as MathUtils._polynomial_coefficients finds them
+    """[c0, c1, ...] of text as a polynomial in x, as _polynomial_coefficients finds them
     (the expander, confirmed at sample points), or None."""
     from utils.algebra.polynomials import coefficients
 
@@ -323,7 +323,7 @@ def solve_equation(text: str, interval: Optional[str] = None, reason: str = "Sym
 
 @contextlib.contextmanager
 def _seeded_here() -> Iterator[None]:
-    """InequalitySolver._seeds through seeds() here (MathUtils' coefficients need math.js)."""
+    """InequalitySolver._seeds through seeds() here (polynomial_roots' coefficients need math.js)."""
     saved = InequalitySolver.__dict__["_seeds"]
     InequalitySolver._seeds = staticmethod(lambda parts, signs, variable: seeds(parts, signs))  # type: ignore[method-assign]
     try:

@@ -2,7 +2,7 @@
 
 The asymptote analysis of every drawn function and the inequality sign chart's seeds need
 the coefficients of polynomial denominators and differences, without asking the server.
-MathUtils._math_tree turns math.js's parse tree into the tuples read here:
+_math_tree turns math.js's parse tree into the tuples read here:
 
 - ("num", text): a number literal, read exactly (0.1 is 1/10);
 - ("var",): the variable;
@@ -14,7 +14,7 @@ MathUtils._math_tree turns math.js's parse tree into the tuples read here:
 The tree is expanded as a ratio of two polynomials, exactly (Fraction) until a "const"
 enters, then in floats: sums, products, quotients and whole powers. The result is a
 polynomial when the denominator divides the numerator ((x^2-1)/(x-1) is x+1).
-MathUtils._polynomial_coefficients confirms the coefficients by comparing values at sample
+_polynomial_coefficients confirms the coefficients by comparing values at sample
 points, so a wrong reading can only lose a polynomial, never give a wrong one.
 
 Pure Python (no browser imports), so server-side pytest covers it.

@@ -51,7 +51,7 @@ from .test_math_functions import (
     TestSequencesAndSeries,
     TestSequencesAndSeriesEvaluate,
 )
-from .test_math_utils_solving import TestMathUtilsSolving
+from .test_equation_solving import TestEquationSolving
 from .test_inequality_solver import (
     TestInequalityHelpers,
     TestInequalitySolverSympy,
@@ -147,7 +147,7 @@ from .test_tangent_manager import (
     TestTangentToCircle,
     TestTangentToEllipse,
     TestTangentToParametricFunction,
-    TestMathUtilsTangentFunctions,
+    TestTangentFunctions,
     TestUndoRedo as TestTangentUndoRedo,
 )
 from .test_construction_manager import (
@@ -158,7 +158,7 @@ from .test_construction_manager import (
     TestConstructParallelLine,
     TestConstructCircumcircle,
     TestConstructIncircle,
-    TestMathUtilsConstructionFunctions,
+    TestConstructionFunctions,
 )
 from .test_relation_inspector import (
     TestParallel,
@@ -176,7 +176,7 @@ from .test_relation_inspector import (
     TestInspectErrors,
 )
 from .test_polygon_canonicalizer import TestPolygonCanonicalizer
-from .test_shape_math_utils import (
+from .test_geometry_functions import (
     TestEllipseFormula,
     TestIsRectangleScale,
     TestPointOnSegmentTolerance,
@@ -587,7 +587,7 @@ class Tests:
             TestStaleGeometry,
             TestMathFunctions,
             TestNumberTheory,
-            TestMathUtilsSolving,
+            TestEquationSolving,
             TestInequalityHelpers,
             TestInequalitySolverSympy,
             TestInequalitySolverWithoutSympy,
@@ -700,7 +700,7 @@ class Tests:
             TestTangentToCircle,
             TestTangentToEllipse,
             TestTangentToParametricFunction,
-            TestMathUtilsTangentFunctions,
+            TestTangentFunctions,
             TestTangentUndoRedo,
             TestConstructMidpoint,
             TestConstructPerpendicularBisector,
@@ -709,7 +709,7 @@ class Tests:
             TestConstructParallelLine,
             TestConstructCircumcircle,
             TestConstructIncircle,
-            TestMathUtilsConstructionFunctions,
+            TestConstructionFunctions,
             TestParallel,
             TestPerpendicular,
             TestCollinear,

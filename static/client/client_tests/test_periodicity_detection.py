@@ -1,12 +1,12 @@
 """
-Client tests for MathUtils.detect_function_periodicity.
+Client tests for detect_function_periodicity.
 
 Tests periodicity detection for various function types.
 """
 
 import math
 import unittest
-from utils.math_utils import MathUtils
+from utils.calculus.periodicity import detect_function_periodicity
 
 
 class TestPeriodicityDetection(unittest.TestCase):
@@ -14,37 +14,37 @@ class TestPeriodicityDetection(unittest.TestCase):
 
     def test_sin_detected_as_periodic(self):
         """sin(x) should be detected as periodic."""
-        is_periodic, period = MathUtils.detect_function_periodicity(math.sin)
+        is_periodic, period = detect_function_periodicity(math.sin)
         self.assertTrue(is_periodic)
         self.assertIsNotNone(period)
 
     def test_cos_detected_as_periodic(self):
         """cos(x) should be detected as periodic."""
-        is_periodic, period = MathUtils.detect_function_periodicity(math.cos)
+        is_periodic, period = detect_function_periodicity(math.cos)
         self.assertTrue(is_periodic)
         self.assertIsNotNone(period)
 
     def test_linear_not_periodic(self):
         """Linear function f(x) = x should not be periodic."""
-        is_periodic, period = MathUtils.detect_function_periodicity(lambda x: x)
+        is_periodic, period = detect_function_periodicity(lambda x: x)
         self.assertFalse(is_periodic)
         self.assertIsNone(period)
 
     def test_quadratic_not_periodic(self):
         """Quadratic function f(x) = x^2 should not be periodic."""
-        is_periodic, period = MathUtils.detect_function_periodicity(lambda x: x * x)
+        is_periodic, period = detect_function_periodicity(lambda x: x * x)
         self.assertFalse(is_periodic)
         self.assertIsNone(period)
 
     def test_constant_not_periodic(self):
         """Constant function f(x) = 5 should not be periodic."""
-        is_periodic, period = MathUtils.detect_function_periodicity(lambda x: 5)
+        is_periodic, period = detect_function_periodicity(lambda x: 5)
         self.assertFalse(is_periodic)
         self.assertIsNone(period)
 
     def test_high_frequency_sin(self):
         """sin(10x) should be detected as periodic with shorter period."""
-        is_periodic, period = MathUtils.detect_function_periodicity(lambda x: math.sin(10 * x))
+        is_periodic, period = detect_function_periodicity(lambda x: math.sin(10 * x))
         self.assertTrue(is_periodic)
         self.assertIsNotNone(period)
 
@@ -58,10 +58,10 @@ class TestPeriodicityDetection(unittest.TestCase):
             return math.sin(x / 50)
 
         # Without range_hint - might not detect
-        is_periodic_default, _ = MathUtils.detect_function_periodicity(long_period_sin)
+        is_periodic_default, _ = detect_function_periodicity(long_period_sin)
 
         # With range_hint - should detect
-        is_periodic_hint, period = MathUtils.detect_function_periodicity(long_period_sin, range_hint=600)
+        is_periodic_hint, period = detect_function_periodicity(long_period_sin, range_hint=600)
         self.assertTrue(is_periodic_hint)
         self.assertIsNotNone(period)
 
@@ -75,7 +75,7 @@ class TestPeriodicityDetection(unittest.TestCase):
                 return float("inf")
 
         # Should not crash, may or may not detect as periodic due to asymptotes
-        is_periodic, period = MathUtils.detect_function_periodicity(safe_tan)
+        is_periodic, period = detect_function_periodicity(safe_tan)
         # Just verify it doesn't crash and returns valid types
         self.assertIsInstance(is_periodic, bool)
 
@@ -88,7 +88,7 @@ class TestPeriodicityDetection(unittest.TestCase):
             except:
                 return float("inf")
 
-        is_periodic, period = MathUtils.detect_function_periodicity(combo, range_hint=600)
+        is_periodic, period = detect_function_periodicity(combo, range_hint=600)
         self.assertTrue(is_periodic)
 
     def test_one_over_x_not_periodic(self):
@@ -102,7 +102,7 @@ class TestPeriodicityDetection(unittest.TestCase):
         # 1/x has curvature on both sides of the asymptote which may look
         # like oscillation to the chord-deviation detector. The result
         # depends on how many segments span the asymptote.
-        is_periodic, period = MathUtils.detect_function_periodicity(one_over_x)
+        is_periodic, period = detect_function_periodicity(one_over_x)
         # Just verify it returns a valid result without crashing
         self.assertIsInstance(is_periodic, bool)
 
@@ -119,7 +119,7 @@ class TestPeriodicityEdgeCases(unittest.TestCase):
             return x
 
         # Should not crash
-        is_periodic, period = MathUtils.detect_function_periodicity(bad_func)
+        is_periodic, period = detect_function_periodicity(bad_func)
         self.assertIsInstance(is_periodic, bool)
 
     def test_function_returning_nan(self):
@@ -128,7 +128,7 @@ class TestPeriodicityEdgeCases(unittest.TestCase):
         def nan_func(x):
             return float("nan")
 
-        is_periodic, period = MathUtils.detect_function_periodicity(nan_func)
+        is_periodic, period = detect_function_periodicity(nan_func)
         self.assertFalse(is_periodic)
 
     def test_function_returning_inf(self):
@@ -137,13 +137,13 @@ class TestPeriodicityEdgeCases(unittest.TestCase):
         def inf_func(x):
             return float("inf")
 
-        is_periodic, period = MathUtils.detect_function_periodicity(inf_func)
+        is_periodic, period = detect_function_periodicity(inf_func)
         self.assertFalse(is_periodic)
 
     def test_range_hint_capped_at_1000(self):
         """range_hint should be capped at 1000 to avoid excessive computation."""
         # With very large range_hint, test_range should be capped
-        is_periodic, period = MathUtils.detect_function_periodicity(math.sin, range_hint=10000)
+        is_periodic, period = detect_function_periodicity(math.sin, range_hint=10000)
         # Should still work (capped at 1000)
         self.assertTrue(is_periodic)
 

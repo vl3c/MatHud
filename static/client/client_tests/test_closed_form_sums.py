@@ -1,4 +1,4 @@
-"""Tests for closed forms of sums in the simplify tool (MathUtils.simplify of summation(term, k, a, b)).
+"""Tests for closed forms of sums in the simplify tool (simplify of summation(term, k, a, b)).
 
 TestClosedFormSumsSympy pins SymPy's closed forms and the numeric checks of them;
 TestClosedFormSumsWithoutSympy pins the refusals, which come before any engine, and what
@@ -11,13 +11,13 @@ import unittest
 from typing import Any, Dict
 
 from utils.cas.closed_form_sums import ClosedFormSums
-from utils.math_utils import MathUtils
+from utils.cas.rewrites import simplify
 
 from .cas_engines import WithoutSympy
 
 
 def _simplify(text: str) -> str:
-    return str(MathUtils.simplify(text))
+    return str(simplify(text))
 
 
 class TestClosedFormSumsSympy(unittest.TestCase):

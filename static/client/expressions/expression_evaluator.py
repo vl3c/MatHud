@@ -10,7 +10,7 @@ Evaluation Types:
     - Hybrid evaluation: Fallback from numeric to function evaluation
 
 Dependencies:
-    - utils.math_utils: Core mathematical computation engine
+    - expressions.mathjs_evaluation: Numeric evaluation
     - re: Regular expression parsing for function calls
 """
 
@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, Any, Dict, Optional, Union, cast
 
 import re
 
-from utils.math_utils import MathUtils
+from expressions.mathjs_evaluation import evaluate
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
@@ -37,7 +37,7 @@ class ExpressionEvaluator:
     def evaluate_numeric_expression(expression: str, variables: Dict[str, Any]) -> float:
         """Evaluates a numeric mathematical expression with variable substitution.
 
-        Uses MathUtils for computation and ensures consistent float return type.
+        Ensures consistent float return type.
 
         Args:
             expression (str): Mathematical expression string to evaluate
@@ -46,7 +46,7 @@ class ExpressionEvaluator:
         Returns:
             float: The computed numeric result
         """
-        result: Any = MathUtils.evaluate(expression, variables)
+        result: Any = evaluate(expression, variables)
         # Convert numeric results to float for consistency
         if isinstance(result, (int, float)):
             result = float(result)

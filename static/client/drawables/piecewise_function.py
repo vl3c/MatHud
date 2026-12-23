@@ -20,7 +20,7 @@ Interface Compatibility:
 Dependencies:
     - constants: Default styling values
     - expression_validator: Expression parsing
-    - utils.math_utils: Asymptote and discontinuity calculations
+    - utils.calculus.asymptotes: Asymptote and discontinuity calculations
 """
 
 from __future__ import annotations
@@ -34,7 +34,11 @@ from constants import default_color
 from drawables.drawable import Drawable
 from drawables.piecewise_function_interval import PiecewiseFunctionInterval
 from expressions.expression_validator import ExpressionValidator
-from utils.math_utils import MathUtils
+from utils.calculus.asymptotes import (
+    calculate_asymptotes_and_discontinuities,
+    calculate_corner_points,
+    calculate_point_discontinuities,
+)
 
 
 class PiecewiseFunction(Drawable):
@@ -188,7 +192,7 @@ class PiecewiseFunction(Drawable):
                     self.point_discontinuities.append(boundary)
 
         for interval in self.intervals:
-            interval_discontinuities = MathUtils.calculate_point_discontinuities(
+            interval_discontinuities = calculate_point_discontinuities(
                 compiled_expression.with_parameter_values(interval.expression),
                 interval.left,
                 interval.right,
@@ -204,7 +208,7 @@ class PiecewiseFunction(Drawable):
         corners: List[float] = []
         for interval in self.intervals:
             expression = compiled_expression.with_parameter_values(interval.expression)
-            for corner in MathUtils.calculate_corner_points(expression, interval.left, interval.right):
+            for corner in calculate_corner_points(expression, interval.left, interval.right):
                 if corner not in corners:
                     corners.append(corner)
         self.corner_points: List[float] = sorted(corners)
@@ -253,7 +257,7 @@ class PiecewiseFunction(Drawable):
         all_asymptotes: List[float] = list(self.vertical_asymptotes)
 
         for interval in self.intervals:
-            interval_asymptotes, _, _ = MathUtils.calculate_asymptotes_and_discontinuities(
+            interval_asymptotes, _, _ = calculate_asymptotes_and_discontinuities(
                 compiled_expression.with_parameter_values(interval.expression),
                 interval.left,
                 interval.right,

@@ -1,7 +1,7 @@
-"""Goldens for the expression function tables of ExpressionValidator and MathUtils.
+"""Goldens for the expression function tables of ExpressionValidator and mathjs_evaluation.
 
-They record what the validator and MathUtils derive from their function lists: the
-whitelists, both evaluation namespaces, the alias rewrites and the text MathUtils sends to
+They record what the validator and the evaluator derive from their function lists: the
+whitelists, both evaluation namespaces, the alias rewrites and the text sent to
 math.js. Refactors of those lists must keep every section equal; a deliberate behaviour
 change regenerates the golden and says which entries changed.
 
@@ -15,6 +15,7 @@ import math
 import os
 import sys
 import unittest
+from contextlib import ExitStack
 from types import SimpleNamespace
 from typing import Any, Callable, Dict, List
 from unittest import mock
@@ -23,7 +24,11 @@ from server_tests import client_renderer  # noqa: F401  (installs the browser st
 from server_tests.golden_compare import same_outcome
 import expressions.expression_functions as ef
 from expressions.expression_validator import ExpressionValidator
-from utils.math_utils import MathUtils
+from expressions.mathjs_evaluation import evaluate
+from utils.calculus.asymptotes import _tangent_asymptotes
+from utils.calculus.integrals import _find_interior_singularity
+from utils.calculus.mathjs_probes import mathjs_probe_evaluator
+from utils.cas.equations import _root_status, equation_holds
 
 GOLDEN_PATH = os.path.join(os.path.dirname(__file__), "data", "expression_function_tables_golden.json")
 
@@ -62,7 +67,17 @@ _ALIAS_EXTRAS = (
     "2ln(x) + sine(x)",
 )
 
-# MathUtils.evaluate inputs (with their variables) whose routing and math.js text are pinned
+# The modules that hand expression text to math.js at the pinned places
+_MATHJS_MODULES = (
+    "expressions.mathjs_evaluation",
+    "numeric_solver.expression_utils",
+    "utils.calculus.asymptotes",
+    "utils.calculus.integrals",
+    "utils.calculus.mathjs_probes",
+    "utils.cas.equations",
+)
+
+# evaluate inputs (with their variables) whose routing and math.js text are pinned
 _EVALUATE_CASES = (
     ("arrangements(5,2)", None),
     ("stdev([1,2])", None),
@@ -93,15 +108,13 @@ _SITE_INPUTS = (
 
 
 def _label(key: str, value: Any) -> str:
-    """A stable name for a namespace value: math.sin, builtins.abs, MathUtils.derivative, local:sec."""
+    """A stable name for a namespace value: math.sin, builtins.abs, derivative, local:sec."""
     if not callable(value):
         return f"const:{value!r}"
     module = getattr(value, "__module__", None)
     if module in _LOCAL_MODULES:
         return f"local:{key}"
     qualname = getattr(value, "__qualname__", repr(value))
-    if module == "utils.math_utils":
-        return str(qualname)
     return f"{module}.{qualname}"
 
 
@@ -188,22 +201,18 @@ class _MathJsRecorder:
 
 
 def _javascript_function(*_source: str) -> Callable[[Any, str, float], Any]:
-    """Stands in for window.Function building MathUtils' JavaScript probe: the probe evaluates
+    """Stands in for window.Function building the JavaScript probe: the probe evaluates
     the compiled expression at x."""
     return lambda compiled, name, x: compiled.evaluate({name: x})
 
 
 def _recorded(call: Callable[[], Any]) -> Dict[str, Any]:
     """Run call with window.math replaced by a recorder; return what math.js was given."""
-    import numeric_solver.expression_utils as expression_utils
-    import utils.math_utils as math_utils
-
     recorder = _MathJsRecorder()
     fake_window = SimpleNamespace(math=recorder, Function=_javascript_function)
-    with (
-        mock.patch.object(math_utils, "window", fake_window),
-        mock.patch.object(expression_utils, "window", fake_window),
-    ):
+    with ExitStack() as patches:
+        for module in _MATHJS_MODULES:
+            patches.enter_context(mock.patch(f"{module}.window", fake_window))
         try:
             result = call()
             raised = None
@@ -217,14 +226,14 @@ def _mathjs_bridge() -> Dict[str, Any]:
     from numeric_solver.expression_utils import equation_to_residual, evaluate_residuals
     from utils.cas.symbolic_checks import SymbolicChecks
 
-    evaluate: Dict[str, Any] = {}
+    evaluated: Dict[str, Any] = {}
     for expression, variables in _EVALUATE_CASES:
-        record = _recorded(lambda: MathUtils.evaluate(expression, variables))
+        record = _recorded(lambda: evaluate(expression, variables))
         record["path"] = "mathjs" if record["mathjs"] else ("none" if record["returned_error"] else "python")
-        evaluate[expression] = record
+        evaluated[expression] = record
 
     def probe(expression: str) -> None:
-        evaluator = MathUtils._mathjs_probe_evaluator(expression)
+        evaluator = mathjs_probe_evaluator(expression)
         if evaluator is not None:
             evaluator(1.0)
 
@@ -235,10 +244,10 @@ def _mathjs_bridge() -> Dict[str, Any]:
 
     sites: Dict[str, Callable[[str], Any]] = {
         "probe": probe,
-        "interior_singularity": lambda text: MathUtils._find_interior_singularity(text, "x", 0, 1),
-        "tangent_asymptotes": lambda text: MathUtils._tangent_asymptotes(text, -1, 1),
-        "root_status": lambda text: MathUtils._root_status([text, "1"], "x", complex(1, 0)),
-        "equation_holds": lambda text: MathUtils._equation_holds([text, "1"], {"x": 1.0}),
+        "interior_singularity": lambda text: _find_interior_singularity(text, "x", 0, 1),
+        "tangent_asymptotes": lambda text: _tangent_asymptotes(text, -1, 1),
+        "root_status": lambda text: _root_status([text, "1"], "x", complex(1, 0)),
+        "equation_holds": lambda text: equation_holds([text, "1"], {"x": 1.0}),
         "real_function": real_function,
         "numeric_value": SymbolicChecks.numeric_value,
         "evaluate_residuals": lambda text: evaluate_residuals([equation_to_residual(text)], ["x"], [1.0]),
@@ -246,7 +255,7 @@ def _mathjs_bridge() -> Dict[str, Any]:
     recorded_sites = {
         site: {text: _recorded(lambda: call(text)) for text in _SITE_INPUTS} for site, call in sites.items()
     }
-    return {"evaluate": evaluate, "sites": recorded_sites}
+    return {"evaluate": evaluated, "sites": recorded_sites}
 
 
 def collect() -> Dict[str, Any]:

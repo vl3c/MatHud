@@ -4,10 +4,6 @@ Unit tests for polar/rectangular coordinate conversion functions.
 Tests the conversion functions:
 - rectangular_to_polar: Convert (x, y) to (r, theta)
 - polar_to_rectangular: Convert (r, theta) to (x, y)
-
-Note: These tests use a local implementation of the conversion functions
-since MathUtils has browser dependencies. The implementation matches
-the functions added to MathUtils.
 """
 
 from __future__ import annotations
@@ -16,27 +12,8 @@ from server_tests import python_path_setup  # noqa: F401
 
 import math
 import unittest
-from typing import Tuple
 
-
-def rectangular_to_polar(x: float, y: float) -> Tuple[float, float]:
-    """Convert rectangular (Cartesian) coordinates to polar coordinates.
-
-    This is a pure Python implementation matching rectangular_to_polar.
-    """
-    r = math.sqrt(x * x + y * y)
-    theta = math.atan2(y, x)
-    return (r, theta)
-
-
-def polar_to_rectangular(r: float, theta: float) -> Tuple[float, float]:
-    """Convert polar coordinates to rectangular (Cartesian) coordinates.
-
-    This is a pure Python implementation matching polar_to_rectangular.
-    """
-    x = r * math.cos(theta)
-    y = r * math.sin(theta)
-    return (x, y)
+from utils.geometry.points import polar_to_rectangular, rectangular_to_polar
 
 
 class TestRectangularToPolar(unittest.TestCase):

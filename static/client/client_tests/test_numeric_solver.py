@@ -165,9 +165,9 @@ class TestNumericSolverIntegration(unittest.TestCase):
 
     def test_solve_numeric_greek_variable(self) -> None:
         """Regression: θ was not detected ("No variables detected")."""
-        from utils.math_utils import MathUtils
+        from utils.cas.equation_systems import solve_numeric
 
-        result = json.loads(MathUtils.solve_numeric(["θ² = 2"]))
+        result = json.loads(solve_numeric(["θ² = 2"]))
         self.assertGreater(len(result["solutions"]), 0)
         for sol in result["solutions"]:
             self.assertAlmostEqual(abs(sol["θ"]), math.sqrt(2), places=5)
@@ -431,17 +431,11 @@ class TestNumericSolverIntegration(unittest.TestCase):
 class TestNumericSolverFallback(unittest.TestCase):
     """Tests for fallback integration with solve_system_of_equations."""
 
-    def test_math_utils_solve_numeric_exists(self) -> None:
-        """Test that MathUtils.solve_numeric method exists."""
-        from utils.math_utils import MathUtils
+    def test_solve_numeric_works(self) -> None:
+        """Test solve_numeric delegates to the package."""
+        from utils.cas.equation_systems import solve_numeric
 
-        self.assertTrue(hasattr(MathUtils, "solve_numeric"))
-
-    def test_math_utils_solve_numeric_works(self) -> None:
-        """Test MathUtils.solve_numeric delegates to the package."""
-        from utils.math_utils import MathUtils
-
-        result_json = MathUtils.solve_numeric(["x + y = 4", "x - y = 2"])
+        result_json = solve_numeric(["x + y = 4", "x - y = 2"])
         result = json.loads(result_json)
 
         self.assertEqual(result["method"], "newton_raphson")
@@ -449,10 +443,10 @@ class TestNumericSolverFallback(unittest.TestCase):
 
     def test_system_fallback_transcendental(self) -> None:
         """Test that solve_system_of_equations falls back for transcendental systems."""
-        from utils.math_utils import MathUtils
+        from utils.cas.equation_systems import solve_system_of_equations
 
         # This transcendental system should trigger fallback
-        result = MathUtils.solve_system_of_equations(["sin(x) = 0.5"])
+        result = solve_system_of_equations(["sin(x) = 0.5"])
 
         # Should not be an error
         self.assertNotIn("Error", result)

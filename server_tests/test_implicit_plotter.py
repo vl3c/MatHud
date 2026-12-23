@@ -14,7 +14,7 @@ import math
 import unittest
 from typing import Callable, Sequence, Tuple
 
-from server_tests import client_renderer  # noqa: F401  (browser stub, so MathUtils resolves)
+from server_tests import client_renderer  # noqa: F401  (browser stub, so math.js modules import)
 from expressions import compiled_expression
 from rendering.helpers.implicit_renderer import bridged_polygon, dashed
 from utils.implicit.implicit_plotter import PlotResult, plot, ring_area

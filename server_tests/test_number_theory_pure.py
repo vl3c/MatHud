@@ -1,4 +1,4 @@
-"""Pure Python tests for the number theory and series helpers behind MathUtils."""
+"""Pure Python tests for the number theory and series helpers behind integer_functions and utils.calculus.series."""
 
 from __future__ import annotations
 

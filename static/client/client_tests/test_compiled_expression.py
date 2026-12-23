@@ -3,7 +3,7 @@
 The server tests (server_tests/test_compiled_expression.py) cover the API under CPython.
 These need the browser: Brython's ast, compile and eval with named and Greek variables
 (Brython does not NFKC-normalise identifiers), its keyword module, its re with Unicode
-word characters (substitute_variable), and the values of the functions MathUtils computes
+word characters (substitute_variable), and the values of the functions math.js computes
 with math.js (the server stub fakes them).
 """
 
@@ -101,7 +101,7 @@ class TestCompiledExpression(unittest.TestCase):
         with self.assertRaises(NameError):
             compile_expression("derive(t, t)", ("t",), FUNCTIONS_CURVE).bind()(1.0)
 
-    def test_math_utils_functions_have_real_values(self) -> None:
+    def test_mathjs_functions_have_real_values(self) -> None:
         # The server stub fakes window.math; here math.js computes them
         cases = {
             "sqrt(x)": (2.0, math.sqrt(2)),

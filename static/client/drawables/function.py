@@ -23,7 +23,8 @@ from expressions.compiled_expression import substitute_variable
 from constants import default_color, default_point_size
 from drawables.drawable import Drawable
 from expressions.expression_validator import ExpressionValidator
-from utils.math_utils import MathUtils
+from utils.calculus.asymptotes import calculate_asymptotes_and_discontinuities, calculate_corner_points
+from utils.calculus.periodicity import detect_function_periodicity
 
 
 class Function(Drawable):
@@ -112,9 +113,7 @@ class Function(Drawable):
         range_hint = None
         if self.left_bound is not None and self.right_bound is not None:
             range_hint = abs(self.right_bound - self.left_bound)
-        self.is_periodic, self.estimated_period = MathUtils.detect_function_periodicity(
-            self.function, range_hint=range_hint
-        )
+        self.is_periodic, self.estimated_period = detect_function_periodicity(self.function, range_hint=range_hint)
 
     def get_class_name(self) -> str:
         return "Function"
@@ -298,8 +297,6 @@ class Function(Drawable):
 
     def _calculate_asymptotes_and_discontinuities(self, view_bounds: Optional[Tuple[float, float]] = None) -> None:
         """Calculate vertical and horizontal asymptotes and point discontinuities of the function"""
-        from utils.math_utils import MathUtils
-
         left, right = self.left_bound, self.right_bound
         if view_bounds is not None:
             left = view_bounds[0] if left is None else max(left, view_bounds[0])
@@ -307,9 +304,8 @@ class Function(Drawable):
             if left >= right:  # off screen: nothing to split while the change runs
                 self.vertical_asymptotes, self.horizontal_asymptotes, self.point_discontinuities = [], [], []
                 return
-        # Calculate asymptotes and discontinuities using MathUtil
         self.vertical_asymptotes, self.horizontal_asymptotes, self.point_discontinuities = (
-            MathUtils.calculate_asymptotes_and_discontinuities(self.analysis_text(), left, right)
+            calculate_asymptotes_and_discontinuities(self.analysis_text(), left, right)
         )
 
     def _calculate_corner_points(self, view_bounds: Optional[Tuple[float, float]] = None) -> List[float]:
@@ -321,7 +317,7 @@ class Function(Drawable):
             right = view_bounds[1] if right is None else min(right, view_bounds[1])
             if left >= right:
                 return []
-        corners: List[float] = MathUtils.calculate_corner_points(self.analysis_text(), left, right)
+        corners: List[float] = calculate_corner_points(self.analysis_text(), left, right)
         return corners
 
     def get_vertical_asymptote_between_x(self, x1: float, x2: float) -> Optional[float]:

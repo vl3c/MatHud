@@ -1,7 +1,7 @@
 """Expression function rows checked in the real runtime (Brython and math.js 14.5.2).
 
 The server tests (server_tests/test_expression_functions.py) check the registry under
-CPython; these checks need the browser: the identity of the MathUtils functions in the
+CPython; these checks need the browser: the identity of the browser functions in the
 namespaces, Python against math.js values, and which names math.js knows.
 """
 
@@ -15,7 +15,11 @@ from browser import window
 
 import expressions.expression_functions as ef
 from expressions.expression_validator import ExpressionValidator
-from utils.math_utils import MathUtils
+from expressions.mathjs_evaluation import evaluate
+from expressions.mathjs_functions import round, sqrt
+from utils.calculus.derivatives import derivative
+from utils.calculus.integrals import integral
+from utils.calculus.mathjs_probes import mathjs_probe_evaluator
 
 # Rows math.js lacks that are not python-only: other tools compute them (pinned, so a new
 # one is a decision)
@@ -94,12 +98,12 @@ class TestExpressionFunctions(unittest.TestCase):
             sorted(ef.CURVE_NAMES | constants | {"t"}),
         )
 
-    def test_namespaces_hold_the_math_utils_functions(self) -> None:
+    def test_namespaces_hold_the_browser_functions(self) -> None:
         namespace = ExpressionValidator._build_functions()
-        self.assertIs(namespace["derive"], MathUtils.derivative)
-        self.assertIs(namespace["integrate"], MathUtils.integral)
-        self.assertIs(namespace["sqrt"], MathUtils.sqrt)
-        self.assertIs(ExpressionValidator._get_variables_and_functions_parametric(0)["round"], MathUtils.round)
+        self.assertIs(namespace["derive"], derivative)
+        self.assertIs(namespace["integrate"], integral)
+        self.assertIs(namespace["sqrt"], sqrt)
+        self.assertIs(ExpressionValidator._get_variables_and_functions_parametric(0)["round"], round)
 
     def test_every_unary_curve_function_has_sample_points(self) -> None:
         unary = sorted(row.name for row in ef.FUNCTIONS if row.curve_safe and row.arity == (1, 1))
@@ -111,7 +115,7 @@ class TestExpressionFunctions(unittest.TestCase):
                 with self.subTest(name=name, point=point):
                     expression = f"{name}(x)"
                     python_value = ExpressionValidator.parse_function_string(expression)(point)
-                    mathjs_value = MathUtils.evaluate(expression, {"x": point})
+                    mathjs_value = evaluate(expression, {"x": point})
                     self.assertIsInstance(mathjs_value, (int, float), f"{expression} at {point}: {mathjs_value}")
                     self.assertAlmostEqual(python_value, float(mathjs_value), delta=1e-9 * max(1.0, abs(python_value)))
 
@@ -123,7 +127,7 @@ class TestExpressionFunctions(unittest.TestCase):
                     python_value = ExpressionValidator.evaluate_expression(
                         ExpressionValidator.fix_math_expression(expression, True), a, {"y": b}
                     )
-                    mathjs_value = MathUtils.evaluate(expression, {"x": a, "y": b})
+                    mathjs_value = evaluate(expression, {"x": a, "y": b})
                     self.assertIsInstance(mathjs_value, (int, float), f"{expression} at {a}, {b}: {mathjs_value}")
                     self.assertAlmostEqual(python_value, float(mathjs_value), delta=1e-9 * max(1.0, abs(python_value)))
 
@@ -164,6 +168,6 @@ class TestExpressionFunctions(unittest.TestCase):
 
         self.assertEqual(ef.rename_for_mathjs("trunc(x) + xtrunc(x)"), "fix(x) + xtrunc(x)")
         self.assertAlmostEqual(SymbolicChecks.numeric_value("trunc(2.5) + stdev([1, 3])"), 2 + 2**0.5)
-        probe = MathUtils._mathjs_probe_evaluator("arrangements(5, 2) + trunc(x)")
+        probe = mathjs_probe_evaluator("arrangements(5, 2) + trunc(x)")
         self.assertIsNotNone(probe)
         self.assertEqual(probe(1.5), 21.0)

@@ -463,7 +463,7 @@ class TestConstructParallelLine(TestConstructionManager):
         self.assertEqual(self._segment_count(), count_before)
 
 
-class TestMathUtilsConstructionFunctions(TestConstructionManager):
+class TestConstructionFunctions(TestConstructionManager):
     """Tests for the low-level math utility functions used by constructions."""
 
     def test_perpendicular_foot_point_on_line(self) -> None:

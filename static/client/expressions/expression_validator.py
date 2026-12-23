@@ -44,7 +44,7 @@ Dependencies:
     - math: Standard mathematical functions
     - re: Regular expression pattern matching
     - expression_functions: The function rows the whitelist, aliases and namespaces derive from
-    - utils.math_utils: Advanced mathematical operations
+    - expressions.mathjs_evaluation: Fallback evaluation (imported on use)
 """
 
 from __future__ import annotations
@@ -870,9 +870,9 @@ class ExpressionValidator(ast.NodeVisitor):
     @staticmethod
     def _parse_with_mathjs(function_string: str) -> Callable[[float], Any]:
         """Parse a function string using mathjs (slower but more powerful)"""
-        from utils.math_utils import MathUtils
+        from expressions.mathjs_evaluation import evaluate
 
-        return lambda x: MathUtils.evaluate(function_string, {"x": x})
+        return lambda x: evaluate(function_string, {"x": x})
 
     @staticmethod
     def _parse_with_python(function_string: str) -> Callable[[float], float]:

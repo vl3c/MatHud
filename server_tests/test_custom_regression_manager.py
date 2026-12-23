@@ -10,7 +10,7 @@ import math
 from types import SimpleNamespace
 from typing import Any, Dict
 
-from server_tests import client_renderer  # noqa: F401  (browser stub, so MathUtils resolves)
+from server_tests import client_renderer  # noqa: F401  (browser stub, so math.js modules import)
 from drawables.function import Function
 from drawables.point import Point
 from tools.json_safe import _STRING_OR_PLUS_EXPONENT, _drop_exponent_plus, loads_json

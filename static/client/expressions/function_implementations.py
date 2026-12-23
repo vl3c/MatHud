@@ -1,12 +1,14 @@
 """The implementations that rows of ``expression_functions.FUNCTIONS`` name as text.
 
-They need the browser (math.js, SymPy through the server) or modules that do, so
+Most of them need the browser (math.js, or SymPy through the server), so
 ``expression_functions`` imports this module on first use only.
 """
 
+# ruff: noqa: F401
 from __future__ import annotations
 
-from utils.algebra.integer_functions import (  # noqa: F401
+from expressions.mathjs_functions import det, pow, random, round, sqrt
+from utils.algebra.integer_functions import (
     arrangements,
     combinations,
     divisors,
@@ -21,7 +23,10 @@ from utils.algebra.integer_functions import (  # noqa: F401
     prime_factors,
     totient,
 )
-from utils.calculus.series import (  # noqa: F401
+from utils.calculus.derivatives import derivative
+from utils.calculus.integrals import integral
+from utils.calculus.limits import limit
+from utils.calculus.series import (
     arithmetic_sum,
     geometric_sum,
     geometric_sum_infinite,
@@ -31,18 +36,6 @@ from utils.calculus.series import (  # noqa: F401
     root_test,
     summation,
 )
-from utils.math_utils import MathUtils
-from utils.statistics.list_statistics import mean, median, mode, pstdev, pvariance, stdev, variance  # noqa: F401
-
-sqrt = MathUtils.sqrt
-pow = MathUtils.pow
-det = MathUtils.det
-random = MathUtils.random
-round = MathUtils.round
-limit = MathUtils.limit
-derivative = MathUtils.derivative
-integral = MathUtils.integral
-simplify = MathUtils.simplify
-expand = MathUtils.expand
-factor = MathUtils.factor
-solve = MathUtils.solve
+from utils.cas.equations import solve
+from utils.cas.rewrites import expand, factor, simplify
+from utils.statistics.list_statistics import mean, median, mode, pstdev, pvariance, stdev, variance

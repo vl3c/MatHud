@@ -3,7 +3,7 @@
 Users type symbols such as π, x², × and ≤ in the chat and models copy them into tool
 arguments, so fix_math_expression and normalize_unicode_math rewrite them as ASCII math.
 The validator is plain Python, so these run under CPython; evaluation uses a small local
-namespace because the full one needs the browser-only MathUtils.
+namespace because the full one needs the browser.
 """
 
 from __future__ import annotations
@@ -445,7 +445,7 @@ class TestAsciiRegression(unittest.TestCase):
 
 
 class TestPythonEvaluationNamespace(unittest.TestCase):
-    """The real plotting namespaces (MathUtils is importable behind the browser stub)."""
+    """The real plotting namespaces (importable behind the browser stub)."""
 
     @classmethod
     def setUpClass(cls) -> None:
