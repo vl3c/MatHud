@@ -299,7 +299,8 @@ class TestWorkspaceManagerOrchestration(unittest.TestCase):
 
     def test_save_workspace_uses_json_request_and_drops_bars(self) -> None:
         state = {"Bars": [{"name": "bar1"}], "Points": [{"name": "A"}]}
-        canvas = SimpleMock(get_canvas_state=lambda: state)
+        view = {"scale_factor": 20.0, "offset": [3.0, 4.0], "grid_spacing": {"cartesian": 2.0, "polar": 1.0}}
+        canvas = SimpleMock(get_canvas_state=lambda: state, get_view_state=lambda: view, width=500, height=400)
         manager = WorkspaceManager(canvas)
         captured = {}
 
@@ -328,6 +329,10 @@ class TestWorkspaceManagerOrchestration(unittest.TestCase):
         self.assertEqual(payload["name"], "ws1")
         self.assertNotIn("Bars", payload["state"])
         self.assertIn("Points", payload["state"])
+        self.assertEqual(
+            payload["state"]["view"],
+            {"scale_factor": 20.0, "offset": [3.0, 4.0], "canvas_size": [500.0, 400.0]},
+        )
 
     def test_parse_save_workspace_response_handles_invalid_json(self) -> None:
         manager = WorkspaceManager(SimpleMock())

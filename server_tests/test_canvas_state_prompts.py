@@ -616,6 +616,14 @@ class TestViewNoteInPrompts(CanvasFormatEnv):
             self.assertNotIn("View note", tool_contents(api)["call_u"])
             api.store_reply("Done.", [])
 
+    def test_a_loaded_workspace_gets_no_note(self) -> None:
+        """It opens with the view the user saved it with."""
+        api = self.chat_api()
+        api.add_prompt_to_history(user_prompt("Load my work.", state=EMPTY_STATE))
+        api.store_reply("", [{"id": "call_l", "function": {"name": "load_workspace", "arguments": "{}"}}])
+        api.add_prompt_to_history(one_call_results_prompt(TINY_STATE, "call_l"))
+        self.assertNotIn("View note", tool_contents(api)["call_l"])
+
     def test_every_provider_notes_the_batch(self) -> None:
         for api in (self.local_api(), self.anthropic_api()):
             api.add_prompt_to_history(user_prompt("Draw", state=EMPTY_STATE))

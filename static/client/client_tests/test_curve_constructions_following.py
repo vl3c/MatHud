@@ -258,7 +258,10 @@ class TestIntersectionsFollow(_CurveCase):
     def test_without_one_of_the_objects_the_point_stays(self) -> None:
         self.draw("f", "x - 2")
         [crossing] = self.meet("AB", "f")
-        self.assertIn("no longer follows as the intersection of AB and f", self.ok("delete_object", name="f", object_type="function"))
+        self.assertIn(
+            "no longer follows as the intersection of AB and f",
+            self.ok("delete_object", name="f", object_type="function"),
+        )
         self.assert_at(crossing, 2, 0)
 
     def test_reflected_as_a_whole_the_points_go_on_following(self) -> None:

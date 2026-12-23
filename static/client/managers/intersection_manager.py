@@ -111,7 +111,7 @@ class IntersectionManager:
         shapes = [self._shape(drawable, kind, bool(extend_lines)) for drawable, kind in found]
         report = find_object_intersections(shapes[0], shapes[1])
         result = self._result(found, shapes, report)
-        notes = list(report["notes"]) + self._result_notes(found, report, bool(extend_lines))
+        notes = list(report["notes"]) + self._result_notes(found, report, bool(extend_lines), result.get("x_range"))
         if place_points and report["points"]:
             placed = place_points_at(
                 self.point_manager,
@@ -304,21 +304,29 @@ class IntersectionManager:
         return result
 
     @staticmethod
-    def _result_notes(found: List[Tuple[Any, str]], report: IntersectionReport, extend_lines: bool) -> List[str]:
+    def _result_notes(
+        found: List[Tuple[Any, str]], report: IntersectionReport, extend_lines: bool, x_range: Optional[List[float]]
+    ) -> List[str]:
         names = " and ".join(str(drawable.name) for drawable, _ in found)
         kinds = [kind for _, kind in found]
         notes: List[str] = []
         if report["overlaps"]:
             notes.append(f"{names} overlap (see overlaps); shared stretches are not listed as intersection points.")
         elif not report["points"] and not report["notes"]:
-            notes.append(f"{names} do not intersect.")
+            where = f" for x in [{x_range[0]}, {x_range[1]}]" if x_range else ""
+            notes.append(f"{names} do not intersect{where}.")
         if not report["points"] and not extend_lines and any(kind in _LINE_KINDS for kind in kinds):
             notes.append("Segments and vectors were not extended; set extend_lines to treat them as whole lines.")
-        if any(kind in _FUNCTION_KINDS for kind in kinds) and not report["points"]:
+        functions = [drawable for drawable, kind in found if kind in _FUNCTION_KINDS]
+        if functions and (not report["points"] or any(_lacks_bounds(function) for function in functions)):
             notes.append("A function is searched only where it is plotted (its bounds, else the visible x range).")
         if report["truncated"]:
             notes.append(f"Showing the first {len(report['points'])} of {report['total_found']} intersections by x.")
         return notes
+
+
+def _lacks_bounds(function: Any) -> bool:
+    return getattr(function, "left_bound", None) is None or getattr(function, "right_bound", None) is None
 
 
 def _xy(point: Any) -> Tuple[float, float]:

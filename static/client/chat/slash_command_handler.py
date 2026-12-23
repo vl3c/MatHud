@@ -718,8 +718,8 @@ class SlashCommandHandler:
             return CommandResult(success=False, message=f"Error running tests: {str(e)}")
 
     def _cmd_export(self, args: List[str]) -> CommandResult:
-        """Export canvas state as JSON."""
-        state = self.canvas.get_canvas_state()
+        """Export the canvas as JSON, in the form /import and saved workspaces read."""
+        state = self.workspace_manager.snapshot_canvas_state()
         json_str = json.dumps(state, indent=2)
 
         # Return raw JSON - copy will get the full JSON

@@ -1,18 +1,19 @@
 # AI-First Prompting Notes
 - Primary workflow: describe intent in chat and let the AI perform tool calls.
 - Include constraints and references (names, relationships, desired bounds) to improve deterministic outcomes.
+- The canvas starts with about -10 to 10 on both axes. For larger coordinates, ask for a zoom or a fitting view.
 - Use canvas gestures only as optional support (e.g., quickly capturing coordinates), not as required steps.
 
 # Basic Drawing Commands
-Create a point at (10, 20) and name it A.
-Draw a point B at x=50, y=-30.
-Create point C at (100, 150). Plot a segment AC.
-Create point D at (-10, -10) and point E at (20, 20). Define segment DE.
-Construct a circle with center A and radius 50. (Circles are named after their center and radius, so this one is A(50).)
-Draw a circle centered at (0,0) with a radius of 75 units and name its center O.
-Create an ellipse centered at the origin with horizontal radius 100 and vertical radius 60.
+Create a point at (1, 2) and name it A.
+Draw a point B at x=5, y=-3.
+Create point C at (4, 6). Plot a segment AC.
+Create point D at (-1, -1) and point E at (2, 2). Define segment DE.
+Construct a circle with center A and radius 5. (Circles are named after their center and radius, so this one is A(5).)
+Draw a circle centered at (0,0) with a radius of 7.5 units and name its center O.
+Create an ellipse centered at the origin with horizontal radius 8 and vertical radius 5.
 Create an ellipse named orbit centered at (0, 0) with radii 4 and 2, then rotate orbit by 45 degrees.
-Create point F at (30,40) and point G at (50,10). Draw an angle with vertex at A, and other points F and G. (This will be angle FAG)
+Create point F at (3,4) and point G at (5,1). Draw an angle with vertex at A, and other points F and G. (This will be angle FAG)
 Define an angle using points P, Q, R, where Q is the vertex. (Assuming P, Q, R are already defined points)
 Create a triangle with vertices (0,0), (4,0), (2,3.464) using `create_polygon` with `polygon_type="triangle"` and `subtype="equilateral"`.
 Create a rectangle using `create_polygon` with `polygon_type="quadrilateral"` and `subtype="rectangle"` from diagonal points (0,0) and (6,4).
@@ -21,7 +22,7 @@ Graph the equation f(x) = sin(x) * 2.
 Plot the step function floor(x) and the sawtooth mod(x, 2) from -5 to 5. (Each step is drawn on its own, with no risers between them.)
 Plot tan(10x) on [-3, 3]. (Every branch is drawn up to the edge of the view.)
 Plot the real cube root of x from -8 to 8 with cbrt(x). (x^(1/3) is not real for x < 0; write cbrt(x) or nthroot(x, 3).)
-Draw a circle radius 300 around origin, draw two circles radius 100 around (-105.0, 121.0) and (126.0, 124.0), and draw an ellipse of width 200 and height 100 around (-1.0, -168.0)
+Draw a circle radius 9 around origin, draw two circles radius 3 around (-3.5, 4.0) and (4.2, 4.1), and draw an ellipse of width 6 and height 3 around (0, -5)
 
 # Plotting and Statistics
 Plot a continuous normal distribution named Shifted with mean 2 and sigma 0.5. Shade from 1.5 to 2.5. Use curve color "#d62728" and fill color "#ff9896".
@@ -198,12 +199,12 @@ Fit y = a*sin(b*x) + c*sin(d*x) to the data, starting from b = 1 and d = 3.
 What is the distance between point A and segment DE's midpoint?
 Calculate the length of segment DE.
 Create point H at (0,0). Find the midpoint of the segment AH.
-Create point I at (30,0). What is the area of a triangle with vertices A, H, and I?
+Create point I at (3,0). What is the area of a triangle with vertices A, H, and I?
 Determine the area of a circle with radius 25.
-Calculate the circumference of circle A(50).
+Calculate the circumference of circle A(5).
 Create a circle with center (0,0) and radius 3 and a triangle with vertices (0,0), (4,0), (0,4), then calculate the area where they overlap.
 Is the angle PQR a right angle, assuming P=(0,5), Q=(0,0), R=(5,0)?
-Create point J at (20, -10). Define segment DJ. Measure the angle formed by segments DE and DJ.
+Create point J at (2, -1). Define segment DJ. Measure the angle formed by segments DE and DJ.
 
 # Number Theory
 Is 97 a prime number?
@@ -304,11 +305,11 @@ Confirm that (B * A)^-1 equals A^-1 * B^-1 for A=[[2,1],[0,3]] and B=[[4,5],[6,7
 # Canvas and View Manipulation
 Zoom in on the canvas.
 Zoom out by a factor of 2.
-Pan the view to the right by 100 units.
-Reset the view to the default state.
+Pan the view to the right by 5 units.
+Reset the view to the default state (about -10 to 10).
 Fit the view to show math bounds left -20, right 30, top 15, bottom -10.
-Draw a triangle with vertices (0, 0), (6, 0) and (2, 4) and its circumcircle.
-Yes, zoom in on the drawing.
+Draw a triangle with vertices (0, 0), (200, 0) and (100, 150). (It runs off the starting view, so the AI offers a zoom.)
+Yes, zoom out to show the whole triangle.
 Show the Cartesian coordinate system.
 Hide the grid lines.
 Clear the entire canvas.
@@ -332,7 +333,7 @@ canvas only; type /load <name> to bring back the saved chat as well.)
 /undo                    Undo the last action
 /redo                    Redo the last undone action
 /clear                   Clear all objects from canvas
-/reset                   Reset view to default
+/reset                   Reset view to default (about -10 to 10)
 /save MyProject          Save workspace (canvas and chat) with a name
 /load MyProject          Load a named workspace, replacing the canvas and the chat
                          (the assistant can continue the restored conversation)
@@ -380,7 +381,7 @@ On graph T1, find the LCA of D and E.
 On graph T1, reroot the tree to C and show the new parent/children relationships.
 
 # Complex/Multi-step Prompts
-Create a point K at (0,0) and point L at (100,0). Draw a segment KL. Now, create a point M at (50, 50*sqrt(3)). Draw segments KM and LM. What is the measure of angle KML?
+Create a point K at (0,0) and point L at (6,0). Draw a segment KL. Now, create a point M at (3, 3*sqrt(3)). Draw segments KM and LM. What is the measure of angle KML?
 Plot the function y = x^2. Find its derivative. Then, plot the tangent line to y=x^2 at x=2.
 Draw a circle CirA with center (0,0) and radius 5. Draw another circle CirB with center (8,0) and radius 3. Find the intersection points of CirA and CirB if they exist.
 
