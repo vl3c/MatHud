@@ -176,6 +176,9 @@ def polynomial_roots(coefficients_low_to_high: Sequence[float]) -> List[complex]
     while coefficients[0] == 0:
         coefficients.pop(0)
         zero_roots += 1
+    shifted_power = _shifted_power_roots(coefficients)
+    if shifted_power is not None:
+        return shifted_power + [0j] * zero_roots
     roots: List[complex] = []
     high_to_low = [complex(c / coefficients[-1]) for c in reversed(coefficients)]
     if len(coefficients) - 1 <= MAX_EXACT_SPLIT_DEGREE:
@@ -189,6 +192,38 @@ def polynomial_roots(coefficients_low_to_high: Sequence[float]) -> List[complex]
     if len(coefficients) > 1:
         roots = _merge_multiple_roots(high_to_low, roots)
     return [_realify(root) for root in roots] + [0j] * zero_roots
+
+
+# Degree from which c*(x - s)^n + d is solved directly
+_MIN_SHIFTED_POWER = 5
+
+
+def _shifted_power_roots(coefficients: Sequence[float]) -> Optional[List[complex]]:
+    """The roots of c*(x - s)^n + d, else None: 1000*(1 + x)^20 = 5000 of compound interest,
+    whose expanded form takes seconds and loses digits."""
+    degree = len(coefficients) - 1
+    lead = coefficients[-1]
+    if degree < _MIN_SHIFTED_POWER:
+        return None
+    shift = -coefficients[-2] / (degree * lead)
+    power = lead  # lead * C(degree, k) * (-shift)^(degree - k), from k = degree down
+    for k in range(degree - 1, -1, -1):
+        power *= -shift * (k + 1) / (degree - k)
+        if k > 0 and abs(coefficients[k] - power) > 1e-11 * abs(power):
+            return None
+    rest = coefficients[0] - power
+    if abs(rest) <= 1e-12 * abs(power):
+        return [complex(shift)] * degree
+    size = abs(rest / lead) ** (1 / degree)
+    turn = 2 * math.pi / degree
+    first = 0.0 if rest / lead < 0 else turn / 2
+    roots: List[complex] = []
+    for index in range(degree):
+        angle = first + index * turn
+        sine = math.sin(angle)
+        # an angle of 0 or pi is a real root
+        roots.append(complex(shift + size * math.cos(angle), 0.0 if abs(sine) < 1e-9 else size * sine))
+    return roots
 
 
 def _simple_roots(factor: List[Fraction]) -> List[complex]:
