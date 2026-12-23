@@ -11,7 +11,7 @@ from server.app_manager import AppManager, MatHudFlask
 from server.workspace_manager import WorkspaceManager
 from server.openai_completions_api import OpenAIChatCompletionsAPI
 from server.openai_responses_api import OpenAIResponsesAPI
-from server.tool_search_service import DEFAULT_SEARCH_RESULTS
+from server.tool_search.service import DEFAULT_SEARCH_RESULTS
 
 
 class TestRoutes(unittest.TestCase):
@@ -485,7 +485,7 @@ class TestInterceptSearchTools(unittest.TestCase):
 
         self.assertEqual(result, [])
 
-    @patch("server.tool_search_service.ToolSearchService")
+    @patch("server.tool_search.service.ToolSearchService")
     def test_filters_disallowed_tools(self, mock_service_class: Mock) -> None:
         """Tools not in search results should be filtered out."""
         from server.tool_loading import _intercept_search_tools
@@ -512,7 +512,7 @@ class TestInterceptSearchTools(unittest.TestCase):
         self.assertIn("create_circle", names)
         self.assertNotIn("delete_all", names)
 
-    @patch("server.tool_search_service.ToolSearchService")
+    @patch("server.tool_search.service.ToolSearchService")
     def test_essential_tools_always_allowed(self, mock_service_class: Mock) -> None:
         """Essential tools should always be allowed even if not in search results."""
         from server.tool_loading import _intercept_search_tools
@@ -536,7 +536,7 @@ class TestInterceptSearchTools(unittest.TestCase):
         self.assertIn("undo", names)  # Essential should be allowed
         self.assertIn("create_circle", names)
 
-    @patch("server.tool_search_service.ToolSearchService")
+    @patch("server.tool_search.service.ToolSearchService")
     def test_every_search_call_loads_its_tools(self, mock_service_class: Mock) -> None:
         """Each search_tools call of a reply runs, and the tools of all of them are loaded."""
         from server.tool_loading import _intercept_search_tools
@@ -561,7 +561,7 @@ class TestInterceptSearchTools(unittest.TestCase):
         self.assertEqual(self.app.ai_api.tool_set.loaded_names(), ["generate_graph", "analyze_graph"])
         self.assertIn("analyze_graph", [c.get("function_name") for c in result])
 
-    @patch("server.tool_search_service.ToolSearchService")
+    @patch("server.tool_search.service.ToolSearchService")
     def test_tools_loaded_by_an_earlier_search_stay_allowed(self, mock_service_class: Mock) -> None:
         """A call to a tool an earlier search loaded is kept next to a new search."""
         from server.tool_loading import _intercept_search_tools
@@ -580,7 +580,7 @@ class TestInterceptSearchTools(unittest.TestCase):
 
         self.assertIn("create_point", [c.get("function_name") for c in result])
 
-    @patch("server.tool_search_service.ToolSearchService")
+    @patch("server.tool_search.service.ToolSearchService")
     def test_found_tools_that_do_not_fit_are_not_allowed(self, mock_service_class: Mock) -> None:
         """A reply's searches finding more tools than can be loaded keep only the loaded ones callable."""
         from server.conversation.tool_set import MAX_LOADED_TOOLS
@@ -616,7 +616,7 @@ class TestInterceptSearchTools(unittest.TestCase):
         # Should return unchanged because query is empty
         self.assertEqual(result, tool_calls)
 
-    @patch("server.tool_search_service.ToolSearchService")
+    @patch("server.tool_search.service.ToolSearchService")
     def test_service_error_returns_unchanged(self, mock_service_class: Mock) -> None:
         """On ToolSearchService error, original tool_calls should be returned."""
         from server.tool_loading import _intercept_search_tools
@@ -636,7 +636,7 @@ class TestInterceptSearchTools(unittest.TestCase):
         # On error, should return original calls unchanged
         self.assertEqual(result, tool_calls)
 
-    @patch("server.tool_search_service.ToolSearchService")
+    @patch("server.tool_search.service.ToolSearchService")
     def test_handles_json_string_arguments(self, mock_service_class: Mock) -> None:
         """Should handle arguments as JSON string (from some API responses)."""
         from server.tool_loading import _intercept_search_tools
@@ -661,7 +661,7 @@ class TestInterceptSearchTools(unittest.TestCase):
         self.assertIn("search_tools", names)
         self.assertIn("create_point", names)
 
-    @patch("server.tool_search_service.ToolSearchService")
+    @patch("server.tool_search.service.ToolSearchService")
     def test_handles_alternative_function_key(self, mock_service_class: Mock) -> None:
         """Should handle tool calls with 'function' key instead of 'function_name'."""
         from server.tool_loading import _intercept_search_tools
@@ -687,7 +687,7 @@ class TestInterceptSearchTools(unittest.TestCase):
         self.assertIn("create_circle", names)
         self.assertNotIn("delete_all", names)
 
-    @patch("server.tool_search_service.ToolSearchService")
+    @patch("server.tool_search.service.ToolSearchService")
     def test_injects_tools_into_both_apis(self, mock_service_class: Mock) -> None:
         """Should inject tools into both ai_api and responses_api."""
         from server.tool_loading import _intercept_search_tools
@@ -711,7 +711,7 @@ class TestInterceptSearchTools(unittest.TestCase):
             mock_ai_inject.assert_called_once_with(returned_tools, include_essentials=True)
             mock_resp_inject.assert_called_once_with(returned_tools, include_essentials=True)
 
-    @patch("server.tool_search_service.ToolSearchService")
+    @patch("server.tool_search.service.ToolSearchService")
     def test_injects_tools_into_active_provider_when_distinct(self, mock_service_class: Mock) -> None:
         """Should inject into the active non-OpenAI provider as well."""
         from server.tool_loading import _intercept_search_tools

@@ -11,7 +11,7 @@ from server.app_manager import AppManager, JsonValue, MatHudFlask
 from server.provider_lookup import get_provider_for_model
 from server.routes.auth import require_auth
 from server.routes.responses import error_response
-from server.tool_search_service import DEFAULT_SEARCH_RESULTS
+from server.tool_search.service import DEFAULT_SEARCH_RESULTS
 
 
 def register(app: MatHudFlask) -> None:
@@ -30,7 +30,7 @@ def register(app: MatHudFlask) -> None:
         Returns:
             JSON response with the names of the matching tools
         """
-        from server.tool_search_service import ToolSearchService
+        from server.tool_search.service import ToolSearchService
 
         request_payload = request.get_json(silent=True)
         if not isinstance(request_payload, dict):

@@ -19,7 +19,7 @@ from unittest.mock import Mock, patch
 from server.app_manager import AppManager, MatHudFlask
 from server.openai_completions_api import OpenAIChatCompletionsAPI
 from server.openai_responses_api import OpenAIResponsesAPI
-from server.tool_search_service import clear_search_cache
+from server.tool_search.result_cache import clear_search_cache
 
 
 # ---------------------------------------------------------------------------

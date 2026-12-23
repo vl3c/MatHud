@@ -19,18 +19,14 @@ _project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _project_root not in sys.path:
     sys.path.insert(0, _project_root)
 
-from server.tool_search_service import (
-    API_SEARCH_FALLBACK_MODEL,
-    MAX_SEARCH_RESULTS,
-    TOOL_CATEGORIES,
-    ToolSearchService,
-    _TOOL_BY_NAME,
-    _TOOL_NAME_INDEX,
-    _search_cache,
-    clear_search_cache,
-)
 from server.ai_model import AIModel
 from server.functions_definitions import FUNCTIONS
+from server.tool_search.api_search import describe_tools
+from server.tool_search.categories import TOOL_CATEGORIES
+from server.tool_search.result_cache import _search_cache, clear_search_cache
+from server.tool_search.service import API_SEARCH_FALLBACK_MODEL, MAX_SEARCH_RESULTS, ToolSearchService
+from server.tool_search.tool_index import TOOL_BY_NAME, TOOL_NAME_INDEX
+from server.tool_search.tool_name_parser import names_in, parse_tool_names
 
 
 @pytest.fixture(autouse=True)
@@ -42,20 +38,9 @@ def _clear_cache() -> None:
 class TestToolSearchServiceBasics:
     """Test basic ToolSearchService functionality."""
 
-    def test_get_all_tools_returns_list(self) -> None:
-        """get_all_tools should return a non-empty list."""
-        tools = ToolSearchService.get_all_tools()
-        assert isinstance(tools, list)
-        assert len(tools) > 0
-
-    def test_get_all_tools_matches_functions(self) -> None:
-        """get_all_tools should return all FUNCTIONS."""
-        tools = ToolSearchService.get_all_tools()
-        assert len(tools) == len(FUNCTIONS)
-
-    def test_build_tool_descriptions_format(self) -> None:
-        """build_tool_descriptions should return properly formatted string."""
-        descriptions = ToolSearchService.build_tool_descriptions()
+    def test_describe_tools_format(self) -> None:
+        """describe_tools should return properly formatted string."""
+        descriptions = describe_tools()
         assert isinstance(descriptions, str)
         # Should have multiple lines (one per tool)
         lines = descriptions.strip().split("\n")
@@ -64,90 +49,85 @@ class TestToolSearchServiceBasics:
         for line in lines:
             assert line.startswith("- "), f"Line should start with '- ': {line}"
 
-    def test_build_tool_descriptions_contains_tools(self) -> None:
-        """build_tool_descriptions should contain known tool names."""
-        descriptions = ToolSearchService.build_tool_descriptions()
+    def test_describe_tools_contains_tools(self) -> None:
+        """describe_tools should contain known tool names."""
+        descriptions = describe_tools()
         # Check for some known tools
         assert "create_point" in descriptions
         assert "create_circle" in descriptions
         assert "undo" in descriptions
         assert "redo" in descriptions
 
-    def test_get_tool_by_name_found(self) -> None:
-        """get_tool_by_name should return the tool when found."""
-        tool = ToolSearchService.get_tool_by_name("create_point")
+    def test_tool_by_name_found(self) -> None:
+        """TOOL_BY_NAME should return the tool when found."""
+        tool = TOOL_BY_NAME.get("create_point")
         assert tool is not None
         assert tool["function"]["name"] == "create_point"
 
-    def test_get_tool_by_name_not_found(self) -> None:
-        """get_tool_by_name should return None for unknown tools."""
-        tool = ToolSearchService.get_tool_by_name("nonexistent_tool_xyz")
-        assert tool is None
-
-    def test_get_tool_by_name_all_tools(self) -> None:
-        """get_tool_by_name should find all tools by their names."""
+    def test_tool_by_name_all_tools(self) -> None:
+        """TOOL_BY_NAME should find all tools by their names."""
         for func in FUNCTIONS:
             name = func.get("function", {}).get("name")
             if name:
-                tool = ToolSearchService.get_tool_by_name(name)
+                tool = TOOL_BY_NAME.get(name)
                 assert tool is not None, f"Tool '{name}' should be found"
 
 
 class TestToolNameParsing:
-    """Test the _parse_tool_names static method."""
+    """Test parse_tool_names."""
 
     def test_parse_simple_json_array(self) -> None:
         """Should parse a simple JSON array."""
         content = '["create_circle", "create_point"]'
-        result = ToolSearchService._parse_tool_names(content)
+        result = parse_tool_names(content)
         assert result == ["create_circle", "create_point"]
 
     def test_parse_json_with_whitespace(self) -> None:
         """Should handle JSON with extra whitespace."""
         content = '  ["create_circle",  "create_point"]  '
-        result = ToolSearchService._parse_tool_names(content)
+        result = parse_tool_names(content)
         assert result == ["create_circle", "create_point"]
 
     def test_parse_json_in_code_block(self) -> None:
         """Should extract JSON from markdown code blocks."""
         content = '```json\n["create_circle", "create_point"]\n```'
-        result = ToolSearchService._parse_tool_names(content)
+        result = parse_tool_names(content)
         assert result == ["create_circle", "create_point"]
 
     def test_parse_json_in_plain_code_block(self) -> None:
         """Should extract JSON from plain code blocks."""
         content = '```\n["create_circle", "create_point"]\n```'
-        result = ToolSearchService._parse_tool_names(content)
+        result = parse_tool_names(content)
         assert result == ["create_circle", "create_point"]
 
     def test_parse_json_with_surrounding_text(self) -> None:
         """Should extract JSON array from surrounding text."""
         content = 'Here are the tools: ["create_circle", "create_point"] that match.'
-        result = ToolSearchService._parse_tool_names(content)
+        result = parse_tool_names(content)
         assert result == ["create_circle", "create_point"]
 
     def test_parse_empty_array(self) -> None:
         """Should handle empty arrays."""
         content = "[]"
-        result = ToolSearchService._parse_tool_names(content)
+        result = parse_tool_names(content)
         assert result == []
 
     def test_parse_invalid_json(self) -> None:
         """Should return empty list for invalid JSON."""
         content = "not valid json at all"
-        result = ToolSearchService._parse_tool_names(content)
+        result = parse_tool_names(content)
         assert result == []
 
     def test_parse_filters_non_strings(self) -> None:
         """Should filter out non-string items."""
         content = '["create_circle", 123, "create_point", null]'
-        result = ToolSearchService._parse_tool_names(content)
+        result = parse_tool_names(content)
         assert result == ["create_circle", "create_point"]
 
     def test_parse_single_item(self) -> None:
         """Should handle single-item arrays."""
         content = '["create_circle"]'
-        result = ToolSearchService._parse_tool_names(content)
+        result = parse_tool_names(content)
         assert result == ["create_circle"]
 
 
@@ -337,8 +317,8 @@ class TestSearchToolsWithMock:
     def _own_client_service(self, mock_client: MagicMock, model_id: str) -> ToolSearchService:
         """A service with no client passed in; its lazily built OpenAI client is the mock."""
         service = ToolSearchService(default_model=AIModel.from_identifier(model_id))
-        patch.object(ToolSearchService, "_initialize_api_key", return_value="test-key").start()
-        patch("server.tool_search_service.OpenAI", return_value=mock_client).start()
+        patch("server.tool_search.service.get_api_key", return_value="test-key").start()
+        patch("server.tool_search.service.OpenAI", return_value=mock_client).start()
         return service
 
     def test_search_own_client_replaces_non_openai_model(self, mock_client: MagicMock) -> None:
@@ -646,7 +626,7 @@ class TestSearchToolsFunctionDefinition:
 
     def test_search_tools_has_required_schema(self) -> None:
         """search_tools should have proper function schema."""
-        tool = ToolSearchService.get_tool_by_name("search_tools")
+        tool = TOOL_BY_NAME.get("search_tools")
         assert tool is not None
 
         func = tool["function"]
@@ -662,7 +642,7 @@ class TestSearchToolsFunctionDefinition:
 
     def test_numeric_integrate_has_required_schema(self) -> None:
         """numeric_integrate should expose method and step controls."""
-        tool = ToolSearchService.get_tool_by_name("numeric_integrate")
+        tool = TOOL_BY_NAME.get("numeric_integrate")
         assert tool is not None
 
         func = tool["function"]
@@ -677,7 +657,7 @@ class TestSearchToolsFunctionDefinition:
         assert "steps" in params["properties"]
 
     def test_evaluate_expression_description_mentions_series_helpers(self) -> None:
-        tool = ToolSearchService.get_tool_by_name("evaluate_expression")
+        tool = TOOL_BY_NAME.get("evaluate_expression")
         assert tool is not None
         description = tool["function"].get("description", "")
         assert "summation(" in description
@@ -688,14 +668,9 @@ class TestSearchToolsExclusion:
     """Test that search_tools is excluded from search results."""
 
     def test_search_tools_excluded_from_descriptions(self) -> None:
-        """build_tool_descriptions should exclude search_tools by default."""
-        descriptions = ToolSearchService.build_tool_descriptions()
+        """describe_tools should exclude search_tools."""
+        descriptions = describe_tools()
         assert "- search_tools:" not in descriptions
-
-    def test_search_tools_included_when_requested(self) -> None:
-        """build_tool_descriptions can include search_tools if requested."""
-        descriptions = ToolSearchService.build_tool_descriptions(exclude_meta_tools=False)
-        assert "- search_tools:" in descriptions
 
     def test_search_filters_out_search_tools(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """search_tools should not appear in search results (API mode)."""
@@ -724,39 +699,39 @@ class TestObjectFormatParsing:
     def test_parse_object_with_tools_key(self) -> None:
         """Should parse object with 'tools' key."""
         content = '{"tools": ["create_circle", "create_point"]}'
-        result = ToolSearchService._parse_tool_names(content)
+        result = parse_tool_names(content)
         assert result == ["create_circle", "create_point"]
 
     def test_parse_object_in_code_block(self) -> None:
         """Should extract object from code block."""
         content = '```json\n{"tools": ["create_circle"]}\n```'
-        result = ToolSearchService._parse_tool_names(content)
+        result = parse_tool_names(content)
         assert result == ["create_circle"]
 
     def test_parse_object_with_surrounding_text(self) -> None:
         """Should extract object from surrounding text."""
         content = 'Here are the tools: {"tools": ["create_circle", "undo"]} end.'
-        result = ToolSearchService._parse_tool_names(content)
+        result = parse_tool_names(content)
         assert result == ["create_circle", "undo"]
 
     def test_parse_object_without_tools_key(self) -> None:
         """Object without 'tools' key falls back to array extraction."""
         # The parser will find the embedded array as a fallback
         content = '{"result": ["create_circle"]}'
-        result = ToolSearchService._parse_tool_names(content)
+        result = parse_tool_names(content)
         # Falls back to extracting the array inside
         assert result == ["create_circle"]
 
     def test_parse_object_with_no_arrays(self) -> None:
         """Should return empty for object with no extractable arrays."""
         content = '{"message": "no tools found"}'
-        result = ToolSearchService._parse_tool_names(content)
+        result = parse_tool_names(content)
         assert result == []
 
     def test_parse_prefers_direct_array(self) -> None:
         """Should still work with direct array format."""
         content = '["create_circle", "undo"]'
-        result = ToolSearchService._parse_tool_names(content)
+        result = parse_tool_names(content)
         assert result == ["create_circle", "undo"]
 
 
@@ -783,7 +758,7 @@ class TestDynamicToolInjection:
                 assert len(api.tools) < original_count
 
     def test_load_includes_essentials_by_default(self) -> None:
-        """load should include essential tools by default."""
+        """load should include essential tools."""
         with patch("server.openai_api_base.OpenAI"):
             from server.conversation.tool_set import ESSENTIAL_TOOLS
             from server.openai_api_base import OpenAIAPIBase
@@ -909,41 +884,41 @@ class TestDynamicToolInjection:
 
 
 class TestExtractListFromParsed:
-    """Test the _extract_list_from_parsed helper method."""
+    """Test names_in."""
 
     def test_extract_from_list(self) -> None:
         """Should extract strings from a list."""
-        result = ToolSearchService._extract_list_from_parsed(["a", "b", "c"])
+        result = names_in(["a", "b", "c"])
         assert result == ["a", "b", "c"]
 
     def test_extract_from_dict_with_tools(self) -> None:
         """Should extract from dict with 'tools' key."""
-        result = ToolSearchService._extract_list_from_parsed({"tools": ["a", "b"]})
+        result = names_in({"tools": ["a", "b"]})
         assert result == ["a", "b"]
 
     def test_extract_filters_non_strings(self) -> None:
         """Should filter out non-string items."""
-        result = ToolSearchService._extract_list_from_parsed(["a", 1, "b", None])
+        result = names_in(["a", 1, "b", None])
         assert result == ["a", "b"]
 
     def test_extract_from_empty_list(self) -> None:
         """Should return empty for empty list."""
-        result = ToolSearchService._extract_list_from_parsed([])
+        result = names_in([])
         assert result == []
 
     def test_extract_from_dict_without_tools(self) -> None:
         """Should return empty for dict without 'tools' key."""
-        result = ToolSearchService._extract_list_from_parsed({"other": ["a"]})
+        result = names_in({"other": ["a"]})
         assert result == []
 
     def test_extract_from_string(self) -> None:
         """Should return empty for non-list/dict types."""
-        result = ToolSearchService._extract_list_from_parsed("not a list")
+        result = names_in("not a list")
         assert result == []
 
     def test_extract_from_none(self) -> None:
         """Should return empty for None."""
-        result = ToolSearchService._extract_list_from_parsed(None)
+        result = names_in(None)
         assert result == []
 
 
@@ -1172,15 +1147,15 @@ class TestToolCategoryRegistry:
 
     def test_name_index_populated(self) -> None:
         """Tool name index should be populated."""
-        assert len(_TOOL_NAME_INDEX) > 0
+        assert len(TOOL_NAME_INDEX) > 0
         # "create" should index multiple tools
-        assert len(_TOOL_NAME_INDEX.get("create", [])) > 5
+        assert len(TOOL_NAME_INDEX.get("create", [])) > 5
 
     def test_tool_by_name_lookup(self) -> None:
-        """_TOOL_BY_NAME should include all tools."""
-        assert "create_circle" in _TOOL_BY_NAME
-        assert "search_tools" in _TOOL_BY_NAME  # meta-tools still in lookup
-        assert "undo" in _TOOL_BY_NAME
+        """TOOL_BY_NAME should include all tools."""
+        assert "create_circle" in TOOL_BY_NAME
+        assert "search_tools" in TOOL_BY_NAME  # meta-tools still in lookup
+        assert "undo" in TOOL_BY_NAME
 
 
 class TestLazyClientInitialization:

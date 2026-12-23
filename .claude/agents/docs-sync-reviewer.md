@@ -59,7 +59,7 @@ Check each of these documentation sources against the discovered changes:
    - New testing patterns.
    - Updated feature lists or capability descriptions.
 
-6. **`server/functions_definitions.py`** — AI function definitions (while code, its docstrings and descriptions serve as documentation). Cross-reference to ensure new tool definitions match the documentation.
+6. **`server/tool_definitions/`** — AI function definitions (while code, its docstrings and descriptions serve as documentation). Cross-reference to ensure new tool definitions match the documentation.
 
 ### Phase 4: Make Updates
 
