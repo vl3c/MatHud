@@ -8,13 +8,16 @@ cannot be seen, so the model can offer the user a zoom; the system prompt tells
 it to change the view only when the user asks or agrees. A missed note is far
 better than a false or useless one, so every rule stays silent when unsure:
 
-1. outside: a new object lies entirely outside the view;
-2. tiny: the batch's new shapes with a real extent span fewer than 16 px on screen,
+1. cut off: a new shape is partly on screen, but most of its width or height lies outside the
+   view, unless it is built on an earlier shape that is cut off too (the user already sees that
+   scene this way);
+2. outside: a new object, or the whole outline of one that surrounds the view, lies outside it;
+3. tiny: the batch's new shapes with a real extent span fewer than 16 px on screen,
    leaving out small shapes attached to a readable shape (angle arcs, right-angle
    squares, highlight circles, tick marks, markers), and silent when they touch or
    share a point with an earlier shape that is itself tiny, or ring an earlier point
    (the user already sees that scene at this scale, or declined to zoom on it);
-3. flat: a new function graph that waves (turns at least three times, like sin) varies by
+4. flat: a new function graph that waves (turns at least three times, like sin) varies by
    fewer than 16 px vertically, with no spike or vertical asymptote, and is squeezed on
    screen (the samples miss it and its period is under 16 px), when the suggested zoom
    shows at least one period of it, at least 16 px wide.
@@ -46,6 +49,10 @@ VIEW_NOTE_PREFIX = "View note:"
 TINY_PX = 16.0
 # Without a canvas size: under this fraction of the view's smaller side.
 TINY_VIEW_FRACTION = 0.02
+# Cut off: less than this share of a new shape's width or height is inside the view. Segments get
+# a smaller share, since tangents and construction lines are meant to run on.
+CUT_OFF_SHARE = 0.5
+CUT_OFF_SEGMENT_SHARE = 0.25
 # Flat: a waving graph whose whole vertical variation is under about one label height (14 px
 # text) reads as a straight line.
 FLAT_PX = 16.0
@@ -231,8 +238,26 @@ class ViewSummary:
         visible_width = min(box.right, self.view.right) - max(box.left, self.view.left)
         return box.height * self.scale() < FLAT_PX and visible_width * self.scale() >= FLAT_PX
 
-    def is_outside(self, shape: Shape) -> bool:
-        return not shape.box.intersects(self.view)
+    def is_outside(self, key: Key) -> bool:
+        """Nothing of the object is drawn inside the view: beside it, or its outline surrounds the view."""
+        shape = self.shapes[key]
+        if not shape.box.intersects(self.view):
+            return True
+        if key[0] == "Circles" and shape.radius is not None:
+            view = self.view
+            corners = [(x, y) for x in (view.left, view.right) for y in (view.bottom, view.top)]
+            return all(math.dist(corner, shape.corners[0]) < shape.radius for corner in corners)
+        return key[0] in _STRAIGHT_BUCKETS and not _box_meets_outline(self.view, shape.corners)
+
+    def is_cut_off(self, key: Key) -> bool:
+        """Partly on screen, with most of the shape's width or height outside the view."""
+        box, view = self.shapes[key].box, self.view
+        if key[0] not in _CUT_OFF_BUCKETS or self.is_tiny(box) or self.is_outside(key):
+            return False
+        share = CUT_OFF_SEGMENT_SHARE if key[0] == "Segments" else CUT_OFF_SHARE
+        visible_width = min(box.right, view.right) - max(box.left, view.left)
+        visible_height = min(box.top, view.top) - max(box.bottom, view.bottom)
+        return visible_width < share * box.width or visible_height < share * box.height
 
 
 def summarize_view(state: Any) -> Optional[ViewSummary]:
@@ -423,6 +448,8 @@ _POLYGON_BUCKETS = (
     "Decagons",
     "GenericPolygons",
 )
+# Drawn as the straight path through their points.
+_STRAIGHT_BUCKETS = frozenset(_POLYGON_BUCKETS) | {"Segments", "Vectors"}
 _MEASURES: Tuple[Tuple[str, _Measure], ...] = (
     ("Segments", _segment("p1", "p2")),
     ("Vectors", _segment("origin", "tip")),
@@ -436,6 +463,9 @@ _MEASURES: Tuple[Tuple[str, _Measure], ...] = (
     ("SequencePlots", _sequence_plot),
     ("CobwebPlots", _cobweb_plot),
 ) + tuple((bucket, _polygon) for bucket in _POLYGON_BUCKETS)
+# Shapes meant to be seen whole. Arcs are left out (their box is the whole circle's), and so are
+# graphs and curves, which often run off the view.
+_CUT_OFF_BUCKETS = frozenset(bucket for bucket, _ in _MEASURES) - {"CircleArcs"}
 _GRAPH_BUCKETS = ("Functions", "PiecewiseFunctions")
 _CURVE_BUCKETS = _GRAPH_BUCKETS + ("ParametricFunctions", "PolarFunctions")
 
@@ -505,7 +535,7 @@ def _view_note(previous: Optional[Mapping[str, Any]], current: Mapping[str, Any]
     before = {key: _signature(item) for key, item in _all_items(previous)}
     signatures = {key: _signature(item) for key, item in _all_items(current)}
     new = [key for key in now.shapes if before.get(key) != signatures.get(key)]
-    for find in (_outside, _tiny, _flat):
+    for find in (_cut_off, _outside, _tiny, _flat):
         found = find(now, new)
         if found is not None:
             keys, template, target, flat = found
@@ -530,10 +560,8 @@ _Found = Tuple[List[Key], str, Box, bool]
 
 def _outside(now: ViewSummary, new: List[Key]) -> Optional[_Found]:
     """New objects entirely outside the view (a point that a segment on screen is drawn through is on screen)."""
-    attached = {name for shape in now.shapes.values() if not now.is_outside(shape) for name in shape.points}
-    outside = [
-        key for key in new if now.is_outside(now.shapes[key]) and not (key[0] == "Points" and key[1] in attached)
-    ]
+    attached = {name for key, shape in now.shapes.items() if not now.is_outside(key) for name in shape.points}
+    outside = [key for key in new if now.is_outside(key) and not (key[0] == "Points" and key[1] in attached)]
     if not outside:
         return None
     # When some of the batch's objects are on screen, the suggested view keeps them in it too.
@@ -542,6 +570,19 @@ def _outside(now: ViewSummary, new: List[Key]) -> Optional[_Found]:
     if target is None:
         return None
     return outside, f"{{is}} outside the view (view {_view_ranges(now.view)})", target, False
+
+
+def _cut_off(now: ViewSummary, new: List[Key]) -> Optional[_Found]:
+    """New shapes with only a small part on screen, unless they build on an earlier one like that."""
+    fresh = set(new)
+    earlier = {
+        name for key, shape in now.shapes.items() if key not in fresh and now.is_cut_off(key) for name in shape.points
+    }
+    cut_off = [key for key in new if now.is_cut_off(key) and not earlier & set(now.shapes[key].points)]
+    target = _union(now.shapes[key].box for key in new if not now.shapes[key].clipped)
+    if not cut_off or target is None:
+        return None
+    return cut_off, f"{{is}} mostly outside the view ({_where(now, target)})", target, False
 
 
 def _tiny(now: ViewSummary, new: List[Key]) -> Optional[_Found]:
