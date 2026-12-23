@@ -60,7 +60,7 @@ from drawables.function_segment_bounded_colored_area import FunctionSegmentBound
 from drawables.functions_bounded_colored_area import FunctionsBoundedColoredArea
 from drawables.segment import Segment
 from drawables.segments_bounded_colored_area import SegmentsBoundedColoredArea
-from managers.dependency_removal import remove_drawable_with_dependencies
+from managers.dependency_removal import get_polygon_segments, remove_drawable_with_dependencies
 from managers.edit_policy import DrawableEditPolicy, EditRule, get_drawable_edit_policy
 from managers.polygon_type import PolygonType
 from managers.redraw import redraw_if_enabled
@@ -230,85 +230,11 @@ class ColoredAreaManager:
         if expression:
             return self._create_from_expression(expression, resolution, color, opacity)
 
-        shape_type: Optional[str] = None
-        segments: List[Segment] = []
-        circle: Optional[Circle] = None
-        ellipse: Optional[Ellipse] = None
-        chord_segment: Optional[Segment] = None
-
-        if triangle_name:
-            triangle = self.drawable_manager.polygon_manager.get_polygon_by_name(
-                triangle_name,
-                polygon_type=PolygonType.TRIANGLE,
-            )
-            if not triangle:
-                raise ValueError(f"Triangle '{triangle_name}' was not found.")
-            segments = [
-                triangle.segment1,
-                triangle.segment2,
-                triangle.segment3,
-            ]
-            shape_type = "polygon"
-        elif rectangle_name:
-            rectangle = self.drawable_manager.polygon_manager.get_polygon_by_name(
-                rectangle_name,
-                polygon_type=PolygonType.RECTANGLE,
-            )
-            if not rectangle:
-                raise ValueError(f"Rectangle '{rectangle_name}' was not found.")
-            segments = [
-                rectangle.segment1,
-                rectangle.segment2,
-                rectangle.segment3,
-                rectangle.segment4,
-            ]
-            shape_type = "polygon"
-        elif polygon_segment_names:
-            if len(polygon_segment_names) < 3:
-                raise ValueError("At least three segments are required to form a polygon.")
-            for name in polygon_segment_names:
-                segment = self.drawable_manager.segment_manager.get_segment_by_name(name)
-                if not segment:
-                    raise ValueError(f"Segment '{name}' was not found.")
-                segments.append(segment)
-            if not GeometryUtils.segments_form_closed_loop(segments):
-                raise ValueError("Provided segments do not form a closed loop.")
-            shape_type = "polygon"
-        elif circle_name and chord_segment_name:
-            circle = self.drawable_manager.circle_manager.get_circle_by_name(circle_name)
-            chord_segment = self.drawable_manager.segment_manager.get_segment_by_name(chord_segment_name)
-            if not circle or not chord_segment:
-                raise ValueError("Circle or chord segment could not be resolved.")
-            segments = [chord_segment]
-            shape_type = "circle_segment"
-        elif circle_name:
-            circle = self.drawable_manager.circle_manager.get_circle_by_name(circle_name)
-            if not circle:
-                raise ValueError(f"Circle '{circle_name}' was not found.")
-            shape_type = "circle"
-        elif ellipse_name and chord_segment_name:
-            ellipse = self.drawable_manager.ellipse_manager.get_ellipse_by_name(ellipse_name)
-            chord_segment = self.drawable_manager.segment_manager.get_segment_by_name(chord_segment_name)
-            if not ellipse or not chord_segment:
-                raise ValueError("Ellipse or chord segment could not be resolved.")
-            segments = [chord_segment]
-            shape_type = "ellipse_segment"
-        elif ellipse_name:
-            ellipse = self.drawable_manager.ellipse_manager.get_ellipse_by_name(ellipse_name)
-            if not ellipse:
-                raise ValueError(f"Ellipse '{ellipse_name}' was not found.")
-            shape_type = "ellipse"
-        else:
-            raise ValueError(
-                "Specify an expression, triangle, rectangle, polygon segments, circle, or ellipse to create a region colored area."
-            )
-
+        boundary = self._region_boundary(
+            triangle_name, rectangle_name, polygon_segment_names, circle_name, ellipse_name, chord_segment_name
+        )
         closed_area = ClosedShapeColoredArea(
-            shape_type=shape_type,
-            segments=segments,
-            circle=circle,
-            ellipse=ellipse,
-            chord_segment=chord_segment,
+            **boundary,
             arc_clockwise=bool(arc_clockwise),
             resolution=resolution,
             color=color,
@@ -322,6 +248,66 @@ class ColoredAreaManager:
         redraw_if_enabled(self.canvas)
 
         return closed_area
+
+    def _region_boundary(
+        self,
+        triangle_name: Optional[str],
+        rectangle_name: Optional[str],
+        polygon_segment_names: Optional[List[str]],
+        circle_name: Optional[str],
+        ellipse_name: Optional[str],
+        chord_segment_name: Optional[str],
+    ) -> Dict[str, Any]:
+        """The ``ClosedShapeColoredArea`` arguments that say what bounds the region.
+
+        The first shape named wins, in the order of the parameters; a chord cuts a segment
+        off the circle or ellipse.
+        """
+        if triangle_name:
+            return self._polygon_boundary("Triangle", triangle_name, PolygonType.TRIANGLE)
+        if rectangle_name:
+            return self._polygon_boundary("Rectangle", rectangle_name, PolygonType.RECTANGLE)
+        if polygon_segment_names:
+            return {"shape_type": "polygon", "segments": self._closed_loop_segments(polygon_segment_names)}
+        if circle_name:
+            circle = self.drawable_manager.circle_manager.get_circle_by_name(circle_name)
+            return self._round_boundary("circle", circle_name, circle, chord_segment_name)
+        if ellipse_name:
+            ellipse = self.drawable_manager.ellipse_manager.get_ellipse_by_name(ellipse_name)
+            return self._round_boundary("ellipse", ellipse_name, ellipse, chord_segment_name)
+        raise ValueError(
+            "Specify an expression, triangle, rectangle, polygon segments, circle, or ellipse to create a region colored area."
+        )
+
+    def _polygon_boundary(self, label: str, name: str, polygon_type: PolygonType) -> Dict[str, Any]:
+        polygon = self.drawable_manager.polygon_manager.get_polygon_by_name(name, polygon_type=polygon_type)
+        if not polygon:
+            raise ValueError(f"{label} '{name}' was not found.")
+        return {"shape_type": "polygon", "segments": get_polygon_segments(polygon)}
+
+    def _closed_loop_segments(self, names: List[str]) -> List[Segment]:
+        if len(names) < 3:
+            raise ValueError("At least three segments are required to form a polygon.")
+        segments: List[Segment] = []
+        for name in names:
+            segment = self.drawable_manager.segment_manager.get_segment_by_name(name)
+            if not segment:
+                raise ValueError(f"Segment '{name}' was not found.")
+            segments.append(segment)
+        if not GeometryUtils.segments_form_closed_loop(segments):
+            raise ValueError("Provided segments do not form a closed loop.")
+        return segments
+
+    def _round_boundary(self, kind: str, name: str, shape: Any, chord_name: Optional[str]) -> Dict[str, Any]:
+        """A whole circle or ellipse (``kind``), or the part of it a chord cuts off."""
+        if not chord_name:
+            if not shape:
+                raise ValueError(f"{kind.capitalize()} '{name}' was not found.")
+            return {"shape_type": kind, "segments": [], kind: shape}
+        chord = self.drawable_manager.segment_manager.get_segment_by_name(chord_name)
+        if not shape or not chord:
+            raise ValueError(f"{kind.capitalize()} or chord segment could not be resolved.")
+        return {"shape_type": f"{kind}_segment", "segments": [chord], kind: shape, "chord_segment": chord}
 
     @staticmethod
     def _validated_resolution(resolution: Any) -> int:

@@ -46,12 +46,56 @@ Mathematical Integration:
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set, Tuple
 
 
 if TYPE_CHECKING:
     from drawables.drawable import Drawable
     from managers.drawable_manager import DrawableManager
+
+# The attributes that hold what each class is built on: one drawable, or a list of them.
+# Classes missing here, such as points and plain functions, stand on their own.
+_MANY_SIDED = ("_segments",)
+_GRAPH = ("_segments", "_vectors", "_isolated_points")
+PARENT_ATTRIBUTES: Dict[str, Tuple[str, ...]] = {
+    "Segment": ("point1", "point2"),
+    "Vector": ("segment",),
+    "Triangle": ("segment1", "segment2", "segment3"),
+    "Rectangle": ("segment1", "segment2", "segment3", "segment4"),
+    "Quadrilateral": ("segment1", "segment2", "segment3", "segment4"),
+    "Pentagon": _MANY_SIDED,
+    "Hexagon": _MANY_SIDED,
+    "Heptagon": _MANY_SIDED,
+    "Octagon": _MANY_SIDED,
+    "Nonagon": _MANY_SIDED,
+    "Decagon": _MANY_SIDED,
+    "GenericPolygon": _MANY_SIDED,
+    "Circle": ("center",),
+    "Ellipse": ("center",),
+    "Angle": ("segment1", "segment2", "vertex_point", "arm1_point", "arm2_point"),
+    "CircleArc": ("point1", "point2", "circle"),
+    "SegmentsBoundedColoredArea": ("segment1", "segment2"),
+    "FunctionSegmentBoundedColoredArea": ("func", "segment"),
+    "FunctionsBoundedColoredArea": ("func1", "func2"),
+    "ClosedShapeColoredArea": ("segments", "circle", "ellipse", "chord_segment"),
+    "Graph": _GRAPH,
+    "DirectedGraph": _GRAPH,
+    "UndirectedGraph": _GRAPH,
+    "Tree": _GRAPH,
+}
+_OTHER_COLORED_AREA = ("function", "segments")
+
+
+def _parent_attributes(class_name: str) -> Tuple[str, ...]:
+    default = _OTHER_COLORED_AREA if class_name.endswith("ColoredArea") else ()
+    return PARENT_ATTRIBUTES.get(class_name, default)
+
+
+def _parents_in(drawable: "Drawable", attribute: str) -> List["Drawable"]:
+    """The drawables held in an attribute; an axis or a constant in place of a function is none."""
+    value: Any = getattr(drawable, attribute, None)
+    values = value if isinstance(value, (list, tuple)) else [value]
+    return [parent for parent in values if parent and hasattr(parent, "get_class_name")]
 
 
 class DrawableDependencyManager:
@@ -238,61 +282,6 @@ class DrawableDependencyManager:
             # If missing, let's make sure we can still identify the object
             print(f"{obj_type_name} object type: {type(obj)}")
 
-    def _append_and_register_dependency(
-        self,
-        drawable: "Drawable",
-        dependency: Any,
-        dependencies: List["Drawable"],
-    ) -> None:
-        """Append dependency to list and register parent relation."""
-        dependencies.append(dependency)
-        self.register_dependency(drawable, dependency)
-
-    def _append_attr_dependency_if_present(
-        self,
-        drawable: "Drawable",
-        attr_name: str,
-        dependencies: List["Drawable"],
-        *,
-        require_truthy: bool = False,
-        require_get_class_name: bool = False,
-    ) -> None:
-        """Append/register a dependency stored in a single attribute."""
-        if not hasattr(drawable, attr_name):
-            return
-        dependency = getattr(drawable, attr_name)
-        if require_truthy and not dependency:
-            return
-        if require_get_class_name and not hasattr(dependency, "get_class_name"):
-            return
-        self._append_and_register_dependency(drawable, dependency, dependencies)
-
-    def _append_iterable_attr_dependencies(
-        self,
-        drawable: "Drawable",
-        attr_name: str,
-        dependencies: List["Drawable"],
-        *,
-        require_truthy: bool = False,
-    ) -> None:
-        """Append/register dependencies from iterable attribute."""
-        if not hasattr(drawable, attr_name):
-            return
-        for dependency in getattr(drawable, attr_name):
-            if require_truthy and not dependency:
-                continue
-            self._append_and_register_dependency(drawable, dependency, dependencies)
-
-    def _append_segment_attrs(
-        self,
-        drawable: "Drawable",
-        dependencies: List["Drawable"],
-        count: int,
-    ) -> None:
-        """Append/register segment1..segmentN dependencies when present."""
-        for i in range(1, count + 1):
-            self._append_attr_dependency_if_present(drawable, f"segment{i}", dependencies)
-
     def get_parents(self, drawable: Optional["Drawable"]) -> Set["Drawable"]:
         """
         Get all direct parents of a drawable
@@ -442,126 +431,16 @@ class DrawableDependencyManager:
                 child.remove_point(parent)
 
     def analyze_drawable_for_dependencies(self, drawable: "Drawable") -> List["Drawable"]:
-        """
-        Analyze a drawable to find and register its dependencies
-
-        Args:
-            drawable: The drawable to analyze
-
-        Returns:
-            list: List of identified dependencies
-        """
-        dependencies: List["Drawable"] = []
-
-        # Verify drawable has get_class_name method
+        """Find what a drawable is built on (see ``PARENT_ATTRIBUTES``), register and return it."""
         self._verify_get_class_name_method(drawable, "Drawable")
-
-        # Get class name safely
         if not hasattr(drawable, "get_class_name"):
             print(f"Cannot analyze dependencies for {drawable} without get_class_name method")
-            return dependencies
-
-        class_name = drawable.get_class_name()
-
-        # Handle different drawable types
-        if class_name == "Point":
-            # Points don't have dependencies
-            pass
-
-        elif class_name == "Segment":
-            self._append_attr_dependency_if_present(drawable, "point1", dependencies)
-            self._append_attr_dependency_if_present(drawable, "point2", dependencies)
-
-        elif class_name == "Vector":
-            self._append_attr_dependency_if_present(drawable, "segment", dependencies)
-
-        elif class_name == "Triangle":
-            self._append_segment_attrs(drawable, dependencies, count=3)
-
-        elif class_name == "Rectangle":
-            self._append_segment_attrs(drawable, dependencies, count=4)
-
-        elif class_name == "Quadrilateral":
-            self._append_segment_attrs(drawable, dependencies, count=4)
-
-        elif class_name in ("Pentagon", "Hexagon", "Heptagon", "Octagon", "Nonagon", "Decagon", "GenericPolygon"):
-            self._append_iterable_attr_dependencies(drawable, "_segments", dependencies, require_truthy=True)
-
-        elif class_name == "Circle":
-            self._append_attr_dependency_if_present(drawable, "center", dependencies)
-
-        elif class_name == "Ellipse":
-            self._append_attr_dependency_if_present(drawable, "center", dependencies)
-
-        elif class_name == "Function":
-            # Functions typically don't have drawable dependencies
-            pass
-
-        elif class_name == "SegmentsBoundedColoredArea":
-            self._append_attr_dependency_if_present(drawable, "segment1", dependencies, require_truthy=True)
-            self._append_attr_dependency_if_present(drawable, "segment2", dependencies, require_truthy=True)
-
-        elif class_name == "FunctionSegmentBoundedColoredArea":
-            self._append_attr_dependency_if_present(
-                drawable,
-                "func",
-                dependencies,
-                require_truthy=True,
-                require_get_class_name=True,
-            )
-            self._append_attr_dependency_if_present(drawable, "segment", dependencies)
-
-        elif class_name == "FunctionsBoundedColoredArea":
-            self._append_attr_dependency_if_present(
-                drawable,
-                "func1",
-                dependencies,
-                require_truthy=True,
-                require_get_class_name=True,
-            )
-            self._append_attr_dependency_if_present(
-                drawable,
-                "func2",
-                dependencies,
-                require_truthy=True,
-                require_get_class_name=True,
-            )
-
-        elif class_name == "Angle":
-            # Angles depend on their constituent segments and points
-            self._append_attr_dependency_if_present(drawable, "segment1", dependencies, require_truthy=True)
-            self._append_attr_dependency_if_present(drawable, "segment2", dependencies, require_truthy=True)
-            self._append_attr_dependency_if_present(drawable, "vertex_point", dependencies, require_truthy=True)
-            self._append_attr_dependency_if_present(drawable, "arm1_point", dependencies, require_truthy=True)
-            self._append_attr_dependency_if_present(drawable, "arm2_point", dependencies, require_truthy=True)
-
-        elif class_name == "CircleArc":
-            self._append_attr_dependency_if_present(drawable, "point1", dependencies, require_truthy=True)
-            self._append_attr_dependency_if_present(drawable, "point2", dependencies, require_truthy=True)
-            self._append_attr_dependency_if_present(drawable, "circle", dependencies, require_truthy=True)
-
-        elif class_name == "ClosedShapeColoredArea":
-            self._append_iterable_attr_dependencies(drawable, "segments", dependencies, require_truthy=True)
-            self._append_attr_dependency_if_present(drawable, "circle", dependencies, require_truthy=True)
-            self._append_attr_dependency_if_present(drawable, "ellipse", dependencies, require_truthy=True)
-            self._append_attr_dependency_if_present(drawable, "chord_segment", dependencies, require_truthy=True)
-
-        elif class_name == "ColoredArea":
-            # Base ColoredArea type
-            self._append_attr_dependency_if_present(drawable, "function", dependencies)
-            self._append_iterable_attr_dependencies(drawable, "segments", dependencies)
-
-        elif class_name.endswith("ColoredArea"):
-            # Generic case for other ColoredArea types
-            self._append_attr_dependency_if_present(drawable, "function", dependencies)
-            self._append_iterable_attr_dependencies(drawable, "segments", dependencies)
-
-        elif class_name in ("Graph", "DirectedGraph", "UndirectedGraph", "Tree"):
-            # Graphs depend on their segments, vectors, and isolated points
-            self._append_iterable_attr_dependencies(drawable, "_segments", dependencies, require_truthy=True)
-            self._append_iterable_attr_dependencies(drawable, "_vectors", dependencies, require_truthy=True)
-            self._append_iterable_attr_dependencies(drawable, "_isolated_points", dependencies, require_truthy=True)
-
+            return []
+        dependencies = [
+            parent for name in _parent_attributes(drawable.get_class_name()) for parent in _parents_in(drawable, name)
+        ]
+        for parent in dependencies:
+            self.register_dependency(drawable, parent)
         return dependencies
 
     def resolve_dependency_order(self, drawables: List["Drawable"]) -> List["Drawable"]:
