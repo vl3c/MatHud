@@ -26,6 +26,7 @@ from utils.geometry.followed_intersections import (
     figure_signature,
     is_at,
     is_told_by_position,
+    overlap_now,
     walk_now,
 )
 from utils.geometry.intersections.curve_shapes import pair_size
@@ -33,7 +34,6 @@ from utils.geometry.intersections.tolerances import Point2, distance_between, ro
 from utils.geometry.intersections.walks import Crossing, Walk
 from utils.geometry.tracked_intersections import (
     Track,
-    best_of,
     matched,
     moved_a_little,
     only_near_labels,
@@ -46,7 +46,9 @@ if TYPE_CHECKING:
     from managers.parameter_manager import ParameterManager
 
 # Values of a slider's range for which places are remembered
-_REMEMBERED_STEPS = 40
+_REMEMBERED_STEPS = 1000
+# The part of the walk in which a place is looked for that the search stepped over
+_MISSED_REACH = 0.025
 # Instead of the label of the point before, for the first one of the walk
 _FIRST = -1
 
@@ -147,8 +149,10 @@ class IntersectionTracker:
         pair, walk = self._pair_now(record)
         track = pair.track(_label(record))
         if track is None or not track.alive:
-            meet = any(track.alive for track in pair.tracks)
-            raise ValueError("they meet in fewer points" if meet else "they do not meet")
+            if any(other.alive for other in pair.tracks):
+                raise ValueError("they no longer cross there")
+            overlap = pair.searched and overlap_now(_values(record), record.params, walk)
+            raise ValueError("they lie on each other" if overlap else "they do not meet")
         x, y = round_pair((track.x, track.y), pair_size(walk.walked, walk.other))
         return x, y
 
@@ -261,15 +265,13 @@ class IntersectionTracker:
         if self._nearby and not (pair.jumped and key in memory.pairs):
             tracks = moved_a_little(seen_from_line(pair.tracks, pair.direction, walk.direction)[0], walk)
         searched = tracks is None
+        count: Optional[int] = None
         if tracks is None:
-            if not (self._nearby or same_state):
-                start = self._nearest_remembered(pair, values, memory)
-            elif pair.lost_track():
+            if pair.lost_track() or not (self._nearby or same_state):
                 # Several places may look as near: a point is where it was for this value of the slider
-                start = memory.pairs.get(key, pair)
-            starts = seen_from_line(start.tracks, start.direction, walk.direction)
-            tracks = best_of([self._matched(tracks, record, walk) for tracks in starts], start.tracks, walk)
-        settled = unmarked_taken(tracks, walk)
+                start = self._nearest_remembered(pair, values, memory)
+            tracks, count = self._matched(start, record, walk)
+        settled = unmarked_taken(tracks, walk, count)
         jumped = start.jumped or settled is not tracks
         moved = TrackedPair(signature, values, settled, walk.direction, searched, memory, jumped)
         if key not in memory.pairs:
@@ -277,21 +279,22 @@ class IntersectionTracker:
         return moved
 
     @staticmethod
-    def _matched(tracks: Sequence[Track], record: Construction, walk: Walk) -> List[Track]:
-        """The tracks among all the intersections there are now."""
+    def _matched(start: TrackedPair, record: Construction, walk: Walk) -> Tuple[List[Track], int]:
+        """The pair's tracks among all the intersections there are now, and how many these are."""
         crossings = crossings_now(_values(record), record.params, walk)
-        found: List[Track] = matched(tracks, crossings, walk)
+        tracks, is_sure = seen_from_line(start.tracks, start.direction, walk.direction)
+        found: List[Track] = matched(tracks, crossings, walk, is_sure)
         missed = [track for track in found if track.label is not None and not track.alive]
         # Right beside an asymptote the search can step over a place
         added = [
             crossing
-            for crossing in (walk.crossing_near(track, (walk.high - walk.low) / _REMEMBERED_STEPS) for track in missed)
+            for crossing in (walk.crossing_near(track, (walk.high - walk.low) * _MISSED_REACH) for track in missed)
             if crossing is not None and walk.crosses_at(crossing.s) and not _is_among(crossing, crossings, walk)
         ]
-        if not added:
-            return found
-        found = matched(tracks, sorted([*crossings, *added], key=lambda crossing: crossing.s), walk)
-        return found
+        if added:
+            crossings = sorted([*crossings, *added], key=lambda crossing: crossing.s)
+            found = matched(tracks, crossings, walk, is_sure)
+        return found, len(crossings)
 
     def _new_pair(self, record: Construction, walk: Walk, signature: str) -> TrackedPair:
         """The pair of points that were just placed, or restored from a saved drawing."""
@@ -325,29 +328,28 @@ class IntersectionTracker:
         parameters = self.parameter_manager.parameters
         return {p.name: float(p.value) for p in parameters if p.name in names or not names}
 
-    def _in_steps(self, values: Dict[str, float]) -> Dict[str, float]:
-        """The values, each as a number of steps of its slider."""
-        steps: Dict[str, float] = {}
-        for parameter in self.parameter_manager.parameters:
-            if parameter.name in values and parameter.max > parameter.min:
-                steps[parameter.name] = values[parameter.name] * _REMEMBERED_STEPS / (parameter.max - parameter.min)
-        return steps
+    def _ranges(self, values: Dict[str, float]) -> Dict[str, float]:
+        """How long the range of each of these sliders is."""
+        parameters = self.parameter_manager.parameters
+        return {p.name: float(p.max - p.min) for p in parameters if p.name in values and p.max > p.min}
 
     def _memory_key(self, values: Dict[str, float]) -> str:
-        return ",".join(f"{name}:{round(step)}" for name, step in sorted(self._in_steps(values).items()))
+        ranges = sorted(self._ranges(values).items())
+        return ",".join(f"{name}:{round(values[name] / size * _REMEMBERED_STEPS)}" for name, size in ranges)
 
     def _nearest_remembered(self, pair: TrackedPair, values: Dict[str, float], memory: _Memory) -> TrackedPair:
-        """The pair for the slider values nearest to these: the last one, unless one is nearer."""
-        now = self._in_steps(values)
+        """The pair for the slider values nearest to these: the last one, unless one is as near."""
+        ranges = self._ranges(values)
 
         def distance(other: TrackedPair) -> float:
-            then = self._in_steps(other.values)
-            return sum(abs(step - then.get(name, step)) for name, step in now.items())
+            then = other.values
+            return sum(abs(values[name] - then.get(name, values[name])) / size for name, size in ranges.items())
 
         nearest, least = pair, distance(pair)
         for other in memory.pairs.values():
-            if distance(other) < least:
-                nearest, least = other, distance(other)
+            way = distance(other)
+            if way <= least:
+                nearest, least = other, way
         return nearest
 
 

@@ -52,7 +52,8 @@ _ALL_RESULTS = 100000
 # Searches kept, so that a point of an unchanged pair costs nothing
 _MAX_KEPT_SEARCHES = 200
 
-_searches: Dict[str, List[Point2]] = {}
+# The places, and whether the objects overlap somewhere
+_searches: Dict[str, Tuple[List[Point2], bool]] = {}
 
 
 def paired(inputs: Sequence[Any]) -> List[Any]:
@@ -121,7 +122,7 @@ def intersection_identity(inputs: Sequence[Any], params: Mapping[str, Any], plac
         if is_told_by_position(inputs):
             places = _places_by_position(first, second)
         else:
-            places = dict(enumerate(_search(_search_key(inputs, params), first, second)))
+            places = dict(enumerate(_search(_search_key(inputs, params), first, second)[0]))
     except ValueError:
         return None
     size = pair_size(first, second)
@@ -155,8 +156,13 @@ def walk_now(inputs: Sequence[Any], params: Mapping[str, Any]) -> Walk:
 
 def crossings_now(inputs: Sequence[Any], params: Mapping[str, Any], walk: Walk) -> List[Crossing]:
     """All the intersections in the order of the walk."""
-    found: List[Crossing] = walk.crossings(_search(_search_key(inputs, params), walk.walked, walk.other))
+    found: List[Crossing] = walk.crossings(_search(_search_key(inputs, params), walk.walked, walk.other)[0])
     return found
+
+
+def overlap_now(inputs: Sequence[Any], params: Mapping[str, Any], walk: Walk) -> bool:
+    """Whether the two objects run along each other somewhere, instead of meeting in single points."""
+    return _search(_search_key(inputs, params), walk.walked, walk.other)[1]
 
 
 def mirrored_identity(params: Mapping[str, Any]) -> Dict[str, Any]:
@@ -297,16 +303,17 @@ def _search_key(inputs: Sequence[Any], params: Mapping[str, Any]) -> str:
     return repr([figure_signature(value) for value in inputs] + [params.get("extended"), params.get("x_range")])
 
 
-def _search(key: str, first: Shape, second: Shape) -> List[Point2]:
-    """All the intersections, from left to right."""
-    places = _searches.get(key)
-    if places is None:
+def _search(key: str, first: Shape, second: Shape) -> Tuple[List[Point2], bool]:
+    """All the intersections, from left to right, and whether the objects overlap."""
+    found = _searches.get(key)
+    if found is None:
         report = find_object_intersections(first, second, _ALL_RESULTS)
         places = [(point["x"], point["y"]) for point in report["points"]]
         if len(_searches) >= _MAX_KEPT_SEARCHES:
             _searches.clear()
-        _searches[key] = places
-    return places
+        found = places, bool(report["overlaps"])
+        _searches[key] = found
+    return found
 
 
 def figure_signature(value: Any) -> Any:

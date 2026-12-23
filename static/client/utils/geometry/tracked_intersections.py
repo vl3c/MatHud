@@ -37,6 +37,9 @@ _ROUND_LOOKS = 48
 _FAR = 1e300
 # The cosine of the angle by which a line may turn, and it is sure which way round it is
 _SURELY_TURNED = 0.5
+# As parts of the cost and of the way of the points otherwise: a graph has turned upside down
+_CLEARLY_CHEAPER = 0.5
+_CLEARLY_NEARER = 0.25
 # What it costs to match a crossing with a vanished intersection, as a part of leaving it over
 _COMING_BACK = 0.5
 
@@ -75,44 +78,41 @@ def only_near_labels(tracks: Sequence[Track], walk: Walk) -> List[Track]:
     if walk.period:
         return kept
     labelled = [index for index, track in enumerate(kept) if track.label is not None]
+    if len([track for track in kept if track.alive]) <= len(labelled):
+        return kept
     if not labelled:
         return []
     return kept[max(0, labelled[0] - _KEPT_BEYOND) : labelled[-1] + _KEPT_BEYOND + 1]
 
 
-def seen_from_line(tracks: Sequence[Track], before: Optional[Point2], now: Optional[Point2]) -> List[List[Track]]:
-    """The tracks for a line that points another way now, whose two sides may have changed places.
+def seen_from_line(
+    tracks: Sequence[Track], before: Optional[Point2], now: Optional[Point2]
+) -> Tuple[List[Track], bool]:
+    """The tracks for a line that points another way now, and whether it is sure which way round it is.
 
-    A segment reflected, or whose ends passed each other, is the same line pointing back. After a
-    turn by about a right angle nothing tells which it is: then both are given, the likelier first.
+    A segment reflected, or whose ends passed each other, is the same line pointing back, and its two
+    sides have changed places. After a turn by about a right angle nothing tells.
     """
-    same = list(tracks)
-    if before is None or now is None:
-        return [same]
-    reversed_sides = [track.crossed_from_behind() for track in tracks]
-    cosine = before[0] * now[0] + before[1] * now[1]
-    if abs(cosine) > _SURELY_TURNED:
-        return [same] if cosine > 0 else [reversed_sides]
-    return [same, reversed_sides] if cosine >= 0 else [reversed_sides, same]
+    cosine = 1.0 if before is None or now is None else before[0] * now[0] + before[1] * now[1]
+    return _turned_over(tracks) if cosine < 0 else list(tracks), abs(cosine) > _SURELY_TURNED
 
 
-def best_of(results: Sequence[List[Track]], tracks: Sequence[Track], walk: Walk) -> List[Track]:
-    """The result that keeps most of the points, and moves them least."""
-    places = {str(track.label): track for track in tracks if track.label is not None}
-
-    def cost(result: Sequence[Track]) -> Tuple[int, float]:
-        there = [track for track in result if track.label is not None and track.alive]
-        return -len(there), sum(walk.distance(track, places[str(track.label)]) for track in there)
-
-    return min(results, key=cost)
+def _turned_over(tracks: Sequence[Track]) -> List[Track]:
+    return [track.crossed_from_behind() for track in tracks]
 
 
 # ------------------- After any change: with all the new intersections -------------------
 
 
-def matched(tracks: Sequence[Track], crossings: Sequence[Crossing], walk: Walk) -> List[Track]:
-    """The tracks at the new intersections, which are all there are, in the order of the walk."""
-    pairs = [(i, j) for i, j in _least_movement(tracks, crossings, walk) if tracks[i].alive]
+def matched(
+    tracks: Sequence[Track], crossings: Sequence[Crossing], walk: Walk, sure_of_sides: bool = True
+) -> List[Track]:
+    """The tracks at the new intersections, which are all there are, in the order of the walk.
+
+    Args:
+        sure_of_sides: False if the two sides of the other object may have changed places
+    """
+    tracks, pairs = _paired(tracks, crossings, walk, sure_of_sides)
     tracks = _points_go_on(tracks, pairs)
     if walk.period and pairs:
         # Turn both lists so that the walk starts at a matched pair: then no stretch lies across the cut
@@ -140,6 +140,55 @@ def matched(tracks: Sequence[Track], crossings: Sequence[Crossing], walk: Walk) 
     return only_near_labels(result, walk)
 
 
+def _paired(
+    tracks: Sequence[Track], crossings: Sequence[Crossing], walk: Walk, sure_of_sides: bool
+) -> Tuple[List[Track], List[Tuple[int, int]]]:
+    """The tracks, and which of those that are there go to which crossing.
+
+    A graph turned upside down (a slider ``a`` of ``a*(x^2 - 4)`` that passes zero) crosses the other
+    way at every place, so the ways are all turned round too where that fits clearly better.
+    """
+    cost, pairs = _least_movement(tracks, crossings, walk)
+    pairs = [(i, j) for i, j in pairs if tracks[i].alive]
+    if not walk.may_turn_over or not crossings or (sure_of_sides and _went_on(tracks, crossings, pairs, walk)):
+        return list(tracks), pairs
+    turned = _turned_over(tracks)
+    turned_cost, turned_pairs = _least_movement(turned, crossings, walk)
+    turned_pairs = [(i, j) for i, j in turned_pairs if tracks[i].alive]
+    kept, turned_kept = (len([i for i, _ in found if tracks[i].label is not None]) for found in (pairs, turned_pairs))
+    if turned_kept < kept:
+        return list(tracks), pairs
+    if pairs or turned_pairs:
+        way, turned_way = (
+            sum(walk.distance(tracks[i], crossings[j]) for i, j in found) / len(found) if found else math.inf
+            for found in (pairs, turned_pairs)
+        )
+        is_better = turned_cost < cost * (_CLEARLY_CHEAPER if sure_of_sides else 1.0)
+        is_better = is_better or (turned_cost < cost and turned_way <= _CLEARLY_NEARER * way)
+        return (turned, turned_pairs) if is_better else (list(tracks), pairs)
+    # All of them had vanished
+    (count, way), (turned_count, turned_way) = (_claims_cost(seen, crossings, walk) for seen in (tracks, turned))
+    is_better = turned_count > count or (turned_count == count and turned_way < _CLEARLY_NEARER * way)
+    return turned if is_better else list(tracks), []
+
+
+def _went_on(
+    tracks: Sequence[Track], crossings: Sequence[Crossing], pairs: Sequence[Tuple[int, int]], walk: Walk
+) -> bool:
+    """Whether every track that was there still is, a short way from its place."""
+    if not pairs or len(pairs) < len([track for track in tracks if track.alive]):
+        return False
+    way = sum(walk.distance(tracks[i], crossings[j]) for i, j in pairs) / len(pairs)
+    return bool(way <= _CLEARLY_NEARER * _mean_distance(crossings, walk))
+
+
+def _claims_cost(tracks: Sequence[Track], crossings: Sequence[Crossing], walk: Walk) -> Tuple[int, float]:
+    """How many of the points find a place again, and how far they go."""
+    waiting = [track for track in tracks if track.label is not None]
+    claims = _claimed_nearest(waiting, crossings, walk)
+    return len(claims), float(sum(walk.distance(waiting[i], crossings[j]) for i, j in claims))
+
+
 def _turned_to(tracks: Sequence[Track], crossings: Sequence[Crossing], walk: Walk) -> List[Crossing]:
     """The crossings of a closed figure from the one on, from which most points find their places again."""
     waiting = [track for track in tracks if track.label is not None]
@@ -154,22 +203,28 @@ def _turned_to(tracks: Sequence[Track], crossings: Sequence[Crossing], walk: Wal
     return [*crossings[best_turn:], *crossings[:best_turn]]
 
 
-def unmarked_taken(tracks: List[Track], walk: Walk) -> List[Track]:
-    """Closed figures: no point stays hidden while one of the few places where they meet has no mark.
+def unmarked_taken(tracks: List[Track], walk: Walk, count: Optional[int] = None) -> List[Track]:
+    """No point stays hidden while one of the few places where the objects meet has no mark.
 
     A circle that passes through an ellipse meets it on one side, on both, and then on the other.
+    A graph may have many more intersections than points: there it is done when every intersection
+    can have a point.
+
+    Args:
+        count: The number of all the intersections, if known
 
     Returns:
         The same list if nothing changed
     """
+    labels = len([track for track in tracks if track.label is not None])
     result = tracks
-    while walk.period:
+    while walk.period or (count is not None and count <= labels):
         ways = [
             (walk.distance(gone, free), i, j)
             for i, gone in enumerate(result)
             for j, free in enumerate(result)
             if gone.label is not None and not gone.alive and free.label is None and free.alive
-            if not gone.sign or not free.sign or gone.sign == free.sign
+            if not walk.period or not gone.sign or not free.sign or gone.sign == free.sign
         ]
         if not ways:
             return result
@@ -197,13 +252,18 @@ def _fits(track: Track, crossing: Crossing) -> bool:
     return not track.sign or not crossing.sign or track.sign == crossing.sign
 
 
-def _least_movement(tracks: Sequence[Track], crossings: Sequence[Crossing], walk: Walk) -> List[Tuple[int, int]]:
-    """Which track goes to which crossing, as pairs of indices in order."""
+def _least_movement(
+    tracks: Sequence[Track], crossings: Sequence[Crossing], walk: Walk
+) -> Tuple[float, List[Tuple[int, int]]]:
+    """Which track goes to which crossing, as pairs of indices in order, and what that costs."""
     if not tracks or not crossings:
-        return []
+        return 0.0, []
     # Leaving one over costs as much as moving one to the place of its neighbour. Not of the wider
     # spread of the two: when four of six vanish, the two that stay are far apart
-    distances = _mean_distance([track for track in tracks if track.alive], walk), _mean_distance(crossings, walk)
+    alive = [track for track in tracks if track.alive]
+    if len(alive) < 2:
+        alive = [track for track in tracks if track.alive or track.label is not None]
+    distances = _mean_distance(alive, walk), _mean_distance(crossings, walk)
     vanishing = min((distance for distance in distances if distance > 0), default=_FAR)
     if not walk.period:
         costs = [
@@ -211,10 +271,11 @@ def _least_movement(tracks: Sequence[Track], crossings: Sequence[Crossing], walk
                 cost if track.alive else 0.0
                 for track, cost in zip(tracks, _costs_of_leaving(tracks, walk, vanishing, direction))
             ]
-            + _costs_of_leaving(crossings, walk, 0.0 if _more_beyond(tracks, direction) else vanishing, direction)
+            + _costs_of_leaving(crossings, walk, vanishing, direction)
             for direction in (-1, 1)
         ]
-        return _aligned(tracks, crossings, walk, vanishing, costs[0], costs[1])[1]
+        more = _more_beyond(tracks, -1), _more_beyond(tracks, 1)
+        return _aligned(tracks, crossings, walk, vanishing, costs[0], costs[1], more)
     costs_round = [vanishing if track.alive else 0.0 for track in tracks] + [vanishing] * len(crossings)
     best: Tuple[float, List[Tuple[int, int]]] = (math.inf, [])
     for turn in range(len(crossings)):
@@ -222,7 +283,7 @@ def _least_movement(tracks: Sequence[Track], crossings: Sequence[Crossing], walk
         cost, pairs = _aligned(tracks, turned, walk, vanishing, costs_round, costs_round)
         if cost < best[0]:
             best = cost, [(i, (j + turn) % len(crossings)) for i, j in pairs]
-    return best[1]
+    return best
 
 
 def _mean_distance(places: Sequence[Any], walk: Walk) -> float:
@@ -250,18 +311,23 @@ def _aligned(
     vanishing: float,
     starts: Sequence[float],
     ends: Sequence[float],
+    more_beyond: Tuple[bool, bool] = (False, False),
 ) -> Tuple[float, List[Tuple[int, int]]]:
     """The cheapest matching in order, and its cost.
 
     A matched track costs the way it goes; one that had vanished, a part of ``vanishing``, so that
     room is left for it where it may come back. Between two matched ones, a track or a crossing left
     over costs ``vanishing``; before the first and after the last it costs what ``starts`` and
-    ``ends`` say, for the tracks and then for the crossings.
+    ``ends`` say, for the tracks and then for the crossings. Where there may have been more
+    intersections beyond the tracked ones, crossings come in for nothing, unless a track is left
+    over there too.
     """
     # What is left over before the i-th track or the j-th crossing, and after it
     count = len(tracks)
     tracks_before, tracks_after = _sums_around(starts[:count], ends[:count])
-    crossings_before, crossings_after = _sums_around(starts[count:], ends[count:])
+    charged_before, charged_after = _sums_around(starts[count:], ends[count:])
+    free = [0.0] * len(crossings)
+    alive_before, alive_after = _sums_around(*[[float(track.alive) for track in tracks]] * 2)
     # costs[j]: the best matching of the tracks so far whose last crossing is j or before, with
     # every track and crossing left over since counted
     costs = [math.inf] * len(crossings)
@@ -271,6 +337,8 @@ def _aligned(
     for i, track in enumerate(tracks):
         row: List[float] = []
         row_chains: List[Any] = []
+        crossings_before = free if more_beyond[0] and not alive_before[i] else charged_before
+        crossings_after = free if more_beyond[1] and not alive_after[i] else charged_after
         for j, crossing in enumerate(crossings):
             cost, chain = costs[j] + (vanishing if track.alive else 0.0), chains[j]
             if j and row[j - 1] + vanishing < cost:
@@ -404,7 +472,7 @@ def moved_a_little(tracks: Sequence[Track], walk: Walk) -> Optional[List[Track]]
     found = [walk.crossing_near(track, _reach(alive, index, walk)) for index, track in enumerate(alive)]
     for index, crossing in enumerate(found):
         if crossing is not None and not _fits(alive[index], crossing):
-            found[index] = None
+            return None  # one of a pair that met, or all of a graph that turned over
     if not _in_order(found, walk) or not all(_may_be_lost(alive, found, index, walk) for index in range(len(alive))):
         return None
     result: List[Track] = []

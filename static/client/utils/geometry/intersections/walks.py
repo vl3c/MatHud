@@ -51,10 +51,12 @@ class Walk:
         period: The length of a walk round a closed figure, 0 for any other
         direction: The way the crossed line points, which tells its two sides apart; None if the
             other object is no line, or the walk goes along the line itself
+        may_turn_over: Whether a change can turn every crossing round, as one of a graph's sign does
     """
 
     period = 0.0
     direction: Optional[Point2] = None
+    may_turn_over = False
 
     def __init__(self, walked: Any, other: Shape, low: float, high: float) -> None:
         self.walked = walked
@@ -161,6 +163,7 @@ class GraphWalk(Walk):
         super().__init__(graph, other, low, max(low, high))
         if isinstance(other, (CircleShape, EllipseShape, PolygonShape)):
             self.first_end, self.last_end = graph.left, graph.right
+        self.may_turn_over = isinstance(other, (LineShape, FunctionShape))
         if isinstance(other, LineShape):
             self.direction = ((other.x2 - other.x1) / other.length, (other.y2 - other.y1) / other.length)
 
