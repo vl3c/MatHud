@@ -1155,9 +1155,7 @@ def change_tool_calls(before: Mapping[str, Any], after: Mapping[str, Any]) -> Li
         )
     for bucket, name in diff.removed:
         assert bucket == "Segments", f"unsupported removal: {bucket}"
-        p1, p2 = segment_endpoints(before, name)
-        (x1, y1), (x2, y2) = point_map(before)[p1], point_map(before)[p2]
-        calls.append(("delete_segment", {"x1": x1, "y1": y1, "x2": x2, "y2": y2}))
+        calls.append(("delete_object", {"name": name, "object_type": "segment"}))
     for bucket, name in diff.added:
         assert bucket == "Circles", f"unsupported addition: {bucket}"
         center, radius = circle_center_radius(after, name)

@@ -73,18 +73,4 @@ PARAMETER_TOOLS: List[Dict[str, Any]] = [
             },
         },
     },
-    {
-        "type": "function",
-        "function": {
-            "name": "delete_parameter",
-            "description": "Deletes a parameter (slider). Refused while objects use it; the error names them, so delete or redefine them first.",
-            "strict": True,
-            "parameters": {
-                "type": "object",
-                "properties": {"name": {"type": "string", "description": "The parameter name"}},
-                "required": ["name"],
-                "additionalProperties": False,
-            },
-        },
-    },
 ]

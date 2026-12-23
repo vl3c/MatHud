@@ -104,7 +104,7 @@ class TestImplicitCurveTools(_ToolBatchTestCase):
             self.run_single("update_implicit_curve", name="v", new_color="green"), successful_call_message
         )
         self.assertEqual(self.undo_depth(), depth)
-        _, traced = self.run_batch(("delete_implicit_curve", {"name": "v"}))
+        _, traced = self.run_batch(("delete_object", {"name": "v", "object_type": "function"}))
         self.assertFalse(traced[0].get("is_error"), traced)
         self.assertEqual(len(self.curves()), 0)
         self.canvas.undo_redo_manager.undo()
@@ -126,7 +126,7 @@ class TestImplicitCurveTools(_ToolBatchTestCase):
         )
         self.assertFalse(traced[0].get("is_error"), traced)
         self.assertEqual((region.color, region.opacity), ("red", 0.2))
-        _, traced = self.run_batch(("delete_colored_area", {"name": "R1"}))
+        _, traced = self.run_batch(("delete_object", {"name": "R1", "object_type": "colored_area"}))
         self.assertFalse(traced[0].get("is_error"), traced)
         self.assertEqual(len(self.regions()), 0)
 
@@ -308,7 +308,7 @@ class TestImplicitParameters(_ParameterTestCase):
     def test_the_parameter_cannot_be_deleted_while_used_and_undo_keeps_it(self) -> None:
         self.set("r", value=2)
         self.assert_ok(self.draw_curve("x^2 + y^2 = r^2", name="circ"))
-        _, traced = self.run_batch(("delete_parameter", {"name": "r"}))
+        _, traced = self.run_batch(("delete_object", {"name": "r", "object_type": "parameter"}))
         self.assert_error(traced[0], "circ")
         self.canvas.undo_redo_manager.undo()
         self.assertEqual(len(self.canvas.drawable_manager.drawables.ImplicitCurves), 0)

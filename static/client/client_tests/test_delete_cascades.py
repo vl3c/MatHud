@@ -94,7 +94,7 @@ class TestDeleteCascades(unittest.TestCase):
         self.assertEqual(len(angles), 1)
         angle = angles[0]
 
-        self._call("delete_angle", name=angle.name)
+        self._call("delete_object", name=angle.name, object_type="angle")
 
         self.assertEqual(self._drawables("Angle"), [])
         self.assertEqual(self._drawables("Triangle"), [triangle])
@@ -109,7 +109,7 @@ class TestDeleteCascades(unittest.TestCase):
         arms = self._drawables("Segment")
         self.assertEqual(len(arms), 2)
 
-        self._call("delete_angle", name=angle.name)
+        self._call("delete_object", name=angle.name, object_type="angle")
 
         self.assertEqual(self._drawables("Angle"), [])
         self.assertEqual(self._drawables("Segment"), [])
@@ -124,7 +124,7 @@ class TestDeleteCascades(unittest.TestCase):
         second = [a for a in self._drawables("Angle") if a is not first][0]
         self.assertEqual(len(self._drawables("Segment")), 3)
 
-        self._call("delete_angle", name=first.name)
+        self._call("delete_object", name=first.name, object_type="angle")
 
         self.assertEqual(self._drawables("Angle"), [second])
         self.assertEqual(self._segment_keys(), [((-3, -3), (0, 0)), ((0, 0), (4, 0))])
@@ -133,7 +133,7 @@ class TestDeleteCascades(unittest.TestCase):
     def test_delete_segment_keeps_other_arm_of_its_angle(self) -> None:
         self._call("create_angle", vx=0, vy=0, p1x=4, p1y=0, p2x=0, p2y=3)
 
-        self._call("delete_segment", x1=0, y1=0, x2=4, y2=0)
+        self._call("delete_object", name="AB", object_type="segment")
 
         self.assertEqual(self._drawables("Angle"), [])
         self.assertEqual(self._segment_keys(), [((0, 0), (0, 3))])
@@ -142,7 +142,7 @@ class TestDeleteCascades(unittest.TestCase):
         self._call("create_angle", vx=0, vy=0, p1x=4, p1y=0, p2x=0, p2y=3)
         segments_before = self._segment_keys()
 
-        self._call("delete_angle", name=self._drawables("Angle")[0].name)
+        self._call("delete_object", name=self._drawables("Angle")[0].name, object_type="angle")
         self._call("undo")
 
         self.assertEqual(len(self._drawables("Angle")), 1)
@@ -153,7 +153,7 @@ class TestDeleteCascades(unittest.TestCase):
         self._call("create_angle", vx=0, vy=0, p1x=4, p1y=0, p2x=0, p2y=3)
         angle_name = self._drawables("Angle")[0].name
 
-        self._call("delete_angle", name=angle_name)
+        self._call("delete_object", name=angle_name, object_type="angle")
         self._call("undo")
 
         self.assertEqual([a.name for a in self._drawables("Angle")], [angle_name])
@@ -173,12 +173,7 @@ class TestDeleteCascades(unittest.TestCase):
             if self._coords(s.point1) == (4, 0) or self._coords(s.point2) == (4, 0)
         ]
 
-        self._call(
-            "delete_polygon",
-            polygon_type="triangle",
-            name="ABC",
-            vertices=[{"x": 0, "y": 0}, {"x": 4, "y": 0}, {"x": 4, "y": 4}],
-        )
+        self._call("delete_object", name="ABC", object_type="triangle")
 
         self.assertEqual(self._drawables("Triangle"), [other])
         self.assertEqual(
@@ -195,7 +190,7 @@ class TestDeleteCascades(unittest.TestCase):
         self._call("create_angle", vx=0, vy=0, p1x=4, p1y=0, p2x=0, p2y=3)
         angle = self._drawables("Angle")[0]
 
-        self._call("delete_polygon", polygon_type="triangle", name="ABC", vertices=None)
+        self._call("delete_object", name="ABC", object_type="polygon")
 
         self.assertEqual(self._drawables("Triangle"), [])
         self.assertEqual(self._drawables("Angle"), [angle])
@@ -206,7 +201,7 @@ class TestDeleteCascades(unittest.TestCase):
         triangle = self._triangle([(0, 0), (4, 0), (0, 3)], "ABC")
         edges = self._drawables("Segment")
 
-        self._call("delete_polygon", polygon_type="triangle", name="ABC", vertices=None)
+        self._call("delete_object", name="ABC", object_type="polygon")
 
         self.assertEqual(self._drawables("Triangle"), [])
         self.assertEqual(self._drawables("Segment"), [])
@@ -218,7 +213,7 @@ class TestDeleteCascades(unittest.TestCase):
         self._triangle([(0, 0), (4, 4), (0, 4)], "ACD")
         segments_before = self._segment_keys()
 
-        self._call("delete_polygon", polygon_type="triangle", name="ABC", vertices=None)
+        self._call("delete_object", name="ABC", object_type="polygon")
         self._call("undo")
 
         self.assertEqual(len(self._drawables("Triangle")), 2)
@@ -238,7 +233,7 @@ class TestDeleteCascades(unittest.TestCase):
         vector = self._drawables("Vector")[0]
         undo_depth = len(self.canvas.undo_redo_manager.undo_stack)
 
-        self._call("delete_vector", origin_x=0, origin_y=0, tip_x=3, tip_y=0)
+        self._call("delete_object", name="AB", object_type="vector")
 
         self.assertEqual(self._drawables("Vector"), [])
         self.assertEqual(self._segment_keys(), [((0, 0), (3, 0))])
@@ -249,7 +244,7 @@ class TestDeleteCascades(unittest.TestCase):
     def test_delete_segment_keeps_vector_on_same_endpoints(self) -> None:
         self._segment_and_vector_on_same_endpoints()
 
-        self._call("delete_segment", x1=0, y1=0, x2=3, y2=0)
+        self._call("delete_object", name="AB", object_type="segment")
 
         self.assertEqual(self._drawables("Segment"), [])
         self.assertEqual(len(self._drawables("Vector")), 1)
@@ -258,7 +253,7 @@ class TestDeleteCascades(unittest.TestCase):
     def test_delete_vector_then_undo_restores_vector(self) -> None:
         self._segment_and_vector_on_same_endpoints()
 
-        self._call("delete_vector", origin_x=0, origin_y=0, tip_x=3, tip_y=0)
+        self._call("delete_object", name="AB", object_type="vector")
         self._call("undo")
 
         self.assertEqual(len(self._drawables("Vector")), 1)
@@ -350,7 +345,7 @@ class TestDeleteCascades(unittest.TestCase):
         graph_edges = list(graph.segments)
         created_point = self.canvas.get_point(8, 8)
 
-        self._call("delete_graph", name="G")
+        self._call("delete_object", name="G", object_type="graph")
 
         self._assert_graph_gone_triangle_kept(triangle)
         self._assert_not_tracked([graph, created_point] + graph_edges)
@@ -373,7 +368,7 @@ class TestDeleteCascades(unittest.TestCase):
         )
         self.assertEqual(len(self._drawables("Segment")), 4)
 
-        self._call("delete_graph", name="G")
+        self._call("delete_object", name="G", object_type="graph")
 
         self._assert_graph_gone_triangle_kept(triangle)
 
@@ -390,7 +385,7 @@ class TestDeleteCascades(unittest.TestCase):
             ),
         )
 
-        self._call("delete_graph", name="G")
+        self._call("delete_object", name="G", object_type="graph")
 
         self.assertIsNone(self.canvas.drawable_manager.graph_manager.get_graph("G"))
         self.assertEqual(self._drawables("Point"), [])
@@ -404,7 +399,7 @@ class TestDeleteCascades(unittest.TestCase):
         self.assertEqual(restored.get("UndirectedGraphs"), saved.get("UndirectedGraphs"))
         triangle = self._drawables("Triangle")[0]
 
-        self._call("delete_graph", name="G")
+        self._call("delete_object", name="G", object_type="graph")
 
         self._assert_graph_gone_triangle_kept(triangle)
 
@@ -414,7 +409,7 @@ class TestDeleteCascades(unittest.TestCase):
         self._call("undo")
         triangle = self._drawables("Triangle")[0]
 
-        self._call("delete_graph", name="G")
+        self._call("delete_object", name="G", object_type="graph")
 
         self._assert_graph_gone_triangle_kept(triangle)
 
@@ -423,7 +418,7 @@ class TestDeleteCascades(unittest.TestCase):
         segments_before = self._segment_keys()
         points_before = self._point_coords()
 
-        self._call("delete_graph", name="G")
+        self._call("delete_object", name="G", object_type="graph")
         self._call("undo")
 
         self.assertIsNotNone(self.canvas.drawable_manager.graph_manager.get_graph("G"))
@@ -454,7 +449,7 @@ class TestDeleteCascades(unittest.TestCase):
     def test_delete_graph_keeps_lone_preexisting_point(self) -> None:
         self._lone_point_and_graph_on_it()
 
-        self._call("delete_graph", name="G")
+        self._call("delete_object", name="G", object_type="graph")
 
         self._assert_only_lone_point_left()
 
@@ -464,7 +459,7 @@ class TestDeleteCascades(unittest.TestCase):
         self.assertEqual(saved["UndirectedGraphs"][0]["args"].get("preexisting_points"), ["K"])
         self.workspace_manager.restore_canvas_state(json.loads(json.dumps(saved)))
 
-        self._call("delete_graph", name="G")
+        self._call("delete_object", name="G", object_type="graph")
 
         self._assert_only_lone_point_left()
 
@@ -472,7 +467,7 @@ class TestDeleteCascades(unittest.TestCase):
         point = self._lone_point_and_graph_on_it()
         self.assertTrue(self.canvas.drawable_manager.graph_manager.get_graph("G").is_preexisting(point))
 
-        self._call("delete_graph", name="G")
+        self._call("delete_object", name="G", object_type="graph")
         self._call("undo")
         restored_graph = self.canvas.drawable_manager.graph_manager.get_graph("G")
         self.assertIsNotNone(restored_graph)
@@ -482,7 +477,7 @@ class TestDeleteCascades(unittest.TestCase):
         self._assert_only_lone_point_left()
 
         self._call("undo")
-        self._call("delete_graph", name="G")
+        self._call("delete_object", name="G", object_type="graph")
         self._assert_only_lone_point_left()
 
     def test_old_graph_without_ownership_record_keeps_used_points(self) -> None:
@@ -494,7 +489,7 @@ class TestDeleteCascades(unittest.TestCase):
         self.workspace_manager.restore_canvas_state(saved)
         triangle = self._drawables("Triangle")[0]
 
-        self._call("delete_graph", name="G")
+        self._call("delete_object", name="G", object_type="graph")
 
         self._assert_graph_gone_triangle_kept(triangle)
 
@@ -516,9 +511,9 @@ class TestDeleteCascades(unittest.TestCase):
     def test_polygon_then_graph_delete_removes_shared_edge(self) -> None:
         self._triangle_and_graph_on_its_side()
 
-        self._call("delete_polygon", polygon_type="triangle", name="ABC", vertices=None)
+        self._call("delete_object", name="ABC", object_type="polygon")
         self.assertEqual(self._segment_keys(), [((0, 0), (4, 0))])
-        self._call("delete_graph", name="G")
+        self._call("delete_object", name="G", object_type="graph")
 
         self.assertEqual(self._drawables("Segment"), [])
         self.assertEqual(self._drawables("Triangle"), [])
@@ -526,9 +521,9 @@ class TestDeleteCascades(unittest.TestCase):
     def test_graph_then_polygon_delete_removes_shared_edge(self) -> None:
         self._triangle_and_graph_on_its_side()
 
-        self._call("delete_graph", name="G")
+        self._call("delete_object", name="G", object_type="graph")
         self.assertEqual(len(self._drawables("Segment")), 3)
-        self._call("delete_polygon", polygon_type="triangle", name="ABC", vertices=None)
+        self._call("delete_object", name="ABC", object_type="polygon")
 
         self.assertEqual(self._drawables("Segment"), [])
         self.assertEqual(self._drawables("Triangle"), [])
@@ -576,7 +571,7 @@ class TestDeleteCascades(unittest.TestCase):
         self.assertEqual(vector.segment.label.text, "7")
         self.assertEqual(self._path_cost("G", (0, 0), (3, 0)), 7.0)
 
-        self._call("delete_graph", name="G")
+        self._call("delete_object", name="G", object_type="graph")
 
         self.assertEqual(self._drawables("Vector"), [vector])
         self.assertEqual(vector.segment.label.text, "own")
@@ -592,7 +587,7 @@ class TestDeleteCascades(unittest.TestCase):
         self._save_and_load()
         self.assertEqual(self._label(ends), ("5", True))
 
-        self._call("delete_graph", name="G")
+        self._call("delete_object", name="G", object_type="graph")
 
         self.assertEqual(len(self._drawables("Triangle")), 1)
         self.assertEqual(self._label(ends), ("side", True))
@@ -603,14 +598,14 @@ class TestDeleteCascades(unittest.TestCase):
         self._weighted_graph("H", 7, ends)
         self.assertEqual(self._path_cost("H", *ends), 7.0)
 
-        self._call("delete_graph", name="G")
+        self._call("delete_object", name="G", object_type="graph")
 
         self.assertEqual(self._label(ends), ("7", True))
         self.assertEqual(self._path_cost("H", *ends), 7.0)
         self._save_and_load()
         self.assertEqual(self._path_cost("H", *ends), 7.0)
 
-        self._call("delete_graph", name="H")
+        self._call("delete_object", name="H", object_type="graph")
 
         self.assertEqual(self._label(ends), ("side", True))
 
@@ -619,12 +614,12 @@ class TestDeleteCascades(unittest.TestCase):
         self._weighted_graph("G", 5, ends)
         self._weighted_graph("H", 7, ends)
 
-        self._call("delete_graph", name="H")
+        self._call("delete_object", name="H", object_type="graph")
 
         self.assertEqual(self._label(ends), ("5", True))
         self.assertEqual(self._path_cost("G", *ends), 5.0)
 
-        self._call("delete_graph", name="G")
+        self._call("delete_object", name="G", object_type="graph")
 
         self.assertEqual(self._label(ends), ("side", True))
 
@@ -634,12 +629,12 @@ class TestDeleteCascades(unittest.TestCase):
         self._weighted_graph("H", 7, ends)
         self._weighted_graph("K", 9, ends)
 
-        self._call("delete_graph", name="H")
+        self._call("delete_object", name="H", object_type="graph")
 
         self.assertEqual(self._label(ends), ("9", True))
         self.assertEqual(self._path_cost("K", *ends), 9.0)
 
-        self._call("delete_graph", name="K")
+        self._call("delete_object", name="K", object_type="graph")
 
         self.assertEqual(self._label(ends), ("5", True))
         self.assertEqual(self._path_cost("G", *ends), 5.0)
@@ -650,15 +645,15 @@ class TestDeleteCascades(unittest.TestCase):
         self._weighted_graph("H", 7, ends)
         self._weighted_graph("K", 9, ends)
 
-        self._call("delete_graph", name="G")
+        self._call("delete_object", name="G", object_type="graph")
         self.assertEqual(self._label(ends), ("9", True))
         self._save_and_load()
 
-        self._call("delete_graph", name="K")
+        self._call("delete_object", name="K", object_type="graph")
         self.assertEqual(self._label(ends), ("7", True))
         self.assertEqual(self._path_cost("H", *ends), 7.0)
 
-        self._call("delete_graph", name="H")
+        self._call("delete_object", name="H", object_type="graph")
         self.assertEqual(self._drawables("Segment"), [])
 
     def test_delete_graph_keeps_label_edited_after_graph_was_created(self) -> None:
@@ -669,7 +664,7 @@ class TestDeleteCascades(unittest.TestCase):
         self._call("update_segment", name=segment.name, new_label_text="user-edit")
         self._save_and_load()
 
-        self._call("delete_graph", name="G")
+        self._call("delete_object", name="G", object_type="graph")
 
         self.assertEqual(self._label(ends), ("user-edit", True))
 
@@ -680,17 +675,17 @@ class TestDeleteCascades(unittest.TestCase):
         self._weighted_graph("G3", 5, ends)
         self._save_and_load()
 
-        self._call("delete_graph", name="G3")
+        self._call("delete_object", name="G3", object_type="graph")
 
         self.assertEqual(self._label(ends), ("7", True))
         self.assertEqual(self._path_cost("G2", *ends), 7.0)
 
-        self._call("delete_graph", name="G1")
+        self._call("delete_object", name="G1", object_type="graph")
 
         self.assertEqual(self._label(ends), ("7", True))
         self.assertEqual(self._path_cost("G2", *ends), 7.0)
 
-        self._call("delete_graph", name="G2")
+        self._call("delete_object", name="G2", object_type="graph")
 
         self.assertEqual(self._label(ends), ("side", True))
 
@@ -700,12 +695,12 @@ class TestDeleteCascades(unittest.TestCase):
         self._weighted_graph("G1", 3, ends)
         self._weighted_graph("G2", 7, ends)
 
-        self._call("delete_graph", name="G2")
+        self._call("delete_object", name="G2", object_type="graph")
 
         self.assertEqual(self._label(ends), ("3", True))
         self.assertEqual(self._path_cost("G1", *ends), 3.0)
 
-        self._call("delete_graph", name="G1")
+        self._call("delete_object", name="G1", object_type="graph")
 
         self.assertEqual(self._label(ends), ("7", False))
 
@@ -719,10 +714,10 @@ class TestDeleteCascades(unittest.TestCase):
                 record.pop("seq", None)
         self.workspace_manager.restore_canvas_state(saved)
 
-        self._call("delete_graph", name="G")
+        self._call("delete_object", name="G", object_type="graph")
 
         self.assertEqual(self._label(ends), ("7", True))
-        self._call("delete_graph", name="H")
+        self._call("delete_object", name="H", object_type="graph")
         self.assertEqual(self._label(ends), ("side", True))
 
     def test_user_edit_on_created_edge_survives_its_creator_and_later_graph(self) -> None:
@@ -732,12 +727,12 @@ class TestDeleteCascades(unittest.TestCase):
         self._call("update_segment", name=edge.name, new_label_text="X")
         self._weighted_graph("G1", 8, ends)
 
-        self._call("delete_graph", name="G0")
+        self._call("delete_object", name="G0", object_type="graph")
 
         self.assertEqual(self._label(ends), ("8", True))
         self._triangle([(12, 14), (10, 10), (14, 10)], "")
 
-        self._call("delete_graph", name="G1")
+        self._call("delete_object", name="G1", object_type="graph")
 
         self.assertEqual(len(self._drawables("Triangle")), 1)
         self.assertEqual(self._label(ends), ("X", True))
@@ -783,7 +778,7 @@ class TestDeleteCascades(unittest.TestCase):
         self._weighted_graph("G", 5, ends, graph_type="dag", directed=True)
         self._weighted_graph("H", 7, ends, graph_type="dag", directed=True)
 
-        self._call("delete_graph", name="G")
+        self._call("delete_object", name="G", object_type="graph")
         self.assertEqual(self._drawables("Vector")[0].segment.label.text, "7")
 
         self._call("undo")
@@ -795,7 +790,7 @@ class TestDeleteCascades(unittest.TestCase):
         self.assertIsNone(self.canvas.drawable_manager.graph_manager.get_graph("G"))
         self.assertEqual(self._path_cost("H", *ends), 7.0)
 
-        self._call("delete_graph", name="H")
+        self._call("delete_object", name="H", object_type="graph")
         restored = self._drawables("Vector")[0]
         self.assertEqual((restored.segment.label.text, restored.segment.label.visible), ("own", True))
 
@@ -818,7 +813,7 @@ class TestDeleteCascades(unittest.TestCase):
         triangle = self._triangle([(12, 14), (10, 10), (14, 10)], "")
         self.assertEqual(len(self._drawables("Segment")), 3)
 
-        self._call("delete_graph", name="G")
+        self._call("delete_object", name="G", object_type="graph")
 
         self.assertIsNone(self.canvas.drawable_manager.graph_manager.get_graph("G"))
         self.assertEqual(self._drawables("Triangle"), [triangle])
@@ -830,12 +825,12 @@ class TestDeleteCascades(unittest.TestCase):
         self._graph_with_vertices_p_and_q("G")
         self._graph_with_vertices_p_and_q("H")
 
-        self._call("delete_graph", name="G")
+        self._call("delete_object", name="G", object_type="graph")
         self.assertIsNotNone(self.canvas.drawable_manager.graph_manager.get_graph("H"))
         self.assertEqual(self._segment_keys(), [((10, 10), (14, 10))])
         self.assertEqual(len(self._drawables("Point")), 2)
 
-        self._call("delete_graph", name="H")
+        self._call("delete_object", name="H", object_type="graph")
         self.assertEqual(self._drawables("Segment"), [])
         self.assertEqual(self._drawables("Point"), [])
 

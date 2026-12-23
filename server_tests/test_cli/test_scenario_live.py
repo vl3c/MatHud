@@ -349,7 +349,7 @@ class TestSignals:
             {"function_name": "search_tools", "result": []},
             {"function_name": "update_point", "result": "Error: cannot move", "is_error": True},
             {"function_name": "translate_object", "result": "ok"},
-            {"function_name": "delete_point", "result": "Error: no", "is_error": True},
+            {"function_name": "delete_object", "result": "Error: no", "is_error": True},
         ]
         signals = efficiency_signals(calls, 1, {"tool_calls": 6, "tool_executions": 4})
         assert signals == {
@@ -395,7 +395,7 @@ class TestBatchedInvariants:
         assert per_batch.status == "fail" and "turn of 2 batches" in per_batch.message
         assert "expected 1" in per_batch.message
         # A turn that changed nothing in the end (a point made, then deleted) adds no entry.
-        removed = BatchData(calls=[call("delete_point", x=0, y=0)], delta={"removed": ["A"]})
+        removed = BatchData(calls=[call("delete_object", name="A", object_type="point")], delta={"removed": ["A"]})
         assert by_id(run_invariants(self.empty, self.empty, self.turn(0, first, removed), "t1"), "I5").passed
         net_zero = by_id(run_invariants(self.empty, self.empty, self.turn(1, first, removed), "t1"), "I5")
         assert net_zero.status == "fail" and "changed nothing" in net_zero.message
@@ -414,7 +414,7 @@ class TestBatchedInvariants:
 
     def test_live_turn_leaves_success_claims_to_the_retrace(self) -> None:
         made = BatchData(calls=[call("create_point", x=0, y=0, name="A")], delta={"added": ["A"]})
-        removed = BatchData(calls=[call("delete_point", x=0, y=0)], delta={"removed": ["A"]})
+        removed = BatchData(calls=[call("delete_object", name="A", object_type="point")], delta={"removed": ["A"]})
         step = self.turn(2, made, removed)
         assert by_id(run_invariants(self.empty, self.empty, step, "t1"), "I4").passed
         # Batches that cancel out (zoom, then undo) leave the canvas as it was: not a false claim.

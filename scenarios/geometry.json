@@ -229,7 +229,7 @@
         },
         {
           "user": "Now delete the vector but keep the segment.",
-          "reference": [{"tool": "delete_vector", "args": {"origin_x": 0, "origin_y": 0, "tip_x": 3, "tip_y": 0}}],
+          "reference": [{"tool": "delete_object", "args": {"name": "AB", "object_type": "vector"}}],
           "checks": [
             {"check": "count", "select": {"type": "Vector"}, "eq": 0},
             {"check": "count", "select": {"type": "Segment", "ends": [[0, 0], [3, 0]]}, "eq": 1},
@@ -523,7 +523,7 @@
         },
         {
           "user": "Remove that angle marker again.",
-          "reference": [{"tool": "delete_angle", "args": {"name": "angle_BAC"}}],
+          "reference": [{"tool": "delete_object", "args": {"name": "angle_BAC", "object_type": "angle"}}],
           "checks": [
             {"check": "count", "select": {"type": "Angle"}, "eq": 0},
             {"check": "exists", "select": {"type": "Triangle", "vertices": [[0, 0], [4, 0], [0, 3]]}},

@@ -594,7 +594,7 @@ class TestTurnUndoGroup(unittest.TestCase):
         self.assertEqual(state.get("Circles", []), [])
 
     def test_a_turn_that_changed_nothing_adds_no_entry(self) -> None:
-        self._chat_batch(_call("delete_point", x=9, y=9))
+        self._chat_batch(_call("delete_object", name="Q", object_type="point"))
         self._chat_batch(_call("no_such_tool"))
         self._end_turn()
         self.assertEqual(self._depth(), 0)
@@ -687,9 +687,9 @@ class TestTurnUndoGroup(unittest.TestCase):
         self.assertEqual(self._zoom_of(self.canvas.get_view_state()), self._zoom_of(user_view))
 
     def test_a_users_zoom_alone_does_not_make_the_reply_a_step(self) -> None:
-        self._chat_batch(_call("delete_point", x=9, y=9))
+        self._chat_batch(_call("delete_object", name="Q", object_type="point"))
         self._user_zoom()
-        self._chat_batch(_call("delete_point", x=8, y=8))
+        self._chat_batch(_call("delete_object", name="Q", object_type="point"))
         self._end_turn()
         self.assertEqual(self._depth(), 0)
 

@@ -36,57 +36,45 @@ UNDOABLE_TOOLS: Tuple[str, ...] = (
     "zoom",
     "set_coordinate_system",
     "set_grid_visible",
+    "delete_object",
     # Point operations
     "create_point",
-    "delete_point",
     "update_point",
     # Segment operations
     "create_segment",
-    "delete_segment",
     "update_segment",
     # Vector operations
     "create_vector",
-    "delete_vector",
     "update_vector",
     # Polygon operations
     "create_polygon",
-    "delete_polygon",
     "update_polygon",
     # Circle operations
     "create_circle",
-    "delete_circle",
     "update_circle",
     # Circle arc operations
     "create_circle_arc",
-    "delete_circle_arc",
     "update_circle_arc",
     # Ellipse operations
     "create_ellipse",
-    "delete_ellipse",
     "update_ellipse",
     # Label operations
     "create_label",
-    "delete_label",
     "update_label",
     # Function operations
     "draw_function",
-    "delete_function",
     "update_function",
     # Piecewise function operations
     "draw_piecewise_function",
-    "delete_piecewise_function",
     "update_piecewise_function",
     # Parametric function operations
     "draw_parametric_function",
-    "delete_parametric_function",
     "update_parametric_function",
     # Polar function operations
     "draw_polar_function",
-    "delete_polar_function",
     "update_polar_function",
     # Implicit curves and inequality regions
     "draw_implicit_curve",
-    "delete_implicit_curve",
     "update_implicit_curve",
     "shade_inequality",
     # Tangent and normal line operations
@@ -109,21 +97,15 @@ UNDOABLE_TOOLS: Tuple[str, ...] = (
     # Colored area operations
     "create_colored_area",
     "create_region_colored_area",
-    "delete_colored_area",
     "update_colored_area",
     # Graph operations
     "generate_graph",
-    "delete_graph",
     # Plot operations
     "plot_distribution",
     "plot_bars",
-    "delete_plot",
     # Angle operations
     "create_angle",
-    "delete_angle",
     "update_angle",
-    # Parameter (slider) operations
-    "delete_parameter",
 )
 
 VALUE_TOOLS: Tuple[str, ...] = (

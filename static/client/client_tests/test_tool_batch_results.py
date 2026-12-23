@@ -126,7 +126,7 @@ class TestToolBatchUndo(_ToolBatchTestCase):
         self.run_single("create_segment", x1=4, y1=0, x2=6, y2=2)
         before = self.snapshot()
 
-        self.run_single("delete_point", x=4, y=0)
+        self.run_single("delete_object", name="B", object_type="point")
         self.assertNotIn("Triangle", self.snapshot())
 
         self.run_single("undo")
@@ -136,7 +136,7 @@ class TestToolBatchUndo(_ToolBatchTestCase):
         self.run_single("create_circle", center_x=0, center_y=0, radius=2)
         depth = self.undo_depth()
 
-        self.run_single("delete_circle", name="nope")
+        self.run_single("delete_object", name="nope", object_type="circle")
 
         self.assertEqual(self.undo_depth(), depth)
 
@@ -208,7 +208,7 @@ class TestToolBatchUndo(_ToolBatchTestCase):
         self.create_angle_and_pending_redo()
         depth = self.undo_depth()
 
-        result = self.run_single("delete_angle", name="nope")
+        result = self.run_single("delete_object", name="nope", object_type="angle")
 
         self.assertTrue(str(result).startswith("Error:"))
         self.assertEqual(self.undo_depth(), depth)
@@ -260,7 +260,7 @@ class TestToolBatchUndo(_ToolBatchTestCase):
         depth = self.undo_depth()
         redo_depth = self.redo_depth()
 
-        self.run_single("delete_angle", name="nope")
+        self.run_single("delete_object", name="nope", object_type="angle")
 
         self.assertEqual(self.undo_depth(), depth)
         self.assertEqual(self.redo_depth(), redo_depth)
@@ -346,7 +346,7 @@ class TestToolBatchUndo(_ToolBatchTestCase):
         CanvasRestorer._restore_computations = fail_late  # type: ignore[method-assign]
         self.available_functions["load_broken"] = lambda: self.workspace_manager.restore_canvas_state(saved)
 
-        _, traced = self.run_batch(("delete_angle", {"name": "nope"}), ("load_broken", {}))
+        _, traced = self.run_batch(("delete_object", {"name": "nope", "object_type": "angle"}), ("load_broken", {}))
 
         self.assertTrue(traced[1]["is_error"])
         self.assertIn("Triangle", self.snapshot())
@@ -420,7 +420,7 @@ class TestToolBatchUndo(_ToolBatchTestCase):
         before_batch = self.snapshot()
         depth = self.undo_depth()
 
-        self.load_triangle(("delete_angle", {"name": "nope"}))
+        self.load_triangle(("delete_object", {"name": "nope", "object_type": "angle"}))
 
         self.assertIn("Triangle", self.snapshot())
         self.assertEqual(self.undo_depth(), depth + 1)
@@ -456,14 +456,18 @@ class TestToolBatchUndo(_ToolBatchTestCase):
         self.assertEqual(self.snapshot(), before)
 
     def test_failed_call_keeps_the_entry_of_an_earlier_change_in_the_batch(self) -> None:
-        self.run_batch(("create_point", {"x": 1, "y": 1, "name": "A"}), ("delete_angle", {"name": "nope"}))
+        self.run_batch(
+            ("create_point", {"x": 1, "y": 1, "name": "A"}), ("delete_object", {"name": "nope", "object_type": "angle"})
+        )
 
         self.assertEqual(self.undo_depth(), 1)
         self.run_single("undo")
         self.assertEqual(self.snapshot(), {})
 
     def test_change_after_a_failed_call_in_the_batch_still_adds_an_entry(self) -> None:
-        self.run_batch(("delete_angle", {"name": "nope"}), ("create_point", {"x": 1, "y": 1, "name": "A"}))
+        self.run_batch(
+            ("delete_object", {"name": "nope", "object_type": "angle"}), ("create_point", {"x": 1, "y": 1, "name": "A"})
+        )
 
         self.assertEqual(self.undo_depth(), 1)
         self.run_single("undo")
@@ -476,7 +480,7 @@ class TestToolNoOpResults(_ToolBatchTestCase):
     def test_deleting_a_missing_circle_is_not_reported_as_success(self) -> None:
         self.run_single("create_circle", center_x=0, center_y=0, radius=2)
 
-        _, traced = self.run_batch(("delete_circle", {"name": "nope"}))
+        _, traced = self.run_batch(("delete_object", {"name": "nope", "object_type": "circle"}))
 
         result = traced[0]["result"]
         self.assertNotEqual(result, successful_call_message)
@@ -484,17 +488,17 @@ class TestToolNoOpResults(_ToolBatchTestCase):
         self.assertTrue(traced[0]["is_error"])
         self.assertEqual(len(self.snapshot().get("Circle", [])), 1)
 
-    def test_deleting_a_point_at_an_empty_spot_is_not_reported_as_success(self) -> None:
-        result = self.run_single("delete_point", x=7, y=7)
+    def test_deleting_a_missing_point_is_not_reported_as_success(self) -> None:
+        result = self.run_single("delete_object", name="Q", object_type="point")
 
         self.assertTrue(str(result).startswith("Error:"))
 
     def test_deleting_an_existing_circle_still_reports_success(self) -> None:
         circle = self.canvas.create_circle(0, 0, 2)
 
-        result = self.run_single("delete_circle", name=circle.name)
+        result = self.run_single("delete_object", name=circle.name, object_type="circle")
 
-        self.assertEqual(result, successful_call_message)
+        self.assertEqual(result, f"Deleted the circle {circle.name}.")
         self.assertNotIn("Circle", self.snapshot())
 
     def test_undo_with_empty_history_says_nothing_was_undone(self) -> None:

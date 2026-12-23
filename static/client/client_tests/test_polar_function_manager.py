@@ -78,7 +78,7 @@ class TestPolarFunctionTools(_ToolBatchTestCase):
         )
         self.assertTrue(traced[0].get("is_error"), traced)
         self.assertAlmostEqual(curve.theta_max, 4 * math.pi)
-        _, traced = self.run_batch(("delete_polar_function", {"name": "s"}))
+        _, traced = self.run_batch(("delete_object", {"name": "s", "object_type": "function"}))
         self.assertFalse(traced[0].get("is_error"), traced)
         self.assertEqual(len(self.curves()), 0)
 

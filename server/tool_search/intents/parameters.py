@@ -52,12 +52,6 @@ _PARAMETER_SETTING_RE = re.compile(
 _BARE_ASSIGNMENT_RE = re.compile(
     r"^\s*(?i:now\s+|and\s+)?" + _UNFUNCTION_PARAMETER_NAME + r"\s*=\s*" + _PARAMETER_VALUE + r"\s*[.!]?\s*$"
 )
-# "delete a", "remove the slider k" (f, g and h are usually functions)
-_PARAMETER_DELETE_RE = re.compile(
-    r"^\s*(?i:delete|remove|erase|drop)\s+(?i:the\s+)?(?i:(?:parameter|slider)\s+)?"
-    + _UNFUNCTION_PARAMETER_NAME
-    + r"\s*$"
-)
 # A curve's parameter, not a slider: "with parameter t from 0 to 2pi", "(cos t, sin 2t)",
 # "the curve parameters", "the parameter of the cycloid"
 _CURVE_PARAMETER_RE = re.compile(
@@ -66,8 +60,7 @@ _CURVE_PARAMETER_RE = re.compile(
     r"|\b(?:curves?|cycloid|helix|lissajous|spiral|path)\b[^.;]*\bparameters?\b"
     r"|\bparameters?\b[^.;]*\b(?:curves?|cycloid|helix|lissajous|spiral|path)\b"
 )
-_PARAMETER_TOOLS = ("set_parameter", "animate_parameter", "delete_parameter")
-_DELETE_WORDS = frozenset({"delete", "remove", "erase", "drop", "rid"})
+_PARAMETER_TOOLS = ("set_parameter", "animate_parameter")
 # "n goes from 1 to 10" in a sum or a sequence is an index, not a slider
 _RANGE_OTHER_CONTEXT = frozenset(
     {"sum", "summation", "series", "sequence", "sequences", "integral", "integrate", "limit", "product", "cobweb"}
@@ -91,7 +84,7 @@ _BOUNCE_RE = re.compile(
 
 
 def boost_parameter_tools(query: SearchQuery, scores: Scores) -> None:
-    """Sliders: creating, setting, animating, stopping and deleting parameters.
+    """Sliders: creating, setting, animating and stopping parameters.
 
     "parameter" alone also names a distribution's, a fit's or a parametric curve's numbers:
     there it counts for nothing, and the parameter tools lose the points their names and
@@ -119,8 +112,7 @@ def boost_parameter_tools(query: SearchQuery, scores: Scores) -> None:
         or _PARAMETER_SETTING_RE.match(query.raw)
         or _BARE_ASSIGNMENT_RE.match(query.raw)
     )
-    deletion = bool(_PARAMETER_DELETE_RE.match(query.raw))
-    if not (sliders or parameters or animation or ranged or assignment or deletion):
+    if not (sliders or parameters or animation or ranged or assignment):
         if other_sense:
             for tool in _PARAMETER_TOOLS:
                 scores.pop(tool, None)
@@ -133,5 +125,3 @@ def boost_parameter_tools(query: SearchQuery, scores: Scores) -> None:
     if sliders or parameters or assignment:
         # Above the create_* tools that "create" lifts: "create parameters a and b"
         scores["set_parameter"] += 12.0 if parameters and not sliders else 9.0
-    if ((sliders or parameters) and query.words & _DELETE_WORDS) or deletion:
-        scores["delete_parameter"] += 12.0

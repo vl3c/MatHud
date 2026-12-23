@@ -41,20 +41,6 @@ CIRCLE_TOOLS: List[Dict[str, Any]] = [
     {
         "type": "function",
         "function": {
-            "name": "delete_circle",
-            "description": "Deletes the circle with the given name",
-            "strict": True,
-            "parameters": {
-                "type": "object",
-                "properties": {"name": {"type": "string", "description": "The name of the circle"}},
-                "required": ["name"],
-                "additionalProperties": False,
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
             "name": "update_circle",
             "description": "Updates editable properties of an existing circle (color or center position). Provide null for fields to keep them unchanged.",
             "strict": True,
@@ -172,20 +158,6 @@ CIRCLE_TOOLS: List[Dict[str, Any]] = [
     {
         "type": "function",
         "function": {
-            "name": "delete_circle_arc",
-            "description": "Deletes a circle arc by name.",
-            "strict": True,
-            "parameters": {
-                "type": "object",
-                "properties": {"name": {"type": "string", "description": "Name of the circle arc to delete"}},
-                "required": ["name"],
-                "additionalProperties": False,
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
             "name": "update_circle_arc",
             "description": "Updates editable properties of an existing circle arc (color or major/minor toggle). Provide null for fields to keep them unchanged. The endpoints cannot be moved here: delete the arc and create it again.",
             "strict": True,
@@ -234,20 +206,6 @@ CIRCLE_TOOLS: List[Dict[str, Any]] = [
                     },
                 },
                 "required": ["center_x", "center_y", "radius_x", "radius_y", "rotation_angle", "color", "name"],
-                "additionalProperties": False,
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "delete_ellipse",
-            "description": "Deletes the ellipse with the given name",
-            "strict": True,
-            "parameters": {
-                "type": "object",
-                "properties": {"name": {"type": "string", "description": "The name of the ellipse"}},
-                "required": ["name"],
                 "additionalProperties": False,
             },
         },
