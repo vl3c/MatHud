@@ -6,7 +6,8 @@ coordinates is matched against, in this order:
 
 1. a point that the requested name spells ("CH" spells C and H) and that is at the coordinates,
 2. any point at the coordinates,
-3. a point that the requested name spells and that is close to the coordinates,
+3. a point that the requested name spells and whose coordinates, rounded, are the given ones
+   (0.33 for 1/3),
 4. a point whose coordinates, as the canvas text prints them, are exactly the given ones.
 """
 
@@ -21,9 +22,8 @@ from utils.geometry.points import EPSILON, point_matches_coordinates
 if TYPE_CHECKING:
     from drawables.point import Point
 
-# How far a point named in the call may be from the given coordinates, as a part of the figure's
-# smallest side: enough for coordinates rounded to two or three decimals.
-NAMED_POINT_REACH = 0.005
+# The most a coordinate of a point named in the call may change by rounding, as a part of it.
+MOST_ROUNDING = 0.02
 
 # The canvas text gives the model this many significant digits (server/canvas_state_formatter.py).
 PRINTED_DIGITS = 6
@@ -56,31 +56,37 @@ def names_spelled_in(text: Optional[str]) -> List[str]:
 
 
 def find_points(
-    points: Iterable[Any],
-    coordinates: Sequence[Tuple[float, float]],
-    requested_name: Optional[str] = "",
-    size: float = 0.0,
+    points: Iterable[Any], coordinates: Sequence[Tuple[float, float]], requested_name: Optional[str] = ""
 ) -> List[FoundPoint]:
-    """The existing point for each pair of coordinates; no point is found for two of them.
+    """The existing point for each pair of coordinates.
+
+    Different coordinates never share a point, and the same coordinates given twice always do, so
+    the caller sees a side without length as one.
 
     Args:
         points: The points on the canvas.
         coordinates: Where the figure's points are to be.
         requested_name: The name asked for, which can spell the points.
-        size: The figure's smallest side, or its radius.
     """
     candidates = list(points)
     names = names_spelled_in(requested_name)
     found: List[FoundPoint] = []
-    for x, y in coordinates:
-        match = _find_point(candidates, float(x), float(y), names, size * NAMED_POINT_REACH)
-        if match.point is not None:
-            candidates = [point for point in candidates if point is not match.point]
+    for index, (x, y) in enumerate(coordinates):
+        earlier = _index_of(coordinates[:index], x, y)
+        match = _find_point(candidates, float(x), float(y), names) if earlier is None else found[earlier]
+        candidates = [point for point in candidates if point is not match.point]
         found.append(match)
     return found
 
 
-def _find_point(candidates: List[Any], x: float, y: float, names: List[str], reach: float) -> FoundPoint:
+def _index_of(coordinates: Sequence[Tuple[float, float]], x: float, y: float) -> Optional[int]:
+    for index, (other_x, other_y) in enumerate(coordinates):
+        if abs(other_x - x) < EPSILON and abs(other_y - y) < EPSILON:
+            return index
+    return None
+
+
+def _find_point(candidates: List[Any], x: float, y: float, names: List[str]) -> FoundPoint:
     here = [point for point in candidates if point_matches_coordinates(point, x, y)]
     named = [point for point in candidates if point.name in names]
     for point in named:
@@ -88,9 +94,9 @@ def _find_point(candidates: List[Any], x: float, y: float, names: List[str], rea
             return FoundPoint(point, True)
     if here:
         return FoundPoint(here[0], False)
-    nearest = _nearest([point for point in named if _distance(point, x, y) <= reach], x, y)
-    if nearest is not None:
-        return FoundPoint(nearest, True)
+    for point in named:
+        if _is_rounded_to(point.x, x) and _is_rounded_to(point.y, y):
+            return FoundPoint(point, True)
     return FoundPoint(_nearest([point for point in candidates if is_printed_at(point, x, y)], x, y), False)
 
 
@@ -112,17 +118,19 @@ def _is_printed_as(value: float, given: float) -> bool:
         return True
     if difference > abs(value) * 1e-5:  # rounding to six digits changes less; formatting is slow
         return False
+    nearest = round(value)
+    if abs(value - nearest) <= EPSILON * max(1.0, abs(value)):  # whole numbers are printed in full
+        return bool(nearest == given)
     return float(f"{float(value):.{PRINTED_DIGITS}g}") == float(given)
 
 
-def smallest_side(coordinates: Sequence[Tuple[float, float]]) -> float:
-    """The shortest distance between two of the coordinates that differ; 0 when none do."""
-    distances = [
-        math.hypot(x2 - x1, y2 - y1)
-        for index, (x1, y1) in enumerate(coordinates)
-        for x2, y2 in coordinates[index + 1 :]
-    ]
-    return min((distance for distance in distances if distance > EPSILON), default=0.0)
+def _is_rounded_to(value: float, given: float) -> bool:
+    """Whether ``given`` is the coordinate rounded to two decimals or more: 0.33 for 1/3, but not 0.3."""
+    if _is_printed_as(value, given):
+        return True
+    if abs(value - given) > MOST_ROUNDING * abs(value) or abs(round(given, 1) - given) < EPSILON:
+        return False
+    return any(abs(round(value, decimals) - given) < EPSILON for decimals in range(2, PRINTED_DIGITS))
 
 
 def _nearest(points: List[Any], x: float, y: float) -> Optional[Any]:

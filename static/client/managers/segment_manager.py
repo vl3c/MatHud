@@ -318,6 +318,9 @@ class SegmentManager(BaseDrawableManager):
         place = f"({x1:g}, {y1:g}) to ({x2:g}, {y2:g})"
         if name:
             segment = self.get_segment_by_name(name) or self.get_segment_by_name(self._reversed_name(name))
+            if segment is None and found:
+                names = ", ".join(other.name for other in found)
+                raise ValueError(f"No segment is named '{name}'; from {place} there is {names}.")
             if segment is not None and not any(other is segment for other in found):
                 p1, p2 = segment.point1, segment.point2
                 raise ValueError(

@@ -189,7 +189,7 @@ class CircleManager(BaseDrawableManager):
         self.canvas.undo_redo_manager.archive()
 
         # Check if the circle already exists
-        found = self.point_manager.find_center(center_x, center_y, "" if custom_name else requested_name, radius)
+        found = self.point_manager.find_center(center_x, center_y, "" if custom_name else requested_name)
         if reuse_existing:
             for circle in self.drawables.Circles:
                 if found.is_center_of(circle, center_x, center_y) and circle.radius == radius:

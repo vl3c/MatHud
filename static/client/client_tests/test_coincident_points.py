@@ -138,8 +138,32 @@ class TestRoundedCoordinates(CoincidentPointsCase):
 
     def test_a_point_at_the_coordinates_wins_over_a_named_one_nearby(self) -> None:
         near = self._point("N", 0.3334, 0.6667)
-        found = find_points(self.managers.drawables.Points, [(0.3334, 0.6667)], "T", 1.0)[0]
+        found = find_points(self.managers.drawables.Points, [(0.3334, 0.6667)], "T")[0]
         self.assertIs(found.point, near)
+
+    def test_a_named_point_close_by_is_not_what_exact_coordinates_mean(self) -> None:
+        """A computed place, such as a centre, is never pulled onto the user's point beside it."""
+        self._point("O", 2.5, 1.62)
+        self.assertEqual(self.canvas.create_circle(2.5, 1.6238095238, 2, name="O").center.y, 1.6238095238)
+        self._point("D", 3.02, 0.5)
+        self.assertEqual(self.canvas.create_segment(-3, 0.5, 3, 0.5, name="DE", extra_graphics=False).point2.x, 3)
+
+    def test_a_vertex_given_twice_is_refused(self) -> None:
+        points = len(self._names("Point"))
+        with self.assertRaises(ValueError):
+            self.canvas.create_polygon([(0.333333, 0.666667), (4, 0), (2, 3), (0.333333, 0.666667)])
+        with self.assertRaises(ValueError):
+            self.managers.angle_manager.create_angle(0.333333, 0.666667, 0.333333, 0.666667, 2, 3)
+        self.assertEqual(len(self._names("Point")), points)
+
+    def test_long_whole_numbers_are_printed_in_full(self) -> None:
+        self._point("W", 1234567, 0)
+        self.assertEqual(self.canvas.create_segment(1234570, 0, 0, 5, extra_graphics=False).point1.x, 1234570)
+
+    def test_a_delete_with_an_unknown_name_says_what_is_there(self) -> None:
+        with self.assertRaises(ValueError) as refused:
+            self.managers.point_manager.delete_point(4, 0, "point B")
+        self.assertIn("there is B", str(refused.exception))
 
     def test_delete_point_reads_printed_coordinates(self) -> None:
         self.assertTrue(self.managers.point_manager.delete_point(0.333333, 0.666667))

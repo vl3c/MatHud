@@ -42,7 +42,7 @@ from utils.geometry.points import point_matches_coordinates
 from managers.base_drawable_manager import BaseDrawableManager
 from managers.edit_policy import EditRule, translate_point_hint
 from managers.dependency_removal import get_polygon_segments, is_on_canvas, remove_drawable_with_dependencies
-from managers.point_lookup import FoundPoint, find_points, points_at, smallest_side
+from managers.point_lookup import FoundPoint, find_points, points_at
 
 if TYPE_CHECKING:
     from drawables.drawable import Drawable
@@ -184,22 +184,19 @@ class PointManager(BaseDrawableManager):
         self,
         coordinates: Sequence[Tuple[float, float]],
         requested_name: Optional[str] = "",
-        size: Optional[float] = None,
     ) -> List[FoundPoint]:
         """The existing points a tool call means by these coordinates (see managers/point_lookup.py).
 
         Args:
             coordinates: Where the figure's points are to be
             requested_name: The name asked for the figure, which can spell its points
-            size: The figure's size; by default its smallest side
         """
-        reach = smallest_side(coordinates) if size is None else size
-        found: List[FoundPoint] = find_points(self.drawables.Points, coordinates, requested_name, reach)
+        found: List[FoundPoint] = find_points(self.drawables.Points, coordinates, requested_name)
         return found
 
-    def find_center(self, x: float, y: float, requested_name: Optional[str], radius: float) -> FoundPoint:
+    def find_center(self, x: float, y: float, requested_name: Optional[str]) -> FoundPoint:
         """The existing point a call for a circle or an ellipse means by its centre."""
-        return self.find_points([(x, y)], requested_name, float(radius))[0]
+        return self.find_points([(x, y)], requested_name)[0]
 
     def delete_point(self, x: float, y: float, name: Optional[str] = None) -> bool:
         """
@@ -224,6 +221,9 @@ class PointManager(BaseDrawableManager):
         found = cast(List[Point], points_at(self.drawables.Points, x, y))
         if name:
             point = self.get_point_by_name(name)
+            if point is None and found:
+                names = ", ".join(other.name for other in found)
+                raise ValueError(f"No point is named '{name}'; at ({x:g}, {y:g}) there is {names}.")
             if point is not None and not any(other is point for other in found):
                 raise ValueError(f"Point '{name}' is at ({point.x:g}, {point.y:g}), not at ({x:g}, {y:g}).")
             return point

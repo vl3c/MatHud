@@ -241,7 +241,7 @@ class EllipseManager(BaseDrawableManager):
 
         # Check if the ellipse already exists
         center_hint = "" if custom_name else requested_name
-        found = self.point_manager.find_center(center_x, center_y, center_hint, min(radius_x, radius_y))
+        found = self.point_manager.find_center(center_x, center_y, center_hint)
         if reuse_existing:
             for ellipse in self.drawables.Ellipses:
                 if found.is_center_of(ellipse, center_x, center_y) and self._has_shape(
