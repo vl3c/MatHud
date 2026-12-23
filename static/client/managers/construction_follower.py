@@ -39,6 +39,7 @@ from utils.geometry.constructions import (
 )
 from utils.geometry.followed_intersections import FOLLOWED_FIGURES, figure_signature, paired
 from utils.geometry.intersections.drawn_shapes import POLYGON_CLASSES
+from utils.geometry.points_on_curves import POINT_CURVES, parameter_name
 from utils.geometry.tangents import TANGENT_CURVES
 
 if TYPE_CHECKING:
@@ -53,7 +54,7 @@ _SAME_PLACE = 1e-6
 # The same for the size of the coordinates themselves, for small figures far from the origin.
 _COORDINATE_ROUNDING = 1e-12
 # The classes of what constructions are computed from and of what they place
-_PARTS = tuple(dict.fromkeys(("Point", "Circle", *FOLLOWED_FIGURES, *TANGENT_CURVES)))
+_PARTS = tuple(dict.fromkeys(("Point", "Circle", *FOLLOWED_FIGURES, *POINT_CURVES)))
 # How many moved objects a note lists before it only counts them.
 _OBJECTS_LISTED = 6
 
@@ -85,14 +86,20 @@ def describe_construction(record: Construction) -> str:
         return f"the intersection of {first} and {second}"
     if record.op in ("tangent_line", "normal_line"):
         [curve] = record.inputs
-        given = record.params.get("parameter") or 0
-        place = given if isinstance(given, str) else f"{given:.6g}"
         kind = "tangent to" if record.op == "tangent_line" else "normal of"
-        return f"the {kind} {curve.name} at {TANGENT_CURVES[curve.get_class_name()]} = {place}"
+        return f"the {kind} {curve.name} at {TANGENT_CURVES[curve.get_class_name()]} = {_shown_parameter(record)}"
+    if record.op == "point_on_curve":
+        curve = "".join(str(part.name) for part in record.inputs)
+        return f"the point on {curve} at {parameter_name(record.inputs)} = {_shown_parameter(record)}"
     text = _DESCRIPTIONS[record.op].format(*(drawable.name for drawable in record.inputs))
     if "Circle" in CONSTRUCTIONS[record.op].outputs and record.outputs[1] is None:
         return f"the centre of {text}"  # its circle was deleted
     return text
+
+
+def _shown_parameter(record: Construction) -> str:
+    given = record.params.get("parameter") or 0
+    return given if isinstance(given, str) else f"{given:.6g}"
 
 
 def _figure_name(figure: Any) -> str:
@@ -355,7 +362,29 @@ class ConstructionFollower:
             if same_places(values, now, tolerance):
                 record.params = dict(params)
                 return True
-        return False
+        return self._slid(record, inputs)
+
+    def _slid(self, record: Construction, inputs: Sequence[Any]) -> bool:
+        """Whether a moved output slides along its curve instead of leaving it, to the nearest place."""
+        slide = CONSTRUCTIONS[record.op].slide
+        if slide is None:
+            return False
+        params = slide(inputs, record.output_values(), record.params)
+        if params is None:
+            return False
+        [output] = record.live_outputs()
+        try:
+            values = self._compute(record, params)
+        except ValueError as exc:
+            self._given.pop(id(output), None)
+            self._notes.append(f"{output.name} stays where it was on its curve: {exc}.")
+            return True
+        record.params = params
+        if same_places(values, record.output_values(), self._tolerance(record)):
+            return True  # moved with its curve, or along it
+        self._given.pop(id(output), None)
+        self._notes.append(f"{output.name} slid along its curve and is now {describe_construction(record)}.")
+        return True
 
     def _is_on_tracked(self, record: Construction) -> bool:
         try:

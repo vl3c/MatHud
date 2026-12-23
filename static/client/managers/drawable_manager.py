@@ -67,6 +67,7 @@ from managers.bar_manager import BarManager
 from managers.tangent_manager import TangentManager
 from managers.construction_follower import ConstructionFollower
 from managers.construction_manager import ConstructionManager
+from managers.curve_point_manager import CurvePointManager
 from managers.intersection_manager import IntersectionManager
 from managers.parameter_manager import ParameterManager
 
@@ -229,6 +230,10 @@ class DrawableManager:
             self.name_generator,
             self.dependency_manager,
             self,
+        )
+
+        self.curve_point_manager: CurvePointManager = CurvePointManager(
+            canvas, self.drawables, self.point_manager, self
         )
 
         self.intersection_manager: IntersectionManager = IntersectionManager(
