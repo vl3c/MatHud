@@ -38,6 +38,9 @@ _UNKNOWNS = {"x", "y", "z"}
 _OWN_INTERVAL = "pass the interval that is meant in given"
 _WRONG = (NOT_EQUIVALENT, LOSES, GAINS)
 _NUMBER = re.compile(r"(?<![\w.])(?:\d+\.?\d*|\.\d+)")
+# A letter raised to a power, or alone in a logarithm; and a value at which its logarithm is negative
+_BASE = r"(?<![\w.])%s\s*\^|\b(?:ln|log|log10|log2)\(\s*%s\s*\)"
+_BELOW_ONE = 0.45
 _DIVISOR = re.compile(r"/\s*(\((?:[^()]|\([^()]*\))*\)|[A-Za-z_]\w*)")
 
 
@@ -109,7 +112,7 @@ class FormulaChecker:
             divisors = self._new_divisors()
             # One that agrees may do so by chance: x/2 + y/3 < 1 and 2x + 3y < 6 for y = 1.2
             if len(right) > 1 or any(divisors or _signs_differ(one, shown) for one in right):
-                return self._all_undecided(_depends_on_signs(right[0], shown, divisors))
+                return self._all_undecided(_depends_on_signs(right[0], shown, divisors, self._bases()))
         return self._wrong(shown)
 
     def _wrong(self, shown: Sample) -> Dict[str, Any]:
@@ -125,6 +128,9 @@ class FormulaChecker:
             shown = zeros[unknown]
             return self._whole([self._record(record, shown) for record in shown.result["steps"]], shown, [])
         records = [self._record(record, sample) for record in sample.result["steps"]]
+        turned = self._wrong_below_one()
+        if turned is not None:
+            return self._all_undecided(_depends_on_signs(sample, turned, self._new_divisors(), self._bases()))
         mixed = self._samples.mixed()
         differing = self._differing(mixed)
         if differing:
@@ -132,7 +138,7 @@ class FormulaChecker:
             if not names:
                 wrong = next(one for one in mixed if self._differing([one]))
                 if self._has_inequalities():
-                    return self._all_undecided(_depends_on_signs(sample, wrong, self._new_divisors()))
+                    return self._all_undecided(_depends_on_signs(sample, wrong, self._new_divisors(), []))
                 return self._wrong(wrong)
             condition = ", ".join(f"'{name} > 0'" for name in names)
             reason = (
@@ -141,6 +147,26 @@ class FormulaChecker:
             )
             records = [undecided(one["step"], reason) if one["step"] in differing else one for one in records]
         return self._whole(records, sample, list(zeros))
+
+    def _bases(self) -> List[str]:
+        """The letters whose logarithm changes sign at 1, a in a^x and in ln(a), those first by
+        whose logarithm a step divides."""
+        text = " ".join(part for step in self._steps for part in written_parts(step))
+        found = [name for name in self._others if re.search(_BASE % (name, name), text)]
+        return sorted(found, key=lambda name: not re.search(r"/\s*(?:ln|log|log10|log2)\(\s*%s\s*\)" % name, text))
+
+    def _wrong_below_one(self) -> Optional[Sample]:
+        """A sample with a base between 0 and 1 for which an inequality turns: a^x > b."""
+        for name in self._bases() if self._has_inequalities() else []:
+            values = self._samples.draw(0, False)
+            low, high = self._samples.range_of(name)
+            if values is None or not (low < _BELOW_ONE < high) or self._samples.out_of_time():
+                continue
+            values[name] = _BELOW_ONE
+            result = self._samples.compared(values, [])
+            if result is not None and result["verdict"] == NOT_EQUIVALENT:
+                return Sample(values, result)
+        return None
 
     def _has_inequalities(self) -> bool:
         signs = {sign for step in self._steps for relation in relations_of(step.statement) for sign in relation.signs}
@@ -357,9 +383,15 @@ def _signs_differ(first: Sample, second: Sample) -> List[str]:
     return [name for name in first.values if (first.values[name] > 0) != (second.values[name] > 0)]
 
 
-def _depends_on_signs(right: Sample, wrong: Sample, divisors: Sequence[str]) -> str:
-    """Why an inequality with letters is not settled: dividing by a needs the sign of a."""
+def _depends_on_signs(right: Sample, wrong: Sample, divisors: Sequence[str], bases: Sequence[str]) -> str:
+    """Why an inequality with letters is not settled: dividing by a needs the sign of a, and
+    dividing by ln(a) whether a is above 1."""
     names = _signs_differ(right, wrong)
+    turned = [name for name in bases if (right.values[name] > 1) != (wrong.values[name] > 1)]
+    if turned and not names:
+        name = turned[0]
+        values = [f"{name} = {value_text(one.values[name])}" for one in (right, wrong)]
+        return f"it is right for {values[0]} but not for {values[1]}; pass '{name} > 1' or '{name} < 1' in given"
     shown = names[:1] if len(names) == 1 else list(right.values)
     values = [", ".join(f"{name} = {value_text(one.values[name])}" for name in shown) for one in (right, wrong)]
     advice = "pass the condition on the letters that is meant in given, such as 'a < b'"

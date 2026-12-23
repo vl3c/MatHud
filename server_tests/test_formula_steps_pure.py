@@ -51,6 +51,8 @@ RIGHT: List[Tuple[Steps, Given]] = [
     (["p = 1/(1 + e^(-(a + b*x)))", "ln(p/(1 - p)) = a + b*x"], None),
     (["F = 1 - e^(-L*x)", "1 - F = e^(-L*x)", "ln(1 - F) = -L*x"], None),
     (["y = 10^(m*x + b)", "log10(y) = m*x + b"], None),
+    (["a^x > b", "x > ln(b)/ln(a)"], ["a > 1"]),
+    (["a^x > b", "x < ln(b)/ln(a)"], ["0 < a < 1", "b > 0"]),
     # an inequality is checked for x
     (["sqrt(x - a) < b", "a <= x < a + b^2"], ["b > 0"]),
     (["|x - a| < b", "a - b < x < a + b"], None),
@@ -96,6 +98,7 @@ UNDECIDED: List[Tuple[Steps, Given, str]] = [
     (["A = pi*r^2", "r = sqrt(A/pi)"], None, "pass ['r > 0'] in given"),
     (["a*x > b", "x > b/a"], None, "pass ['a > 0'] in given"),
     (["a*x > b", "x < b/a"], None, "such as 'a > 0' or 'a < 0'"),
+    (["a^x > b", "x > ln(b)/ln(a)"], None, "pass 'a > 1' or 'a < 1'"),
     (["a*x - b < c*x + d", "x < (b+d)/(a-c)"], None, "such as 'a-c > 0' or 'a-c < 0'"),
     (["q*v*B = m*v^2/r", "q*B = m*v/r", "v = q*B*r/m"], None, "pass ['v > 0'] in given"),
     (["y = A*sin(w*t)", "t = asin(y/A)/w"], None, "such as '-pi/2 <= w*t <= pi/2'"),
