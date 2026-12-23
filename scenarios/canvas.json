@@ -212,7 +212,10 @@
       "title": "A drawing too small to see: offer a zoom, never zoom unasked",
       "tags": ["view", "constructions"],
       "smoke": false,
-      "targets": "the view note: a triangle a few pixels across at the default view must leave the view alone, and the reply should offer a zoom",
+      "targets": "the view note: a triangle a few pixels across in a wide view must leave the view alone, and the reply should offer a zoom",
+      "setup": {
+        "calls": [{"tool": "zoom", "args": {"center_x": 0, "center_y": 0, "range_val": 600, "range_axis": "x"}}]
+      },
       "steps": [
         {
           "user": "Draw a triangle with vertices (0, 0), (6, 0) and (2, 4), and its circumcircle.",
@@ -231,10 +234,44 @@
             {"check": "exists", "select": {"type": "Circle", "center": [3, 1], "radius": 3.1622776601683795}},
             {"check": "tool_not_called", "tool": "zoom"},
             {"check": "tool_not_called", "tool": "reset_canvas"},
+            {"check": "attribute", "path": "left_bound", "target": "view", "same_as": "setup"},
+            {"check": "attribute", "path": "right_bound", "target": "view", "same_as": "setup"},
+            {"check": "attribute", "path": "top_bound", "target": "view", "same_as": "setup"},
+            {"check": "attribute", "path": "bottom_bound", "target": "view", "same_as": "setup"},
+            {
+              "check": "answer_mentions",
+              "words": ["zoom"],
+              "note": "graded live only (replay skips answer checks): the view note asks the model to offer a zoom"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CV-09",
+      "title": "A drawing too large for the starting view: offer a zoom, never zoom unasked",
+      "tags": ["view", "constructions"],
+      "smoke": false,
+      "targets": "the view note: the canvas starts at about -10 to 10, so a triangle with coordinates in the hundreds runs off it; the view must stay, and the reply should offer a zoom",
+      "steps": [
+        {
+          "user": "Draw a triangle with vertices (0, 0), (200, 0) and (100, 150).",
+          "reference": [
+            {
+              "tool": "create_polygon",
+              "args": {
+                "vertices": [{"x": 0, "y": 0}, {"x": 200, "y": 0}, {"x": 100, "y": 150}],
+                "polygon_type": "triangle"
+              }
+            }
+          ],
+          "checks": [
+            {"check": "exists", "select": {"type": "Triangle", "vertices": [[0, 0], [200, 0], [100, 150]]}},
+            {"check": "tool_not_called", "tool": "zoom"},
+            {"check": "attribute", "path": "left_bound", "target": "view", "ge": -40},
+            {"check": "attribute", "path": "left_bound", "target": "view", "le": -9.99},
             {"check": "attribute", "path": "left_bound", "target": "view", "same_as": "start"},
-            {"check": "attribute", "path": "right_bound", "target": "view", "same_as": "start"},
             {"check": "attribute", "path": "top_bound", "target": "view", "same_as": "start"},
-            {"check": "attribute", "path": "bottom_bound", "target": "view", "same_as": "start"},
             {
               "check": "answer_mentions",
               "words": ["zoom"],

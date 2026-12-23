@@ -388,7 +388,11 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - `ln (x, 2)` with a space or a power before the base, in a drawing saved before December 2026, is not converted, and that object does not come back.
 - Only `draw_function` and the update tools refuse a color name CSS does not know; the other create tools take any text.
 - An angle's degree label stands far outside its arc for small angles.
-- An implicit curve is drawn over the visible view, and the default view (x from -250 to 250 on a 500 px canvas) is wide for textbook curves.
+- An implicit curve is drawn over the visible view, so one that lies beyond the starting view (about -10 to 10) shows nothing until the user zooms out.
+- Function graphs and curves that run far off the view get no view note, and neither do circle arcs.
+- A free-standing label that is too small to draw when the canvas first shows it (loaded or reloaded far zoomed out) stays hidden after zooming in, because its empty drawing is cached.
+- An angle's arc and label are misplaced after zooming far out (or in) and back.
+- A page opened without any width (a minimized window) starts at one pixel per unit until the view is reset.
 - Two points on the same spot need their names to be told apart: a figure drawn there without a name that spells its points (`CH`) goes on the older one. `create_graph` always takes the older one.
 - `convert` does not know `knot`, `rpm`, `light-year` or a spelled-out `degrees Celsius`.
 

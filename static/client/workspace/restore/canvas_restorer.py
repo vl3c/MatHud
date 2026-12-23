@@ -34,6 +34,7 @@ from workspace.restore.points import (
 )
 from workspace.restore.polygons import ordered_polygon_restorer, restore_rectangle, restore_triangle
 from workspace.restore.saved_item import SavedItem
+from workspace.restore.saved_view import restore_saved_view
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
@@ -111,6 +112,7 @@ class CanvasRestorer:
             self._report_unknown_lists(state)
             self.canvas.clear()
             self._restore_view(state)
+            self._restore_coordinate_system(state)
             for bucket, restore_item in RESTORE_STEPS:
                 self._restore_items(bucket, state.get(bucket), restore_item)
             self._settle()
@@ -129,6 +131,13 @@ class CanvasRestorer:
             self._report(f"{len(state[key])} {key} (this version does not know them)")
 
     def _restore_view(self, state: Dict[str, Any]) -> None:
+        """The zoom and pan, before the objects: labels and curves read the zoom level."""
+        try:
+            restore_saved_view(self.canvas, state)
+        except Exception as exc:
+            self._report(f"the zoom and pan ({exc})")
+
+    def _restore_coordinate_system(self, state: Dict[str, Any]) -> None:
         """The coordinate system (cartesian for older saves without one) and the Cartesian grid's visibility."""
         try:
             coordinate_systems = self.canvas.coordinate_system_manager

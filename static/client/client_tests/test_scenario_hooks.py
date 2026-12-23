@@ -131,14 +131,14 @@ class TestScenarioHookCanvas(unittest.TestCase):
 
     def test_reset_restores_the_polar_grid_spacing(self) -> None:
         polar_grid = self.canvas.coordinate_system_manager.polar_grid
-        default_spacing = polar_grid._default_radial_spacing
+        starting_spacing = polar_grid._current_radial_spacing
         polar_grid._current_radial_spacing = 0.2  # as after zooming in (Canvas.reset leaves it, K25)
 
         self.assertEqual(build_inspection(self.canvas)["polar_radial_spacing"], 0.2)
         reset_canvas_session(self.canvas)
 
-        self.assertEqual(polar_grid._current_radial_spacing, default_spacing)
-        self.assertEqual(build_inspection(self.canvas)["polar_radial_spacing"], default_spacing)
+        self.assertEqual(polar_grid._current_radial_spacing, starting_spacing)
+        self.assertEqual(build_inspection(self.canvas)["polar_radial_spacing"], starting_spacing)
 
     def test_reset_rewinds_point_name_hints(self) -> None:
         self._run(_call("create_point", x=1, y=1, name="K"))

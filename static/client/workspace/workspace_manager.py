@@ -25,6 +25,7 @@ import json
 from browser import ajax, window
 from tools.json_safe import loads_json
 from workspace.restore.canvas_restorer import CanvasRestorer, describe_problems
+from workspace.restore.saved_view import SAVED_VIEW_KEY, view_to_save
 from workspace.saved_notation import conversion_note, in_current_notation, with_notation
 
 if TYPE_CHECKING:
@@ -103,6 +104,7 @@ class WorkspaceManager:
         state: Dict[str, Any] = self.canvas.get_canvas_state()
         # Bars are derived from their plot, which rebuilds them on load.
         state.pop("Bars", None)
+        state[SAVED_VIEW_KEY] = view_to_save(self.canvas)
         marked: Dict[str, Any] = with_notation(state)
         return marked
 

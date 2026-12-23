@@ -22,6 +22,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple, cast
 
 
+from constants import STARTING_VIEW_HALF_RANGE
 from drawables.position import Position
 
 if TYPE_CHECKING:
@@ -37,7 +38,7 @@ class CoordinateMapper:
     Attributes:
         canvas_width (float): Canvas viewport width in pixels
         canvas_height (float): Canvas viewport height in pixels
-        scale_factor (float): Current zoom level (1.0 = normal scale)
+        scale_factor (float): Current zoom level, in screen pixels per math unit
         offset (Position): Current pan offset in screen pixels
         origin (Position): Canvas center point in screen coordinates
         zoom_point (Position): Center point for zoom operations
@@ -172,12 +173,22 @@ class CoordinateMapper:
         self.offset.y += dy
 
     def reset_transformations(self) -> None:
-        """Reset all transformations to default state."""
+        """Reset all transformations to the neutral state: one pixel per unit, origin in the center."""
         self.scale_factor = 1.0
         self.offset = Position(0, 0)
         self.origin = Position(self.canvas_width / 2, self.canvas_height / 2)
         self.zoom_point = Position(0, 0)
         self.zoom_direction = 0
+
+    def show_starting_view(self) -> None:
+        """Show the view the canvas starts with: at least -10 to 10 on both axes, origin in the center.
+
+        A canvas without a size yet (hidden page) keeps the neutral one pixel per unit.
+        """
+        self.reset_transformations()
+        if self.canvas_width > 0 and self.canvas_height > 0:
+            half_range = STARTING_VIEW_HALF_RANGE
+            self.set_visible_bounds(-half_range, half_range, half_range, -half_range)
 
     def set_visible_bounds(self, left_bound: float, right_bound: float, top_bound: float, bottom_bound: float) -> None:
         """Fit the viewport to the requested math bounds while preserving aspect ratio.
