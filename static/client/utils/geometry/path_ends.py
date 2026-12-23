@@ -8,16 +8,16 @@ from __future__ import annotations
 import math
 from typing import List, Optional
 
-from utils.geometry.path_samples import FAR, FLATNESS, SHARP_TURN, Box, MovingFigure, SampleRun, turn_at, with_middles
+from utils.geometry.path_samples import FLATNESS, SHARP_TURN, Box, MovingFigure, SampleRun, turn_at, with_middles
 from utils.geometry.path_shapes import distance
 
 # A turning point far away is a pole, if looking closer this often finds places so many times farther
 _POLE_ROUNDS = 12
 _POLE_GROWTH = 100.0
-# A piece leads to infinity slowly, as ln(x) at 0, if it goes about as far each time that the distance to
-# its last value is quartered. (Towards a root's end it gets slower and slower)
+# A piece leads to infinity slowly, as ln(x) or 1/sqrt(x) at 0, if it goes about as far or farther each time
+# that the distance to its last value is quartered. (Towards the end of sqrt(x) it gets slower and slower)
 _SLOW_MULTIPLES = (3.0, 15.0, 63.0, 255.0)
-_SLOW_EVENNESS = 0.8
+_SLOW_EVENNESS = 0.9
 
 
 class Ends:
@@ -57,7 +57,7 @@ class Ends:
         return self._box.is_far(first.place) or self._grows_slowly(run)
 
     def _grows_slowly(self, run: SampleRun) -> bool:
-        """Whether it comes as ln(x) does from 0: from ever farther away, but never very far."""
+        """Whether it comes from ever farther away, but does not get very far: ln(x) or 1/sqrt(x) from 0."""
         end = run[0].value
         step = abs(run[1].value - end)
         samples = [next((each for each in run if abs(each.value - end) >= m * step), None) for m in _SLOW_MULTIPLES]
@@ -69,7 +69,7 @@ class Ends:
             rates.append(float(distance(here.place, there.place)) / quarterings)
         places = [sample.place for sample in samples if sample is not None]
         is_straight = all(turn_at(*places[index : index + 3]) < SHARP_TURN for index in range(len(places) - 2))
-        return is_straight and min(rates) > max(_SLOW_EVENNESS * max(rates), FLATNESS * self._box.size)
+        return is_straight and rates[0] > max(_SLOW_EVENNESS * max(rates), FLATNESS * self._box.size)
 
 
 def split_at_poles(runs: List[SampleRun], figure: MovingFigure, start: float, box: Box) -> List[SampleRun]:
@@ -79,7 +79,7 @@ def split_at_poles(runs: List[SampleRun], figure: MovingFigure, start: float, bo
         begin = 0
         for index in range(1, len(run) - 1):
             before, here, after = (box.reach_of(sample) for sample in run[index - 1 : index + 2])
-            if here > FAR * box.size and before <= here > after:
+            if here > box.far and before <= here > after:
                 pole = _pole_near(run[index - 1 : index + 2], figure, start, box)
                 if pole is not None:
                     end = index + 1 if pole > run[index].value else index

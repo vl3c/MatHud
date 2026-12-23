@@ -15,8 +15,9 @@ from utils.geometry.path_shapes import Vec, extent
 FLATNESS = 6e-4
 # A turn of more than this (in radians) may be a corner, which a step can cut off far more than a bend
 SHARP_TURN = 0.5
-# Places farther away than this many times the size are on their way to infinity
-FAR = 20.0
+# Places farther away than this many times the size, and than this many views, are on their way to infinity
+_FAR = 20.0
+_FAR_OUT_OF_VIEW = 3.0
 # A place this many times the size away is infinity, met but for rounding
 _INFINITE = 1e9
 _NO_SIZE = 1e-9
@@ -90,11 +91,18 @@ def moves_at_all(places: Sequence[Vec], view_size: float) -> bool:
 
 
 class Box:
-    """Where most of the path is, and how large that is."""
+    """Where most of the path is, and how large that is.
 
-    def __init__(self, center: Vec, size: float) -> None:
+    Attributes:
+        center: The middle of it
+        size: The larger side
+        far: The distance from the center at which a place is on its way to infinity
+    """
+
+    def __init__(self, center: Vec, size: float, view_size: float) -> None:
         self.center = center
         self.size = size
+        self.far = max(_FAR * size, _FAR_OUT_OF_VIEW * view_size)
 
     def scale_at(self, place: Vec) -> float:
         """What is large there: the size of the path, and more on a way that leads far from it."""
@@ -111,7 +119,7 @@ class Box:
         return self.scale_at(sample.place) if sample.place is not None else math.inf
 
     def is_far(self, place: Vec) -> bool:
-        return self.scale_at(place) > FAR * self.size
+        return self.scale_at(place) > self.far
 
     def scale_of(self, here: Vec, there: Vec) -> float:
         return min(self.scale_at(here), self.scale_at(there))
@@ -127,4 +135,4 @@ def middle_box(places: Sequence[Vec], view_size: float) -> Box:
         low, high = numbers[tenth], numbers[-1 - tenth]
         center.append((low + high) / 2)
         middle, whole = max(middle, high - low), max(whole, numbers[-1] - numbers[0])
-    return Box((center[0], center[1]), middle if middle > _NO_SIZE * view_size else whole)
+    return Box((center[0], center[1]), middle if middle > _NO_SIZE * view_size else whole, view_size)

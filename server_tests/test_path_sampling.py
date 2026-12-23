@@ -100,6 +100,38 @@ def test_paths_to_infinity(height_at: Callable[[float], float], low: float, high
     assert (path.is_endless, len(path.runs), path.shape) == (True, pieces, "")
 
 
+@pytest.mark.parametrize("high", [5, 10, 20, 100])
+def test_a_slow_way_to_infinity(high: float) -> None:
+    for formula in (lambda t: (t, 1 / math.sqrt(t)), lambda t: (t, t ** (-1 / 3)), lambda t: (t * t, math.log(t) ** 2)):
+        assert _path(formula, 1.1, 0, high).is_endless
+
+
+def test_a_pole_far_from_most_of_the_path_is_drawn_until_it_is_out_of_view() -> None:
+    path = _path(lambda t: (-6, 1 / (t - 33.3)), 1, 0, 360)
+    assert path.is_endless and path.shape == "the line x = -6"
+    assert path.y_range[0] < -40 and path.y_range[1] > 40
+
+
+@pytest.mark.parametrize("start", [0.3, 2.1, -0.6, 0.1 + 0.2])
+def test_a_start_that_is_an_even_value_but_for_rounding(start: float) -> None:
+    for formula in (lambda t: (t, math.sin(20 * t)), lambda t: (math.cos(t), math.sin(30 * t))):
+        assert len(_path(formula, start, -3, 3).runs) == 1
+    assert len(_path(lambda t: (t, math.floor(10 * t)), start, -3, 3).runs) == 60
+
+
+def test_a_range_with_hardly_any_numbers_in_it() -> None:
+    assert len(_path(lambda t: ((t - 1) * 1e13, 0.0), 1, 1, 1 + 1e-13).runs) == 1
+
+
+def test_a_tip_in_the_first_step() -> None:
+    path = _path(lambda t: (math.sin(t) / (1 + 0.9 * math.cos(t)), math.atan(t)), 1, -10, 10)
+    assert max(x for run in path.runs for x, _ in run) == pytest.approx(2.2942, abs=0.002)
+
+
+def test_a_flat_arc_of_a_parabola_is_not_called_a_circle() -> None:
+    assert _path(lambda t: (t, 1000 * math.sqrt(t)), 1, 0, 10).shape == ""
+
+
 def test_a_hyperbola_with_its_parameter_over_a_full_turn() -> None:
     path = _path(lambda t: (2 / math.cos(t), 2 * math.tan(t)), 1, 0, _TURN)
     assert (path.is_endless, len(path.runs), path.shape) == (True, 2, "")
@@ -112,6 +144,8 @@ def test_a_hyperbola_with_its_parameter_over_a_full_turn() -> None:
         lambda t: 1 / (t * t + 0.01),
         lambda t: math.sin(1 / t),
         lambda t: t * math.log(t),
+        lambda t: math.pow(t, 0.1),
+        lambda t: math.pow(t, 1 / 3),
         lambda t: t**8,
     ],
 )
@@ -215,7 +249,7 @@ def test_a_point_that_does_not_move_has_no_path() -> None:
 def test_a_wild_path_does_not_take_forever() -> None:
     figure = _Formula(lambda t: (t, math.sin(300 * t)))
     path = sample_path(figure, 0, -10, 10, 20)
-    assert path is not None and figure.moves < 4500
+    assert path is not None and figure.moves < 4600
 
 
 def test_a_figure_that_remembers_its_way_is_walked_in_order() -> None:

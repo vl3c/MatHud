@@ -7,6 +7,7 @@ from typing import Any, List
 
 from drawables.undefined import is_undefined
 from expressions import compiled_expression
+from managers import locus_manager
 from rendering.helpers.locus_renderer import render_locus_helper
 from rendering.signature_state import signature_state
 
@@ -89,6 +90,24 @@ class TestLoci(_FollowingCase):
         self.managers.parameter_manager.apply_live_value("b", 2)
         self.managers.parameter_manager.settle(["b"])
         self.assertEqual(self.locus().shape, "the line y = 2")
+
+    def test_a_path_that_cannot_be_calculated_is_hidden_with_a_note(self) -> None:
+        self.add_midpoint_on_circle()
+        self.trace("M", "P")
+
+        def fail(*args: Any) -> None:
+            raise ZeroDivisionError("no way")
+
+        works = locus_manager.sample_path
+        locus_manager.sample_path = fail
+        try:
+            result = str(self.ok("translate_object", name="B", x_offset=2, y_offset=0))
+        finally:
+            locus_manager.sample_path = works
+        self.assertIn("The path L1 of M is hidden now, because it could not be calculated (no way)", result)
+        self.assertTrue(is_undefined(self.locus()))
+        self.ok("translate_object", name="B", x_offset=-2, y_offset=0)
+        self.assertEqual(self.locus().shape, "the circle with centre (3, 0) and radius 2")
 
     def test_hidden_without_a_path_and_shown_again(self) -> None:
         self.add_midpoint_on_circle()

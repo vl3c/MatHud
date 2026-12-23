@@ -14,6 +14,8 @@ Run = Tuple[Vec, ...]
 # Tolerance, for the path's size, of a path that is a line or a circle
 SAME_SHAPE = 1e-6
 _ROUNDING = 1e-11
+# An arc with a radius so many times its length may as well be of a parabola
+_FLATTEST_ARC = 20.0
 _LARGEST_LINE = 1e9
 _LINE_PARTS = 8
 
@@ -46,7 +48,9 @@ def describe_shape(runs: Sequence[Run]) -> str:
         return f"the line {_line_text(first, dx, dy, size)}" if is_line else ""
     center = _circle_center(first, second, third)
     radius = distance(center, first)
-    if any(abs(distance(center, place) - radius) > SAME_SHAPE * size for place in places):
+    if radius > _FLATTEST_ARC * size or any(
+        abs(distance(center, place) - radius) > SAME_SHAPE * size for place in places
+    ):
         return ""
     x, y = (_number(value, radius) for value in center)
     return f"the circle with centre ({x}, {y}) and radius {radius:.6g}"

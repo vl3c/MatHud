@@ -66,6 +66,8 @@ _BARELY_SHORTER = 0.8
 _JUMP_HALVINGS = 4
 _LEFT_OF_A_JUMP = 0.6
 _RUNNING_APART = 1.5
+# Values closer than this part of the range are one value
+_SAME_VALUE = 1e-9
 # A gap narrower than this part of an even step is a single missing value
 _PINHOLE = 1e-3
 # Waves that fit between the evenly spaced places are found by asking off the middle of some steps
@@ -117,9 +119,9 @@ def sample_path(
     Returns:
         None if the point is nowhere, or always at one place
     """
-    start = min(max(start, low), high)
     detail = _ROUGH if is_rough else _FINE_WITH_MEMORY if figure.remembers else _FINE
-    values = [low + (high - low) * step / detail.steps for step in range(detail.steps)] + [high]
+    values = _even_values(low, high, detail.steps)
+    start = _one_of(values, min(max(start, low), high))
     first = asked(figure, start)
     upward = _chain(figure, first, [value for value in values if value > start])
     downward = _chain(figure, first, [value for value in reversed(values) if value < start])
@@ -149,6 +151,19 @@ def sample_path(
     runs = _closed([_places(run) for run in sampled], box.size)
     near = [tuple(place for place in run if not is_endless or not box.is_far(place)) for run in runs]
     return SampledPath(runs, x_range, y_range, is_endless, describe_shape([run for run in near if run]))
+
+
+def _even_values(low: float, high: float, steps: int) -> List[float]:
+    """The values of so many even steps, the first and the last one cut in two: nothing before or after
+    them would tell of a corner inside."""
+    step = (high - low) / steps
+    return [low, low + step / 2] + [low + step * number for number in range(1, steps)] + [high - step / 2, high]
+
+
+def _one_of(values: Sequence[float], start: float) -> float:
+    """The value that is the start but for rounding, or the start: no step is as small as rounding."""
+    nearest = min(values, key=lambda value: abs(value - start))
+    return nearest if abs(nearest - start) <= _SAME_VALUE * (values[-1] - values[0]) else start
 
 
 def _places(run: SampleRun) -> Run:
@@ -199,6 +214,11 @@ class _Step:
             self.halvings = parent.halvings + 1
             if parent.length > 0 and self.length > _BARELY_SHORTER * parent.length:
                 self.stuck, self.stuck_from = parent.stuck + 1, parent.stuck_from
+
+    @property
+    def has_a_middle(self) -> bool:
+        """Whether there is a number between its two values."""
+        return (self.here.value + self.there.value) / 2 not in (self.here.value, self.there.value)
 
     @property
     def is_a_jump(self) -> bool:
@@ -290,7 +310,7 @@ class _CloserLook:
 
     def _needs_middle(self, step: _Step) -> bool:
         here, there = step.here.place, step.there.place
-        if step.halvings >= self._detail.end_halvings or (here is None and there is None):
+        if step.halvings >= self._detail.end_halvings or (here is None and there is None) or not step.has_a_middle:
             return False
         is_deep = step.halvings >= self._detail.bend_halvings
         if here is None or there is None:

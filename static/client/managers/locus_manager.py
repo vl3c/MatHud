@@ -157,11 +157,16 @@ class LocusManager:
         if locus.figure_text in ((text, _ROUGH + text) if is_rough else (text,)) or (is_rough and is_slow):
             return False
         was_hidden = locus.undefined
-        locus.show_path(self._sampled(locus, is_rough), _ROUGH + text if is_rough else text)
+        path, failure = None, ""
+        try:
+            path = self._sampled(locus, is_rough)
+        except Exception as exc:
+            failure = f"it could not be calculated ({exc})"
+        locus.show_path(path, _ROUGH + text if is_rough else text)
         if locus.undefined:
             note_hidden_by_construction()
             if not was_hidden:
-                reason = self._why_still(locus)
+                reason = failure or self._why_still(locus)
                 self._note(f"The path {locus.name} of {locus.point.name} is hidden now, because {reason}.", live)
         elif was_hidden:
             self._note(f"The path {locus.name} of {locus.point.name} is shown again.", live)
