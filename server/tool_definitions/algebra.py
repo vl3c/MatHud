@@ -35,7 +35,7 @@ ALGEBRA_TOOLS: List[Dict[str, Any]] = [
                 "properties": {
                     "expression": {
                         "type": "string",
-                        "description": "The mathematical expression represented as a string. Examples: '(x+1)^2', '2/(x^2-1)', '(3x+5)/((x+1)(x+2))'. Standard syntax: call every function with parentheses (sin(x), ln(x)) and write products with * or a number before a letter (2x, x*e^x). A plotted function is read by name, as f(x) or f(x+h), and a point's coordinates as A.x and A.y.",
+                        "description": "The mathematical expression represented as a string. Examples: '(x+1)^2', '2/(x^2-1)', '(3x+5)/((x+1)(x+2))'. Standard syntax: call every function with parentheses (sin(x), ln(x), log(x) for base 10) and write products with * or a number before a letter (2x, x*e^x). A plotted function is read by name, as f(x) or f(x+h), and a point's coordinates as A.x and A.y.",
                     },
                     "variable": {
                         "type": ["string", "null"],
@@ -77,7 +77,7 @@ ALGEBRA_TOOLS: List[Dict[str, Any]] = [
                 "properties": {
                     "equation": {
                         "type": "string",
-                        "description": "The equation or inequality as a string. Examples: 'x^2 - 1 = 0', 'x^2 - 5x + 6 < 0', '|x - 1| >= 2', '(x-1)/(x+2) > 0'. Standard syntax only: call every function with parentheses (sin(x), ln(x)), write products with * or a number before a letter (2x, x*e^x), use e^x or exp(x), and |x| or abs(x); other spellings are refused with a hint. A plotted function is read by name, as f(x) or f(x+h), and a point's coordinates as A.x and A.y.",
+                        "description": "The equation or inequality as a string. Examples: 'x^2 - 1 = 0', 'x^2 - 5x + 6 < 0', '|x - 1| >= 2', '(x-1)/(x+2) > 0'. Standard syntax only: call every function with parentheses (sin(x), ln(x), log(x) for base 10), write products with * or a number before a letter (2x, x*e^x), use e^x or exp(x), and |x| or abs(x); other spellings are refused with a hint. A plotted function is read by name, as f(x) or f(x+h), and a point's coordinates as A.x and A.y.",
                     },
                     "variable": {"type": "string", "description": "The variable to solve for. Example: 'x'"},
                     "interval": {
@@ -163,7 +163,7 @@ ALGEBRA_TOOLS: List[Dict[str, Any]] = [
                             "numbers'; no commas, no side computations such as the discriminant, and no systems of equations. "
                             "Formulas: write a*t, not at. Example: "
                             "['sqrt(x+2) = x', 'x + 2 = x^2', 'x = 2 or x = -1', 'x = 2']. Standard syntax only: call "
-                            "every function with parentheses (sin(x), ln(x), log10(x)), write products with * or a "
+                            "every function with parentheses (sin(x), ln(x), log(x) for base 10), write products with * or a "
                             "number before a letter (2x, x*e^x), use e^x or exp(x), and |x| or abs(x); other "
                             "spellings are refused with a hint. Angles are in radians (30° is allowed). A plotted "
                             "function is read by name, as f(x) or f(x+h), and a point's coordinates as A.x and A.y."
@@ -198,7 +198,7 @@ ALGEBRA_TOOLS: List[Dict[str, Any]] = [
                 "properties": {
                     "expression": {
                         "type": "string",
-                        "description": "The function as an expression in the variable. Examples: 'e^x', 'sin(x)', 'ln(1+x)', '1/(1-x)'. Standard syntax only: call every function with parentheses (sin(x), ln(x)), write products with * or a number before a letter (2x, x*e^x), use e^x or exp(x), and |x| or abs(x), and put a product in a denominator in parentheses (1/((1-x)(1+x)), as 1/(1-x)(1+x) is ambiguous); other spellings are refused with a hint. A plotted function is read by name, as f(x) or f(x+h), and a point's coordinates as A.x and A.y.",
+                        "description": "The function as an expression in the variable. Examples: 'e^x', 'sin(x)', 'ln(1+x)', '1/(1-x)'. Standard syntax only: call every function with parentheses (sin(x), ln(x), log(x) for base 10), write products with * or a number before a letter (2x, x*e^x), use e^x or exp(x), and |x| or abs(x), and put a product in a denominator in parentheses (1/((1-x)(1+x)), as 1/(1-x)(1+x) is ambiguous); other spellings are refused with a hint. A plotted function is read by name, as f(x) or f(x+h), and a point's coordinates as A.x and A.y.",
                     },
                     "variable": {"type": "string", "description": "The function's variable. Example: 'x'"},
                     "point": {

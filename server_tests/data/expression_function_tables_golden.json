@@ -1,12 +1,12 @@
 {
  "aliases": {
   "1e3ln(x)": [
-   "'1e3*log(x)'",
-   "'1e3*log(x)'"
+   "'1e3*ln(x)'",
+   "'1e3*ln(x)'"
   ],
   "2.5ln(x)": [
-   "'2.5*log(x)'",
-   "'2.5*log(x)'"
+   "'2.5*ln(x)'",
+   "'2.5*ln(x)'"
   ],
   "2abs(x)": [
    "'2*abs(x)'",
@@ -273,12 +273,12 @@
    "'2*limit(x)'"
   ],
   "2ln(x)": [
-   "'2*log(x)'",
-   "'2*log(x)'"
+   "'2*ln(x)'",
+   "'2*ln(x)'"
   ],
   "2ln(x) + sine(x)": [
-   "'2*log(x) + sin(x)'",
-   "'2*log(x) + sin(x)'"
+   "'2*ln(x) + sin(x)'",
+   "'2*ln(x) + sin(x)'"
   ],
   "2log(x)": [
    "'2*log(x)'",
@@ -3089,24 +3089,24 @@
    "'limx'"
   ],
   "ln": [
-   "'log'",
-   "'log'"
+   "'ln'",
+   "'ln'"
   ],
   "ln (x)": [
-   "'log (x)'",
-   "'log (x)'"
+   "'ln (x)'",
+   "'ln (x)'"
   ],
   "ln(ln(x))": [
-   "'log(log(x))'",
-   "'log(log(x))'"
+   "'ln(ln(x))'",
+   "'ln(ln(x))'"
   ],
   "ln(x)": [
-   "'log(x)'",
-   "'log(x)'"
+   "'ln(x)'",
+   "'ln(x)'"
   ],
   "ln(x)+ln(y)": [
-   "'log(x)+log(y)'",
-   "'log(x)+log(y)'"
+   "'ln(x)+ln(y)'",
+   "'ln(x)+ln(y)'"
   ],
   "ln2": [
    "'ln2'",
@@ -3129,8 +3129,8 @@
    "'log (x)'"
   ],
   "log(ln(x))": [
-   "'log(log(x))'",
-   "'log(log(x))'"
+   "'log(ln(x))'",
+   "'log(ln(x))'"
   ],
   "log(x)": [
    "'log(x)'",
@@ -4733,8 +4733,8 @@
    "'x*limit'"
   ],
   "x*ln": [
-   "'x*log'",
-   "'x*log'"
+   "'x*ln'",
+   "'x*ln'"
   ],
   "x*log": [
    "'x*log'",
@@ -4977,8 +4977,8 @@
    "'xstd(1)'"
   ],
   "θ2ln(x)": [
-   "'θ2*log(x)'",
-   "'θ2*log(x)'"
+   "'θ2*ln(x)'",
+   "'θ2*ln(x)'"
   ]
  },
  "curve_values": {
@@ -5202,10 +5202,20 @@
    "EXCEPTION TypeError",
    "EXCEPTION TypeError"
   ],
-  "log": [
+  "ln": [
    "-1.3862943611198906",
    "-0.6931471805599453",
    "0.6931471805599453"
+  ],
+  "ln/2": [
+   "EXCEPTION TypeError",
+   "EXCEPTION TypeError",
+   "EXCEPTION TypeError"
+  ],
+  "log": [
+   "-0.6020599913279624",
+   "-0.3010299956639812",
+   "0.3010299956639812"
   ],
   "log/2": [
    "-2.0",
@@ -6086,7 +6096,8 @@
    "floor": "math.floor",
    "gamma": "math.gamma",
    "inf": "const:inf",
-   "log": "math.log",
+   "ln": "local:ln",
+   "log": "local:log",
    "log10": "math.log10",
    "log2": "math.log2",
    "max": "builtins.max",
@@ -6151,7 +6162,8 @@
    "is_prime": "utils.algebra.integer_functions.is_prime",
    "lcm": "utils.algebra.integer_functions.lcm",
    "limit": "utils.calculus.limits.limit",
-   "log": "math.log",
+   "ln": "local:ln",
+   "log": "local:log",
    "log10": "math.log10",
    "log2": "math.log2",
    "max": "builtins.max",
@@ -6240,6 +6252,7 @@
    "is_prime",
    "lcm",
    "limit",
+   "ln",
    "log",
    "log10",
    "log2",
@@ -6398,9 +6411,6 @@
    "sqrt",
    "tan",
    "tanh"
-  ],
-  "word_aliases": {
-   "ln": "log"
-  }
+  ]
  }
 }

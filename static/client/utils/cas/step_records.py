@@ -10,6 +10,11 @@ from utils.cas.equivalence import EQUIVALENT, NOT_EQUIVALENT, UNDECIDED
 LOSES = "loses_solutions"
 GAINS = "gains_solutions"
 
+# Why a step that is right for log read as ln is undecided
+NATURAL_LOG_DOUBT = (
+    "log is the logarithm to base 10 here, and the step is right for the natural logarithm; write ln(...)"
+)
+
 NUMERIC = "numeric"
 NEITHER = "none"
 

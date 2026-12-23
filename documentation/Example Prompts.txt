@@ -228,6 +228,8 @@ What is the derivative of x^3 + 2x - 1 with respect to x?
 Find the derivative of sin(x)*cos(x).
 Differentiate x³ − 2x and simplify sin²(θ) + cos²(θ). (Math symbols such as ×, ÷, −, x², sin⁻¹(x), π, ∞ and Greek letters are understood.)
 Evaluate 2πr for r = 3.
+Evaluate log(1000), ln(e^2) and log(8, 2). (log is base 10, ln natural and log(x, b) base b: 3, 2 and 3.)
+The H+ concentration is 3.2e-5 mol/L; what is the pH, -log(c)? (About 4.49, with log to base 10.)
 Calculate the integral of 2x from x=0 to x=3.
 What is the integral of 1/x^2 from x=-1 to x=1? (The integrand is singular at 0, so this is reported as an improper integral.)
 Numerically integrate 1/sqrt(x) from 0 to 1 with the midpoint rule and report any warning.
@@ -271,7 +273,7 @@ Compute (combinations(10, 4) / combinations(6, 2)) * permutations(3).
 Which step is wrong: (x+1)^2 - 1, x^2 + 1 - 1, x^2? (Step 2: step 2 - step 1 = -2*x, and at x = 1 the steps are 3 and 1.)
 Check my working: (x+1)^2 - 1, x^2 + 2x + 1 - 1, x^2 + 2x, x(x+2).
 Is sin(x)^2/(1 - cos(x)) equivalent to 1 + cos(x)?
-Did I make a mistake going from log(x^2) to 2log(x)? (Equivalent where both are defined; 2log(x) is undefined for x < 0.)
+Did I make a mistake going from ln(x^2) to 2ln(x)? (Equivalent where both are defined; 2ln(x) is undefined for x < 0.)
 Verify each step: (a + b)^2, a^2 + 2a*b + b^2, a^2 + b^2. (Write 2a*b: 2ab is read as the one variable ab.)
 Before you present a long simplification, check your own steps with check_steps. (Write a chain a = b = c as a, b, c.)
 Check my solution: x^2 = 4x, so x = 4. (Step 2 loses x = 0, by dividing by x.)
@@ -291,7 +293,7 @@ Solve the system sin(x) + y = 1 and x^2 + y^2 = 4 numerically.
 Numerically solve exp(x) + y = 3 and x - y = 0.
 Find where the circle x^2 + y^2 = 4 intersects the curve y = sin(x).
 Solve the transcendental equation x*exp(x) = 1.
-Numerically solve the system log(x) + y = 2 and x + log(y) = 2.
+Numerically solve the system ln(x) + y = 2 and x + ln(y) = 2.
 
 # Linear Algebra
 Evaluate the linear algebra expression with A=[[1,2],[3,4]] and B=[[5,6],[7,8]]: inv(A) * B.

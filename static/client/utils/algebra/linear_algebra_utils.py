@@ -68,6 +68,7 @@ class LinearAlgebraUtils:
         "atan",
         "sqrt",
         "exp",
+        "ln",
         "log",
         "abs",
         "pow",

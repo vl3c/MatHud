@@ -53,8 +53,8 @@ class TestCasKnownAnswers(unittest.TestCase):
         points = [0.5, 2.0, 3.7]
         self.assert_same_function(derivative("ln(x)", "x"), "1/x", points)
         self.assert_same_function(derivative("2ln(x)", "x"), "2/x", points)
-        self.assert_same_function(derivative("log2(x)", "x"), "1/(x*log(2))", points)
-        self.assert_same_function(derivative("log(x, 2)", "x"), "1/(x*log(2))", points)
+        self.assert_same_function(derivative("log2(x)", "x"), "1/(x*ln(2))", points)
+        self.assert_same_function(derivative("log(x, 2)", "x"), "1/(x*ln(2))", points)
         self.assert_same_function(derivative("ln(sin(x))", "x"), "cos(x)/sin(x)", [0.5, 1.2])
         self.assert_same_function(derivative("sgn(x)*x^2", "x"), "2*abs(x)", [-1.5, 0.7, 2.0])
 
@@ -62,9 +62,10 @@ class TestCasKnownAnswers(unittest.TestCase):
         # math.js has no ln or sgn; the numeric checks of every tool must still read them
         from utils.cas.symbolic_checks import SymbolicChecks
 
-        self.assertIs(SymbolicChecks.equivalent("x*ln(x)", "x*log(x)"), True)
+        self.assertIs(SymbolicChecks.equivalent("x*ln(x)", "x*log(x)*ln(10)"), True)
         self.assertIs(SymbolicChecks.equivalent("sgn(x)*x", "abs(x)"), True)
         self.assertIs(SymbolicChecks.equivalent("ln(x)", "log(x, 10)"), False)
+        self.assertIs(SymbolicChecks.equivalent("log(x)", "log(x, 10)"), True)
 
     def test_unknown_function_is_refused(self) -> None:
         result = derivative("foo(x)", "x")
@@ -75,7 +76,7 @@ class TestCasKnownAnswers(unittest.TestCase):
 
     def test_antiderivatives(self) -> None:
         points = [0.5, 2.0, 3.0]
-        self.assert_same_function(integral("x^3*ln(x)", "x"), "x^4*log(x)/4 - x^4/16", points)
+        self.assert_same_function(integral("x^3*ln(x)", "x"), "x^4*ln(x)/4 - x^4/16", points)
         self.assert_antiderivative(integral("ln(x)", "x"), "ln(x)", points)
         self.assert_antiderivative(integral("2ln(x)", "x"), "2ln(x)", points)
 
@@ -184,7 +185,8 @@ class TestCasKnownAnswers(unittest.TestCase):
     def test_spurious_roots_are_dropped(self) -> None:
         self.assertEqual(real_roots(solve("x/(x-1)=2", "x")), [2.0])
         self.assertEqual(real_roots(solve("(x^2-1)/(x-1)=0", "x")), [-1.0])
-        self.assertEqual(real_roots(solve("log(x)+log(x-1)=log(6)", "x")), [3.0])
+        self.assertEqual(real_roots(solve("ln(x)+ln(x-1)=ln(6)", "x")), [3.0])
+        self.assertEqual(real_roots(solve("log(x)+log(x-3)=1", "x")), [5.0])
 
     def test_duplicate_roots_are_merged(self) -> None:
         self.assertEqual(real_roots(solve("e^(2*x)-3*e^x+2=0", "x")), [0.0, round(math.log(2), 9)])

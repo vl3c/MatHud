@@ -26,6 +26,7 @@ from browser import ajax, window
 from tools.json_safe import loads_json
 from workspace.restore.canvas_restorer import CanvasRestorer, describe_problems
 from workspace.restore.saved_view import SAVED_VIEW_KEY, view_to_save
+from workspace.saved_notation import conversion_note, in_current_notation, with_notation
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
@@ -99,19 +100,21 @@ class WorkspaceManager:
         return payload
 
     def snapshot_canvas_state(self) -> Dict[str, Any]:
-        """The canvas state as a saved workspace stores it (the browser-storage backup uses it too)."""
+        """The canvas state as a saved workspace stores it (the browser-storage backup and /export use it too)."""
         state: Dict[str, Any] = self.canvas.get_canvas_state()
         # Bars are derived from their plot, which rebuilds them on load.
         state.pop("Bars", None)
         state[SAVED_VIEW_KEY] = view_to_save(self.canvas)
-        return state
+        marked: Dict[str, Any] = with_notation(state)
+        return marked
 
     def restore_canvas_state(self, state: Dict[str, Any]) -> List[str]:
         """Replace the canvas with a state from ``snapshot_canvas_state``, as one undo step.
 
+        A state in an older notation is converted first (``workspace.saved_notation``).
         Returns what could not be restored; ``describe_problems`` words it for the user.
         """
-        problems: List[str] = CanvasRestorer(self.canvas).restore(state)
+        problems: List[str] = CanvasRestorer(self.canvas).restore(in_current_notation(state))
         return problems
 
     def load_workspace(self, name: Optional[str] = None) -> str:
@@ -194,7 +197,7 @@ class WorkspaceManager:
         outcome = f"loaded, but {describe_problems(problems)}" if problems else "loaded successfully."
         message = f'Workspace "{name if name else "current"}" {outcome}'
         chat_note = self._restore_or_describe_chat(response, name, restore_chat)
-        return f"{message} {chat_note}" if chat_note else message
+        return " ".join(part for part in (message, conversion_note(state), chat_note) if part)
 
     def _restore_or_describe_chat(self, response: Dict[str, Any], name: Optional[str], restore_chat: bool) -> str:
         chat = self._workspace_chat_from_response(response)
