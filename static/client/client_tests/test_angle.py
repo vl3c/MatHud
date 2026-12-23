@@ -252,7 +252,7 @@ class TestAngle(unittest.TestCase):
         self.drawable_manager.add_segment(self.s_AB)
         self.drawable_manager.add_segment(self.s_AD)
 
-        # Reconstruct via AngleManager.load_angles
+        # Reconstruct via AngleManager.restore_angle
         angle_bucket = []
         drawables_container = SimpleMock(add=lambda a: angle_bucket.append(a))
         dep_mgr = SimpleMock(register_dependency=SimpleMock(return_value=None))
@@ -265,7 +265,7 @@ class TestAngle(unittest.TestCase):
             segment_manager=SimpleMock(),
             drawable_manager=self.drawable_manager,
         )
-        angle_manager.load_angles([state_non_reflex])
+        angle_manager.restore_angle(state_non_reflex)
         self.assertTrue(len(angle_bucket) > 0)
         angle2 = angle_bucket[-1]
         self.assertEqual(angle2.name, "angle_BAD")
@@ -302,7 +302,7 @@ class TestAngle(unittest.TestCase):
             segment_manager=SimpleMock(),
             drawable_manager=self.drawable_manager,
         )
-        angle_manager2.load_angles([state_reflex])
+        angle_manager2.restore_angle(state_reflex)
         self.assertTrue(len(angle_bucket2) > 0)
         angle4 = angle_bucket2[-1]
         self.assertEqual(angle4.name, "angle_BAC_reflex")
@@ -332,7 +332,8 @@ class TestAngle(unittest.TestCase):
             segment_manager=SimpleMock(),
             drawable_manager=self.drawable_manager,
         )
-        angle_manager3.load_angles([state])
+        with self.assertRaises(ValueError):
+            angle_manager3.restore_angle(state)
         # No angle should have been added
         self.assertEqual(len(angle_bucket3), 0)
 

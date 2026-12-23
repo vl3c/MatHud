@@ -336,7 +336,7 @@ llama-server passes the variable to the template, and templates that do not use 
 
 1. Workspaces are persisted as JSON under `workspaces/`.
 2. The chat tools `save_workspace`, `load_workspace`, `list_workspaces`, and `delete_workspace` are exposed to the assistant and UI.
-3. Client-side restores rebuild the Brython objects through `static/client/workspace/workspace_manager.py`.
+3. Client-side restores rebuild the Brython objects through `static/client/workspace/restore/`.
 4. Saves are atomic (written to a temporary file, then swapped in); overwriting a workspace keeps its previous version as `<name>.json.bak`.
 5. Deleting a workspace moves it to `workspaces/.trash/` under a timestamped name instead of removing it. The `/delete_workspace` route only accepts a POST with a JSON body (`{"name": ...}`).
 

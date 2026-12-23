@@ -398,9 +398,9 @@ class TestDeleteCascades(unittest.TestCase):
 
     def test_delete_graph_ownership_survives_workspace_round_trip(self) -> None:
         self._triangle_and_graph_on_its_vertex()
-        saved = json.loads(json.dumps(self.workspace_manager._snapshot_persistable_canvas_state()))
-        self.workspace_manager._restore_workspace_state(json.loads(json.dumps(saved)))
-        restored = json.loads(json.dumps(self.workspace_manager._snapshot_persistable_canvas_state()))
+        saved = json.loads(json.dumps(self.workspace_manager.snapshot_canvas_state()))
+        self.workspace_manager.restore_canvas_state(json.loads(json.dumps(saved)))
+        restored = json.loads(json.dumps(self.workspace_manager.snapshot_canvas_state()))
         self.assertEqual(restored.get("UndirectedGraphs"), saved.get("UndirectedGraphs"))
         triangle = self._drawables("Triangle")[0]
 
@@ -460,9 +460,9 @@ class TestDeleteCascades(unittest.TestCase):
 
     def test_lone_point_ownership_survives_workspace_round_trip(self) -> None:
         self._lone_point_and_graph_on_it()
-        saved = json.loads(json.dumps(self.workspace_manager._snapshot_persistable_canvas_state()))
+        saved = json.loads(json.dumps(self.workspace_manager.snapshot_canvas_state()))
         self.assertEqual(saved["UndirectedGraphs"][0]["args"].get("preexisting_points"), ["K"])
-        self.workspace_manager._restore_workspace_state(json.loads(json.dumps(saved)))
+        self.workspace_manager.restore_canvas_state(json.loads(json.dumps(saved)))
 
         self._call("delete_graph", name="G")
 
@@ -487,11 +487,11 @@ class TestDeleteCascades(unittest.TestCase):
 
     def test_old_graph_without_ownership_record_keeps_used_points(self) -> None:
         self._triangle_and_graph_on_its_vertex()
-        saved = json.loads(json.dumps(self.workspace_manager._snapshot_persistable_canvas_state()))
+        saved = json.loads(json.dumps(self.workspace_manager.snapshot_canvas_state()))
         for item in saved.get("UndirectedGraphs", []):
             for key in ("preexisting_points", "preexisting_edges", "edge_label_records"):
                 item["args"].pop(key, None)
-        self.workspace_manager._restore_workspace_state(saved)
+        self.workspace_manager.restore_canvas_state(saved)
         triangle = self._drawables("Triangle")[0]
 
         self._call("delete_graph", name="G")
@@ -551,8 +551,8 @@ class TestDeleteCascades(unittest.TestCase):
         return result.get("cost")
 
     def _save_and_load(self) -> None:
-        saved = json.loads(json.dumps(self.workspace_manager._snapshot_persistable_canvas_state()))
-        self.workspace_manager._restore_workspace_state(saved)
+        saved = json.loads(json.dumps(self.workspace_manager.snapshot_canvas_state()))
+        self.workspace_manager.restore_canvas_state(saved)
 
     def _labelled_triangle_side(self) -> Tuple[Coord, Coord]:
         """Triangle ABC whose side AB carries the user's own visible label "side"."""
@@ -713,11 +713,11 @@ class TestDeleteCascades(unittest.TestCase):
         ends = self._labelled_triangle_side()
         self._weighted_graph("G", 5, ends)
         self._weighted_graph("H", 7, ends)
-        saved = json.loads(json.dumps(self.workspace_manager._snapshot_persistable_canvas_state()))
+        saved = json.loads(json.dumps(self.workspace_manager.snapshot_canvas_state()))
         for item in saved.get("UndirectedGraphs", []):
             for record in item["args"].get("edge_label_records", []):
                 record.pop("seq", None)
-        self.workspace_manager._restore_workspace_state(saved)
+        self.workspace_manager.restore_canvas_state(saved)
 
         self._call("delete_graph", name="G")
 

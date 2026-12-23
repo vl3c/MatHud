@@ -306,7 +306,7 @@ class TestWorkspaceRoundTripKeepsStyles(_ToolBatchTestCase):
         self.canvas.coordinate_system_manager.set_mode("cartesian", redraw=False)
         self.canvas.coordinate_system_manager.polar_grid.visible = True
         self.canvas.cartesian2axis.visible = True
-        self.workspace_manager._restore_workspace_state(saved)
+        self.workspace_manager.restore_canvas_state(saved)
 
     def test_colors_survive_save_and_load(self) -> None:
         self.build_styled_scene()
@@ -382,7 +382,7 @@ class TestWorkspaceRoundTripKeepsStyles(_ToolBatchTestCase):
             "coordinate_system": {"mode": "polar"},
         }
 
-        self.workspace_manager._restore_workspace_state(legacy)
+        self.workspace_manager.restore_canvas_state(legacy)
 
         colors = self.colors()
         self.assertEqual(colors["Point:A"], "black")

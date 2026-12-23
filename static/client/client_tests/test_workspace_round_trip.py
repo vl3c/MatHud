@@ -257,7 +257,7 @@ class TestWorkspaceRoundTrip(unittest.TestCase):
 
     def _saved_state(self, manager: WorkspaceManager) -> Dict[str, Any]:
         # Mirror a real save/load: persistable snapshot, JSON encoded by the server.
-        return json.loads(json.dumps(manager._snapshot_persistable_canvas_state()))
+        return json.loads(json.dumps(manager.snapshot_canvas_state()))
 
     def _drawable_buckets(self, state: Dict[str, Any]) -> Dict[str, List[Dict[str, Any]]]:
         return {
@@ -275,7 +275,7 @@ class TestWorkspaceRoundTrip(unittest.TestCase):
 
     def _round_trip(self, manager: WorkspaceManager) -> Tuple[Dict[str, Any], Dict[str, Any]]:
         before = self._saved_state(manager)
-        manager._restore_workspace_state(json.loads(json.dumps(before)))
+        manager.restore_canvas_state(json.loads(json.dumps(before)))
         after = self._saved_state(manager)
         return before, after
 
@@ -362,7 +362,7 @@ class TestWorkspaceRoundTrip(unittest.TestCase):
         for item in state.get("Vectors", []):
             item["args"].pop("label", None)
 
-        self.manager._restore_workspace_state(state)
+        self.manager.restore_canvas_state(state)
 
         g1 = self.canvas.drawable_manager.graph_manager.get_graph("G1")
         d1 = self.canvas.drawable_manager.graph_manager.get_graph("D1")

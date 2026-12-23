@@ -7,6 +7,9 @@ from .simple_mock import SimpleMock
 from drawables.point import Point
 from drawables.segment import Segment
 from utils.geometry.points import point_matches_coordinates
+from workspace.restore.canvas_restorer import describe_problems
+from workspace.restore.lines import restore_segment
+from workspace.restore.points import restore_label
 from workspace.workspace_manager import WorkspaceManager
 
 
@@ -47,7 +50,6 @@ class TestWorkspaceSegmentPersistence(unittest.TestCase):
             create_segment=create_segment,
         )
 
-        manager = WorkspaceManager(canvas)
         legacy_state = {
             "Segments": [
                 {
@@ -62,7 +64,7 @@ class TestWorkspaceSegmentPersistence(unittest.TestCase):
             ]
         }
 
-        manager._create_segments(legacy_state)
+        restore_segment(canvas, legacy_state["Segments"][0])
 
         self.assertEqual(len(captured_segments), 1)
         x1, y1, x2, y2, name, kwargs = captured_segments[0]
@@ -74,7 +76,7 @@ class TestWorkspaceSegmentPersistence(unittest.TestCase):
 
 
 class TestWorkspaceLabelRestore(unittest.TestCase):
-    def test_create_labels_restores_visible_scale_and_render_mode(self) -> None:
+    def test_restore_label_keeps_visible_scale_and_render_mode(self) -> None:
         created_labels = []
 
         def create_label(x: float, y: float, text: str, name: str = "", **kwargs: object) -> SimpleMock:
@@ -83,8 +85,6 @@ class TestWorkspaceLabelRestore(unittest.TestCase):
             return label
 
         canvas = SimpleMock(create_label=create_label)
-        manager = WorkspaceManager(canvas)
-
         state = {
             "Labels": [
                 {
@@ -104,7 +104,7 @@ class TestWorkspaceLabelRestore(unittest.TestCase):
             ]
         }
 
-        manager._create_labels(state)
+        restore_label(canvas, state["Labels"][0])
 
         self.assertEqual(len(created_labels), 1)
         x, y, text, name, kwargs, label = created_labels[0]
@@ -120,7 +120,7 @@ class TestWorkspaceLabelRestore(unittest.TestCase):
         render_mode = getattr(label, "render_mode", None)
         self.assertEqual(getattr(render_mode, "kind", None), "screen_offset")
 
-    def test_create_segments_restores_embedded_label_fields(self) -> None:
+    def test_restore_segment_keeps_embedded_label_fields(self) -> None:
         points = {"A": Point(0.0, 0.0, name="A"), "B": Point(10.0, 0.0, name="B")}
 
         def get_point_by_name(name: str) -> Point | None:
@@ -144,7 +144,6 @@ class TestWorkspaceLabelRestore(unittest.TestCase):
             create_segment=create_segment,
         )
 
-        manager = WorkspaceManager(canvas)
         state = {
             "Segments": [
                 {
@@ -166,7 +165,7 @@ class TestWorkspaceLabelRestore(unittest.TestCase):
             ]
         }
 
-        manager._create_segments(state)
+        restore_segment(canvas, state["Segments"][0])
 
         embedded_label.update_font_size.assert_called_once()
         embedded_label.update_rotation.assert_called_once()
@@ -177,13 +176,6 @@ class TestWorkspaceLabelRestore(unittest.TestCase):
 class TestWorkspaceManagerHelperMethods(unittest.TestCase):
     def setUp(self) -> None:
         self.manager = WorkspaceManager(SimpleMock())
-
-    def test_is_workspace_management_expression(self) -> None:
-        self.assertTrue(self.manager._is_workspace_management_expression("list_workspaces()"))
-        self.assertTrue(self.manager._is_workspace_management_expression("save_workspace('w')"))
-        self.assertTrue(self.manager._is_workspace_management_expression("load_workspace('w')"))
-        self.assertFalse(self.manager._is_workspace_management_expression("delete_workspace('w')"))
-        self.assertFalse(self.manager._is_workspace_management_expression("plot_distribution()"))
 
     def test_response_helper_methods(self) -> None:
         req = SimpleMock(text='{"status":"success","data":{"state":{"Points":[]}}}')
@@ -347,13 +339,32 @@ class TestWorkspaceManagerOrchestration(unittest.TestCase):
         def fake_restore(state: dict) -> None:
             restored["state"] = state
 
-        manager._restore_workspace_state = fake_restore  # type: ignore[assignment]
+        manager.restore_canvas_state = fake_restore  # type: ignore[assignment]
         req = SimpleMock(text='{"status":"success","data":{"state":{"Points":[{"name":"A"}]}}}')
 
         message = manager._parse_load_workspace_response(req, "demo")
 
         self.assertEqual(message, 'Workspace "demo" loaded successfully.')
         self.assertEqual(restored.get("state"), {"Points": [{"name": "A"}]})
+
+    def test_load_says_what_could_not_be_restored(self) -> None:
+        manager = WorkspaceManager(SimpleMock())
+        manager.restore_canvas_state = lambda _: ["'AB' in Segments (its point 'B' is missing)"]  # type: ignore[assignment]
+        req = SimpleMock(text='{"status":"success","data":{"state":{"Points":[]}}}')
+
+        message = manager._parse_load_workspace_response(req, "demo")
+
+        self.assertEqual(
+            message,
+            "Workspace \"demo\" loaded, but could not fully restore 'AB' in Segments (its point 'B' is missing).",
+        )
+
+    def test_only_the_first_problems_are_listed(self) -> None:
+        problems = [f"item {number}" for number in range(8)]
+        self.assertEqual(
+            describe_problems(problems),
+            "could not fully restore item 0; item 1; item 2; item 3; item 4; and 3 more.",
+        )
 
     def test_parse_load_workspace_response_missing_state_message(self) -> None:
         manager = WorkspaceManager(SimpleMock())

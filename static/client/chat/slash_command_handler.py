@@ -30,6 +30,7 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple
 from browser import document
 
 from tools.json_safe import loads_json
+from workspace.restore.canvas_restorer import describe_problems
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
@@ -482,7 +483,7 @@ class SlashCommandHandler:
         """Load a workspace with its saved chat, replacing the canvas and the conversation."""
         name = args[0] if args else None
         result = self.workspace_manager.load_workspace_with_chat(name)
-        return CommandResult(success="success" in result.lower(), message=result)
+        return CommandResult(success=not result.startswith("Error"), message=result)
 
     def _cmd_workspaces(self, args: List[str]) -> CommandResult:
         """List all saved workspaces."""
@@ -745,8 +746,9 @@ class SlashCommandHandler:
             if not isinstance(state, dict):
                 return CommandResult(success=False, message="Invalid state: expected JSON object.")
 
-            self.workspace_manager._restore_workspace_state(state)
-            return CommandResult(success=True, message="Canvas state imported successfully.")
+            problems = self.workspace_manager.restore_canvas_state(state)
+            outcome = f", but {describe_problems(problems)}" if problems else " successfully."
+            return CommandResult(success=True, message=f"Canvas state imported{outcome}")
         except (json.JSONDecodeError, ValueError) as e:
             # In Brython, JSON errors may be ValueError instead of JSONDecodeError
             return CommandResult(success=False, message=f"Invalid JSON: {str(e)}")

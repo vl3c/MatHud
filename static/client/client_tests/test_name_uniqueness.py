@@ -80,8 +80,8 @@ class TestNamesOnCanvas(unittest.TestCase):
 
     def _reload_workspace(self) -> None:
         manager = WorkspaceManager(self.canvas)
-        saved = json.loads(json.dumps(manager._snapshot_persistable_canvas_state()))
-        manager._restore_workspace_state(saved)
+        saved = json.loads(json.dumps(manager.snapshot_canvas_state()))
+        manager.restore_canvas_state(saved)
 
     def _graph(self, name: str, vertex_names: str, y: float = 0.0) -> Any:
         return self.canvas.drawable_manager.graph_manager.generate_graph(

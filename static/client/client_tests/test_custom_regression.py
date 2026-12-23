@@ -98,11 +98,11 @@ class TestCustomRegression(_ParameterTestCase):
         self.assert_ok(self.fit(model="A*exp(-k*x)", x_data=xs, y_data=ys))
         value = self.manager.get_parameter("A").value
         self.assertGreater(value, 1e40)
-        text = json.dumps(self.workspace_manager._snapshot_persistable_canvas_state())
+        text = json.dumps(self.workspace_manager.snapshot_canvas_state())
         self.assertIn("e+", text)
         state = loads_json(text)
         self.canvas.clear()
-        self.workspace_manager._restore_workspace_state(state)
+        self.workspace_manager.restore_canvas_state(state)
         self.assertEqual(self.manager.get_parameter("A").value, value)
 
     def test_fixed_types_report_rmse_and_residuals(self) -> None:

@@ -535,8 +535,8 @@ class TestStaleGeometry(unittest.TestCase):
         self.assertIn((9.0, 9.0), self._points())
 
     def _save_and_load(self) -> None:
-        state = json.loads(json.dumps(self.workspace_manager._snapshot_persistable_canvas_state()))
-        self.workspace_manager._restore_workspace_state(state)
+        state = json.loads(json.dumps(self.workspace_manager.snapshot_canvas_state()))
+        self.workspace_manager.restore_canvas_state(state)
 
     def test_sheared_rectangle_survives_save_and_load(self) -> None:
         self._sheared_rectangle()
@@ -563,12 +563,12 @@ class TestStaleGeometry(unittest.TestCase):
 
     def test_old_save_with_sorted_rectangle_names_restores(self) -> None:
         self._polygon([(0, 0), (4, 3), (1, 7), (-3, 4)], "quadrilateral", "ABCD", subtype="rectangle")
-        state = json.loads(json.dumps(self.workspace_manager._snapshot_persistable_canvas_state()))
+        state = json.loads(json.dumps(self.workspace_manager.snapshot_canvas_state()))
         # Older saves stored the rectangle's vertex names sorted, not in order around it.
         rectangle_state = state["Rectangles"][0]
         rectangle_state["args"] = {"p1": "A", "p2": "C", "p3": "B", "p4": "D"}
 
-        self.workspace_manager._restore_workspace_state(state)
+        self.workspace_manager.restore_canvas_state(state)
 
         rectangles = list(self.canvas.get_drawables_by_class_name("Rectangle"))
         self.assertEqual(len(rectangles), 1)
@@ -577,10 +577,10 @@ class TestStaleGeometry(unittest.TestCase):
     def test_one_bad_item_does_not_abort_the_restore(self) -> None:
         self._polygon([(0, 0), (4, 0), (4, 2), (0, 2)], "quadrilateral", "ABCD", subtype="rectangle")
         self._call("create_circle", center_x=10, center_y=10, radius=2)
-        state = json.loads(json.dumps(self.workspace_manager._snapshot_persistable_canvas_state()))
+        state = json.loads(json.dumps(self.workspace_manager.snapshot_canvas_state()))
         state["Triangles"] = [{"name": "broken", "args": {}}]
 
-        self.workspace_manager._restore_workspace_state(state)
+        self.workspace_manager.restore_canvas_state(state)
 
         self.assertEqual(len(list(self.canvas.get_drawables_by_class_name("Rectangle"))), 1)
         self.assertEqual(len(list(self.canvas.get_drawables_by_class_name("Circle"))), 1)

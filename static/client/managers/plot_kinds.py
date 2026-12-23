@@ -21,8 +21,8 @@ list that workspaces saved before the plot classes were split; its builder retur
 subclass the saved parts call for.
 
 Model-facing text (``server/canvas_state_formatter.py``, ``server/canvas_state_summarizer.py``)
-describes each kind by hand and does not read this table. A new plot kind needs a row here,
-its bucket in ``WorkspaceManager.RESTORED_BUCKETS`` and a formatter spec.
+describes each kind by hand and does not read this table. A new plot kind needs a row here
+and a formatter spec; the workspace restore loops over the table.
 """
 
 from __future__ import annotations

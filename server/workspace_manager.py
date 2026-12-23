@@ -27,6 +27,9 @@ from typing import Dict, List, NotRequired, Optional, TypedDict, Union, cast
 from server.config import CURRENT_WORKSPACE_SCHEMA_VERSION, get_workspaces_dir
 from server.workspace_chat import ChatRecord, sanitize_chat_record
 
+INVALID_WORKSPACE_NAME = (
+    "Invalid workspace name: use only letters, digits, underscores and hyphens, without spaces (e.g. my_workspace)"
+)
 # Previous version of an overwritten workspace is kept as "<name>.json.bak".
 BACKUP_SUFFIX = ".bak"
 # Deleted workspaces are moved here (inside the workspace's directory) instead of removed.
@@ -70,7 +73,7 @@ class WorkspaceManager:
         self.workspaces_dir = os.path.abspath(workspaces_dir if workspaces_dir is not None else get_workspaces_dir())
         self.ensure_workspaces_dir()
 
-    def _is_safe_workspace_name(self, name: Optional[str]) -> bool:
+    def is_safe_workspace_name(self, name: Optional[str]) -> bool:
         """Check if a workspace name is safe to use.
 
         Args:
@@ -111,7 +114,7 @@ class WorkspaceManager:
         Args:
             test_dir: Optional test directory path relative to workspaces_dir
         """
-        if test_dir is not None and not self._is_safe_workspace_name(test_dir):
+        if test_dir is not None and not self.is_safe_workspace_name(test_dir):
             raise ValueError("Invalid test directory name")
 
         target_dir = self.workspaces_dir if test_dir is None else os.path.join(self.workspaces_dir, test_dir)
@@ -131,8 +134,8 @@ class WorkspaceManager:
             name: Optional name for the workspace file
             test_dir: Optional test directory path relative to workspaces_dir
         """
-        if name is not None and not self._is_safe_workspace_name(name):
-            raise ValueError("Invalid workspace name")
+        if name is not None and not self.is_safe_workspace_name(name):
+            raise ValueError(INVALID_WORKSPACE_NAME)
 
         target_dir = self.ensure_workspaces_dir(test_dir)
 
@@ -374,7 +377,7 @@ class WorkspaceManager:
                     continue
                 # Only list names that load_workspace accepts (the client shows them in
                 # the /load autocomplete, so markup-like file names never reach it).
-                if not self._is_safe_workspace_name(name_without_extension):
+                if not self.is_safe_workspace_name(name_without_extension):
                     continue
 
                 file_path = os.path.join(target_dir, filename)
@@ -409,7 +412,7 @@ class WorkspaceManager:
             bool: True if deletion was successful, False otherwise.
         """
         try:
-            if not self._is_safe_workspace_name(name):
+            if not self.is_safe_workspace_name(name):
                 return False
 
             file_path = self.get_workspace_path(name, test_dir)

@@ -125,7 +125,7 @@ class TestWorkspacePlotsRestore(unittest.TestCase):
 
         canvas2 = Canvas(500, 500, draw_enabled=False)
         manager = WorkspaceManager(canvas2)
-        manager._restore_workspace_state(state)
+        manager.restore_canvas_state(state)
 
         self.assertIn("MyPlot", self._names_for_class(canvas2, "ContinuousPlot"))
         self.assertIn("MyBars", self._names_for_class(canvas2, "DiscretePlot"))

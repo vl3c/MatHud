@@ -204,8 +204,8 @@ class TestEllipseNamingOnCanvas(unittest.TestCase):
 
     def _reload_workspace(self) -> None:
         manager = WorkspaceManager(self.canvas)
-        saved = json.loads(json.dumps(manager._snapshot_persistable_canvas_state()))
-        manager._restore_workspace_state(saved)
+        saved = json.loads(json.dumps(manager.snapshot_canvas_state()))
+        manager.restore_canvas_state(saved)
 
     def test_workspace_reload_keeps_custom_and_suffixed_names(self) -> None:
         self._two_ellipses_with_one_default_name()

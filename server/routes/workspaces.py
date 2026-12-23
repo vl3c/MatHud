@@ -10,6 +10,7 @@ from flask.typing import ResponseReturnValue
 from server.app_manager import AppManager, JsonValue, MatHudFlask
 from server.routes.auth import require_auth
 from server.routes.responses import error_response
+from server.workspace_manager import INVALID_WORKSPACE_NAME
 
 
 def register(app: MatHudFlask) -> None:
@@ -28,6 +29,8 @@ def register(app: MatHudFlask) -> None:
 
             if name is not None and not isinstance(name, str):
                 return error_response("Workspace name must be a string", 400)
+            if name is not None and not app.workspace_manager.is_safe_workspace_name(name):
+                return error_response(INVALID_WORKSPACE_NAME, 400)
             if chat is not None and not isinstance(chat, dict):
                 return error_response("Workspace chat must be an object", 400)
 
@@ -83,6 +86,8 @@ def register(app: MatHudFlask) -> None:
             name = data.get("name") if isinstance(data, dict) else None
             if not name or not isinstance(name, str):
                 return error_response("Workspace name is required", 400)
+            if not app.workspace_manager.is_safe_workspace_name(name):
+                return error_response(INVALID_WORKSPACE_NAME, 400)
 
             success = app.workspace_manager.delete_workspace(name)
             if success:

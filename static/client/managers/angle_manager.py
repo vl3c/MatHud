@@ -459,74 +459,29 @@ class AngleManager(BaseDrawableManager):
                 )
                 self.delete_angle(angle_name, delete_unused_arms=False)  # Draws and archives on its own
 
-    def load_angles(self, angles_data: List[Dict[str, Any]]) -> None:
-        """
-        Loads angles from a list of state dictionaries (e.g., from a saved workspace).
+    def restore_angle(self, angle_state: Dict[str, Any]) -> Angle:
+        """Rebuild an angle from its saved state, on segments that are already on the canvas."""
+        args: Dict[str, Any] = angle_state.get("args", {})
+        segment1 = self._saved_segment(args.get("segment1_name"))
+        segment2 = self._saved_segment(args.get("segment2_name"))
 
-        Args:
-            angles_data: A list of dictionaries, where each dict is the state of an Angle object.
-        """
-        # It's assumed that dependent segments (and their points) should already exist or be loaded
-        # by their respective managers before angles are loaded.
-        # Angle.from_state will use drawable_manager to find segments by name.
+        options: Dict[str, Any] = {"is_reflex": args.get("is_reflex", False)}
+        if "color" in args:
+            options["color"] = args["color"]
+        saved_name = angle_state.get("name")
+        if isinstance(saved_name, str) and saved_name:
+            # Keep a custom name such as "alpha"; without one the name is derived from the points
+            options["name"] = saved_name
 
-        # self.canvas.undo_redo_manager.archive() # Usually part of a larger workspace load operation
+        angle = Angle(segment1, segment2, **options)
+        self.drawables.add(angle)
+        for parent in (segment1, segment2, angle.vertex_point, angle.arm1_point, angle.arm2_point):
+            if parent:
+                self.dependency_manager.register_dependency(child=angle, parent=parent)
+        return angle
 
-        for angle_state in angles_data:
-            if not isinstance(angle_state, dict):
-                print(f"AngleManager: Skipping invalid angle state data (not a dict): {angle_state}")
-                continue
-
-            # Resolve segments via drawable_manager, then construct Angle without model canvas logic
-            args: Dict[str, Any] = angle_state.get("args", {})
-            seg1_name = args.get("segment1_name")
-            seg2_name = args.get("segment2_name")
-            if not seg1_name or not seg2_name:
-                continue
-            segment1 = self.drawable_manager.segment_manager.get_segment_by_name(seg1_name)
-            segment2 = self.drawable_manager.segment_manager.get_segment_by_name(seg2_name)
-            if not segment1 or not segment2:
-                continue
-
-            angle_kwargs: Dict[str, Any] = {"is_reflex": args.get("is_reflex", False)}
-            if "color" in args:
-                angle_kwargs["color"] = args["color"]
-            saved_name = angle_state.get("name")
-            if isinstance(saved_name, str) and saved_name:
-                # Keep a custom name such as "alpha"; without one the name is derived from the points
-                angle_kwargs["name"] = saved_name
-
-            new_angle = Angle(segment1, segment2, **angle_kwargs)
-
-            if new_angle:
-                # Check for duplicates by name before adding, though from_state might handle this
-                # or Angle's name generation from segments might lead to an existing object.
-                # For simplicity, assume from_state returns a valid, potentially new, object.
-                # A robust system might use get_angle_by_segments with segments derived from names in state.
-
-                self.drawables.add(new_angle)  # Add to Angles list
-                if (
-                    hasattr(new_angle, "segment1")
-                    and new_angle.segment1
-                    and hasattr(new_angle, "segment2")
-                    and new_angle.segment2
-                ):
-                    self.dependency_manager.register_dependency(child=new_angle, parent=new_angle.segment1)
-                    self.dependency_manager.register_dependency(child=new_angle, parent=new_angle.segment2)
-
-                    # Also register dependencies on the constituent points
-                    if hasattr(new_angle, "vertex_point") and new_angle.vertex_point:
-                        self.dependency_manager.register_dependency(child=new_angle, parent=new_angle.vertex_point)
-                    if hasattr(new_angle, "arm1_point") and new_angle.arm1_point:
-                        self.dependency_manager.register_dependency(child=new_angle, parent=new_angle.arm1_point)
-                    if hasattr(new_angle, "arm2_point") and new_angle.arm2_point:
-                        self.dependency_manager.register_dependency(child=new_angle, parent=new_angle.arm2_point)
-                else:
-                    print(
-                        f"AngleManager: Warning - Loaded angle '{new_angle.name}' from state but segments are missing. Cannot register dependencies."
-                    )
-            else:
-                angle_name_in_state = angle_state.get("name", "[Unknown Name]")
-                print(f"AngleManager: Failed to load angle from state: '{angle_name_in_state}'.")
-
-        redraw_if_enabled(self.canvas)
+    def _saved_segment(self, name: Any) -> "Segment":
+        segment = self.drawable_manager.segment_manager.get_segment_by_name(name) if name else None
+        if segment is None:
+            raise ValueError(f"its segment '{name}' is missing" if name else "it does not name both its segments")
+        return cast("Segment", segment)
