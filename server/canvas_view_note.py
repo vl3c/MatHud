@@ -535,8 +535,14 @@ def _view_note(previous: Optional[Mapping[str, Any]], current: Mapping[str, Any]
     before = {key: _signature(item) for key, item in _all_items(previous)}
     signatures = {key: _signature(item) for key, item in _all_items(current)}
     new = [key for key in now.shapes if before.get(key) != signatures.get(key)]
+    created_shapes = [key for key in new if key not in before]
+    view_changed = _view_box(previous) != now.view
     for find in (_cut_off, _outside, _tiny, _flat):
-        found = find(now, new)
+        if find is _cut_off:
+            # Moving a shape or zooming in on it can cut it off on purpose; drawing one cannot.
+            found = None if view_changed else find(now, created_shapes)
+        else:
+            found = find(now, new)
         if found is not None:
             keys, template, target, flat = found
             names, named = _names(keys)

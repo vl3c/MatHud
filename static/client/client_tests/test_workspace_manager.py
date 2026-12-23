@@ -329,7 +329,10 @@ class TestWorkspaceManagerOrchestration(unittest.TestCase):
         self.assertEqual(payload["name"], "ws1")
         self.assertNotIn("Bars", payload["state"])
         self.assertIn("Points", payload["state"])
-        self.assertEqual(payload["state"]["view"], dict(view, canvas_size=[500.0, 400.0]))
+        self.assertEqual(
+            payload["state"]["view"],
+            {"scale_factor": 20.0, "offset": [3.0, 4.0], "canvas_size": [500.0, 400.0]},
+        )
 
     def test_parse_save_workspace_response_handles_invalid_json(self) -> None:
         manager = WorkspaceManager(SimpleMock())

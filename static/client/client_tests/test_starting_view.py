@@ -113,7 +113,9 @@ class TestSavedView(_ViewTestCase):
     def test_a_workspace_opens_with_the_view_it_was_saved_with(self) -> None:
         self.canvas.zoom(200, 150, 120, "x")
         canvas = self._opened(self._saved())
-        self.assertEqual(canvas.get_view_state(), self.canvas.get_view_state())
+        opened, saved = canvas.get_view_state(), self.canvas.get_view_state()
+        self.assertEqual((opened["scale_factor"], opened["offset"]), (saved["scale_factor"], saved["offset"]))
+        self.assertEqual(opened["grid_spacing"], {"cartesian": 20.0, "polar": 50.0})
         self.assertEqual(self.problems, [])
 
     def test_a_canvas_of_another_size_still_shows_all_of_it(self) -> None:
@@ -130,7 +132,15 @@ class TestSavedView(_ViewTestCase):
     def test_an_unusable_view_is_reported_and_the_objects_still_load(self) -> None:
         good = self._saved()["view"]
         bad: Optional[Any]
-        for bad in ({}, "x", dict(good, scale_factor=0), dict(good, offset=[1]), dict(good, canvas_size=[0, 5])):
+        for bad in (
+            {},
+            "x",
+            dict(good, scale_factor=0),
+            dict(good, scale_factor=1e-300),
+            dict(good, scale_factor=1e308, canvas_size=[1e-5, 1e-5]),
+            dict(good, offset=[1]),
+            dict(good, canvas_size=[0, 5]),
+        ):
             self._assert_older_view(self._opened(dict(self._saved(), view=bad)))
             self.assertEqual(len(self.problems), 1, bad)
             self.assertIn("zoom and pan", self.problems[0])

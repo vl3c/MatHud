@@ -152,8 +152,8 @@ class ToolResultWriter:
         previous = self._conversation.last_canvas_state
         self._conversation.last_canvas_state = canvas_state
         note: Optional[str] = view_note(previous, canvas_state)
-        if self._batch_only_steps_through_history(len(pending)):
-            note = None  # an undo or redo brings back what was there; nothing new was drawn
+        if self._batch_brings_back_earlier_work(len(pending)):
+            note = None
         canvas_format = self._canvas_settings.format
         if canvas_format == "json":
             update = note or ""
@@ -162,8 +162,11 @@ class ToolResultWriter:
         if update:
             pending[-1]["content"] = f"{pending[-1]['content']}\n{update}"
 
-    def _batch_only_steps_through_history(self, pending_count: int) -> bool:
-        """True when every call of the batch answered by the pending tool messages is an undo or redo."""
+    def _batch_brings_back_earlier_work(self, pending_count: int) -> bool:
+        """True when the batch answered by the pending tool messages drew nothing new.
+
+        It loaded a workspace, which opens with the view the user saved, or only stepped through the history.
+        """
         messages = self._conversation.messages
         index = len(messages) - pending_count - 1
         calls = messages[index].get("tool_calls") if index >= 0 else None
@@ -174,7 +177,7 @@ class ToolResultWriter:
             function = call.get("function") if isinstance(call, dict) else getattr(call, "function", None)
             name = function.get("name") if isinstance(function, dict) else getattr(function, "name", None)
             names.append(name)
-        return all(name in ("undo", "redo") for name in names)
+        return "load_workspace" in names or all(name in ("undo", "redo") for name in names)
 
 
 def _is_canvas_state_result(value: Any) -> bool:

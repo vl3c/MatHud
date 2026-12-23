@@ -18,14 +18,17 @@ _VIEW_OF_OLDER_SAVES: Dict[str, Any] = {
     "grid_spacing": {"cartesian": 100.0, "polar": 50.0},
 }
 
+# Zooming out stops at 1e-9 (CoordinateMapper). Zooming in has no such limit; this one avoids overflow.
+_SMALLEST_SCALE = 1e-9
+_LARGEST_SCALE = 1e100
+
 
 def view_to_save(canvas: "Canvas") -> Dict[str, Any]:
-    """The canvas's zoom, pan and grid spacing, and the canvas size they were seen at."""
+    """The canvas's zoom and pan, and the canvas size they were seen at. The grids follow from the zoom."""
     view = canvas.get_view_state()
     return {
         "scale_factor": view["scale_factor"],
         "offset": view["offset"],
-        "grid_spacing": view["grid_spacing"],
         "canvas_size": [float(canvas.width), float(canvas.height)],
     }
 
@@ -43,12 +46,10 @@ def restore_saved_view(canvas: "Canvas", state: Dict[str, Any]) -> None:
     scale = _positive(view["scale_factor"])
     offset = _finite_pair(view["offset"])
     fit = _fit(canvas, _finite_pair(view["canvas_size"]))
-    spacing = {name: _positive(value) for name, value in view["grid_spacing"].items()}
-    canvas.restore_view_state(
-        {"scale_factor": scale * fit, "offset": [value * fit for value in offset], "grid_spacing": spacing}
-    )
-    if fit != 1.0:
-        canvas.coordinate_system_manager.invalidate_cache_on_zoom()
+    if not _SMALLEST_SCALE <= scale * fit <= _LARGEST_SCALE:
+        raise ValueError(f"the zoom level {scale * fit} is out of range")
+    canvas.restore_view_state({"scale_factor": scale * fit, "offset": [value * fit for value in offset]})
+    canvas.coordinate_system_manager.invalidate_cache_on_zoom()
 
 
 def _fit(canvas: "Canvas", saved_size: List[float]) -> float:

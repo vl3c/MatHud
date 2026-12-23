@@ -276,13 +276,16 @@ class IntersectionManager:
             notes.append(f"{names} do not intersect{where}.")
         if not report["points"] and not extend_lines and any(kind in _LINE_KINDS for kind in kinds):
             notes.append("Segments and vectors were not extended; set extend_lines to treat them as whole lines.")
-        if any(kind in _FUNCTION_KINDS for kind in kinds) and not report["points"]:
-            notes.append(
-                "A function is searched only where it is plotted (its bounds, else the visible x range); they may meet elsewhere."
-            )
+        functions = [drawable for drawable, kind in found if kind in _FUNCTION_KINDS]
+        if functions and (not report["points"] or any(_lacks_bounds(function) for function in functions)):
+            notes.append("A function is searched only where it is plotted (its bounds, else the visible x range).")
         if report["truncated"]:
             notes.append(f"Showing the first {len(report['points'])} of {report['total_found']} intersections by x.")
         return notes
+
+
+def _lacks_bounds(function: Any) -> bool:
+    return getattr(function, "left_bound", None) is None or getattr(function, "right_bound", None) is None
 
 
 def _xy(point: Any) -> Tuple[float, float]:

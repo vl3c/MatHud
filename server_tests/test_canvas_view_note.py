@@ -519,6 +519,14 @@ class TestCutOff(unittest.TestCase):
         before = scene(corners, view, Rectangles=[polygon("ABCD")], Segments=edges("ABCD"))
         self.assertIsNone(view_note(before, add(before, Segments=[segment("A", "C")])))
 
+    def test_moving_a_cut_off_shape_or_zooming_in_on_it(self) -> None:
+        small = scene([point("O", 0, 0)], VIEW_10, Circles=[circle("O(5)", "O", 5)])
+        close = with_bounds(small, 4, 6, -0.75, 0.75)
+        self.assertIsNone(view_note(empty(VIEW_10), close))
+        moved = copy.deepcopy(close)
+        moved["Points"] = [point("O", 0.1, 0)]
+        self.assertIsNone(view_note(close, moved))
+
     def test_an_arc_is_not_judged_by_its_whole_circle(self) -> None:
         arc = {"name": "arc", "args": {"center_x": 100, "center_y": 0, "radius": 100}}
         self.assertIsNone(view_note(empty(VIEW_10), scene([], VIEW_10, CircleArcs=[arc])))
