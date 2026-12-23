@@ -78,7 +78,8 @@ def score_tools(query: SearchQuery) -> Scores:
 
 
 def _score_full_names(query: SearchQuery, scores: Scores) -> None:
-    """A tool named in full, as one token or as two to four words in a row."""
+    """A tool named in full, with its underscores or as up to three words in a row; a one-word name
+    counts both ways."""
     tokens = query.tokens
     for token in tokens:
         if token in ALL_TOOL_NAMES:

@@ -1,7 +1,7 @@
 """The scoring rules that tell tools with similar words apart, in the order they run.
 
 The order is behaviour: some rules read or drop scores that earlier ones gave, and the last
-three compare their tools with the leading one.
+two compare their tools with the leading one.
 """
 
 from __future__ import annotations

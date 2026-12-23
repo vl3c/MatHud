@@ -28,6 +28,7 @@ _INEQUALITY_OTHER_WORDS = frozenset(
 _PROBABILITY_CALL_RE = re.compile(r"(?<![a-z0-9_])p\s*\(")
 # "AB > BC": a relation between two named objects (lengths), not an inequality in x
 _NAMES_RELATION_RE = re.compile(r"(?<![A-Za-z0-9_])[A-Z][A-Z0-9]*\s*(?:<=|>=|<|>|≤|≥)\s*[A-Z][A-Z0-9]*(?![A-Za-z0-9_])")
+# "when x < 0 what is |x|": a value asked under a condition on x
 _VALUE_QUESTION_WORDS = frozenset({"what", "whats"})
 # "f(x) = x for x < 0 ...", "the function is -x when x < 0": a function defined by cases
 _DEFINES_FUNCTION_WORDS = frozenset({"function", "define", "defined"})

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-
 from server.tool_search.intents.distributions import asks_for_normal_line
 from server.tool_search.query import SearchQuery
 from server.tool_search.scores import Scores

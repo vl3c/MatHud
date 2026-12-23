@@ -127,7 +127,7 @@ class ToolSearchService:
             results = self.search_tools_local(query, max_results)
             if not results or self._last_local_top_score < CONFIDENCE_THRESHOLD:
                 results = self._search_tools_api(query, model, max_results)
-        else:  # "local" (default)
+        else:
             results = self.search_tools_local(query, max_results)
 
         cache_results(cache_key, results)

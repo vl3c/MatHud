@@ -10,7 +10,7 @@ from server.tool_search.intents.vocabulary import NUMBER_LIST_RE, PARAMETRIC_RE,
 from server.tool_search.query import SearchQuery
 from server.tool_search.scores import Scores
 
-# Hypothesis tests, confidence intervals and chi-squared tests (_inference_intent), matched on the
+# Hypothesis tests, confidence intervals and chi-squared tests (inference_intent), matched on the
 # lowercased raw query because the tokenizer drops one-letter words ("t-test", "p-value") and χ².
 # A comparison of a parameter with a value: a symbol, or "differs from", "is at least", "has increased from".
 _PARAMETER_COMPARISON = (
@@ -142,11 +142,11 @@ def inference_intent(query: SearchQuery) -> set[str]:
 
 
 def _boost_inference_tools(tools: Set[str], query: SearchQuery, scores: Scores) -> None:
-    """Raise the tools ``_inference_intent`` found above the statistics and test-word matches.
+    """Raise the tools ``inference_intent`` found above the statistics and test-word matches.
 
     A picture of a distribution ("plot a normal and shade the p-value") gets no boost and
-    ranks below plot_distribution, which draws it; "show the p-value of a t test" is not one. A critical value asked next to a test ranks behind the test, and a confidence
-    interval of a regression slope or correlation stays with fit_regression.
+    ranks below plot_distribution, which draws it; "show the p-value of a t test" is not one.
+    A critical value asked next to a test ranks behind the test, and a confidence interval of a regression slope or correlation stays with fit_regression.
     """
     drawing = scores.get("plot_distribution", 0.0)
     draws_distribution = query.words & PICTURE_WORDS and query.words & (

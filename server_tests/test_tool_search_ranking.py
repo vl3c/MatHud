@@ -8,10 +8,14 @@ offered when the query is about tests.
 
 from __future__ import annotations
 
+from importlib import import_module
+from pathlib import Path
 from typing import List, Optional
 
 import pytest
 
+from server.tool_search import intents
+from server.tool_search.intents.rules import INTENT_RULES
 from server.tool_search.query import SearchQuery
 from server.tool_search.result_cache import clear_search_cache
 from server.tool_search.scores import Scores
@@ -112,6 +116,20 @@ def test_confidence_is_best_raw_score_even_when_demoted(
     names = _names(service, "show the circle")
     assert names[0] != "delete_circle"
     assert service._last_local_top_score >= 50.0
+
+
+def test_every_public_rule_is_listed() -> None:
+    public_rules = set()
+    for path in intents.__path__:
+        for file in Path(path).glob("*.py"):
+            module = import_module(f"{intents.__name__}.{file.stem}")
+            public_rules |= {
+                value
+                for name, value in vars(module).items()
+                if name.startswith("boost_") and list(value.__annotations__) == ["query", "scores", "return"]
+            }
+    assert public_rules
+    assert public_rules <= set(INTENT_RULES)
 
 
 # Queries a local model sent while building the weighted graph of scenario GR-01, and

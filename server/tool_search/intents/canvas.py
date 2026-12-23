@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-
 from server.tool_search.tool_index import ALL_TOOL_NAMES
 from server.tool_search.query import SearchQuery
 from server.tool_search.scores import Scores

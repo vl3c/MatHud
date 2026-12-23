@@ -8,7 +8,6 @@ from server.tool_search.intents.vocabulary import PARAMETRIC_RE
 from server.tool_search.query import SearchQuery
 from server.tool_search.scores import Scores
 
-# "when x < 0 what is |x|": a value asked under a condition on x
 # Polar curves r(θ): their names, nouns that make "polar" a curve, the "r =" / "r(θ) =" / "r^2 ="
 # that starts one, and words that make "r = ..., θ = ..." a point or a conversion instead
 _POLAR_CURVE_NAMES = frozenset({"cardioid", "cardioids", "limacon", "limaçon", "lemniscate", "lemniscates"})

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-
 from server.tool_search.intents.step_checker import EQUIVALENCE_WORDS
 from server.tool_search.intents.polar_curves import names_polar_curve
 from server.tool_search.query import SearchQuery

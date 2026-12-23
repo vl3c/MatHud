@@ -9,7 +9,7 @@ from server.tool_search.destructive_tools import DESTRUCTIVE_QUERY_WORDS
 from server.tool_search.query import SearchQuery
 from server.tool_search.scores import Scores, penalize
 
-# Sequence and iteration words (_boost_sequence_tools): terms of a sequence go to plot_sequence,
+# Sequence and iteration words (boost_sequence_tools): terms of a sequence go to plot_sequence,
 # an iteration's orbit to plot_cobweb.
 SEQUENCE_WORDS = frozenset(
     {"sequence", "sequences", "recursive", "recursion", "recurrence", "recursively", "fibonacci", "recursions"}
@@ -24,8 +24,9 @@ _ITERATION_WORDS = frozenset({"iterate", "iterates", "iteration", "iterations", 
 _ROOT_METHOD_WORDS = frozenset({"newton", "newtons", "raphson", "bisection", "secant"})
 # "find the root of x^3 - 2x - 5 by iteration" names f, not an iteration g and a start: solve_numeric
 _ROOT_WORDS = frozenset({"root", "roots", "zero", "zeros", "solution", "solutions"})
-# g(x) = ..., x = cos(x), x -> cos(x): the map to iterate is given
+# "starting from zero"
 _ZERO_START_RE = re.compile(r"\b(?:from|at)\s+zero\b")
+# g(x) = ..., x = cos(x), x -> cos(x): the map to iterate is given; also
 # "iterate cos(x) from 1 and find the solution" (the verb names the map first; "by iteration" does not),
 # and x = 1 + 1/x (an x on both sides)
 _ITERATION_MAP_RE = re.compile(
