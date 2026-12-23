@@ -19,10 +19,11 @@ from constants import default_color
 from drawables.construction import Construction
 from drawables.locus_curve import LocusCurve
 from drawables.undefined import is_undefined, note_hidden_by_construction, refuse_undefined
+from expressions import compiled_expression
 from managers.redraw import redraw_if_enabled
 from managers.trial_figure import TrialFigure, as_namespace, figure_of
 from utils.geometry.constructions import input_values, parameter_of
-from utils.geometry.path_sampling import SampledPath, sample_path
+from utils.geometry.path_sampling import ROUGH_MOVES, SampledPath, sample_path
 from utils.geometry.points_on_curves import is_graph, parameter_range
 from utils.style_utils import StyleUtils
 
@@ -36,7 +37,7 @@ _POINT_ON_CURVE = "point_on_curve"
 # sampling them takes long: at most this part of the time goes into it
 _LIVE_PAUSE_SECONDS = 0.1
 _LIVE_SHARE = 0.2
-# A path that takes longer than this even with a few places waits for the end of the drag
+# A path that would take longer than this even with a few places waits for the end of the drag
 _LIVE_MOST_SECONDS = 0.25
 _ROUGH = "rough: "
 # What a construction remembers of the way it came, which the path does not depend on
@@ -58,7 +59,7 @@ class LocusManager:
         self.drawable_manager: "DrawableManager" = drawable_manager
         self._now = now
         self._next_live_look: float = 0.0
-        self._too_slow: List[LocusCurve] = []  # for this drag or animation
+        self._seconds_per_move: Dict[str, float] = {}  # by the path's name, as last measured
 
     # ------------------------------------------------------------------
     # Tools
@@ -127,8 +128,6 @@ class LocusManager:
             live: A slider drag or an animation frame: look only now and then, at a few places, and
                 leave no notes. The change that ends it asks again without ``live``
         """
-        if not live:
-            self._too_slow = []
         loci = self._loci()
         if not loci or (live and self._now() < self._next_live_look and all(locus.figure_text for locus in loci)):
             return
@@ -149,15 +148,11 @@ class LocusManager:
             return
         text = self._figure_text(locus)
         is_rough = live and bool(locus.figure_text)
-        if locus.figure_text in ((text, _ROUGH + text) if is_rough else (text,)) or (
-            is_rough and locus in self._too_slow
-        ):
+        is_slow = self._seconds_per_move.get(locus.name, 0.0) * ROUGH_MOVES > _LIVE_MOST_SECONDS
+        if locus.figure_text in ((text, _ROUGH + text) if is_rough else (text,)) or (is_rough and is_slow):
             return
         was_hidden = locus.undefined
-        started = self._now()
         locus.show_path(self._sampled(locus, is_rough), _ROUGH + text if is_rough else text)
-        if is_rough and self._now() - started > _LIVE_MOST_SECONDS:
-            self._too_slow.append(locus)
         if locus.undefined:
             note_hidden_by_construction()
             if not was_hidden:
@@ -180,9 +175,11 @@ class LocusManager:
         if reach is None or reach[0] >= reach[1]:
             return None
         trial = TrialFigure(self.drawable_manager, [locus.point, locus.mover])
+        moving, started = _MovingPoint(trial, locus), self._now()
         with as_namespace(trial):
-            start, low, high = self._start(locus, reach), reach[0], reach[1]
-            return sample_path(_MovingPoint(trial, locus), start, low, high, is_rough)
+            path = sample_path(moving, self._start(locus, reach), reach[0], reach[1], self._view_size(), is_rough)
+        self._seconds_per_move[locus.name] = (self._now() - started) / max(1, moving.moves)
+        return path
 
     def _reach(self, locus: LocusCurve) -> Optional[Tuple[float, float]]:
         """From where to where the mover moves; None if it cannot."""
@@ -222,6 +219,11 @@ class LocusManager:
         mapper = self.canvas.coordinate_mapper
         left, right = float(mapper.get_visible_left_bound()), float(mapper.get_visible_right_bound())
         return min(left, float(mover.x)), max(right, float(mover.x))
+
+    def _view_size(self) -> float:
+        """The larger side of what the screen shows."""
+        bounds = self.canvas.coordinate_mapper.get_visible_bounds()
+        return float(max(bounds["right"] - bounds["left"], bounds["top"] - bounds["bottom"]))
 
     def _figure_text(self, locus: LocusCurve) -> str:
         """Everything the path depends on, besides where the mover is now."""
@@ -321,23 +323,35 @@ class LocusManager:
     def _report(self, locus: LocusCurve) -> Dict[str, Any]:
         result = {"name": locus.name, "point": locus.point.name, "moving": locus.mover.name, "path": locus.describe()}
         reach = self._reach(locus)
-        if reach is not None:
+        if reach is not None and (locus.moves_a_slider or locus.x_range is not None):
             result["range"] = [float(f"{end:.6g}") for end in reach]
         return result
 
 
 class _MovingPoint:
-    """The traced point on a trial figure, as ``sample_path`` moves it."""
+    """The traced point on a trial figure, as ``sample_path`` moves it.
+
+    Attributes:
+        remembers: Whether its place depends on the way it came
+        moves: How often it was moved
+    """
 
     def __init__(self, trial: TrialFigure, locus: LocusCurve) -> None:
+        self.remembers: bool = trial.remembers
+        self.moves: int = 0
         self._trial = trial
         self._point = trial.copy_of(locus.point)
         self._mover = trial.copy_of(locus.mover)
         self._moves_a_slider = locus.moves_a_slider
         self._record = None if self._moves_a_slider else trial.follower.record_placing(self._mover)
+        self._is_free = trial.is_free(self._point)
 
     def move_to(self, value: float) -> Optional[Tuple[float, float]]:
-        if self._record is None:
+        self.moves += 1
+        if self._is_free:
+            compiled_expression.set_parameter_values({**self._trial.slider_values(), self._mover.name: value})
+            self._point.refresh_definition()
+        elif self._record is None:
             self._trial.move_slider(self._mover, value)
         else:
             self._record.params = {**self._record.params, "parameter": value}
@@ -345,10 +359,11 @@ class _MovingPoint:
         return None if is_undefined(self._point) else (float(self._point.x), float(self._point.y))
 
     def state(self) -> Any:
-        return self._trial.state()
+        return self._trial.state() if self.remembers else None
 
     def return_to(self, state: Any) -> None:
-        self._trial.return_to(state)
+        if self.remembers:
+            self._trial.return_to(state)
 
 
 def _record_text(record: Construction, mover: Any) -> Any:

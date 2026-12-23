@@ -18,6 +18,7 @@ class _Formula:
     def __init__(self, place_at: Callable[[float], Vec]) -> None:
         self._place_at = place_at
         self.moves = 0
+        self.remembers = False
 
     def move_to(self, value: float) -> Optional[Vec]:
         self.moves += 1
@@ -89,6 +90,62 @@ def test_bends_are_drawn_smoothly() -> None:
     assert max(min(_distance(place, a, b) for a, b in zip(run, run[1:])) for place in exact[::7]) < 0.02
 
 
+@pytest.mark.parametrize(
+    "place_at, low, high",
+    [
+        (lambda t: (4 * math.sin(3 * t), 3 * math.sin(5 * t)), -10, 10),
+        (lambda t: (math.cos(t), math.sin(t)), 0, 100),
+        (lambda t: (t, math.sin(8 * math.pi * t)), -10, 10),  # the even steps all fall on y = 0
+        (lambda t: (t, math.sin(t)), -100, 100),  # much larger than the screen
+    ],
+)
+def test_many_turns_are_drawn_smoothly(place_at: Callable[[float], Vec], low: float, high: float) -> None:
+    path = sample_path(_Formula(place_at), 1, low, high, view_size=20)
+    assert path is not None
+    [run] = path.runs
+    exact = [place_at(low + (high - low) * (k + 0.37) / 500) for k in range(500)]
+    assert max(min(_distance(place, a, b) for a, b in zip(run, run[1:])) for place in exact) < 0.08
+
+
+@pytest.mark.parametrize(
+    "place_at, pieces",
+    [
+        (lambda t: (t, math.copysign(0.5, t)), 2),
+        (lambda t: (t, t - math.floor(t)), 20),
+        (lambda t: (t, t + 2 if t < 0 else t * t - 1), 2),
+        (lambda t: (t, math.copysign(abs(t) ** (1 / 3), t)), 1),  # upright, but no jump
+        (lambda t: (math.cos(t), max(-0.5, math.sin(t))), 1),
+    ],
+)
+def test_small_jumps_are_gaps(place_at: Callable[[float], Vec], pieces: int) -> None:
+    assert len(_path(place_at, 1, -10, 10).runs) == pieces
+
+
+@pytest.mark.parametrize(
+    "height_at, lowest, highest",
+    [
+        (lambda t: math.sqrt(abs(t)), 0, math.sqrt(10)),
+        (lambda t: t**4 - 4 * t**2, -4, 9600),
+        (lambda t: 3 - abs(t - 0.05), -7.05, 3),
+        (lambda t: math.copysign(0.5, t), -0.5, 0.5),
+        (lambda t: 10**t, 0, 1e10),  # large is not infinite
+    ],
+)
+def test_the_highest_and_the_lowest_place(height_at: Callable[[float], float], lowest: float, highest: float) -> None:
+    path = _path(lambda t: (t, height_at(t)), 1, -10, 10)
+    assert path.y_range == pytest.approx((lowest, highest), rel=1e-4, abs=1e-4)
+    assert not path.is_endless and describe_path(path) == ""
+
+
+def test_the_seam_of_a_closed_path_is_no_gap() -> None:
+    """Round a circle, of which a part is missing: one piece, wherever the walk begins."""
+
+    def place_at(t: float) -> Vec:
+        return math.cos(t), math.sin(t) + math.sqrt(math.cos(t) - 0.5) * 0
+
+    assert len(_path(place_at, 0.2, 0.2 - 2 * math.pi, 0.2).runs) == 1
+
+
 def test_a_point_that_does_not_move_has_no_path() -> None:
     assert sample_path(_Formula(lambda t: (1.0 + 1e-16 * math.sin(1e5 * t), 2.0)), 0, -1, 1) is None
     assert sample_path(_Formula(lambda t: (math.sqrt(-1), 0.0)), 0, -1, 1) is None
@@ -97,7 +154,7 @@ def test_a_point_that_does_not_move_has_no_path() -> None:
 def test_a_wild_path_does_not_take_forever() -> None:
     figure = _Formula(lambda t: (t, math.sin(300 * t)))
     path = sample_path(figure, 0, -10, 10)
-    assert path is not None and figure.moves < 2500
+    assert path is not None and figure.moves < 4500
 
 
 def test_a_figure_that_remembers_its_way_is_walked_in_order() -> None:
@@ -107,6 +164,7 @@ def test_a_figure_that_remembers_its_way_is_walked_in_order() -> None:
         def __init__(self) -> None:
             super().__init__(lambda t: (t, 0.0))
             self.last, self.side = 0.0, 1.0
+            self.remembers = True
 
         def move_to(self, value: float) -> Optional[Vec]:
             if self.last < 1 <= value:

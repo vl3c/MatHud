@@ -58,7 +58,7 @@ def parameter_name(inputs: Sequence[Any]) -> str:
 
 
 def parameter_range(inputs: Sequence[Any], start: float) -> Tuple[Optional[float], Optional[float]]:
-    """From where to where a point can run along the curve: once round a closed one, from ``start`` on.
+    """From where to where a point can run along the curve: on a closed one half a turn to both sides.
 
     A function without a bound on one side has None there.
     """
@@ -72,7 +72,7 @@ def parameter_range(inputs: Sequence[Any], start: float) -> Tuple[Optional[float
         return float(curve.t_min), float(curve.t_max)
     if class_name == "CircleArc":
         return _arc_ends(curve)
-    return start, start + _FULL_TURN
+    return start - _FULL_TURN / 2, start + _FULL_TURN / 2
 
 
 def place_on_curve(inputs: Sequence[Any], parameter: float) -> Vec:

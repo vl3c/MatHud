@@ -53,6 +53,7 @@ class TrialFigure:
     Attributes:
         drawables: The copies
         follower: Keeps them where their constructions put them
+        remembers: Whether a place may depend on the way the figure came, not on the present values alone
     """
 
     def __init__(self, managers: "DrawableManager", targets: Sequence[Any]) -> None:
@@ -68,6 +69,9 @@ class TrialFigure:
         self.follower = ConstructionFollower(canvas, self.drawables, self.parameters)
         canvas.construction_follower = self.follower
         self._records: List["Construction"] = self.follower.records
+        self.remembers: bool = bool(self.drawables.CircleArcs) or any(
+            record.op == "intersection" for record in self._records
+        )
         self._separate_from_the_drawing()
         self._has_breaks = any(getattr(copy, name, None) for copy in copies for name in _BREAKS)
 
@@ -96,6 +100,10 @@ class TrialFigure:
         if self._has_breaks:
             self._now += _STEP_MS  # look for the breaks of the functions again
         self.parameters.after_change([slider.name], live=True, nearby=True)
+
+    def is_free(self, copy: Any) -> bool:
+        """Whether nothing but its own definition places a copied point."""
+        return not self._records and not self.drawables.CircleArcs and copy.get_class_name() == "Point"
 
     def settle(self) -> None:
         """Let everything follow after something else was changed."""
