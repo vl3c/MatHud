@@ -21,8 +21,6 @@ import re
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Sequence, Union
 
-from server.tool_call_processor import ProcessedToolCall
-
 
 JsonValue = Union[str, int, float, bool, None, Dict[str, "JsonValue"], List["JsonValue"]]
 JsonObject = Dict[str, JsonValue]
@@ -206,11 +204,11 @@ class LogManager:
         """
         self._logger.info(f"### AI response: {ai_message}")
 
-    def log_ai_tool_calls(self, ai_tool_calls: Sequence[ProcessedToolCall] | Sequence[Dict[str, Any]] | None) -> None:
+    def log_ai_tool_calls(self, ai_tool_calls: Sequence[Dict[str, Any]] | None) -> None:
         """Log AI tool calls.
 
         Args:
-            ai_tool_calls: List of AI-requested function calls (ProcessedToolCall or dict)
+            ai_tool_calls: List of AI-requested function calls (``{"function_name", "arguments"}``)
         """
         if ai_tool_calls is not None:
             self._logger.info(f"### AI tool calls: {list(ai_tool_calls)}")

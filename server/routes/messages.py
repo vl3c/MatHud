@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, cast
 
@@ -14,8 +13,8 @@ from server.routes.auth import require_auth
 from server.routes.message_request import InvalidMessageRequest, read_message_request
 from server.routes.message_turn import MessageTurn, start_turn
 from server.routes.reply_stream import ABANDONED_FINAL_EVENT, ReplyStream, event_line
+from server.replies.tool_calls import tool_calls_for_client, tool_calls_of_message
 from server.routes.responses import error_response
-from server.tool_call_processor import ToolCallProcessor
 
 EVENT_STREAM_MIMETYPE = "application/x-ndjson"
 
@@ -136,18 +135,10 @@ def _reply_of_chat_api(turn: MessageTurn) -> Optional[_Reply]:
     content = getattr(message, "content", "")
     return _Reply(
         message=content if isinstance(content, str) else "",
-        tool_calls=_tool_calls_with_ids(getattr(message, "tool_calls", None) or []),
+        tool_calls=tool_calls_for_client(tool_calls_of_message(getattr(message, "tool_calls", None))),
         finish_reason=getattr(choice, "finish_reason", None),
         metrics=getattr(provider, "last_response_metrics", None),
     )
-
-
-def _tool_calls_with_ids(raw_tool_calls: Sequence[Any]) -> List[Dict[str, Any]]:
-    """The calls as the client reads them, each with its id so the client can return per-call results."""
-    calls = cast(List[Dict[str, Any]], ToolCallProcessor.jsonify_tool_calls(raw_tool_calls))
-    for call, raw in zip(calls, raw_tool_calls):
-        call["id"] = getattr(raw, "id", None)
-    return calls
 
 
 def _abandoned_response() -> ResponseReturnValue:

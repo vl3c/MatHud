@@ -39,6 +39,17 @@ class TestFunctionManager(unittest.TestCase):
         self.drawables.add(func)
         return func
 
+    def test_bounds_given_as_text(self) -> None:
+        self.assertEqual(FunctionManager.ordered_bounds("5", "-3"), (-3.0, 5.0))
+        self.assertEqual(FunctionManager.ordered_bounds(None, 2), (None, 2))
+
+    def test_bounds_that_are_not_numbers_are_refused_and_draw_nothing(self) -> None:
+        for bound in ("wide", True, [1], float("nan")):
+            with self.assertRaises(ValueError) as caught:
+                self.manager.draw_function("x^2", "f", left_bound=bound)
+            self.assertIn("left_bound must be a number or null", str(caught.exception))
+        self.assertEqual(self.drawables.Functions, [])
+
     def test_update_function_changes_color_and_bounds(self) -> None:
         func = self._add_function()
 

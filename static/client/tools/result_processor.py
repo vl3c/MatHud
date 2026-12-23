@@ -533,9 +533,7 @@ class ResultProcessor:
             canvas.add_computation(expression=expression, result=result)
 
     @staticmethod
-    def _handle_exception(
-        exception: Exception, function_name: str, results: Dict[str, Any], args: Any = None
-    ) -> None:
+    def _handle_exception(exception: Exception, function_name: str, results: Dict[str, Any], args: Any = None) -> None:
         """
         Handle exceptions during function calls.
 
@@ -586,11 +584,8 @@ class ResultProcessor:
     @staticmethod
     def _format_expression_key(expression: str, args: Dict[str, Any]) -> str:
         """Format a key for expression evaluation results."""
-        if "variables" in args:
-            variables_dict: Any = args.get("variables", {})
-            if not isinstance(variables_dict, dict):
-                variables_dict = {}
-            variables: str = ", ".join(f"{k}:{v}" for k, v in variables_dict.items())
-            return f"{expression} for {variables}"
-        else:
+        variables: Any = args.get("variables")
+        if not variables or not isinstance(variables, dict):
             return expression
+        values: str = ", ".join(f"{k}:{v}" for k, v in variables.items())
+        return f"{expression} for {values}"

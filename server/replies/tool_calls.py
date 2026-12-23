@@ -6,11 +6,14 @@ In between, a call is ``{"id": ..., "function": {"name": ..., "arguments": <JSON
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import Iterable
 from types import SimpleNamespace
 from typing import Any, Dict, List, Optional
 
 from server.conversation.history_cleanup import MessageDict
+
+_logger = logging.getLogger("mathud")
 
 ToolCall = Dict[str, Any]
 
@@ -103,7 +106,7 @@ def chat_choice(text: str, tool_calls: List[ToolCall], finish_reason: str) -> Si
 
 
 def tool_calls_for_client(tool_calls: List[ToolCall]) -> List[Dict[str, Any]]:
-    """The calls as a stream's final event carries them, with their arguments read (unreadable ones become {})."""
+    """The calls as the client gets them, with their arguments read (unreadable ones become {})."""
     return [
         {
             "id": call.get("id"),
@@ -114,13 +117,17 @@ def tool_calls_for_client(tool_calls: List[ToolCall]) -> List[Dict[str, Any]]:
     ]
 
 
-def _parsed_arguments(arguments: Optional[str]) -> Any:
+def _parsed_arguments(arguments: Optional[str]) -> Dict[str, Any]:
     if not arguments:
         return {}
     try:
-        return json.loads(arguments)
+        parsed = json.loads(arguments)
     except (TypeError, ValueError):
+        parsed = None
+    if not isinstance(parsed, dict):
+        _logger.error("Tool call arguments are not a JSON object: %.200s", arguments)
         return {}
+    return parsed
 
 
 def _read(source: Any, name: str) -> Any:

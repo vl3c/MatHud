@@ -14,10 +14,9 @@ import os
 from pathlib import Path
 import unittest
 from typing import Any, Dict, Iterator, List
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 from server.tool_argument_validator import NULL_STRINGS, ToolArgumentValidator
-from server.tool_call_processor import ToolCallProcessor
 
 
 def normalize(tool: str, arguments: Dict[str, Any]) -> Dict[str, Any]:
@@ -160,28 +159,19 @@ class TestNormalizeNullStrings(unittest.TestCase):
         self.assertIsNone(result["arguments"]["color"])
         self.assertEqual(result["arguments"]["x"], "far")
 
-    def test_normalize_tool_calls_copies_each_call(self) -> None:
+    def test_canonical_tool_calls_copies_each_call(self) -> None:
         calls: List[Dict[str, Any]] = [
             {"id": "c1", "function_name": "draw_function", "arguments": {"function_string": "x", "color": "null"}},
             {"id": "c2", "function_name": "search_tools", "arguments": {"query": "null"}},
             {"function_name": "broken", "arguments": "not a dict"},
         ]
-        normalized = ToolArgumentValidator.normalize_tool_calls(calls)
-        self.assertEqual(normalized[0], {"id": "c1", "function_name": "draw_function",
-                                         "arguments": {"function_string": "x", "color": None}})  # fmt: skip
-        self.assertEqual(normalized[1]["arguments"], {"query": "null"})
+        normalized = ToolArgumentValidator.canonical_tool_calls(calls)
+        self.assertEqual((normalized[0]["id"], normalized[0]["function_name"]), ("c1", "draw_function"))
+        self.assertEqual(normalized[0]["arguments"]["function_string"], "x")
+        self.assertIsNone(normalized[0]["arguments"]["color"])
+        self.assertEqual(normalized[1]["arguments"]["query"], "null")
         self.assertEqual(normalized[2], calls[2])
         self.assertEqual(calls[0]["arguments"]["color"], "null")
-
-    def test_non_streaming_completion_path(self) -> None:
-        tool_call = MagicMock()
-        tool_call.function.name = "update_point"
-        tool_call.function.arguments = json.dumps(
-            {"point_name": "A", "new_name": "null", "new_x": 1, "new_y": 1, "new_color": "undefined"}
-        )
-        processed = ToolCallProcessor.jsonify_tool_call(tool_call)
-        self.assertIsNone(processed["arguments"]["new_name"])
-        self.assertIsNone(processed["arguments"]["new_color"])
 
 
 class TestStreamingRouteNormalizesNullStrings(unittest.TestCase):
@@ -222,6 +212,19 @@ class TestStreamingRouteNormalizesNullStrings(unittest.TestCase):
         self.assertIsNone(arguments["color"])
         self.assertEqual(arguments["name"], "ABC")
 
+    def test_stream_final_event_converts_numbers_sent_as_text(self) -> None:
+        from server.openai_completions_api import OpenAIChatCompletionsAPI
+
+        arguments = {"function_string": "x^2", "name": "f", "left_bound": "-3", "right_bound": 3}
+        call = {"id": "c1", "function_name": "draw_function", "arguments": arguments}
+        event = {"type": "final", "ai_message": "", "ai_tool_calls": [call], "finish_reason": "tool_calls"}
+        body = {"user_message": "plot it", "ai_model": "gpt-4.1"}
+        with patch.object(OpenAIChatCompletionsAPI, "create_chat_completion_stream", return_value=iter([event])):
+            response = self.client.post("/send_message_stream", json={"message": json.dumps(body)})
+            lines = [json.loads(line) for line in response.data.decode().splitlines() if line.strip()]
+        sent = next(line for line in lines if line.get("type") == "final")["ai_tool_calls"][0]
+        self.assertEqual((sent["id"], sent["arguments"]["left_bound"], sent["arguments"]["color"]), ("c1", -3.0, None))
+
     def test_send_message_final_event(self) -> None:
         """The non-streaming route's final-event path (a reasoning model on the Responses API)."""
         from server.openai_responses_api import OpenAIResponsesAPI
@@ -237,7 +240,9 @@ class TestStreamingRouteNormalizesNullStrings(unittest.TestCase):
             response = self.client.post("/send_message", json={"message": json.dumps(body)})
         data = response.get_json()["data"]
         arguments = data["ai_tool_calls"][0]["arguments"]
-        self.assertEqual(arguments, {"expression": None, "circle_name": "A(2)", "color": None})
+        self.assertEqual(arguments.pop("circle_name"), "A(2)")
+        self.assertIsNone(arguments["expression"])
+        self.assertEqual(set(arguments.values()), {None})  # the arguments left out are null too
 
     def test_raw_null_strings_from_a_reference_reach_the_client_as_null(self) -> None:
         """GEO-19's references sent raw through the route, as a model sends them (replay never does)."""

@@ -3,18 +3,17 @@
 Covers schema index construction, type validation, required/unknown field
 checks, enum enforcement, nested object/array recursion, anyOf unions,
 minItems/maxLength constraints, canonicalization rules, and integration
-with ToolCallProcessor.
+with the chat routes.
 """
 
 from __future__ import annotations
 
+import json
 import unittest
 from typing import Any, Dict, List
-from unittest.mock import MagicMock
 
 from server.functions_definitions import FUNCTIONS
 from server.tool_argument_validator import NO_NULL_FILL, ToolArgumentValidator, _SCHEMA_INDEX
-from server.tool_call_processor import ToolCallProcessor
 
 
 # ---------------------------------------------------------------------------
@@ -405,7 +404,15 @@ class TestTypeRejection(unittest.TestCase):
         """Non-numeric string for a number field should fail."""
         result = ToolArgumentValidator.validate(
             "create_label",
-            {"x": "five", "y": 10, "text": "t", "color": None, "name": None, "font_size": None, "rotation_degrees": None},
+            {
+                "x": "five",
+                "y": 10,
+                "text": "t",
+                "color": None,
+                "name": None,
+                "font_size": None,
+                "rotation_degrees": None,
+            },
         )
         self.assertFalse(result["valid"])
         self.assertTrue(any("'x'" in e and "number" in e for e in result["errors"]))
@@ -517,7 +524,15 @@ class TestTypeRejection(unittest.TestCase):
         """All type errors should be reported, not just the first."""
         result = ToolArgumentValidator.validate(
             "create_label",
-            {"x": "bad", "y": "also_bad", "text": "t", "color": None, "name": None, "font_size": None, "rotation_degrees": None},
+            {
+                "x": "bad",
+                "y": "also_bad",
+                "text": "t",
+                "color": None,
+                "name": None,
+                "font_size": None,
+                "rotation_degrees": None,
+            },
         )
         self.assertFalse(result["valid"])
         self.assertGreaterEqual(len(result["errors"]), 2)
@@ -728,7 +743,15 @@ class TestCanonicalization(unittest.TestCase):
         """Numeric string for a number field should be coerced to float."""
         result = ToolArgumentValidator.validate(
             "create_label",
-            {"x": "5", "y": "10.5", "text": "t", "color": None, "name": None, "font_size": None, "rotation_degrees": None},
+            {
+                "x": "5",
+                "y": "10.5",
+                "text": "t",
+                "color": None,
+                "name": None,
+                "font_size": None,
+                "rotation_degrees": None,
+            },
         )
         self.assertTrue(result["valid"])
         self.assertEqual(result["arguments"]["x"], 5.0)
@@ -802,7 +825,15 @@ class TestCanonicalization(unittest.TestCase):
         """Non-numeric string for number field should fail, not be coerced."""
         result = ToolArgumentValidator.validate(
             "create_label",
-            {"x": "abc", "y": 10, "text": "t", "color": None, "name": None, "font_size": None, "rotation_degrees": None},
+            {
+                "x": "abc",
+                "y": 10,
+                "text": "t",
+                "color": None,
+                "name": None,
+                "font_size": None,
+                "rotation_degrees": None,
+            },
         )
         self.assertFalse(result["valid"])
 
@@ -810,7 +841,15 @@ class TestCanonicalization(unittest.TestCase):
         """String 'nan' should not be coerced to float('nan')."""
         result = ToolArgumentValidator.validate(
             "create_label",
-            {"x": "nan", "y": 10, "text": "t", "color": None, "name": None, "font_size": None, "rotation_degrees": None},
+            {
+                "x": "nan",
+                "y": 10,
+                "text": "t",
+                "color": None,
+                "name": None,
+                "font_size": None,
+                "rotation_degrees": None,
+            },
         )
         # "nan" parses to float('nan') which is then rejected as non-finite
         self.assertFalse(result["valid"])
@@ -819,14 +858,30 @@ class TestCanonicalization(unittest.TestCase):
         """String 'inf' should not be coerced to float('inf')."""
         result = ToolArgumentValidator.validate(
             "create_label",
-            {"x": "inf", "y": 10, "text": "t", "color": None, "name": None, "font_size": None, "rotation_degrees": None},
+            {
+                "x": "inf",
+                "y": 10,
+                "text": "t",
+                "color": None,
+                "name": None,
+                "font_size": None,
+                "rotation_degrees": None,
+            },
         )
         # "inf" parses to float('inf') which is then rejected as non-finite
         self.assertFalse(result["valid"])
 
     def test_coercion_does_not_mutate_original(self) -> None:
         """Original arguments dict should not be mutated by canonicalization."""
-        original = {"x": "5", "y": "10", "text": "t", "color": None, "name": None, "font_size": None, "rotation_degrees": None}
+        original = {
+            "x": "5",
+            "y": "10",
+            "text": "t",
+            "color": None,
+            "name": None,
+            "font_size": None,
+            "rotation_degrees": None,
+        }
         original_copy = dict(original)
         result = ToolArgumentValidator.validate("create_label", original)
         self.assertTrue(result["valid"])
@@ -840,7 +895,15 @@ class TestCanonicalization(unittest.TestCase):
         with self.assertLogs("server.tool_argument_validator", level="WARNING") as cm:
             ToolArgumentValidator.validate(
                 "create_label",
-                {"x": "5", "y": 10, "text": "t", "color": None, "name": None, "font_size": None, "rotation_degrees": None},
+                {
+                    "x": "5",
+                    "y": 10,
+                    "text": "t",
+                    "color": None,
+                    "name": None,
+                    "font_size": None,
+                    "rotation_degrees": None,
+                },
             )
         self.assertTrue(any("coerced" in msg for msg in cm.output))
 
@@ -1308,7 +1371,15 @@ class TestEdgeCases(unittest.TestCase):
 
     def test_invalid_returns_original_args(self) -> None:
         """When validation fails, original arguments should be returned."""
-        original = {"x": "bad", "y": 10, "text": "t", "color": None, "name": None, "font_size": None, "rotation_degrees": None}
+        original = {
+            "x": "bad",
+            "y": 10,
+            "text": "t",
+            "color": None,
+            "name": None,
+            "font_size": None,
+            "rotation_degrees": None,
+        }
         result = ToolArgumentValidator.validate("create_label", original)
         self.assertFalse(result["valid"])
         # Should return the original, not a deep copy with partial coercion
@@ -1316,7 +1387,10 @@ class TestEdgeCases(unittest.TestCase):
 
     def test_valid_returns_canonical_args(self) -> None:
         """When validation passes, canonical arguments should be returned."""
-        result = ToolArgumentValidator.validate("create_label", {"x": "5", "y": 10, "text": "t", "color": None, "name": None, "font_size": None, "rotation_degrees": None})
+        result = ToolArgumentValidator.validate(
+            "create_label",
+            {"x": "5", "y": 10, "text": "t", "color": None, "name": None, "font_size": None, "rotation_degrees": None},
+        )
         self.assertTrue(result["valid"])
         self.assertEqual(result["arguments"]["x"], 5.0)
 
@@ -1335,19 +1409,20 @@ class TestEdgeCases(unittest.TestCase):
 
 
 # ===================================================================
-# 6k. Integration Tests with ToolCallProcessor
+# 6k. Whole tool calls
 # ===================================================================
+
+
+def _tool_call(name: str, arguments_json: str) -> Dict[str, Any]:
+    return {"function_name": name, "arguments": json.loads(arguments_json)}
+
+
+def _canonical(tool_call: Dict[str, Any]) -> Dict[str, Any]:
+    return ToolArgumentValidator.canonical_tool_calls([tool_call])[0]
 
 
 class TestOmittedNullableArguments(unittest.TestCase):
     """A required argument left out means null when its schema allows null."""
-
-    @staticmethod
-    def _make_tool_call(name: str, arguments_json: str) -> Any:
-        tool_call = MagicMock()
-        tool_call.function.name = name
-        tool_call.function.arguments = arguments_json
-        return tool_call
 
     def test_omitted_y_data_still_coerces_data(self) -> None:
         result = ToolArgumentValidator.validate("compute_descriptive_statistics", {"data": ["1", "2", "3"]})
@@ -1356,8 +1431,8 @@ class TestOmittedNullableArguments(unittest.TestCase):
 
     def test_processor_sends_coerced_arguments_when_y_data_is_omitted(self) -> None:
         # The non-streaming route: the client received the strings when y_data was left out
-        tool_call = self._make_tool_call("compute_descriptive_statistics", '{"data": ["1", "2", "3"]}')
-        processed = ToolCallProcessor.jsonify_tool_call(tool_call)
+        tool_call = _tool_call("compute_descriptive_statistics", '{"data": ["1", "2", "3"]}')
+        processed = _canonical(tool_call)
         self.assertEqual(processed["arguments"], {"data": [1.0, 2.0, 3.0], "y_data": None})
 
     def test_omitted_optional_arguments_of_create_point(self) -> None:
@@ -1394,7 +1469,7 @@ class TestOmittedNullableArguments(unittest.TestCase):
         self.assertIn("missing required argument 'data'", " ".join(result["errors"]))
         self.assertEqual(result["arguments"], {"y_data": [1, 2]})
 
-    def test_arguments_whose_handler_treats_none_differently_stay_missing(self) -> None:
+    def test_only_an_argument_whose_handler_treats_none_differently_stays_missing(self) -> None:
         # Left absent and not reported missing; the other arguments are still coerced and filled
         angle = {"vx": "0", "vy": 0, "p1x": "1", "p1y": 0, "p2x": 0, "p2y": 1}
         result = ToolArgumentValidator.validate("create_angle", angle)
@@ -1415,7 +1490,7 @@ class TestOmittedNullableArguments(unittest.TestCase):
             },
         )
         self.assertTrue(graph["valid"], graph["errors"])
-        self.assertNotIn("name", graph["arguments"])
+        self.assertIsNone(graph["arguments"]["name"])
         self.assertEqual(graph["arguments"]["vertices"][0]["x"], 0.0)
         self.assertEqual(graph["arguments"]["edges"][0]["weight"], 2.0)
         self.assertIsNone(graph["arguments"]["layout"])
@@ -1430,8 +1505,8 @@ class TestOmittedNullableArguments(unittest.TestCase):
         self.assertEqual(result["arguments"], angle)
 
     def test_processor_coerces_a_call_that_omits_a_no_null_fill_argument(self) -> None:
-        tool_call = self._make_tool_call("create_angle", '{"vx": "0", "vy": 0, "p1x": 1, "p1y": 0, "p2x": 0, "p2y": 1}')
-        processed = ToolCallProcessor.jsonify_tool_call(tool_call)
+        tool_call = _tool_call("create_angle", '{"vx": "0", "vy": 0, "p1x": 1, "p1y": 0, "p2x": 0, "p2y": 1}')
+        processed = _canonical(tool_call)
         self.assertEqual(processed["arguments"]["vx"], 0.0)
         self.assertNotIn("is_reflex", processed["arguments"])
 
@@ -1460,37 +1535,29 @@ class TestOmittedNullableArguments(unittest.TestCase):
                     self.assertEqual(result["arguments"], {key: None for key in filled})
 
 
-class TestToolCallProcessorIntegration(unittest.TestCase):
-    """Tests that the validator is wired into ToolCallProcessor."""
-
-    @staticmethod
-    def _make_tool_call(name: str, arguments_json: str) -> Any:
-        """Create a mock OpenAI tool call object."""
-        tool_call = MagicMock()
-        tool_call.function.name = name
-        tool_call.function.arguments = arguments_json
-        return tool_call
+class TestCanonicalToolCalls(unittest.TestCase):
+    """The calls of a model reply as the client gets them."""
 
     def test_valid_call_uses_canonical_args(self) -> None:
-        """jsonify_tool_call should use canonicalized args when valid."""
-        tool_call = self._make_tool_call(
+        """Canonicalized args are used when valid."""
+        tool_call = _tool_call(
             "create_label",
             '{"x": "5", "y": 10, "text": "t", "color": null, "name": null, "font_size": null, "rotation_degrees": null}',
         )
-        processed = ToolCallProcessor.jsonify_tool_call(tool_call)
+        processed = _canonical(tool_call)
         self.assertEqual(processed["function_name"], "create_label")
         # x should be coerced from "5" to 5.0
         self.assertEqual(processed["arguments"]["x"], 5.0)
         self.assertEqual(processed["arguments"]["y"], 10)
 
     def test_invalid_call_logs_warning_and_proceeds(self) -> None:
-        """jsonify_tool_call should log warnings for invalid args but proceed."""
-        tool_call = self._make_tool_call(
+        """Invalid args are logged and passed on."""
+        tool_call = _tool_call(
             "create_label",
             '{"x": "not_a_number", "y": 10, "text": "t", "color": null, "name": null, "font_size": null, "rotation_degrees": null}',
         )
         with self.assertLogs(level="WARNING") as cm:
-            processed = ToolCallProcessor.jsonify_tool_call(tool_call)
+            processed = _canonical(tool_call)
         # Should still produce a result (log-only mode)
         self.assertEqual(processed["function_name"], "create_label")
         self.assertIn("arguments", processed)
@@ -1500,44 +1567,50 @@ class TestToolCallProcessorIntegration(unittest.TestCase):
         self.assertTrue(any("create_label" in msg for msg in cm.output))
 
     def test_valid_call_no_canonicalization_needed(self) -> None:
-        """jsonify_tool_call with already-correct types should pass through."""
-        tool_call = self._make_tool_call(
+        """Args of the right types pass through."""
+        tool_call = _tool_call(
             "zoom",
             '{"center_x": 0, "center_y": 0, "range_val": 5, "range_axis": "x"}',
         )
-        processed = ToolCallProcessor.jsonify_tool_call(tool_call)
+        processed = _canonical(tool_call)
         self.assertEqual(processed["function_name"], "zoom")
         self.assertEqual(processed["arguments"]["range_axis"], "x")
         self.assertEqual(processed["arguments"]["center_x"], 0)
 
     def test_empty_string_canonicalized_in_pipeline(self) -> None:
         """Empty strings in nullable fields should be canonicalized to null."""
-        tool_call = self._make_tool_call(
+        tool_call = _tool_call(
             "create_point",
             '{"x": 5, "y": 10, "color": "", "name": ""}',
         )
-        processed = ToolCallProcessor.jsonify_tool_call(tool_call)
+        processed = _canonical(tool_call)
         self.assertIsNone(processed["arguments"]["color"])
         self.assertIsNone(processed["arguments"]["name"])
 
-    def test_json_parse_failure_still_works(self) -> None:
-        """Malformed JSON should be handled gracefully by ToolCallProcessor."""
-        tool_call = self._make_tool_call("create_point", "not valid json")
-        processed = ToolCallProcessor.jsonify_tool_call(tool_call)
-        self.assertEqual(processed["function_name"], "create_point")
-        # Should get empty dict from JSON parse failure
-        self.assertIsInstance(processed["arguments"], dict)
+    def test_an_empty_text_that_clears_a_label_is_kept(self) -> None:
+        """Null would mean "leave the label unchanged"."""
+        arguments = '{"name": "AB", "new_color": "", "new_label_text": "", "new_label_visible": null}'
+        processed = _canonical(_tool_call("update_segment", arguments))
+        self.assertEqual(processed["arguments"]["new_label_text"], "")
+        self.assertIsNone(processed["arguments"]["new_color"])
 
-    def test_jsonify_tool_calls_batch(self) -> None:
-        """jsonify_tool_calls should process multiple calls."""
+    def test_the_call_keeps_its_id_and_is_not_modified(self) -> None:
+        call = {"id": "c1", **_tool_call("draw_function", '{"function_string": "x", "name": "f", "left_bound": "-3"}')}
+        processed = _canonical(call)
+        self.assertEqual((processed["id"], processed["arguments"]["left_bound"]), ("c1", -3.0))
+        self.assertIsNone(processed["arguments"]["right_bound"])
+        self.assertEqual(call["arguments"]["left_bound"], "-3")
+
+    def test_several_calls(self) -> None:
+        """Several calls are processed."""
         calls = [
-            self._make_tool_call(
+            _tool_call(
                 "create_point",
                 '{"x": 1, "y": 2, "color": null, "name": null}',
             ),
-            self._make_tool_call("reset_canvas", "{}"),
+            _tool_call("reset_canvas", "{}"),
         ]
-        results = ToolCallProcessor.jsonify_tool_calls(calls)
+        results = ToolArgumentValidator.canonical_tool_calls(calls)
         self.assertEqual(len(results), 2)
         self.assertEqual(results[0]["function_name"], "create_point")
         self.assertEqual(results[1]["function_name"], "reset_canvas")
