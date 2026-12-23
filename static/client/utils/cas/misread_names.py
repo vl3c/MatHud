@@ -121,6 +121,14 @@ def glued_names(previous: ReadStep, step: ReadStep) -> List[Any]:
     return sorted(previous.glued + step.glued, key=lambda misspelling: not misspelling.call)
 
 
+def glued_doubts(previous: ReadStep, step: ReadStep) -> List[Any]:
+    """The glued names that may explain a difference: not ve when both steps have it, which is
+    one factor however it is meant, unless v is there too."""
+    letters = set(previous.variables) | set(step.variables)
+    both = set(previous.variables) & set(step.variables)
+    return [one for one in glued_names(previous, step) if one.name not in both or letters & set(one.name)]
+
+
 def with_name_note(result: Dict[str, Any], called: List[Any]) -> Dict[str, Any]:
     """An equivalent result, with a note on the first glued call read as a variable (sinx)."""
     if not called:

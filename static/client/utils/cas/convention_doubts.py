@@ -12,7 +12,7 @@ import math
 import re
 from typing import Callable, Optional
 
-from utils.cas.misread_names import glued_names
+from utils.cas.misread_names import glued_doubts
 from utils.cas.relation_input import Given, RelationStep, prepared_text, solutions_of
 from utils.cas.relation_readings import Clock, Unreadable
 from utils.cas.rounded_steps import rounding_between
@@ -59,7 +59,8 @@ class ConventionDoubts:
     def explain(self, previous: RelationStep, step: RelationStep, found: Comparison) -> str:
         """Why the pair is undecided rather than wrong: a spelling or a convention that would
         explain the difference; "" when there is none."""
-        glued = glued_names(previous, step)
+        known = {name for name, _ in self._given.values}  # a name with a value is a variable
+        glued = [one for one in glued_doubts(previous, step) if one.name not in known]
         if glued:
             return str(glued[0].reason)
         for one in (previous, step):

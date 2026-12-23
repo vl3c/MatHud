@@ -52,6 +52,7 @@ RIGHT: List[Tuple[Steps, Given]] = [
     (["F = 1 - e^(-L*x)", "1 - F = e^(-L*x)", "ln(1 - F) = -L*x"], None),
     (["y = 10^(m*x + b)", "log10(y) = m*x + b"], None),
     # an inequality is checked for x
+    (["sqrt(x - a) < b", "a <= x < a + b^2"], ["b > 0"]),
     (["|x - a| < b", "a - b < x < a + b"], None),
     (["(x-a)*(x-b) < 0", "a < x < b"], ["a < b"]),
     # values put in at the end
@@ -82,6 +83,8 @@ WRONG: List[Tuple[Steps, Given, int, str]] = [
     (["(x-2)*y = (x-2)*(x+1)", "y = x + 1"], None, 2, "loses_solutions"),
     (["F = 1 - e^(-L*x)", "ln(1 - F) = L*x"], None, 2, "loses_solutions"),
     (["|x - a| < b", "x < a + b"], None, 2, "gains_solutions"),
+    (["x/2 + y/3 < 1", "2x + 3y < 6"], None, 2, "loses_solutions"),  # they agree for y = 1.2
+    (["dv = ve*ln(m0/mf)", "mf = m0*e^(dv/ve)"], None, 2, "not_equivalent"),
     (["|x - a| < b", "x < a + b"], ["a > 0", "b > 0"], 2, "gains_solutions"),
     # sqrt(f^2) and |f| are f only where f is not negative
     (["y = |x - 3|", "y = x - 3"], None, 2, "loses_solutions"),

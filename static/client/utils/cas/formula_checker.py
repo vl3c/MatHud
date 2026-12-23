@@ -27,7 +27,7 @@ from utils.cas.formula_doubts import (
     written_parts,
 )
 from utils.cas.formula_samples import FormulaSamples, Sample, solved_sides
-from utils.cas.misread_names import glued_names, misread_pair, variables_in
+from utils.cas.misread_names import glued_doubts, glued_names, misread_pair, variables_in
 from utils.cas.relation_input import Given, Refused, RelationStep, names_of
 from utils.cas.step_records import GAINS, LOSES, full_result, undecided
 from utils.cas.step_relations import Relation, relations_of
@@ -104,9 +104,12 @@ class FormulaChecker:
         if shown is None:
             shown = next(one for one in samples if one.result["verdict"] != EQUIVALENT)
         elif self._has_inequalities():
-            for other in samples + self._samples.mixed(count=8):
-                if other.result["verdict"] == EQUIVALENT:
-                    return self._all_undecided(_depends_on_signs(other, shown, self._new_divisors()))
+            compared = samples + self._samples.mixed(count=8)
+            right = [one for one in compared if one.result["verdict"] == EQUIVALENT]
+            divisors = self._new_divisors()
+            # One that agrees may do so by chance: x/2 + y/3 < 1 and 2x + 3y < 6 for y = 1.2
+            if len(right) > 1 or any(divisors or _signs_differ(one, shown) for one in right):
+                return self._all_undecided(_depends_on_signs(right[0], shown, divisors))
         return self._wrong(shown)
 
     def _wrong(self, shown: Sample) -> Dict[str, Any]:
@@ -151,7 +154,7 @@ class FormulaChecker:
         doubt = self._calls.reason or swapped_letters(self._steps[number - 2], self._steps[number - 1])
         if not doubt and (brought_in(self._steps, number) or not self._left_out_do_not_matter(number, sample)):
             doubt = letters_changed(self._steps, number)
-        glued = glued_names(self._steps[number - 2], self._steps[number - 1])
+        glued = glued_doubts(self._steps[number - 2], self._steps[number - 1])
         doubt = doubt or degrees_meant(self._steps) or (glued[0].reason if glued else "")
         return dict(undecided(number, doubt)) if doubt else record
 
@@ -349,12 +352,19 @@ def _same_difference(text: str, assumed: Sequence[str]) -> bool:
     return f"{first}-{second}!=0" in shown or f"{second}-{first}!=0" in shown
 
 
+def _signs_differ(first: Sample, second: Sample) -> List[str]:
+    """The letters that are positive in one sample only."""
+    return [name for name in first.values if (first.values[name] > 0) != (second.values[name] > 0)]
+
+
 def _depends_on_signs(right: Sample, wrong: Sample, divisors: Sequence[str]) -> str:
     """Why an inequality with letters is not settled: dividing by a needs the sign of a."""
-    names = [name for name in right.values if (right.values[name] > 0) != (wrong.values[name] > 0)]
+    names = _signs_differ(right, wrong)
     shown = names[:1] if len(names) == 1 else list(right.values)
     values = [", ".join(f"{name} = {value_text(one.values[name])}" for name in shown) for one in (right, wrong)]
-    advice = f"pass the signs of the letters in given, such as '{(names or shown)[0]} < 0'"
+    advice = "pass the condition on the letters that is meant in given, such as 'a < b'"
+    if names:
+        advice = f"pass the signs of the letters in given, such as '{names[0]} < 0'"
     if divisors:
         advice = f"pass the sign of what it is divided by in given, such as '{divisors[0]} > 0' or '{divisors[0]} < 0'"
     return f"it is right for {values[0]} but not for {values[1]}; {advice}"
