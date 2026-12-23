@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-import itertools
 import math
 import random
-from typing import Any, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import pytest
 
@@ -15,17 +14,22 @@ from drawables.circle import Circle
 from drawables.ellipse import Ellipse
 from drawables.function import Function
 from drawables.point import Point
+from drawables.quadrilateral import Quadrilateral
+from drawables.segment import Segment
+from drawables.triangle import Triangle
 from utils.geometry.constructions import CONSTRUCTIONS, compute_construction
 from utils.geometry.followed_intersections import (
-    _shared_in_order,
     are_two_figures,
+    crossings_now,
     intersection_identity,
     intersection_place,
     mirrored_identity,
+    walk_now,
 )
+from utils.geometry.intersections.walks import Crossing, Walk
 from utils.geometry.tangents import parameter_of_contact, tangent_at
+from utils.geometry.tracked_intersections import Track, matched, moved_a_little, tracks_of
 
-Place = Tuple[float, float]
 X_AXIS: List[Any] = [(-10.0, 0.0), (10.0, 0.0)]
 
 
@@ -33,30 +37,13 @@ def circle(x: float, y: float, radius: float) -> Circle:
     return Circle(Point(x, y, "C"), radius)
 
 
-def total(last_places: Sequence[Place], places: Sequence[Place], order: Sequence[Optional[int]]) -> float:
-    return sum(math.dist(last, places[index]) for last, index in zip(last_places, order) if index is not None)
+def polygon(*corners: Tuple[float, float]) -> Any:
+    points = [Point(x, y, f"P{index}") for index, (x, y) in enumerate(corners)]
+    sides = [Segment(point, points[(index + 1) % len(points)]) for index, point in enumerate(points)]
+    return Triangle(*sides) if len(corners) == 3 else Quadrilateral(*sides)
 
 
-class TestSharingOut:
-    @pytest.mark.parametrize("seed", range(60))
-    def test_least_movement_in_order(self, seed: int) -> None:
-        chooser = random.Random(seed)
-        count, places_count = chooser.randint(1, 5), chooser.randint(1, 6)
-        last_places = sorted((chooser.uniform(-5, 5), chooser.uniform(-1, 1)) for _ in range(count))
-        places = sorted((chooser.uniform(-5, 5), chooser.uniform(-1, 1)) for _ in range(places_count))
-        order = _shared_in_order(last_places, places)
-        used = [index for index in order if index is not None]
-        assert len(used) == min(count, places_count)
-        assert used == sorted(set(used))
-        possible = []
-        if count <= places_count:
-            possible = [list(some) for some in itertools.combinations(range(places_count), count)]
-        else:
-            for kept in itertools.combinations(range(count), places_count):
-                possible.append([kept.index(i) if i in kept else None for i in range(count)])
-        assert total(last_places, places, order) == pytest.approx(
-            min(total(last_places, places, option) for option in possible)
-        )
+triangle = polygon
 
 
 class TestLinesAndCircles:
@@ -104,49 +91,134 @@ class TestLinesAndCircles:
         assert intersection_place([circle(0, 0, 5), circle(-6, 0, 5)], flipped) == pytest.approx((-3, 4))
 
 
-class TestFunctions:
-    def test_the_rank_is_found_and_kept(self) -> None:
-        inputs = [Function("x^3 - 4*x", "f", left_bound=-9, right_bound=9), *X_AXIS]
-        for rank, x in enumerate((-2, 0, 2)):
-            identity = intersection_identity(inputs, {}, (x, 0))
-            assert identity == {"which": rank, "of": 3}
-        moved = [Function("(x-5)^3 - 4*(x-5)", "f", left_bound=-9, right_bound=9), *X_AXIS]
-        assert intersection_place(moved, {"which": 1, "of": 3}) == pytest.approx((5, 0))
+def crossings(inputs: List[Any], params: Optional[Dict[str, Any]] = None) -> Tuple[Walk, List[Crossing]]:
+    walk = walk_now(inputs, params or {})
+    return walk, crossings_now(inputs, params or {}, walk)
 
-    def test_no_point_there(self) -> None:
-        inputs = [Function("x^2 - 4", "f", left_bound=-9, right_bound=9), *X_AXIS]
-        assert intersection_identity(inputs, {}, (1, 0)) is None
 
-    def test_with_one_place_for_two_points_the_nearer_has_it(self) -> None:
-        inputs = [Function("x^2 - 4", "f", left_bound=0, right_bound=9), *X_AXIS]
-        params = {"of": 2, "placed_together": [(0, (-2.0, 0.0)), (1, (2.0, 0.0))]}
-        assert intersection_place(inputs, {**params, "which": 1}) == pytest.approx((2, 0))
-        with pytest.raises(ValueError, match="fewer points"):
-            intersection_place(inputs, {**params, "which": 0, "hidden": True})
+def graph(expression: str, left: float = -9, right: float = 9) -> Function:
+    return Function(expression, "f", left_bound=left, right_bound=right)
+
+
+def placed(inputs: List[Any]) -> List[Track]:
+    """Every intersection with a point on it, labelled from left to right."""
+    return [track.labelled(label) for label, track in enumerate(tracks_of(crossings(inputs)[1]))]
+
+
+def moved(tracks: List[Track], inputs: List[Any]) -> List[Track]:
+    walk, found = crossings(inputs)
+    return matched(tracks, found, walk)
+
+
+def shown(tracks: List[Track]) -> Dict[int, float]:
+    return {track.label: round(track.x, 3) for track in tracks if track.label is not None and track.alive}
+
+
+class TestCrossings:
+    def test_neighbours_cross_in_opposite_ways(self) -> None:
+        walk, found = crossings([graph("x^3 - 4*x"), *X_AXIS])
+        assert [round(crossing.x, 6) for crossing in found] == [-2, 0, 2]
+        signs = [crossing.sign for crossing in found]
+        assert signs in ([1, -1, 1], [-1, 1, -1])
+
+    def test_a_touch_counts_double(self) -> None:
+        found = crossings([graph("x^2"), *X_AXIS])[1]
+        assert [crossing.x for crossing in found] == [0, 0]
+        assert sorted(crossing.sign for crossing in found) == [-1, 1]
+
+    @pytest.mark.parametrize(
+        "inputs, count",
+        [
+            ([Ellipse(Point(0, 0, "C"), 5, 2), circle(0, 0, 3)], 4),
+            ([*X_AXIS, triangle((-3, -2), (5, -2), (0, 4))], 2),
+            ([circle(0, 0, 3), triangle((-3, -2), (5, -2), (0, 4))], 6),
+            ([triangle((-3, 0), (5, 0), (0, 6)), triangle((-3, 4), (5, 4), (0, -3))], 6),
+            ([graph("x^2 - 3"), triangle((-3, 0), (5, 0), (0, 6))], 4),
+        ],
+    )
+    def test_round_closed_figures_the_ways_alternate(self, inputs: List[Any], count: int) -> None:
+        signs = [crossing.sign for crossing in crossings(inputs)[1]]
+        assert len(signs) == count
+        assert all(first == -second for first, second in zip(signs, [*signs[1:], signs[0]]))
 
     def test_a_function_without_bounds_needs_a_range(self) -> None:
         inputs = [Function("x^2 - 4", "f"), *X_AXIS]
-        assert intersection_place(inputs, {"which": 1, "of": 2, "x_range": [-5, 5]}) == pytest.approx((2, 0))
+        assert [crossing.x for crossing in crossings(inputs, {"x_range": [0, 5]})[1]] == pytest.approx([2])
         with pytest.raises(ValueError, match="no range"):
-            intersection_place(inputs, {"which": 1, "of": 2})
-
-    def test_nearby_agrees_with_the_search(self) -> None:
-        last = (1.9, 0.0)
-        for shift in (0.0, 0.01, -0.2):
-            inputs = [Function(f"x^2 - 4 + {shift}", "f", left_bound=-9, right_bound=9), *X_AXIS]
-            params = {"which": 1, "of": 2, "placed_together": [(0, (-1.9, 0.0)), (1, last)]}
-            quick = intersection_place(inputs, {**params, "nearby": True})
-            assert quick == pytest.approx(intersection_place(inputs, params), abs=1e-9)
+            crossings(inputs)
 
 
-class TestEllipses:
-    def test_points_share_the_places_by_distance(self) -> None:
-        inputs = [Ellipse(Point(0, 0, "C"), 5, 2), circle(0, 0, 3)]
-        corners = [(-2.4397501823713, 1.7457431218879), (2.4397501823713, 1.7457431218879)]
-        together = [(0, (corners[1][0] + 0.1, 1.7)), (1, (corners[0][0], 1.8))]
-        for which, corner in ((0, corners[1]), (1, corners[0])):
-            place = intersection_place(inputs, {"which": which, "of": 4, "placed_together": together})
-            assert place == pytest.approx(corner)
+class TestMatching:
+    def test_a_pair_that_vanishes_leaves_the_others_alone(self) -> None:
+        line = lambda height: [(-9.0, height), (9.0, height)]  # noqa: E731
+        first = placed([graph("x*sin(x)"), *line(1.5)])
+        assert len(first) == 6
+        gone = moved(first, [graph("x*sin(x)"), *line(2.0)])
+        assert shown(gone) == {0: -6.591, 5: 6.591}
+        back = moved(gone, [graph("x*sin(x)"), *line(1.5)])
+        assert shown(back) == shown(first)
+
+    def test_a_wave_that_slides_takes_its_points_along(self) -> None:
+        axis = [(-9.0, 0.5), (9.0, 0.5)]
+        tracks = placed([graph("sin(x)"), *axis])
+        start = shown(tracks)
+        for step in range(1, 11):
+            tracks = moved(tracks, [graph(f"sin(x - {step / 10})"), *axis])
+        for label, x in shown(tracks).items():
+            assert x == pytest.approx(start[label] + 1, abs=2e-3)
+
+    def test_no_two_points_on_one_place(self) -> None:
+        cubic = "x^3"
+        tracks = placed([graph("2*sin(x)"), graph(cubic)])
+        for moved_cubic in ("x^3 + 1", "(x - 1)^3 + 1"):
+            tracks = moved(tracks, [graph("2*sin(x)"), graph(moved_cubic)])
+            places = list(shown(tracks).values())
+            assert len(places) == len(set(places))
+        assert len(places) == 3
+
+    def test_of_a_touching_pair_the_point_goes_on(self) -> None:
+        tracks = [
+            track.labelled(0 if index == 0 else None) for index, track in enumerate(placed([graph("x^2"), *X_AXIS]))
+        ]
+        assert shown(moved(tracks, [graph("x - 5"), *X_AXIS])) == {0: 5}
+        assert shown(moved(tracks, [graph("5 - x"), *X_AXIS])) == {0: 5}
+
+    def test_one_that_leaves_over_an_end_comes_back(self) -> None:
+        def curve(height: float) -> List[Any]:
+            return [graph("x"), (0.0, height), (3.0, height)]
+
+        tracks = placed(curve(2))
+        tracks = moved(tracks, curve(4))
+        assert shown(tracks) == {}
+        assert shown(moved(tracks, curve(1))) == {0: 1}
+
+    def test_from_one_side_of_a_polygon_to_the_next(self) -> None:
+        line = [(-5.0, -1.0), (5.0, 3.0)]
+        tracks = placed([polygon((-2, -2), (2, -2), (2, 2), (-2, 2)), *line])
+        assert shown(tracks) == {0: -2, 1: 2}
+        assert shown(moved(tracks, [polygon((-2, -3), (2, -3), (2, 1), (-2, 1)), *line])) == {0: -2, 1: 0}
+
+    @pytest.mark.parametrize("seed", range(20))
+    def test_small_steps_agree_with_the_search(self, seed: int) -> None:
+        chooser = random.Random(seed)
+        curve = chooser.choice(["sin(x - {a})", "x*sin(x) - {a}", "x^2/3 - {a}", "3*cos(x) - {a}"])
+        other = chooser.choice([[*X_AXIS], [circle(1, 0, 4)], [Ellipse(Point(0, 0, "C"), 5, 3)]])
+        quick = slow = placed([graph(curve.format(a=0.5)), *other])
+        for step in range(1, 40):
+            inputs = [graph(curve.format(a=0.5 + step / 20)), *other]
+            walk = walk_now(inputs, {})
+            slow = moved(slow, inputs)
+            stepped = moved_a_little(quick, walk)
+            quick = moved(quick, inputs) if stepped is None else stepped
+            assert shown(quick) == pytest.approx(shown(slow), abs=2e-3)
+
+
+class TestIdentity:
+    def test_the_rank_from_left_to_right(self) -> None:
+        inputs = [graph("x^3 - 4*x"), *X_AXIS]
+        for rank, x in enumerate((-2, 0, 2)):
+            assert intersection_identity(inputs, {}, (x, 0)) == {"which": rank}
+        assert intersection_identity(inputs, {}, (1, 0)) is None
 
 
 class TestInputs:
@@ -160,6 +232,8 @@ class TestInputs:
             (["Point", "Point", "Point", "Circle"], False),
             (["Circle"], False),
             (["Circle", "PolarFunction"], False),
+            (["Triangle", "Point", "Point"], True),
+            (["Triangle", "GenericPolygon"], True),
         ],
     )
     def test_two_objects(self, names: List[str], fits: bool) -> None:

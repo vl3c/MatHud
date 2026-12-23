@@ -169,6 +169,51 @@ class TestIntersectionsFollow(_CurveCase):
         for name, x in list(zip(names, before))[2:]:
             self.assertAlmostEqual(self.point(name).x, x - 2, places=8)
 
+    def test_an_animation_that_starts_over_starts_at_the_same_places(self) -> None:
+        self.ok("set_parameter", name="a", value=0, min=0, max=6.28)
+        self.draw("f", "sin(x - a)")
+        self.draw("g", "0.5*x")
+        names = self.meet("f", "g")
+        before = [self.point(name).x for name in names]
+        parameters = self.managers.parameter_manager
+        parameters.begin_live_change("a")
+        for _ in range(2):
+            for step in range(41):
+                parameters.apply_live_value("a", 6.28 * step / 40)
+        parameters.apply_live_value("a", 0)
+        parameters.settle(["a"])
+        self.assertEqual([self.point(name).undefined for name in names], [False] * 3)
+        for name, x in zip(names, before):
+            self.assertAlmostEqual(self.point(name).x, x, places=8)
+
+    def test_when_some_vanish_the_others_stay_with_their_own(self) -> None:
+        self.set("a", 1)
+        self.draw("f", "x*sin(x)")
+        self.draw("g", "a")
+        names = self.meet("f", "g")
+        self.assertEqual(len(names), 8)
+        before = [self.point(name).x for name in names]
+        self.set("a", 2)
+        self.assert_hidden(*names[2:6])
+        for index in (0, 1, 6, 7):
+            self.assertAlmostEqual(self.point(names[index]).x, before[index], delta=0.2)
+        self.reload()
+        self.assert_hidden(*names[2:6])
+        self.set("a", 1)
+        for name, x in zip(names, before):
+            self.assertAlmostEqual(self.point(name).x, x, places=8)
+
+    def test_from_one_side_of_a_polygon_to_the_next(self) -> None:
+        self.canvas.create_segment(1, -1, 1, 5, name="DE", extra_graphics=False)
+        [below, above] = self.meet("ABC", "DE")
+        self.assertIn("follow ABC and DE", self.note)
+        self.assert_at(above, 1, 2)
+        self.move("DE", 2, 0)
+        self.assert_at(below, 3, 0)
+        self.assert_at(above, 3, 3)
+        self.assertIn("ABC was deleted", self.ok("delete_object", name="ABC", object_type="polygon"))
+        self.assertEqual(self.follower.records, [])
+
     def test_a_point_that_was_there_stays(self) -> None:
         self.draw("f", "x/2")
         names = self.meet("AB", "f")
@@ -269,7 +314,7 @@ class TestTangentsFollow(_CurveCase):
         self.set("a", 1)
         self.draw("f", "x^2")
         self.ok("draw_tangent_line", curve_name="f", parameter="a", name="PQ")
-        self.assertIn("used by tangent line PQ", self.refused("delete_parameter", name="a"))
+        self.assertIn("used by tangent line PQ", self.refused("delete_object", name="a", object_type="parameter"))
 
     def test_tangent_and_normal_follow_their_curve(self) -> None:
         self.set("a", 1)
