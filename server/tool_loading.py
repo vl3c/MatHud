@@ -8,6 +8,7 @@ from collections.abc import Iterable, Sequence
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, cast
 
 from server.openai_api_base import OpenAIAPIBase
+from server.retired_tools import RETIRED_DELETE_TOOLS
 from server.tool_argument_validator import ToolArgumentValidator
 from server.tool_search.service import DEFAULT_SEARCH_RESULTS
 
@@ -197,7 +198,7 @@ def _report_dropped_tool_calls(
         if any(call is kept for kept in filtered_calls):
             continue
         name = _tool_call_name(call) or "unknown"
-        message = f"Error: tool '{name}' is not loaded; call search_tools first to load it."
+        message = _not_loaded_message(name)
         _logger.warning("Dropped call to tool '%s' that is not loaded by search_tools", name)
         tool_call_id = call.get("id")
         if not tool_call_id:
@@ -205,6 +206,16 @@ def _report_dropped_tool_calls(
             continue
         for api in apis:
             api.tool_results.write_for_call(tool_call_id, message)
+
+
+def _not_loaded_message(name: str) -> str:
+    object_type = RETIRED_DELETE_TOOLS.get(name)
+    if object_type is not None:
+        return (
+            f"Error: there is no tool '{name}'; use delete_object with the object's name and object_type "
+            f"'{object_type}' (call search_tools first if it is not loaded)."
+        )
+    return f"Error: tool '{name}' is not loaded; call search_tools first to load it."
 
 
 def inject_searched_tools(app: MatHudFlask, provider: OpenAIAPIBase, tool_call_results: Any) -> None:

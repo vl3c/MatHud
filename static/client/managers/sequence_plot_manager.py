@@ -4,7 +4,7 @@ Each tool parses its expression (``utils.calculus.sequences``), builds one self-
 (``drawables/sequence_plot.py``, ``drawables/cobweb_plot.py``), adds it as one undo step
 and returns the numbers the plot shows. Like the data plots, the tools are value tools
 (``tool_kinds.VALUE_TOOLS``) that archive their own undo step; the function registry
-binds them to this manager directly, and ``delete_plot`` deletes the plots.
+binds them to this manager directly, and ``StatisticsManager.delete_plot`` deletes the plots.
 """
 
 from __future__ import annotations

@@ -119,20 +119,6 @@ COLORED_AREA_TOOLS: List[Dict[str, Any]] = [
     {
         "type": "function",
         "function": {
-            "name": "delete_colored_area",
-            "description": "Deletes a colored area by its name: a shaded area between functions or segments, a filled shape or region, or a region shaded with shade_inequality.",
-            "strict": True,
-            "parameters": {
-                "type": "object",
-                "properties": {"name": {"type": "string", "description": "Name of the colored area to delete"}},
-                "required": ["name"],
-                "additionalProperties": False,
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
             "name": "update_colored_area",
             "description": "Updates editable properties of an existing colored area, including a region shaded with shade_inequality (color, opacity, and for function-bounded areas, optional left/right bounds). Provide null for fields that should remain unchanged.",
             "strict": True,

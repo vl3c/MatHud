@@ -23,6 +23,7 @@ import re
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple, cast
 
 from tools import canvas_name_tools
+from tools import delete_tool
 from tools import flat_shapes
 from tools import no_op_tools
 from tools import parameter_tools
@@ -291,53 +292,45 @@ class FunctionRegistry:
                     include_computations=include_computations,
                 ),
             },
+            "delete_object": delete_tool.delete_object_tool(canvas),
             # ===== POINT OPERATIONS =====
             "create_point": parameter_tools.create_point_tool(canvas, FunctionRegistry._create_point_tool(canvas)),
-            "delete_point": managers.point_manager.delete_point,
             "update_point": parameter_tools.update_point_tool(
                 canvas, no_op_tools.update_tool(canvas, "update_point", managers.point_manager.update_point)
             ),
             # ===== SEGMENT OPERATIONS =====
             "create_segment": managers.segment_manager.create_segment,
-            "delete_segment": managers.segment_manager.delete_segment,
             "update_segment": no_op_tools.update_tool(
                 canvas, "update_segment", managers.segment_manager.update_segment
             ),
             # ===== VECTOR OPERATIONS =====
             "create_vector": flat_shapes.create_vector_tool(managers.vector_manager.create_vector),
-            "delete_vector": managers.vector_manager.delete_vector,
             "update_vector": no_op_tools.update_tool(canvas, "update_vector", managers.vector_manager.update_vector),
             # ===== POLYGON OPERATIONS =====
             "create_polygon": FunctionRegistry._create_polygon_tool(canvas),
-            "delete_polygon": managers.polygon_manager.delete_polygon,
             "update_polygon": no_op_tools.update_tool(
                 canvas, "update_polygon", managers.polygon_manager.update_polygon
             ),
             # ===== CIRCLE OPERATIONS =====
             "create_circle": parameter_tools.create_circle_tool(canvas, managers.circle_manager.create_circle),
-            "delete_circle": managers.circle_manager.delete_circle,
             "update_circle": no_op_tools.update_tool(canvas, "update_circle", managers.circle_manager.update_circle),
             # ===== CIRCLE ARC OPERATIONS =====
             "create_circle_arc": FunctionRegistry._create_circle_arc_tool(canvas),
-            "delete_circle_arc": managers.arc_manager.delete_circle_arc,
             "update_circle_arc": no_op_tools.update_tool(
                 canvas, "update_circle_arc", managers.arc_manager.update_circle_arc
             ),
             # ===== ELLIPSE OPERATIONS =====
             "create_ellipse": managers.ellipse_manager.create_ellipse,
-            "delete_ellipse": managers.ellipse_manager.delete_ellipse,
             "update_ellipse": no_op_tools.update_tool(
                 canvas, "update_ellipse", managers.ellipse_manager.update_ellipse
             ),
             # ===== LABEL OPERATIONS =====
             "create_label": managers.label_manager.create_label,
-            "delete_label": managers.label_manager.delete_label,
             "update_label": no_op_tools.update_tool(canvas, "update_label", managers.label_manager.update_label),
             # ===== FUNCTION PLOTTING =====
             "draw_function": parameter_tools.checked_plot_tool(
                 "draw_function", FunctionRegistry._draw_function_tool(canvas)
             ),
-            "delete_function": managers.function_manager.delete_function,
             "update_function": no_op_tools.update_tool(
                 canvas, "update_function", managers.function_manager.update_function
             ),
@@ -346,7 +339,6 @@ class FunctionRegistry:
             "draw_piecewise_function": parameter_tools.checked_plot_tool(
                 "draw_piecewise_function", managers.piecewise_function_manager.draw_piecewise_function
             ),
-            "delete_piecewise_function": managers.piecewise_function_manager.delete_piecewise_function,
             "update_piecewise_function": no_op_tools.update_tool(
                 canvas, "update_piecewise_function", managers.piecewise_function_manager.update_piecewise_function
             ),
@@ -354,13 +346,11 @@ class FunctionRegistry:
             "draw_parametric_function": parameter_tools.checked_plot_tool(
                 "draw_parametric_function", managers.parametric_function_manager.draw_parametric_function
             ),
-            "delete_parametric_function": managers.parametric_function_manager.delete_parametric_function,
             "update_parametric_function": no_op_tools.update_tool(
                 canvas, "update_parametric_function", managers.parametric_function_manager.update_parametric_function
             ),
             # ===== POLAR FUNCTION PLOTTING =====
             "draw_polar_function": managers.polar_function_manager.draw_polar_function,
-            "delete_polar_function": managers.polar_function_manager.delete_polar_function,
             "update_polar_function": no_op_tools.update_tool(
                 canvas,
                 "update_polar_function",
@@ -368,7 +358,6 @@ class FunctionRegistry:
             ),
             # ===== IMPLICIT CURVES AND INEQUALITY REGIONS =====
             "draw_implicit_curve": managers.implicit_curve_manager.draw_implicit_curve,
-            "delete_implicit_curve": managers.implicit_curve_manager.delete_implicit_curve,
             "update_implicit_curve": no_op_tools.update_tool(
                 canvas,
                 "update_implicit_curve",
@@ -378,7 +367,6 @@ class FunctionRegistry:
             # ===== PARAMETERS (SLIDERS) =====
             "set_parameter": managers.parameter_manager.set_parameter,
             "animate_parameter": managers.parameter_manager.animate_parameter,
-            "delete_parameter": managers.parameter_manager.delete_parameter,
             # ===== TANGENT AND NORMAL LINES =====
             "draw_tangent_line": managers.tangent_manager.create_tangent_line,
             "draw_normal_line": managers.tangent_manager.create_normal_line,
@@ -426,11 +414,9 @@ class FunctionRegistry:
             # ===== COLORED AREA OPERATIONS =====
             "create_colored_area": managers.colored_area_manager.create_colored_area,
             "create_region_colored_area": managers.colored_area_manager.create_region_colored_area,
-            "delete_colored_area": managers.colored_area_manager.delete_colored_area,
             "update_colored_area": managers.colored_area_manager.update_colored_area,
             # ===== GRAPH OPERATIONS =====
             "generate_graph": managers.graph_manager.generate_graph,
-            "delete_graph": managers.graph_manager.delete_graph,
             "analyze_graph": managers.graph_manager.analyze_graph,
             # ===== RELATION INSPECTION =====
             "inspect_relation": relation_tools.inspect_relation_tool(canvas),
@@ -443,7 +429,6 @@ class FunctionRegistry:
             "plot_scatter": managers.data_plot_manager.plot_scatter,
             "plot_sequence": managers.sequence_plot_manager.plot_sequence,
             "plot_cobweb": managers.sequence_plot_manager.plot_cobweb,
-            "delete_plot": managers.statistics_manager.delete_plot,
             "fit_regression": managers.statistics_manager.fit_regression,
             "compute_descriptive_statistics": compute_descriptive_statistics_tool,
             "compute_distribution": compute_distribution_tool,
@@ -452,7 +437,6 @@ class FunctionRegistry:
             "chi_squared_test": chi_squared_test_tool,
             # ===== ANGLE OPERATIONS =====
             "create_angle": managers.angle_manager.create_angle,
-            "delete_angle": managers.angle_manager.delete_angle,
             "update_angle": no_op_tools.update_tool(canvas, "update_angle", managers.angle_manager.update_angle),
             # ===== AREA CALCULATION =====
             "calculate_area": lambda expression: ProcessFunctionCalls.calculate_area(expression, canvas),

@@ -158,7 +158,7 @@ PLOT_TOOLS: List[Dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "plot_histogram",
-            "description": "Draws a histogram of raw data values: the values are counted into equal-width bins and each bin is drawn as a bar standing on y = 0 (for counts already grouped into categories, use plot_bars). Bins are [a, b), as on a graphing calculator: a value on an edge belongs to the bin it starts (only the right end of the last of a fixed number of bins counts in that bin). Give any of bin_start, bin_width and bin_count; missing ones come from the data: Sturges' rule (ceil(log2 n) + 1 bins) with a round width (1, 2, 2.5 or 5 times a power of ten), the start a multiple of the width at or below the smallest value, and enough bins to hold the largest value. For calculator-style bins (Xmin, Xscl) give bin_start and bin_width. At most 1000 values and 200 bins. Bar heights are in y units on the canvas's single scale (count, or density = count / (n * bin_width) for overlaying plot_distribution). Returns plot_name, n, bin_start, bin_width, bin_count, edges (bin_count + 1 numbers), counts, heights (density only), and excluded_count with a note when fixed bins leave values out. Delete it with delete_plot.",
+            "description": "Draws a histogram of raw data values: the values are counted into equal-width bins and each bin is drawn as a bar standing on y = 0 (for counts already grouped into categories, use plot_bars). Bins are [a, b), as on a graphing calculator: a value on an edge belongs to the bin it starts (only the right end of the last of a fixed number of bins counts in that bin). Give any of bin_start, bin_width and bin_count; missing ones come from the data: Sturges' rule (ceil(log2 n) + 1 bins) with a round width (1, 2, 2.5 or 5 times a power of ten), the start a multiple of the width at or below the smallest value, and enough bins to hold the largest value. For calculator-style bins (Xmin, Xscl) give bin_start and bin_width. At most 1000 values and 200 bins. Bar heights are in y units on the canvas's single scale (count, or density = count / (n * bin_width) for overlaying plot_distribution). Returns plot_name, n, bin_start, bin_width, bin_count, edges (bin_count + 1 numbers), counts, heights (density only), and excluded_count with a note when fixed bins leave values out. Delete it with delete_object.",
             "strict": True,
             "parameters": {
                 "type": "object",
@@ -216,7 +216,7 @@ PLOT_TOOLS: List[Dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "plot_box",
-            "description": "Draws a horizontal box-and-whisker plot of raw data values along the x axis. The quartiles are the same as compute_descriptive_statistics gives (median of each half, the half excluding the median when n is odd). With show_outliers (default), values more than 1.5 * IQR below Q1 or above Q3 are outliers drawn as dots and the whiskers reach the most extreme values inside those fences (a value on a fence is inside); otherwise the whiskers reach the minimum and maximum. At most 1000 values. By default the box is 0.2 times the whisker span tall and is placed below the x axis and below any existing box plot, so box plots of several data sets stack. Returns plot_name, n, min, q1, median, q3, max, iqr, whisker_low, whisker_high, y_position, box_height and, with outliers shown, lower_fence, upper_fence, outlier_count and outliers (the 20 smallest). Delete it with delete_plot.",
+            "description": "Draws a horizontal box-and-whisker plot of raw data values along the x axis. The quartiles are the same as compute_descriptive_statistics gives (median of each half, the half excluding the median when n is odd). With show_outliers (default), values more than 1.5 * IQR below Q1 or above Q3 are outliers drawn as dots and the whiskers reach the most extreme values inside those fences (a value on a fence is inside); otherwise the whiskers reach the minimum and maximum. At most 1000 values. By default the box is 0.2 times the whisker span tall and is placed below the x axis and below any existing box plot, so box plots of several data sets stack. Returns plot_name, n, min, q1, median, q3, max, iqr, whisker_low, whisker_high, y_position, box_height and, with outliers shown, lower_fence, upper_fence, outlier_count and outliers (the 20 smallest). Delete it with delete_object.",
             "strict": True,
             "parameters": {
                 "type": "object",
@@ -260,7 +260,7 @@ PLOT_TOOLS: List[Dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "plot_scatter",
-            "description": "Draws a scatter plot: one dot per (x_data[i], y_data[i]) pair, as a single plot object rather than named points (use create_point for points to build on). At most 1000 pairs. x and y share the canvas's single scale. Returns plot_name, n, x_min, x_max, y_min, y_max and r (Pearson's correlation, null for one pair or a constant list). For a trend line, call fit_regression on the same data with show_points false. Delete it with delete_plot.",
+            "description": "Draws a scatter plot: one dot per (x_data[i], y_data[i]) pair, as a single plot object rather than named points (use create_point for points to build on). At most 1000 pairs. x and y share the canvas's single scale. Returns plot_name, n, x_min, x_max, y_min, y_max and r (Pearson's correlation, null for one pair or a constant list). For a trend line, call fit_regression on the same data with show_points false. Delete it with delete_object.",
             "strict": True,
             "parameters": {
                 "type": "object",
@@ -293,7 +293,7 @@ PLOT_TOOLS: List[Dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "plot_sequence",
-            "description": "Plots a sequence u(n): one dot at (n, u(n)) for each whole n from start to end (at most 1000 terms), as a single plot object, and returns the terms (floating-point numbers). The index is always n. Explicit terms are an expression in n, such as 1/n, (-1)^n/n, 2^n or factorial(n), with initial_terms null. Recursive terms name the previous terms as u(n-1) and u(n-2) (and may use n), such as u(n-1) + u(n-2) with initial_terms [1, 1], or 0.5*u(n-1) + 1 with initial_terms [0]; initial_terms is [u(start)] when only u(n-1) is used, [u(start), u(start+1)] in that order when u(n-2) is. Give u(n) = f(u(n-1)), not u(n+1) = f(u(n)). Use numbers, not parameters (3*u(n-1), not r*u(n-1)). The orbit of an iteration x -> g(x) against n is the recursion g(u(n-1)); its cobweb is plot_cobweb. Returns plot_name, kind, start, end, terms (first_terms and last_terms beyond 50 terms), min, max and trend (increasing, decreasing, constant or neither); undefined terms are left out (undefined_at), and a recursion stops at its first undefined term (stopped_at). For the limit as n goes to infinity call limit; for a sum of terms call evaluate_expression with summation. Delete it with delete_plot.",
+            "description": "Plots a sequence u(n): one dot at (n, u(n)) for each whole n from start to end (at most 1000 terms), as a single plot object, and returns the terms (floating-point numbers). The index is always n. Explicit terms are an expression in n, such as 1/n, (-1)^n/n, 2^n or factorial(n), with initial_terms null. Recursive terms name the previous terms as u(n-1) and u(n-2) (and may use n), such as u(n-1) + u(n-2) with initial_terms [1, 1], or 0.5*u(n-1) + 1 with initial_terms [0]; initial_terms is [u(start)] when only u(n-1) is used, [u(start), u(start+1)] in that order when u(n-2) is. Give u(n) = f(u(n-1)), not u(n+1) = f(u(n)). Use numbers, not parameters (3*u(n-1), not r*u(n-1)). The orbit of an iteration x -> g(x) against n is the recursion g(u(n-1)); its cobweb is plot_cobweb. Returns plot_name, kind, start, end, terms (first_terms and last_terms beyond 50 terms), min, max and trend (increasing, decreasing, constant or neither); undefined terms are left out (undefined_at), and a recursion stops at its first undefined term (stopped_at). For the limit as n goes to infinity call limit; for a sum of terms call evaluate_expression with summation. Delete it with delete_object.",
             "strict": True,
             "parameters": {
                 "type": "object",
@@ -327,7 +327,7 @@ PLOT_TOOLS: List[Dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "plot_cobweb",
-            "description": "Iterates x(k+1) = g(x(k)) from x0 and draws its cobweb (web) diagram: the curve y = g(x), the line y = x, and the path from (x0, 0) up to the curve, across to the line, and so on, as a single plot object. g is an expression in x, such as cos(x) or 3.2*x*(1-x) (plain numbers, like 3.2, in place of parameters). steps: the iterations drawn, 1 to 500 (default 20). Returns plot_name, steps, orbit (x0, x1, ... as drawn; first and last values beyond 50) and behaviour, judged on up to 2000 iterations (iterations gives the count): fixed_point (fixed_point, slope g'(x) at it, stable: true when |slope| < 1), cycle (period, cycle, multiplier, stable), escapes (escaped_at), diverges (steady growth), undefined (g undefined at undefined_input, at iteration undefined_at) or none (pattern: monotone, shrinking or irregular), with a note to report. To plot the orbit against k, use plot_sequence with the recursion g(u(n-1)). Delete it with delete_plot.",
+            "description": "Iterates x(k+1) = g(x(k)) from x0 and draws its cobweb (web) diagram: the curve y = g(x), the line y = x, and the path from (x0, 0) up to the curve, across to the line, and so on, as a single plot object. g is an expression in x, such as cos(x) or 3.2*x*(1-x) (plain numbers, like 3.2, in place of parameters). steps: the iterations drawn, 1 to 500 (default 20). Returns plot_name, steps, orbit (x0, x1, ... as drawn; first and last values beyond 50) and behaviour, judged on up to 2000 iterations (iterations gives the count): fixed_point (fixed_point, slope g'(x) at it, stable: true when |slope| < 1), cycle (period, cycle, multiplier, stable), escapes (escaped_at), diverges (steady growth), undefined (g undefined at undefined_input, at iteration undefined_at) or none (pattern: monotone, shrinking or irregular), with a note to report. To plot the orbit against k, use plot_sequence with the recursion g(u(n-1)). Delete it with delete_object.",
             "strict": True,
             "parameters": {
                 "type": "object",
@@ -351,20 +351,6 @@ PLOT_TOOLS: List[Dict[str, Any]] = [
                     },
                 },
                 "required": ["name", "function", "x0", "steps", "color"],
-                "additionalProperties": False,
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "delete_plot",
-            "description": "Deletes a previously created plot by name (distribution, bar chart, histogram, box plot, scatter plot, sequence or cobweb diagram), including any underlying components (curve and filled area, or derived bars).",
-            "strict": True,
-            "parameters": {
-                "type": "object",
-                "properties": {"name": {"type": "string"}},
-                "required": ["name"],
                 "additionalProperties": False,
             },
         },
