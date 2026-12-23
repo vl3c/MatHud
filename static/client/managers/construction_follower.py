@@ -389,7 +389,7 @@ class ConstructionFollower:
             return
         returned = record.undefined
         record.undefined = False
-        record.params.pop("sign", None)
+        self._tracker.forget_hidden(record)
         for index, output in enumerate(record.outputs):
             if output is None:
                 continue
@@ -409,10 +409,7 @@ class ConstructionFollower:
                 f"{self._subject(record)} {self._are(record)} hidden now, because {reason}; "
                 f"changing the figure so that it exists again brings it back."
             )
-            if record.tracked is not None:
-                # Which way the curve crosses there, for a saved drawing
-                track = record.tracked.track(int(record.params.get("which") or 0))
-                record.params["sign"] = track.sign if track is not None else 0
+        self._tracker.note_hidden(record)
         record.undefined = True
         record.hidden_from = inputs_signature(record.inputs)
         for output in record.live_outputs():

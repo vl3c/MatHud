@@ -596,6 +596,7 @@ _CONSTRUCTION_KEYS = {
     "parameter",
     "which",
     "sign",
+    "after",
     "extended",
     "x_range",
 }

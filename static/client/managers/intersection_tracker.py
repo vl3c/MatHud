@@ -29,15 +29,26 @@ from utils.geometry.followed_intersections import (
     walk_now,
 )
 from utils.geometry.intersections.curve_shapes import pair_size
-from utils.geometry.intersections.tolerances import distance_between, round_pair
+from utils.geometry.intersections.tolerances import Point2, distance_between, round_pair
 from utils.geometry.intersections.walks import Crossing, Walk
-from utils.geometry.tracked_intersections import Track, matched, moved_a_little, only_near_labels, tracks_of
+from utils.geometry.tracked_intersections import (
+    Track,
+    best_of,
+    matched,
+    moved_a_little,
+    only_near_labels,
+    seen_from_line,
+    tracks_of,
+    unmarked_taken,
+)
 
 if TYPE_CHECKING:
     from managers.parameter_manager import ParameterManager
 
 # Values of a slider's range for which places are remembered
 _REMEMBERED_STEPS = 40
+# Instead of the label of the point before, for the first one of the walk
+_FIRST = -1
 
 
 class _Memory:
@@ -57,18 +68,29 @@ class TrackedPair:
         signature: What the objects were like, to notice a change
         values: The sliders' values then
         tracks: The intersections, in the order of the walk
+        direction: The way a line that a graph crosses pointed then (Walk.direction)
         searched: Whether all the intersections were looked at, not only those near the last places
+        jumped: Whether a point went over to another intersection when its own vanished
         memory: The pairs for other slider values
     """
 
     def __init__(
-        self, signature: str, values: Dict[str, float], tracks: Sequence[Track], searched: bool, memory: _Memory
+        self,
+        signature: str,
+        values: Dict[str, float],
+        tracks: Sequence[Track],
+        direction: Optional[Point2],
+        searched: bool,
+        memory: _Memory,
+        jumped: bool = False,
     ) -> None:
         self.signature = signature
         self.values = values
         self.tracks = list(tracks)
+        self.direction = direction
         self.searched = searched
         self.memory = memory
+        self.jumped = jumped
 
     def __deepcopy__(self, memo: Dict[int, Any]) -> "TrackedPair":
         return self
@@ -80,7 +102,11 @@ class TrackedPair:
         return None
 
     def with_tracks(self, tracks: Sequence[Track]) -> "TrackedPair":
-        return TrackedPair(self.signature, self.values, tracks, self.searched, self.memory)
+        return TrackedPair(self.signature, self.values, tracks, self.direction, self.searched, self.memory, self.jumped)
+
+    def lost_track(self) -> bool:
+        """Whether the places alone no longer tell where every point belongs."""
+        return self.jumped or any(track.label is not None and not track.alive for track in self.tracks)
 
 
 class IntersectionTracker:
@@ -140,7 +166,8 @@ class IntersectionTracker:
         ]
         if not near:
             missed = walk.crossing_near(Track(walk.parameter_of(*place), place[0], place[1], 0), tolerance)
-            near = [missed] if missed is not None else []
+            if missed is not None and is_at((missed.x, missed.y), (place[0], place[1]), 1.0):
+                near = [missed]
         if not near:
             return False
         tracks: List[Track] = list(pair.tracks)
@@ -155,7 +182,7 @@ class IntersectionTracker:
             tracks = [track for track in tracks if track is not former]
             tracks.append(tracks_of(near[:1])[0].labelled(label))
             tracks.sort(key=lambda track: track.s)
-        self._replace(pair, TrackedPair(pair.signature, pair.values, tracks, pair.searched, _Memory()))
+        self._replace(pair, TrackedPair(pair.signature, pair.values, tracks, pair.direction, pair.searched, _Memory()))
         return True
 
     def carry_hidden(self, record: Construction) -> None:
@@ -176,6 +203,24 @@ class IntersectionTracker:
             for track in pair.tracks
         ]
         self._replace(pair, pair.with_tracks(tracks))
+
+    @staticmethod
+    def note_hidden(record: Construction) -> None:
+        """Write into the record what a saved drawing needs of a hidden point, besides its place:
+        which way the walk crosses there, and the point before it in the order of the walk (-1: none).
+        """
+        pair: Optional[TrackedPair] = record.tracked
+        track = pair.track(_label(record)) if pair is not None else None
+        if pair is None or track is None or track.alive:
+            return  # its intersection is there, only one of the two objects is not defined
+        before = [other.label for other in pair.tracks[: pair.tracks.index(track)] if other.label is not None]
+        record.params["sign"] = track.sign
+        record.params["after"] = before[-1] if before else _FIRST
+
+    @staticmethod
+    def forget_hidden(record: Construction) -> None:
+        for key in ("sign", "after"):
+            record.params.pop(key, None)
 
     # ------------------- Pairs -------------------
 
@@ -210,15 +255,23 @@ class IntersectionTracker:
         values = self._slider_values(record)
         same_state = pair.signature == signature
         memory = pair.memory if self._by_parameter or same_state else _Memory()
+        key = self._memory_key(values)
         tracks: Optional[List[Track]] = None
-        if self._nearby:
-            tracks = moved_a_little(pair.tracks, walk)
+        start = pair
+        if self._nearby and not (pair.jumped and key in memory.pairs):
+            tracks = moved_a_little(seen_from_line(pair.tracks, pair.direction, walk.direction)[0], walk)
         searched = tracks is None
         if tracks is None:
-            start = pair if self._nearby or same_state else self._nearest_remembered(pair, values, memory)
-            tracks = self._matched(start.tracks, record, walk)
-        moved = TrackedPair(signature, values, tracks, searched, memory)
-        key = self._memory_key(values)
+            if not (self._nearby or same_state):
+                start = self._nearest_remembered(pair, values, memory)
+            elif pair.lost_track():
+                # Several places may look as near: a point is where it was for this value of the slider
+                start = memory.pairs.get(key, pair)
+            starts = seen_from_line(start.tracks, start.direction, walk.direction)
+            tracks = best_of([self._matched(tracks, record, walk) for tracks in starts], start.tracks, walk)
+        settled = unmarked_taken(tracks, walk)
+        jumped = start.jumped or settled is not tracks
+        moved = TrackedPair(signature, values, settled, walk.direction, searched, memory, jumped)
         if key not in memory.pairs:
             memory.pairs[key] = moved
         return moved
@@ -248,10 +301,14 @@ class IntersectionTracker:
             if is_new and _label(other) not in [_label(taken) for taken in together]:
                 together.append(other)
         tracks = tracks_of(crossings_now(_values(record), record.params, walk))
+        hidden = [other for other in together if "sign" in other.params]
         for other in together:
-            _put_label(tracks, other, walk)
+            if "sign" not in other.params:
+                _put_label(tracks, other, walk)
+        for other in _in_order_of_the_walk(hidden, tracks):
+            _put_hidden(tracks, other, walk)
         values = self._slider_values(record)
-        pair = TrackedPair(signature, values, only_near_labels(tracks, walk), True, _Memory())
+        pair = TrackedPair(signature, values, only_near_labels(tracks, walk), walk.direction, True, _Memory())
         pair.memory.pairs[self._memory_key(values)] = pair
         for other in together:
             other.tracked = pair
@@ -320,18 +377,47 @@ def _put_label(tracks: List[Track], record: Construction, walk: Walk) -> None:
     if place is None:
         return
     at, label = (place[0], place[1]), _label(record)
-    if "sign" not in record.params:  # which only a hidden point has, also one just restored
-        size = pair_size(walk.walked, walk.other)
-        near = [i for i, track in enumerate(tracks) if track.alive and is_at((track.x, track.y), at, size)]
-        free = [i for i in near if tracks[i].label is None]
-        if free:
-            tracks[free[0]] = tracks[free[0]].labelled(label)
-            return
-        missed = walk.crossing_near(Track(walk.parameter_of(*at), at[0], at[1], 0), size) if not near else None
-        if missed is not None and is_at((missed.x, missed.y), at, size):
-            tracks.append(tracks_of([missed])[0].labelled(label))
-            tracks.sort(key=lambda track: track.s)
-            return
-    s = walk.parameter_of(*at)
-    position = len([track for track in tracks if track.s < s])
-    tracks.insert(position, Track(s, at[0], at[1], int(record.params.get("sign") or 0), label, alive=False))
+    size = pair_size(walk.walked, walk.other)
+    near = [i for i, track in enumerate(tracks) if track.alive and is_at((track.x, track.y), at, size)]
+    free = [i for i in near if tracks[i].label is None]
+    if free:
+        tracks[free[0]] = tracks[free[0]].labelled(label)
+        return
+    missed = walk.crossing_near(Track(walk.parameter_of(*at), at[0], at[1], 0), size) if not near else None
+    if missed is not None and is_at((missed.x, missed.y), at, size):
+        tracks.append(tracks_of([missed])[0].labelled(label))
+        tracks.sort(key=lambda track: track.s)
+        return
+    _put_hidden(tracks, record, walk)
+
+
+def _in_order_of_the_walk(hidden: Sequence[Construction], tracks: Sequence[Track]) -> List[Construction]:
+    """The restored records of hidden points, each after the one of the point before it."""
+    ordered: List[Construction] = []
+    known = [_FIRST, *(track.label for track in tracks if track.label is not None)]
+    left = list(hidden)
+    while left:
+        ready = [record for record in left if record.params.get("after", _FIRST) in known] or left[:1]
+        ordered.append(ready[0])
+        known.append(_label(ready[0]))
+        left.remove(ready[0])
+    return ordered
+
+
+def _put_hidden(tracks: List[Track], record: Construction, walk: Walk) -> None:
+    """Keep a vanished intersection where its point is: by its place, but in order among the other points."""
+    [place] = record.output_values()
+    if place is None:
+        return
+    s = walk.parameter_of(*place)
+    before = record.params.get("after")
+    position = 0
+    if before is None:
+        position = len([track for track in tracks if track.s < s])
+    else:
+        labels = [track.label for track in tracks]
+        position = labels.index(before) + 1 if before in labels else 0
+        while position < len(tracks) and tracks[position].label is None and tracks[position].s < s:
+            position += 1
+    sign = int(record.params.get("sign") or 0)
+    tracks.insert(position, Track(s, place[0], place[1], sign, _label(record), alive=False))
