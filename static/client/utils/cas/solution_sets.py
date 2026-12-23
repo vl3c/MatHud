@@ -189,6 +189,8 @@ class StepSet:
 class PieceSet:
     """A solution set given as intervals."""
 
+    window: Optional[Window] = None
+
     def __init__(self, pieces: Sequence[Piece]) -> None:
         self.pieces = list(pieces)
         self.breakpoints = sorted(

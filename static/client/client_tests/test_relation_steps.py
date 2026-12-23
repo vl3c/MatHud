@@ -41,6 +41,8 @@ class TestRelationSteps(unittest.TestCase):
             (["cos(x) = x", "x = 0.739085"], None),
             (["c = 299792458", "c = 3*10^8"], None),
             (["tan(A) = 3/4", "A = 36.87°"], ["0 < A < 90°"]),
+            (["R = 1000/7 + 1000/3", "R = 143 + 333", "R = 476"], None),
+            (["2 = 2*pi*sqrt(L/9.81)", "0.318 = sqrt(L/9.81)", "0.101 = L/9.81", "L = 0.992"], None),
         ):
             result = _check(steps, given)
             self.assertEqual(result["verdict"], "equivalent", f"{steps}: {result['summary']}")
@@ -56,6 +58,7 @@ class TestRelationSteps(unittest.TestCase):
             (["3x > 10", "x > 3.33", "x > 100"], None, 3, "loses_solutions"),
             (["x + 1.5 = 3.2", "x + 2.5 = 4.3"], None, 2, "not_equivalent"),
             (["tan(A) = 3/4", "A = 36.78°"], ["0 < A < 90°"], 2, "not_equivalent"),
+            (["1/f = 1/20 + 1/30", "1/f = 0.05 + 0.037"], None, 2, "not_equivalent"),
         ):
             result = _check(steps, given)
             self.assertEqual(result["first_wrong_step"], number, f"{steps}: {result['summary']}")

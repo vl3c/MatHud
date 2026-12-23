@@ -138,7 +138,7 @@ class ConventionDoubts:
         if not found.lost_from_reference and (not found.new or may_gain and all(one.is_point for one in found.new)):
             return True
         exact, written = pieces_of(found.before), pieces_of(found.after)
-        return rounding_between(exact, written, pair[0], pair[1], self._variable) is not None
+        return rounding_between(exact, written, [before.statement], after.statement, self._variable) is not None
 
     def _root_doubt(self, previous: RelationStep, step: RelationStep, found: Comparison) -> str:
         """x^(2/3) = 4 to x = ±8: a fractional power of a negative number has no real value here."""

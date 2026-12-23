@@ -70,11 +70,11 @@ _ALL_SOLUTIONS_NOTE = "both steps hold for every real number, so this does not c
 
 class Reference(NamedTuple):
     """What the next step may keep: solutions, those of step (step 1, or the last wrong step),
-    and unrounded, the same ones before a step wrote them rounded."""
+    and unrounded, the same ones as the steps had them before a step rounded them."""
 
     solutions: AnySet
     step: RelationStep
-    unrounded: Optional[AnySet] = None
+    unrounded: Tuple[AnySet, ...] = ()
 
 
 class RelationChecker:
@@ -191,7 +191,7 @@ class RelationChecker:
         unread = step if step.problem else previous
         return f"step {unread.number}: {unread.problem}" if unread.problem else "the step before could not be checked"
 
-    def _compare(self, before: StepSet, after: StepSet, reference: AnySet) -> Comparison:
+    def _compare(self, before: AnySet, after: StepSet, reference: AnySet) -> Comparison:
         preferred = [value for value, _ in self._notation.constants]
         return Comparison(before, after, reference, self._allowed, before.window or after.window, preferred)
 
@@ -233,20 +233,21 @@ class RelationChecker:
         reference: Reference,
     ) -> Optional[Tuple[Dict[str, Any], Reference]]:
         """The verdict on a step that differs only by rounding: from the step before, or, after
-        a rounded step, from the solutions that one rounded (1/f = 0.167 to f = 6). None when
-        rounding does not explain it."""
+        rounded steps, from the solutions that one of those rounded (1/f = 0.167 to f = 6).
+        None when rounding does not explain it."""
         result = dict(record, verdict=EQUIVALENT, method=NUMERIC)
         attempts = [found]
-        exact = reference.unrounded
-        if exact is not None:
-            attempts.append(self._compare(exact, solutions_of(step), exact))
-            if not (attempts[1].lost or attempts[1].gained or attempts[1].unclear):
+        for exact in reference.unrounded:
+            one = self._compare(exact, solutions_of(step), exact)
+            if not (one.lost or one.gained or one.unclear):
                 return dict(result, note="it is right with unrounded numbers"), reference._replace(solutions=exact)
-        roundings = [self._rounding(previous, step, one) for one in attempts]
+            attempts.append(one)
+        roundings = [self._rounding(step, one) for one in attempts]
         explained = [one for one in roundings if one is not None]
         for kind, moved in explained:
             if kind.kind not in (CUT_OFF, LIKELY):
-                unrounded = exact if exact is not None else reference.solutions
+                first = reference.unrounded or (reference.solutions,)
+                unrounded = first + ((solutions_of(previous),) if reference.unrounded else ())
                 return dict(result, note=self._rounding_note(kind)), Reference(moved, reference.step, unrounded)
         if explained:
             return _undecided(step, self._close_reason(explained[0][0])), reference
@@ -274,7 +275,7 @@ class RelationChecker:
         self, record: Dict[str, Any], previous: RelationStep, step: RelationStep, found: Comparison
     ) -> Dict[str, Any]:
         """A step with a number that solves only one of the two steps."""
-        lost, gained = self._beyond_rounding(previous, step, found.lost_from_reference, found.new)
+        lost, gained = self._beyond_rounding(step, found.lost_from_reference, found.new)
         verdict = NOT_EQUIVALENT if lost and gained else LOSES if lost else GAINS
         parts: List[str] = []
         if lost:
@@ -316,22 +317,23 @@ class RelationChecker:
 
     # ----- what else may explain a difference ---------------------------------------------
 
-    def _rounding(
-        self, previous: RelationStep, step: RelationStep, found: Comparison
-    ) -> Optional[Tuple[Rounding, AnySet]]:
+    def _rounding(self, step: RelationStep, found: Comparison) -> Optional[Tuple[Rounding, AnySet]]:
         """(the rounding that explains step, the reference set with its ends rounded too), or None.
         The exact values may be the step before's, or those of its solutions that solve step 1."""
         variable = str(self.variable)
         written = pieces_of(found.after)
         reference = pieces_of(found.reference)
         for exact in (pieces_of(found.before), reference):
-            rounding = rounding_between(exact, written, previous.statement, step.statement, variable)
+            rounding = rounding_between(exact, written, self._earlier(step), step.statement, variable)
             if rounding is not None:
                 return rounding, PieceSet([rounding.moved(piece) for piece in reference])
         return None
 
+    def _earlier(self, step: RelationStep) -> List[Statement]:
+        return [one.statement for one in self.steps[: step.number - 1] if one.solutions is not None]
+
     def _beyond_rounding(
-        self, previous: RelationStep, step: RelationStep, lost: List[Cell], gained: List[Cell]
+        self, step: RelationStep, lost: List[Cell], gained: List[Cell]
     ) -> Tuple[List[Cell], List[Cell]]:
         """lost and gained without the solutions that are only written rounded: e^x = 3x to
         x = 0.619 loses 1.512, not 0.61906 as well."""
@@ -342,7 +344,7 @@ class RelationChecker:
             if one.is_point
             and other.is_point
             and rounding_between(
-                pieces_of([one]), pieces_of([other]), previous.statement, step.statement, str(self.variable)
+                pieces_of([one]), pieces_of([other]), self._earlier(step), step.statement, str(self.variable)
             )
         ]
         left = [cell for cell in lost if cell not in [one for one, _ in pairs]]

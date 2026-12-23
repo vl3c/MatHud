@@ -100,6 +100,14 @@ RIGHT: List[Case] = [
     Case(["x=37.4", "x≈40"]),
     Case(["3x=8", "x≈3"]),
     Case(["1.5x=2.2", "x=1.5"]),
+    # several new numbers, each a rounded part of the step before
+    Case(["x^2=12.3^2+15.4^2", "x^2=151+237", "x^2=388", "x=19.7"], ["x>0"]),
+    Case(["R=1000/7+1000/3", "R=143+333", "R=476"]),
+    Case(["c^2=10^2+14^2-2*10*14*cos(65°)", "c^2=296-118", "c^2=178", "c=13.3"], ["c>0"]),
+    Case(["1.05^t=2", "t=0.6931/0.04879", "t=14.2"]),
+    Case(["f=3*10^8/(550*10^(-9))", "f=5.5*10^14"]),
+    # an answer from the number kept in the calculator two rounded steps ago
+    Case(["2=2*pi*sqrt(L/9.81)", "0.318=sqrt(L/9.81)", "0.101=L/9.81", "L=0.992"]),
     # angles in degrees
     Case(["tan(A)=3/4", "A=36.87°"], ["0<A<90°"]),
     Case(["cos(x)=0.6", "x≈53° or x≈307°"], ["0<=x<=360°"]),
@@ -149,8 +157,12 @@ WRONG = [
     (["3x=400", "3x+120=521"], None, 2, "not_equivalent"),
     (["0.15x+0.2x=7", "0.3x=7"], None, 2, "not_equivalent"),
     (["4x=50", "x=12"], None, 2, "not_equivalent"),
+    (["1/f=1/20+1/30", "1/f=0.05+0.037"], None, 2, "not_equivalent"),
+    (["x=1/2*sqrt(3)", "x=0.5*1.632"], None, 2, "not_equivalent"),
+    (["x=144/7+13/3", "x=20.6+4.4"], None, 2, "not_equivalent"),
     (["tan(A)=3/4", "A=36.78°"], ["0<A<90°"], 2, "not_equivalent"),
     (["tan(A)=3/4", "A≈38°"], ["0<A<90°"], 2, "not_equivalent"),
+    (["x=6.8*1.6+3.4/2", "x=10.87+1.7"], None, 2, "not_equivalent"),
     (["x=12^2+13^2+14^2", "x=144+169+197"], None, 2, "not_equivalent"),
     # numbers far from 1
     (["5*(1-e^(-t/2e-6))=3", "e^(-t/2e-6)=0.6"], None, 2, "not_equivalent"),
@@ -173,8 +185,10 @@ UNDECIDED = [
     (["x=6170", "x=6200"], None, "6200 looks like 6170 rounded; if it is, write ≈"),
     (["x=250/7", "x=36"], None, "if it is, write ≈"),
     (["sin(A)=0.6", "A=37°"], ["0<A<90°"], "if it is, write ≈"),
-    (["x=6.8*1.6+3.4/2", "x=10.87+1.7"], None, "if it is, write ≈"),
-    (["x=(4.7*1.9+7*3.1)/2", "x=(8.92+21.7)/2"], None, "if it is, write ≈"),
+    (["x/7=-5.1", "x=-36"], None, "if it is, write ≈"),
+    (["F=3.5*9.81+5.2*6.1", "F=34+32"], None, "if it is, write ≈"),
+    (["3^n=24", "n*ln(3)=ln(24)", "1.098*n=3.178"], None, "if it is, write ≈"),
+    (["2.3x+4.7=9.1x-3.3", "8.1=6.8x"], None, "if it is, write ≈"),
     (["x+2.2=4.8", "0.5x+1.1=2.3"], None, "if it is, write ≈"),
     (["log(x)+log(x-3)=1", "log(x(x-3))=1", "x(x-3)=10", "x=5 or x=-2", "x=5"], None, "write log10(...)"),
     (["sinx=1/2", "x=pi/6"], None, "write sin(x)"),
@@ -316,6 +330,19 @@ class TestText(unittest.TestCase):
     def test_a_periodic_equation_says_where_it_was_compared(self) -> None:
         result = _checked(["2cos(x) + 1 = 0", "cos(x) = -1/2"])
         self.assertEqual(result["notes"], ["Trig equations were compared on [-2*pi, 2*pi]."])
+
+
+class TestConstantParts(unittest.TestCase):
+    def test_sums_and_products_of_the_constants(self) -> None:
+        from server_tests.real_sets_harness import ast_tree
+        from utils.cas.constant_parts import constant_parts, roots_and_logs
+
+        found = constant_parts(ast_tree("0.5*1200*x^2 - 3/4"))
+        for value in (0.5, 1200.0, 600.0, 3.0, 0.75):
+            self.assertIn(value, found)
+        self.assertNotIn(450.0, found)
+        self.assertIn(5.0, constant_parts(ast_tree("x + 7 - 2")))
+        self.assertIn(3.0, roots_and_logs({9.0}))
 
 
 class TestBreakpoints(unittest.TestCase):
