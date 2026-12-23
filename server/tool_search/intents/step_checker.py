@@ -36,13 +36,70 @@ _STEP_CHECK_WORDS = frozenset(
 )
 EQUIVALENCE_WORDS = frozenset({"equivalent", "equivalence"})
 _MISTAKE_WORDS = frozenset({"mistake", "mistakes", "wrong", "error"})
+# A solved equation or inequality to check: "check my solution of 2x+1=5", "is my answer
+# right?", "where did I go wrong solving x^2 = 4x", "did I lose a root". Solving one and then
+# checking the result ("solve ... and check the solution") stays with solve.
+_SOLVED_WORK_RE = re.compile(
+    r"\b(?:my|your|his|her|their|this|worked|student['’]?s?)\s+(?:worked\s+|own\s+|equation\s+)?"
+    r"(?:solutions?|solving|answer|work|homework)\b"
+    r"|\b(?:i|we)\s+(?:have\s+)?solved?\b"
+)
+_MISTAKE_QUESTION_RE = re.compile(
+    r"\bwhere\s+(?:did|do|have|does)\s+\S+(?:\s+\S+)?\s+(?:go|went|gone)\s+wrong\b"
+    r"|\bwhat\s+did\s+(?:i|we)\s+do\s+wrong\b"
+    r"|\b(?:i|we)\s+(?:divided?|flip(?:ped)?|turn(?:ed)?)\s+(?:by|the\s+(?:inequality\s+)?sign|the\s+inequality)\b"
+    r"|\b(?:mistake|error)s?\s+(?:in\s+)?solving\b"
+    # a root lost or gained on the way
+    r"|\b(?:lose|lost|losing|introduced?|gain(?:ed)?)\s+(?:a|an|any|the|some)?\s*(?:extraneous\s+)?(?:roots?|solutions?)\b"
+)
+_SOLVE_REQUEST_RE = re.compile(
+    r"^\W*(?:please\s+|can\s+you\s+|help\s+me\s+)*(?:solve|shade|plot|draw|graph|find\s+(?!.*\b(?:mistakes?|errors?)\b))\b"
+)
+_WORK_CHECK_WORDS = _STEP_CHECK_WORDS | {"correctly", "review", "grade", "mark"}
+# What else may be checked or be wrong
+_OTHER_OBJECT_WORDS = frozenset(
+    {"triangle", "triangles", "polygon", "polygons", "circle", "circles", "point", "points", "graph", "graphs"}
+    | {"drawing", "canvas", "workspace", "workspaces", "save", "load", "undo", "label", "labels", "system"}
+    | {"regression", "deviation", "mean", "margin", "concentration", "vertex", "segment", "angle", "vector", "shape"}
+)
+_SOLVING_WORDS = frozenset({"solve", "solving", "expand", "factor", "evaluate", "calculate"})
+_OTHER_SUBJECT_WORDS = _OTHER_OBJECT_WORDS | (_OTHER_OPERATION_WORDS - _SOLVING_WORDS)
+# Between two statements of a derivation, and the sign of one
+_STATEMENT_BREAK_RE = re.compile(r",|;|\b(?:so|then|therefore|follows?|for)\b")
+_RELATION_SIGN_RE = re.compile(r"[=<>≤≥≈]")
+_BARE_VALUE_RE = re.compile(r"(?<![\d^*/+\-])(?<![*/+\-] )\b[a-z]\s*=\s*-?[\d.]+\s*$")
+# A letter alone (the x of 2x too), not the words "a" and "I" nor the number e
+_LETTER_RE = re.compile(r"(?<![a-z])(?:[b-df-hj-z](?![a-z])|a(?=\s*(?:[=<>≤≥^*/+),;-]|$)))")
 _FROM_TO_RE = re.compile(r"\bfrom\b.+\bto\b")
 _MATH_NOTATION_RE = re.compile(r"[\^*/(]")
 
 
+def checks_a_solution(query: SearchQuery) -> bool:
+    """Whether a query asks if a solved equation or inequality is right, or where it went wrong."""
+    if query.words & _OTHER_SUBJECT_WORDS or _SOLVE_REQUEST_RE.search(query.lower) is not None:
+        return False
+    if _MISTAKE_QUESTION_RE.search(query.lower) is not None:
+        return True
+    if _SOLVED_WORK_RE.search(query.lower) is not None:
+        return bool(query.words & _WORK_CHECK_WORDS)
+    return bool(query.words & _STEP_CHECK_WORDS) and _shows_derivation(query.lower)
+
+
+def _shows_derivation(text: str) -> bool:
+    """Whether a text has equations in one unknown one after the other: "2x+1=5, 2x=4", "x^2 = 9
+    so x = 3"; not values ("a = 3, b = 4", "x = 1, x = 3") nor two curves ("y = 2x, y = x^2")."""
+    statements = [part for part in _STATEMENT_BREAK_RE.split(text) if _RELATION_SIGN_RE.search(part)]
+    if len(statements) < 2 or all(_BARE_VALUE_RE.search(part) for part in statements):
+        return False
+    return len({letter for part in statements for letter in _LETTER_RE.findall(part)}) == 1
+
+
 def boost_step_checker(query: SearchQuery, scores: Scores) -> None:
-    """check_steps for a derivation, an equivalence or a mistake to find."""
-    if not query.words & NOT_STEP_WORDS and (
+    """check_steps for a derivation, an equivalence, a solution to check or a mistake to find."""
+    if checks_a_solution(query):
+        scores["check_steps"] += 24.0
+        scores["solve"] -= 8.0  # "solve", "solution" and the equation name the work, not the request
+    elif not query.words & NOT_STEP_WORDS and (
         query.words & _DERIVATION_WORDS
         or _OWN_STEPS_RE.search(query.lower) is not None
         or (
