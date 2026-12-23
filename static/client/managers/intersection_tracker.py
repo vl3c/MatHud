@@ -146,6 +146,17 @@ class TrackedPair:
         return bool(has_two_in_one(self.tracks))
 
 
+def with_own_memory(pair: TrackedPair) -> TrackedPair:
+    """The same state for a copy of the figure, whose further way the original does not remember."""
+    memory = _Memory()
+    memory.pairs = dict(pair.memory.pairs)
+    copied = TrackedPair(
+        pair.signature, pair.values, pair.poses, pair.tracks, pair.direction, memory, pair.count, pair.searched
+    )
+    copied.jumped, copied.is_sure, copied.earlier = pair.jumped, pair.is_sure, list(pair.earlier)
+    return copied
+
+
 class IntersectionTracker:
     """Finds the places of the constructed points whose intersections are tracked."""
 

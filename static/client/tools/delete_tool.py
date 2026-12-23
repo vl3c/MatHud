@@ -76,6 +76,7 @@ DELETABLE_CLASSES: Dict[str, Deletable] = {
     "ParametricFunction": Deletable("function", "parametric function"),
     "PolarFunction": Deletable("function", "polar function"),
     "ImplicitCurve": Deletable("function", "implicit curve"),
+    "LocusCurve": Deletable("function", "path"),
     "FunctionsBoundedColoredArea": Deletable("colored_area", "colored area"),
     "FunctionSegmentBoundedColoredArea": Deletable("colored_area", "colored area"),
     "SegmentsBoundedColoredArea": Deletable("colored_area", "colored area"),
@@ -101,6 +102,8 @@ _CLASS_WORDS: Dict[str, Tuple[str, ...]] = {
     "parametric_function": ("ParametricFunction",),
     "polar_function": ("PolarFunction",),
     "implicit_curve": ("ImplicitCurve",),
+    "locus": ("LocusCurve",),
+    "path": ("LocusCurve",),
 }
 # Other words a model may give for a type; the schema's enum is not enforced for every provider.
 _TYPE_WORDS: Dict[str, str] = {
@@ -289,6 +292,7 @@ def _delete_function(managers: "DrawableManager", function: Any) -> bool:
         "ParametricFunction": managers.parametric_function_manager.delete_parametric_function,
         "PolarFunction": managers.polar_function_manager.delete_polar_function,
         "ImplicitCurve": managers.implicit_curve_manager.delete_implicit_curve,
+        "LocusCurve": managers.locus_manager.delete_locus,
     }
     return bool(delete[function.get_class_name()](function.name))
 

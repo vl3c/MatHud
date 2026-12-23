@@ -56,6 +56,7 @@ EXPECTED_DRAWABLE_KEYS: Tuple[str, ...] = (
     "DirectedGraphs",
     "Trees",
     "Constructions",
+    "LocusCurves",
 )
 
 
@@ -243,6 +244,9 @@ def _build_constructions(c: Canvas) -> None:
     constructions.create_parallel_line("AB", "C")
     constructions.create_circumcircle(triangle_name="ABC")
     constructions.create_incircle("ABC", name="c1")
+    runner = c.drawable_manager.curve_point_manager.create_point_on_curve("c1", 1, name="R")
+    foot = constructions.create_midpoint("C", runner.name, name="S")
+    c.drawable_manager.locus_manager.trace_locus(foot.name, runner.name, name="L1")
 
 
 SCENES: Tuple[Tuple[str, Callable[[Canvas], None]], ...] = (

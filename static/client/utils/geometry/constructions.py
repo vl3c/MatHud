@@ -183,16 +183,16 @@ def _incircle(inputs: Sequence[Vec], params: Params) -> List[Values]:
 
 
 def _tangent_line(inputs: Sequence[Input], params: Params) -> List[Values]:
-    contact, direction = tangent_at(inputs[0], _parameter(params))
+    contact, direction = tangent_at(inputs[0], parameter_of(params))
     return _centered_ends(contact, direction, params)
 
 
 def _normal_line(inputs: Sequence[Input], params: Params) -> List[Values]:
-    contact, (ux, uy) = tangent_at(inputs[0], _parameter(params))
+    contact, (ux, uy) = tangent_at(inputs[0], parameter_of(params))
     return _centered_ends(contact, (-uy, ux), params)
 
 
-def _parameter(params: Params) -> float:
+def parameter_of(params: Params) -> float:
     """The place on the curve: a number, or an expression in parameters at their present values."""
     given = params.get("parameter") or 0.0
     if not isinstance(given, str):
@@ -249,8 +249,8 @@ def _refit_at_contact(
     if parameter is not None and not isinstance(given, str):
         params = {**params, "parameter": parameter}
     elif parameter is not None and inputs[0].get_class_name() == "Function":
-        params = _shifted(params, parameter - _parameter(params))
-    ux, uy = tangent_at(inputs[0], _parameter(params))[1]
+        params = _shifted(params, parameter - parameter_of(params))
+    ux, uy = tangent_at(inputs[0], parameter_of(params))[1]
     return _refit_centered((-uy, ux) if normal else (ux, uy), outputs, params)
 
 
@@ -275,13 +275,13 @@ def _turned(params: Params, by: float) -> Dict[str, Any]:
 
 
 def _point_on_curve(inputs: Sequence[Input], params: Params) -> List[Values]:
-    return [place_on_curve(inputs, _parameter(params))]
+    return [place_on_curve(inputs, parameter_of(params))]
 
 
 def _refit_point_on_curve(inputs: Sequence[Input], outputs: Sequence[Values], params: Params) -> List[Dict[str, Any]]:
     """Another place on the curve, as after a graph moved by 2: x = 1 becomes x = 3, and x = a becomes x = a + 2."""
     x, y = outputs[0]
-    present = _parameter(params)
+    present = parameter_of(params)
     slid = slid_parameter(inputs, (x, y), present)
     if not isinstance(params.get("parameter"), str):
         return [{**params, "parameter": slid}]

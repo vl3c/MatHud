@@ -12,7 +12,7 @@ from workspace.restore.colored_areas import (
     restore_closed_shape_area,
     restore_inequality_area,
 )
-from workspace.restore.constructions import restore_construction
+from workspace.restore.constructions import restore_construction, restore_locus_curve
 from workspace.restore.curves import (
     restore_circle,
     restore_circle_arc,
@@ -84,6 +84,7 @@ RESTORE_STEPS: Tuple[Tuple[str, RestoreFunction], ...] = (
     ("Angles", restore_angle),
     # Last, once everything they place and depend on is there.
     ("Constructions", restore_construction),
+    ("LocusCurves", restore_locus_curve),
 )
 
 # Every list in a saved state that the restore reads. Bars are rebuilt from their plots. A saved

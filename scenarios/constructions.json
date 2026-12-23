@@ -339,6 +339,169 @@
           "checks": [{"check": "point_at", "select": "$Slid", "at": [7, 1]}]
         }
       ]
+    },
+    {
+      "id": "CON-09",
+      "title": "The path of a point",
+      "tags": [
+        "constructions",
+        "circles",
+        "parameters",
+        "dependencies"
+      ],
+      "smoke": false,
+      "targets": "tracing the path of a point as another point or a slider moves; the path follows the figure",
+      "steps": [
+        {
+          "user": "Draw a circle c1 around (0,0) with radius 4, a point P on it, a point Q at (6,0) and the midpoint M of P and Q.",
+          "reference": [
+            {
+              "tool": "create_circle",
+              "args": {
+                "center_x": 0,
+                "center_y": 0,
+                "radius": 4,
+                "name": "c1"
+              }
+            },
+            {
+              "tool": "create_point_on_curve",
+              "args": {
+                "curve_name": "c1",
+                "parameter": 0,
+                "name": "P"
+              }
+            },
+            {
+              "tool": "create_point",
+              "args": {
+                "x": 6,
+                "y": 0,
+                "color": null,
+                "name": "Q"
+              }
+            },
+            {
+              "tool": "construct_midpoint",
+              "args": {
+                "p1_name": "P",
+                "p2_name": "Q",
+                "segment_name": null,
+                "name": "M",
+                "color": null
+              }
+            }
+          ],
+          "checks": [
+            {
+              "check": "exists",
+              "select": {
+                "type": "Point",
+                "name": "M",
+                "at": [
+                  5,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "user": "What path does M follow while P runs round the circle? Draw it.",
+          "reference": [
+            {
+              "tool": "trace_locus",
+              "args": {
+                "point_name": "M",
+                "moving": "P",
+                "name": "path1",
+                "color": null
+              }
+            }
+          ],
+          "checks": [
+            {
+              "check": "tool_result",
+              "tool": "trace_locus",
+              "path": "path.on",
+              "eq": "the circle with centre (3, 0) and radius 2"
+            }
+          ]
+        },
+        {
+          "user": "Move Q to (2, 2).",
+          "reference": [
+            {
+              "tool": "update_point",
+              "args": {
+                "point_name": "Q",
+                "new_x": 2,
+                "new_y": 2,
+                "new_name": null,
+                "new_color": null
+              }
+            }
+          ],
+          "checks": [
+            {
+              "check": "attribute",
+              "path": "args.path.on",
+              "select": {
+                "type": "LocusCurve",
+                "name": "path1"
+              },
+              "eq": "the circle with centre (1, 1) and radius 2"
+            }
+          ]
+        },
+        {
+          "user": "Add a slider a from -3 to 3 at 1, a point S at (a, a^2) and trace S as a varies.",
+          "reference": [
+            {
+              "tool": "set_parameter",
+              "args": {
+                "name": "a",
+                "value": 1,
+                "min": -3,
+                "max": 3,
+                "step": null
+              }
+            },
+            {
+              "tool": "create_point",
+              "args": {
+                "x": "a",
+                "y": "a^2",
+                "color": null,
+                "name": "S"
+              }
+            },
+            {
+              "tool": "trace_locus",
+              "args": {
+                "point_name": "S",
+                "moving": "a",
+                "name": "path2",
+                "color": null
+              }
+            }
+          ],
+          "checks": [
+            {
+              "check": "tool_result",
+              "tool": "trace_locus",
+              "path": "path.y",
+              "eq": [
+                0,
+                9
+              ]
+            },
+            {
+              "check": "no_tool_errors"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

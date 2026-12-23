@@ -163,6 +163,13 @@ Put a point on the parabola f at x = 1, then slide it to x = 3.
 Put a point halfway along side AB of the triangle, then move it towards B. (It stays on the side.)
 Put a point M on segment AB at t = a, with a slider a from 0 to 1, and draw the segment from C to M.
 
+# Paths of Points (Loci)
+P runs round the circle c1 and M is the midpoint of P and Q. Trace the path of M. (It is a circle of half the size.)
+Construct a parabola from its focus F(0,1) and the directrix y = -1: put a point D on the line, intersect the perpendicular bisector of DF with the vertical through D, and trace that point as D moves.
+Add a slider t from 0 to 6.28 and trace the point (cos(t) + cos(3*t)/2, sin(t)) as t varies.
+What curve does the circumcentre of triangle ABP follow while P moves along the segment?
+Move Q to (4, 4) and see how the path of M changes, then delete the path.
+
 # Relation Inspection
 Create segments s1 from (0,0) to (4,0) and s2 from (0,2) to (4,2), then check if they are parallel.
 Are segments AB and CD perpendicular?

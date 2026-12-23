@@ -57,6 +57,24 @@ def parameter_name(inputs: Sequence[Any]) -> str:
     return SEGMENT_PARAMETER if is_segment(inputs) else POINT_CURVES[inputs[0].get_class_name()]
 
 
+def parameter_range(inputs: Sequence[Any], start: float) -> Tuple[Optional[float], Optional[float]]:
+    """From where to where a point can run along the curve: on a closed one half a turn to both sides.
+
+    A function without a bound on one side has None there.
+    """
+    if is_segment(inputs):
+        return 0.0, 1.0
+    [curve] = inputs
+    class_name = curve.get_class_name()
+    if class_name in GRAPHS:
+        return curve.left_bound, curve.right_bound
+    if class_name in _CURVES_WITH_A_RANGE:
+        return float(curve.t_min), float(curve.t_max)
+    if class_name == "CircleArc":
+        return _arc_ends(curve)
+    return start - _FULL_TURN / 2, start + _FULL_TURN / 2
+
+
 def place_on_curve(inputs: Sequence[Any], parameter: float) -> Vec:
     """The point of the curve at the parameter.
 

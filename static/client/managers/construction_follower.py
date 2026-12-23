@@ -155,7 +155,7 @@ class ConstructionFollower:
         depend on the point.
         """
         built_on_it = [
-            record for record in self.records if any(id(point) in self._sources_of(part) for part in record.inputs)
+            record for record in self.records if any(id(point) in self.sources_of(part) for part in record.inputs)
         ]
         record = self.add(op, inputs, [point], params)
         self.drawables.move_last("Construction", built_on_it)
@@ -220,7 +220,7 @@ class ConstructionFollower:
 
     def depends_on(self, drawable: Any, source: Any) -> bool:
         """Whether a construction places the drawable from the source, directly or through other objects."""
-        return drawable is not source and id(source) in self._sources_of(drawable)
+        return drawable is not source and id(source) in self.sources_of(drawable)
 
     def places_any_part_of(self, name: str) -> bool:
         """Whether an object of that name is constructed, or stands on something that is."""
@@ -551,7 +551,7 @@ class ConstructionFollower:
             return False
         return not self.depends_on(circle, point)
 
-    def _sources_of(self, drawable: Any) -> Set[int]:
+    def sources_of(self, drawable: Any) -> Set[int]:
         """The drawable, what it is built on and every input they were constructed from, by identity."""
         sources = self._parts_of(drawable)
         for record in reversed(self.records):

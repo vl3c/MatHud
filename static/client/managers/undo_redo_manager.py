@@ -165,6 +165,7 @@ class UndoRedoManager:
         zoom_changed = self._restore_view(state, view_parts)
         self._rebuild_dependency_graph()
         self._resync_parameters()
+        self._refresh_paths()
         if redraw:
             self.canvas.draw(apply_zoom=zoom_changed)
 
@@ -181,6 +182,13 @@ class UndoRedoManager:
         on_restored = getattr(manager, "on_state_restored", None)
         if callable(on_restored):
             on_restored()
+
+    def _refresh_paths(self) -> None:
+        """A state archived while an animation ran holds paths of points that are behind its sliders."""
+        loci = getattr(getattr(self.canvas, "drawable_manager", None), "locus_manager", None)
+        refresh = getattr(loci, "refresh", None)
+        if callable(refresh):
+            refresh()
 
     def _restore_view(self, state: Dict[str, Any], view_parts: Sequence[str]) -> bool:
         """Apply the given parts of the state's view, if it has one; True when the zoom level changed."""
