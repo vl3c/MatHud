@@ -164,6 +164,9 @@ WRONG = [
     (["x=144/7+13/3", "x=20.6+4.4"], None, 2, "not_equivalent"),
     # after ≈ too, a number copied from a step before is not rounded
     (["x^2-6x+4=0", "x=3±sqrt(5)", "x≈3±2.42"], None, 3, "not_equivalent"),
+    (["1.05^t=2", "t=ln(2)/ln(1.05)", "t≈0.6936/0.0488"], None, 3, "not_equivalent"),
+    (["2^x=63", "x=ln(63)/ln(2)", "x≈4.134/0.693"], None, 3, "not_equivalent"),
+    (["(x-3)^2=11", "x-3≈±3.0"], None, 2, "not_equivalent"),
     (["pi*5^2*x=500", "75.8*x≈500"], None, 2, "not_equivalent"),
     (["tan(A)=3/4", "A=36.78°"], ["0<A<90°"], 2, "not_equivalent"),
     (["tan(A)=3/4", "A≈38°"], ["0<A<90°"], 2, "not_equivalent"),

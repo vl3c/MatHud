@@ -191,7 +191,9 @@ class _Pair:
         left = 0
         for parts in self._before.parts:
             distance, left = self._distance(point, numbers, parts)
-            if distance is not None and distance <= _HALF and (left < 2 or self._rounded):
+            # with several left over, only against all the parts: one step alone may lack ln(2)
+            sure = left < 2 or (self._rounded and parts in self._before.parts[-2:])
+            if distance is not None and distance <= _HALF and sure:
                 return ROUNDED
         cut_off = CUT_OFF if distance is not None and distance < 2.0 - 1e-6 and left < 2 else None
         if (
@@ -236,7 +238,8 @@ class _Pair:
         if len(left) > 1:
             # what a step before has is copied, not rounded: the 3 of 3 ± 2.42
             everything = self._before.parts[-2]
-            left = [number for number in left if number.value not in everything] or left
+            new = [number for number in left if number.value not in everything]
+            left = new or [one for one in left if self._text[one.start : one.end] in self._alone] or left
         total = 0.0
         rounded_down = False
         for number in left:
