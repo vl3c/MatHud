@@ -9,7 +9,21 @@ import math
 from typing import Any, List, Optional
 
 from utils.geometry.intersections.curve_shapes import FunctionShape, Shape
-from utils.geometry.intersections.make_shapes import circle_shape, ellipse_shape
+from utils.geometry.intersections.make_shapes import circle_shape, ellipse_shape, polygon_shape
+
+# The classes of the polygons
+POLYGON_CLASSES = (
+    "Triangle",
+    "Quadrilateral",
+    "Rectangle",
+    "Pentagon",
+    "Hexagon",
+    "Heptagon",
+    "Octagon",
+    "Nonagon",
+    "Decagon",
+    "GenericPolygon",
+)
 
 
 def drawn_circle_shape(circle: Any) -> Shape:
@@ -48,3 +62,7 @@ def drawn_function_shape(
     return FunctionShape(
         str(curve.name), curve.function, left, right, breakpoints, pixels_per_unit=pixels_per_unit, period=period
     )
+
+
+def drawn_polygon_shape(polygon: Any) -> Shape:
+    return polygon_shape(str(polygon.name), [(float(point.x), float(point.y)) for point in polygon.get_vertices()])
