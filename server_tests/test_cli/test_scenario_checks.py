@@ -761,7 +761,7 @@ class TestValidateCheck:
 
 
 # ----------------------------------------------------------------------
-# Invariants (states copied from section 6's observations)
+# Invariants (states copied from observed app bugs)
 # ----------------------------------------------------------------------
 
 

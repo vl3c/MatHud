@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "note": "Known app bugs (documentation/development/agentic_scenario_testing.md, section 6). A check marked known K<n> is an expected failure (xfail); when it passes it is reported as xpass, 'fixed? K<n>'. invariant_waivers turn an invariant's failures into expected failures in every scenario. Bugs listed under fixed must not be marked known anywhere: their checks are regression guards.",
+  "note": "Known app bugs (documentation/development/agentic_scenario_testing.md, Known bugs). A check marked known K<n> is an expected failure (xfail); when it passes it is reported as xpass, 'fixed? K<n>'. invariant_waivers turn an invariant's failures into expected failures in every scenario. Bugs listed under fixed must not be marked known anywhere: their checks are regression guards.",
   "bugs": {
     "K1": "A tool batch is not one undo step",
     "K2": "Tool results say 'Call successful!' when nothing happened",

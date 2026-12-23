@@ -1,4 +1,4 @@
-"""Classifying scenario failures (section 4.7 of the design doc), and the live run's signals.
+"""Classifying scenario failures ("Classifying failures" in the scenario document), and the live run's signals.
 
 Pure functions over stored step records, so live runs, ``--mode retrace`` and
 ``--regrade`` classify the same way:

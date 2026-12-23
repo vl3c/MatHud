@@ -1,7 +1,7 @@
 """Scenario files: loading, null filling and validation against the tool schemas.
 
-Scenario files are plain JSON under ``scenarios/``, one per area (see section 4.4
-of documentation/development/agentic_scenario_testing.md)::
+Scenario files are plain JSON under ``scenarios/``, one per area (see "Scenario files"
+in documentation/development/agentic_scenario_testing.md)::
 
     {"schema": 1, "area": "GEO", "scenarios": [
         {"id": "GEO-04", "title": "...", "tags": [...], "smoke": false, "known": ["K1"],
@@ -42,9 +42,9 @@ AUTO_SNAPSHOTS = ("start", "setup")
 # Tools that read or write the server's workspace directory.
 WORKSPACE_TOOLS = frozenset({"save_workspace", "load_workspace", "delete_workspace", "list_workspaces"})
 _ID_PATTERN = re.compile(r"^[A-Z]+-\d{2,}$")
-# Report order of the areas (section 5 of the design doc).
+# Report order of the areas.
 AREA_ORDER = ("GEO", "CON", "FN", "PS", "AR", "TR", "GR", "ST", "MC", "CV", "WS", "NM", "MT")
-# Per-turn limits in live mode (section 4.4): a model-quality check and two hard stops.
+# Per-turn limits in live mode: a model-quality check and two hard stops.
 TURN_LIMIT_KEYS = ("max_tool_calls", "max_requests", "timeout_s")
 
 
@@ -509,7 +509,7 @@ def load_known_bugs(directory: Path, problems: list[str]) -> tuple[dict[str, str
 
 
 def _catalogue_order(scenario: Scenario) -> tuple[int, str, int]:
-    """Areas in the design doc's order (unknown areas last), then by scenario number."""
+    """Areas in the order of ``AREA_ORDER`` (unknown areas last), then by scenario number."""
     area_rank = AREA_ORDER.index(scenario.area) if scenario.area in AREA_ORDER else len(AREA_ORDER)
     number = scenario.id.rsplit("-", 1)[-1]
     return area_rank, scenario.area, int(number) if number.isdigit() else 0

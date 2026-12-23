@@ -1,7 +1,7 @@
 """Builders for canvas-state dicts in the shape ``Canvas.get_canvas_state()`` returns.
 
 Used by the scenario check-engine tests; several states copy observations from
-section 6 of documentation/development/agentic_scenario_testing.md.
+the bugs named in scenarios/known_bugs.json.
 """
 
 from __future__ import annotations

@@ -2,7 +2,7 @@
 
 Checks are pure functions of stored data: the canvas views after each step
 (state plus inspection view), the tool calls the step executed and, in live
-mode, the final assistant text. See section 4.5 of
+mode, the final assistant text. See "The check language" in
 documentation/development/agentic_scenario_testing.md for the language.
 
 A check is a JSON object. ``{"bind": "M", "select": ...}`` names an object for

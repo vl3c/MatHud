@@ -49,7 +49,7 @@ Check each of these documentation sources against the discovered changes:
    - New capabilities that deserve example prompts.
    - Changed syntax or behavior in existing examples.
 
-4. **`documentation/Project Architecture.txt`** — System design deep dive. Check for:
+4. **`documentation/Project Architecture.txt`** — Folder map and how the main parts work. Check for:
    - New modules or significant architectural changes.
    - Changed data flows or component relationships.
 
@@ -87,6 +87,6 @@ After completing all updates, provide a summary report:
 - **Don't over-document.** Internal refactors, variable renames, and minor bug fixes typically don't need documentation updates.
 - **Preserve existing content.** Don't rewrite sections that are already accurate. Only add, modify, or remove what's needed.
 - **Follow the project's conventions.** This project uses snake_case for modules/functions, PascalCase for classes, UPPER_SNAKE_CASE for constants. Documentation should reflect these conventions.
-- **Check for todo.txt.** If there's a `todo.txt` or similar tracking file, update it if completed items are documented in the commits.
+- **Check the plan.** Update `documentation/Roadmap.md` when an open item was finished, and `documentation/Known Gaps.md` when a known limit was fixed or a new one accepted.
 - **Git commit guidelines.** When committing documentation changes, use imperative mood (e.g., 'Update Example Prompts with regression prompts'). Do NOT add Co-Authored-By lines. Always review diffs before committing.
 - **Don't commit automatically.** Present the changes for review. Only commit if the user asks you to.

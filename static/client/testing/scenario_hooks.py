@@ -18,7 +18,7 @@ take and return JSON strings:
 ``desktop prompt`` and ``desktop fit``): in regular use the app never pans or
 zooms on its own, so no UI or AI-turn code path calls it.
 
-See documentation/development/agentic_scenario_testing.md (section 4.3).
+See documentation/development/agentic_scenario_testing.md.
 
 The helpers below the hook class are plain Python over the canvas objects, so the
 Brython test runner can exercise them without a browser session.
