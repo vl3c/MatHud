@@ -299,7 +299,7 @@ def update_tool(canvas: "Canvas", tool_name: str, update: Callable[..., Any]) ->
 
 
 def translate_tool(canvas: "Canvas") -> Callable[..., Any]:
-    """Wrap canvas.translate_object so that a translation by (0, 0) of an existing object is a no-op."""
+    """Wrap the translate_object tool so that a translation by (0, 0) of an existing object is a no-op."""
 
     def translate_object(name: str, x_offset: float, y_offset: float) -> Any:
         if _same_number(x_offset, 0) and _same_number(y_offset, 0):

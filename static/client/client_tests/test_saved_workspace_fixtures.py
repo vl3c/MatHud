@@ -254,7 +254,7 @@ class TestSavedWorkspaceFixtures(unittest.TestCase):
         canvas = Canvas(500, 500, draw_enabled=False)
         canvas.create_point(3, 0, name="A")
         canvas.create_segment(1, -6, 5, 5, name="FG")
-        canvas.drawable_manager.point_manager.update_point("G", new_x=3, new_y=0)
+        canvas.transformations_manager.translate_object("G", -2, -5)
         manager = WorkspaceManager(canvas)
         saved = json.loads(json.dumps(manager.snapshot_canvas_state()))
         self.assertEqual([point["name"] for point in saved["Points"]], ["A", "F", "G"])
