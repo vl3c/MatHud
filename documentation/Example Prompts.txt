@@ -121,6 +121,7 @@ Plot the parametric curve x(t) = cos(t), y(t) = sin(t), then draw the tangent at
 Create an ellipse with radii 4 and 2, draw the normal line at angle pi/2.
 Create an ellipse centered at the origin with radii 4 and 2 rotated 30 degrees, then draw the tangent at parametric angle t = pi/4 (measured in the ellipse's own rotated frame).
 Draw a tangent line to the function f1 at x = 1 with length 6 in blue.
+Plot y = x^2, add a slider a and draw the tangent at x = a. Animate a from -3 to 3 so the tangent slides along the parabola.
 
 # Roots, Extrema and Intersections
 Plot f(x) = x^3 - 3x and find its roots and local extrema; mark them with points.
@@ -130,6 +131,7 @@ Plot y = tan(x) and find its roots between -5 and 5 (the asymptotes are not root
 Plot f(x) = x^2 and g(x) = x + 2 and find where they intersect.
 Find where sin(x) and cos(x) intersect on [-4, 4] and place points at the intersections.
 Draw a circle with center (0,0) and radius 5 and a segment from (-6,3) to (6,3); find where they intersect.
+Place points where the segment and the circle meet, then move the circle up by 2; the points follow.
 Find where segment AB and circle c meet, treating AB as a whole line, and mark the points.
 Find the intersection points of the two ellipses e1 and e2 and place points there.
 Where does the parabola f cross the circle c? Say whether any of the points are tangencies.

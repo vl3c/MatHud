@@ -126,7 +126,11 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 
 ## Constructions that follow their points
 
-- Intersection points, tangents and normals are placed once and do not follow (Roadmap, A2 item 11).
+- Points placed where a parametric, polar or implicit curve meets something do not follow (the result says so), and neither do the points of `find_function_features` (roots, extrema) or an intersection placed on a point that was there already.
+- An intersection with a function is told by its rank from left to right. When their number changes, or the function is periodic, each point goes to the one nearest to its last place, so a large jump of a slider can put it on another branch; the same holds for the intersections of ellipses.
+- A function without bounds is searched for a followed intersection within three widths of the view it was placed in; farther out the point is hidden.
+- While a slider moves, a hidden intersection with a function returns up to ten frames late.
+- A point placed where a polygon's corner lies on the other object follows one of the two sides there.
 - Constructions in a workspace saved before they followed stay where they are; construct them again to make them follow.
 - A constructed object is an ordinary object: moved by itself it stops following (the tool's result says so), and only undo or constructing it again brings that back.
 - The bisector of an angle keeps its side: when the points move so that the angle passes 180 degrees, it jumps to the smaller angle's side.
