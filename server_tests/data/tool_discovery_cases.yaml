@@ -2,8 +2,8 @@
   "metadata": {
     "schema_version": 1,
     "description": "Tool discovery benchmark cases for search_tools semantic routing.",
-    "expected_tool_count": 99,
-    "expected_tool_hash": "b89f11ddea294a579ac1a9942eb6a7aaa0bea9d6d32173f483405a92d0367d03",
+    "expected_tool_count": 100,
+    "expected_tool_hash": "67c1f70c1dcfe43e844113732931d35557cbfa2896937e19d644fc412f9ff3c7",
     "confusion_clusters": {
       "convert_cluster": [
         "convert",

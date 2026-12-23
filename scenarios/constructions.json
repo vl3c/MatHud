@@ -296,6 +296,49 @@
           "checks": [{"check": "exists", "select": {"type": "Segment", "ends": [[-2, 0], [2, 0]]}}]
         }
       ]
+    },
+    {
+      "id": "CON-08",
+      "title": "Points that stay on a curve",
+      "tags": ["constructions", "circles", "parameters", "dependencies"],
+      "smoke": false,
+      "targets": "points on curves by a number and by a slider; sliding a point along its curve",
+      "steps": [
+        {
+          "user": "Draw a circle c1 around (0,0) with radius 5 and put a point P on it at angle 0.",
+          "reference": [
+            {"tool": "create_circle", "args": {"center_x": 0, "center_y": 0, "radius": 5, "name": "c1"}},
+            {"tool": "create_point_on_curve", "args": {"curve_name": "c1", "parameter": 0, "name": "P"}}
+          ],
+          "checks": [{"bind": "OnCircle", "select": {"type": "Point", "name": "P", "at": [5, 0]}}]
+        },
+        {
+          "user": "Move the circle up by 2.",
+          "reference": [{"tool": "translate_object", "args": {"name": "c1", "x_offset": 0, "y_offset": 2}}],
+          "checks": [{"check": "point_at", "select": "$OnCircle", "at": [5, 2]}]
+        },
+        {
+          "user": "Slide P along the circle to its top.",
+          "reference": [{"tool": "update_point", "args": {"point_name": "P", "new_x": 0, "new_y": 7}}],
+          "checks": [{"check": "point_at", "select": "$OnCircle", "at": [0, 7]}]
+        },
+        {
+          "user": "Add a slider t1 from 0 to 1 at 0.5 and a point Q on the segment AB from (6,0) to (10,4) that moves with it.",
+          "reference": [
+            {"tool": "create_segment", "args": {"x1": 6, "y1": 0, "x2": 10, "y2": 4, "name": "AB"}},
+            {"tool": "set_parameter", "args": {"name": "t1", "value": 0.5, "min": 0, "max": 1, "step": null}},
+            {"tool": "create_point_on_curve", "args": {"curve_name": "AB", "parameter": "t1", "name": "Q"}}
+          ],
+          "checks": [{"bind": "Slid", "select": {"type": "Point", "name": "Q", "at": [8, 2]}}]
+        },
+        {
+          "user": "Set t1 to 0.25.",
+          "reference": [
+            {"tool": "set_parameter", "args": {"name": "t1", "value": 0.25, "min": null, "max": null, "step": null}}
+          ],
+          "checks": [{"check": "point_at", "select": "$Slid", "at": [7, 1]}]
+        }
+      ]
     }
   ]
 }

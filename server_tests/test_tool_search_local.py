@@ -923,6 +923,35 @@ class TestCreativePrompts:
                        "draw the tangent to y=x^3 at the point where x=1")
         assert "draw_tangent_line" in names
 
+    def test_points_on_curves(self) -> None:
+        """A point that is to be on a curve or to move along one, however it is said."""
+        for query in (
+            "put a point P on the circle",
+            "create a point on the graph of f",
+            "place a movable point on the parabola",
+            "point P moves around the circle",
+            "slide point P along segment AB",
+            "animate a point moving along the sine curve",
+            "attach a point to the circle",
+            "put point Q on f at x=a",
+            "point on curve",
+        ):
+            assert "create_point_on_curve" in _top_n(self.service, query)[:2], query
+
+    def test_points_on_curves_leave_other_points_alone(self) -> None:
+        for query in (
+            "plot the point (1,2) on the graph",
+            "draw a tangent to the circle at point P on the circle",
+            "find the highest point on the curve",
+            "place points where the line meets the circle",
+            "draw points A, B and C on a line",
+            "draw an arc from point A to point B on the circle",
+            "distance travelled by a point moving along the line with velocity v(t)=t^2",
+            "is point A on the circle",
+            "translate A along the vector v",
+        ):
+            assert "create_point_on_curve" not in _top_n(self.service, query), query
+
     def test_convert_degrees_radians(self) -> None:
         """Convert between angle units."""
         names = _top_n(self.service, "how many radians is 270 degrees?")

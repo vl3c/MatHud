@@ -207,6 +207,7 @@ from .test_workspace_round_trip import TestWorkspaceRoundTrip
 from .test_logarithms import TestEveryEvaluatorAgrees, TestOlderDrawings, TestResultNote
 from .test_saved_workspace_fixtures import TestSavedWorkspaceFixtures
 from .test_auto_triangles import TestAutoTriangles
+from .test_points_on_curves import TestPointsOnCurves
 from .test_curve_constructions_following import (
     TestIntersectionsBesidePointsThatStay,
     TestIntersectionsFollow,
@@ -619,6 +620,7 @@ class Tests:
             TestIntersectionsBesidePointsThatStay,
             TestIntersectionsMarkedAgain,
             TestTangentsFollow,
+            TestPointsOnCurves,
             TestArcsOnFollowingCircles,
             TestCanvasTextOfConstructions,
             TestToolsOnCoincidentPoints,
