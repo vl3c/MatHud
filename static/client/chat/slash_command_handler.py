@@ -31,6 +31,7 @@ from browser import document
 
 from tools.json_safe import loads_json
 from workspace.restore.canvas_restorer import describe_problems
+from workspace.saved_notation import conversion_note
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
@@ -719,7 +720,7 @@ class SlashCommandHandler:
 
     def _cmd_export(self, args: List[str]) -> CommandResult:
         """Export canvas state as JSON."""
-        state = self.canvas.get_canvas_state()
+        state = self.workspace_manager.snapshot_canvas_state()
         json_str = json.dumps(state, indent=2)
 
         # Return raw JSON - copy will get the full JSON
@@ -748,7 +749,8 @@ class SlashCommandHandler:
 
             problems = self.workspace_manager.restore_canvas_state(state)
             outcome = f", but {describe_problems(problems)}" if problems else " successfully."
-            return CommandResult(success=True, message=f"Canvas state imported{outcome}")
+            message = f"Canvas state imported{outcome} {conversion_note(state)}".strip()
+            return CommandResult(success=True, message=message)
         except (json.JSONDecodeError, ValueError) as e:
             # In Brython, JSON errors may be ValueError instead of JSONDecodeError
             return CommandResult(success=False, message=f"Invalid JSON: {str(e)}")

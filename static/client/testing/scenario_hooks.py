@@ -33,6 +33,8 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple
 
 from browser import ajax, document, window
 
+from workspace.saved_notation import with_notation
+
 if TYPE_CHECKING:
     from chat.ai_interface import AIInterface
     from view.canvas import Canvas
@@ -161,7 +163,7 @@ class ScenarioHooks:
         """
         try:
             options = parse_options(options_json)
-            payload: Dict[str, Any] = {"state": self.canvas.get_canvas_state()}
+            payload: Dict[str, Any] = {"state": with_notation(self.canvas.get_canvas_state())}
             if options.get("inspect"):
                 payload["inspection"] = build_inspection(self.canvas, options.get("samples"), options.get("t_samples"))
             return to_json(payload)

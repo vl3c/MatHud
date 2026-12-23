@@ -25,7 +25,9 @@ WORKSPACES_DIR: str = os.path.join(PROJECT_ROOT, "workspaces")
 # Version history:
 #   1: {"metadata": {...}, "state": {...}}
 #   2: adds an optional "chat" record next to "state" (see server/workspace_chat.py)
-CURRENT_WORKSPACE_SCHEMA_VERSION: int = 2
+#   3: log(x) in the state is the base 10 logarithm (see static/client/workspace/saved_notation.py,
+#      which converts older states when the client loads them); older versions refuse the file
+CURRENT_WORKSPACE_SCHEMA_VERSION: int = 3
 
 # ===== WORKSPACE CHAT PERSISTENCE CONSTANTS =====
 # Caps for the chat transcript saved with a workspace. The oldest messages are

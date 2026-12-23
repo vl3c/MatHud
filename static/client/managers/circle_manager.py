@@ -60,8 +60,8 @@ _CENTER_HINT_PATTERN = re.compile(r"^(?:[A-Za-z]'*|(?:[A-Z]'*)+)$")
 # A custom circle name: one that area expressions can read.
 _CUSTOM_NAME_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_']*$")
 # A requested name in the default '<center>(<radius>)' form, as saved workspaces store it,
-# with an optional '_<n>' suffix.
-_DEFAULT_NAME_PATTERN = re.compile(r"^[^()]+\([^(),]+\)(?:_\d+)?$")
+# with an optional '_<n>' suffix. The radius may be an expression with calls: A(sqrt(b)).
+_DEFAULT_NAME_PATTERN = re.compile(r"^[^()]+\(.+\)(?:_\d+)?$")
 
 
 class CircleManager(BaseDrawableManager):
