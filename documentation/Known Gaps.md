@@ -44,7 +44,6 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - Isolated points of step functions are missed: `ceil(x) > floor(x)` on [0.5, 3.5] keeps 1, 2 and 3.
 - Some ends near 0 come out as tiny numbers: `(exp(x)-1)/x > 1` gives an end of 9.99e-16 instead of 0.
 - Two touching roots inside one grid gap give only one root: `abs(x-50)*abs(x-50.3) <= 0` gives {50}.
-- `nice_number` snaps roots above about 10^6 to wrong fractions: for `x^2 > 1e15` it gives 158113883/5.
 - Ends at touching roots show more digits than are accurate.
 - "No real x" is stated beyond the checked reach of ±10^6.
 - `cas_numeric.polynomial_roots` merges close roots and drops a tiny leading coefficient.

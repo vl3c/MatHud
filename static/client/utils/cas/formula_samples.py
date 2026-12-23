@@ -34,6 +34,12 @@ _SAMPLE_TIME_S = 5.0
 _OUT_OF_TIME = "the time for this check ran out"
 # Solved sides that differ by more tell a wrong step from a rounded one
 _TELLING = 0.01
+# A solution is of use between these sizes, and when each letter still shows in it: a change of
+# the letter by _NUDGE changes it by more than _FELT (relative). p = 1/(1 + e^(-17)) is 1 but
+# for rounding, and ln(p/(1 - p)) cannot be read there.
+_LEAST, _GREATEST = 1e-6, 1e6
+_NUDGE = 1.01
+_FELT = 1e-6
 # Sizes of the sample values; the first ones make a readable example
 _SIZES = (2.0, 3.0, 5.0, 7.0, 11.0, 13.0, 1.5, 0.4, 2.3, 0.7, 4.1, 1.2, 6.3, 0.25, 8.6, 3.4, 1.7)
 
@@ -117,8 +123,11 @@ class FormulaSamples:
 
     # ----- the samples --------------------------------------------------------------------
 
-    def positive(self) -> List[Sample]:
-        """Samples with positive letters, the unknown too when it can be; [] when none were found."""
+    def positive(self, any_target: bool) -> List[Sample]:
+        """Samples with positive letters, the unknown too when it can be; [] when none were found.
+        any_target: the unknown may have any sign: |x - a| < b to x < a + b is wrong below 0."""
+        if any_target:
+            return self._drawn([]) or self._worked_out([])
         above_zero = [self._above_zero]
         return self._drawn(above_zero) or self._worked_out(above_zero) or self._drawn([]) or self._worked_out([])
 
@@ -251,9 +260,11 @@ class FormulaSamples:
 
     def _ordered_draws(self, signs: bool, positive: FrozenSet[str], above_zero: bool) -> List[Dict[str, float]]:
         """The draws for which some solved step has a real value (above 0, for above_zero), those
-        first for which two solved steps differ: x = 2 tells |x - 3| from x - 3."""
+        first for which two solved steps differ: x = 2 tells |x - 3| from x - 3. Draws with an
+        extreme solution come last."""
         telling: List[Dict[str, float]] = []
         others: List[Dict[str, float]] = []
+        extreme: List[Dict[str, float]] = []
         for number in range(_DRAWS):
             values = self.draw(number, signs, positive)
             if values is None:
@@ -265,9 +276,32 @@ class FormulaSamples:
             whole = [sorted(row) for row, sides in zip(real, solved) if len(row) == len(sides)]
             if any(_differ(before, after) for before, after in zip(whole, whole[1:])):
                 telling.append(values)
+            elif self._extreme(values):
+                extreme.append(values)
             else:
                 others.append(values)
-        return telling + others
+        return telling + others + extreme
+
+    def _extreme(self, values: Dict[str, float]) -> bool:
+        """Whether the solution is very large or small for these values, or some letter of its
+        formula hardly shows in it."""
+        for side in [side for sides in self._solved for side in sides]:
+            solution = side(values)
+            if solution is None or solution == 0:
+                continue
+            if not _LEAST < abs(solution) < _GREATEST:
+                return True
+            for name in self.others:
+                nudged = side({**values, name: values[name] * _NUDGE})
+                if nudged is not None and abs(nudged - solution) <= _FELT * abs(solution) and self._matters(side, name):
+                    return True
+        return False
+
+    def _matters(self, side: LettersFunction, name: str) -> bool:
+        """Whether side depends on name: at letters near 1, where nothing is extreme."""
+        near = {other: 1.0 + 0.1 * index for index, other in enumerate(self.others)}
+        first, second = side(near), side({**near, name: near[name] * _NUDGE})
+        return first is not None and second is not None and abs(first - second) > _FELT * abs(first)
 
     def hold_for_every_target(self, values: Dict[str, float]) -> bool:
         """Whether a step before the last is true for any value of the unknown: a*x = a*y with a = 0."""

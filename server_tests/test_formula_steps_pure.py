@@ -44,6 +44,16 @@ RIGHT: List[Tuple[Steps, Given]] = [
     # names, not products with e or cos(t)
     (["ve = sqrt(2*G*M/r)", "ve^2 = 2*G*M/r", "r = 2*G*M/ve^2"], None),
     (["profit = revenue - cost", "cost = revenue - profit"], None),
+    # logarithms of a formula, whose left side comes out large or beside a limit
+    (["A = P*(1 + r/n)^(n*t)", "A/P = (1 + r/n)^(n*t)", "ln(A/P) = n*t*ln(1 + r/n)"], None),
+    (["A = P*(1 + r)^t", "ln(A) = ln(P) + t*ln(1 + r)", "ln(A) - ln(P) = t*ln(1 + r)"], None),
+    (["T = Ta + (T0 - Ta)*e^(-k*t)", "ln((T - Ta)/(T0 - Ta)) = -k*t"], None),
+    (["p = 1/(1 + e^(-(a + b*x)))", "ln(p/(1 - p)) = a + b*x"], None),
+    (["F = 1 - e^(-L*x)", "1 - F = e^(-L*x)", "ln(1 - F) = -L*x"], None),
+    (["y = 10^(m*x + b)", "log10(y) = m*x + b"], None),
+    # an inequality is checked for x
+    (["|x - a| < b", "a - b < x < a + b"], None),
+    (["(x-a)*(x-b) < 0", "a < x < b"], ["a < b"]),
     # values put in at the end
     (["v = u + a*t", "v = 2 + 3*4", "v = 14"], ["u = 2", "a = 3", "t = 4"]),
 ]
@@ -70,6 +80,9 @@ WRONG: List[Tuple[Steps, Given, int, str]] = [
     (["x*y = x^2", "y = x"], None, 2, "loses_solutions"),
     (["x^2 + x*y = 0", "x*(x+y) = 0", "x + y = 0", "y = -x"], None, 3, "loses_solutions"),
     (["(x-2)*y = (x-2)*(x+1)", "y = x + 1"], None, 2, "loses_solutions"),
+    (["F = 1 - e^(-L*x)", "ln(1 - F) = L*x"], None, 2, "loses_solutions"),
+    (["|x - a| < b", "x < a + b"], None, 2, "gains_solutions"),
+    (["|x - a| < b", "x < a + b"], ["a > 0", "b > 0"], 2, "gains_solutions"),
     # sqrt(f^2) and |f| are f only where f is not negative
     (["y = |x - 3|", "y = x - 3"], None, 2, "loses_solutions"),
     (["y = |2x - 1|", "y = 2x - 1"], ["x > 0"], 2, "loses_solutions"),

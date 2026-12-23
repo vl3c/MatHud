@@ -70,7 +70,12 @@ class FormulaChecker:
 
     def _solved_letter(self) -> str:
         """The letter of step 1 that the last step has alone on a side, or the last step that has
-        one; else a letter of every step, x or y when it is one."""
+        one; else a letter of every step, x or y when it is one, as always in an inequality:
+        |x - a| < b is about x."""
+        everywhere = [name for name in ("x", "y") if all(name in step.variables for step in self._steps)]
+        if everywhere and self._has_inequalities():
+            solved = [name for step in reversed(self._steps) for name, _ in solved_sides(step)]
+            return next((name for name in solved if name in everywhere), everywhere[0])
         for step in reversed(self._steps):
             alone = [name for name, _ in solved_sides(step) if name in self._steps[0].variables]
             if alone:
@@ -90,7 +95,7 @@ class FormulaChecker:
             return misread
         if self._calls.several:
             return self._all_undecided(self._calls.reason)
-        samples = self._samples.positive()
+        samples = self._samples.positive(self.target in _UNKNOWNS and self._has_inequalities())
         if not samples:
             return self._not_compared()
         if all(sample.result["verdict"] == EQUIVALENT for sample in samples):
@@ -249,12 +254,14 @@ class FormulaChecker:
     @staticmethod
     def _differing(samples: Sequence[Sample]) -> Set[int]:
         """The steps that are wrong in some sample that does not end right. A step that has no real
-        value there, ln(a) - ln(b) for ln(a/b), is not counted."""
+        value there, ln(a) - ln(b) for ln(a/b), is not counted, nor are the steps after it."""
         found: Set[int] = set()
         for sample in samples:
-            if sample.result["verdict"] != EQUIVALENT:
-                steps = [record["step"] for record in sample.result["steps"] if record["verdict"] in _WRONG]
-                found |= set(steps)
+            for record in sample.result["steps"] if sample.result["verdict"] != EQUIVALENT else []:
+                if record["verdict"] == UNDECIDED:
+                    break
+                if record["verdict"] in _WRONG:
+                    found.add(record["step"])
         return found
 
     def _whole(self, records: List[Dict[str, Any]], shown: Sample, excluded: Sequence[str]) -> Dict[str, Any]:
