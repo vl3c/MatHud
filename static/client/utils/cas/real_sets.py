@@ -91,6 +91,8 @@ OVERFLOW_STEP = 1e-12
 # value is written as 0 only within ZERO_SIZE of it (the rounding of 0 next to sides near 1).
 NICE_DENOMINATOR = 12
 NICE_TOLERANCE = 1e-10
+# and never farther than this: every number near 10^9 is within 1e-10 (relative) of some p/q
+NICE_DISTANCE = 1e-5
 ZERO_SIZE = 1e-13
 # Numeric ends are written with this many significant digits.
 DIGITS = 12
@@ -1044,12 +1046,12 @@ def _snapped(relations: Sequence[Relation], value: float, low: float, high: floa
     Bisection stops at a computed sign change, which within the noise around a root can be
     anywhere in it: sin(x) < x at 1.5e-7 (the root is 0), the expanded (x - 1)^3 at 0.99999
     (1), x^2 > 1e-12 just beside 1e-06; at a pole it stops where the values overflow (1/sin(x)
-    at 5.6e-309, the pole is 0). A candidate within NICE_TOLERANCE (relative) is taken as it
+    at 5.6e-309, the pole is 0). A candidate within NICE_TOLERANCE (relative) and NICE_DISTANCE is taken as it
     is: the printed digits cannot tell them apart, and math.js's floor and ceil read a number
     within 1e-12 of an integer as that integer (floor(x) > 1 changes at 1.999999999998).
     """
     for candidate in _snap_candidates(value, seeds, LOOSE_TOLERANCE):
-        if low <= candidate <= high or abs(candidate - value) <= NICE_TOLERANCE * abs(value):
+        if low <= candidate <= high or abs(candidate - value) <= min(NICE_TOLERANCE * abs(value), NICE_DISTANCE):
             return candidate
         if _noise_between(relations, value, candidate) or _pole_between(relations, value, candidate):
             return candidate
