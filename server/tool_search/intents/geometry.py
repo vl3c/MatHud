@@ -224,10 +224,45 @@ def boost_constructions(query: SearchQuery, scores: Scores) -> None:
         scores["construct_midpoint"] += 6.0
 
 
+# "is AB parallel to CD", "check whether ...", but not "draw ..." or "how do I ..."
+_A_CHECK_RE = re.compile(
+    r"^\W*(?:(?:please|now|and|so|then|but)\s+)*(?:(?:can|could)\s+you\s+)?"
+    r"(?:is|are|do|does|will|would|check|verify|test|prove|confirm|show\s+that|find\s+out|tell\s+me|determine)\b"
+    r"|\b(?:whether|coincidence)\b|,\s*(?:is|are|do|does)\b",
+    re.IGNORECASE,
+)
+_A_RELATION_RE = re.compile(
+    r"\b(?:parallel|perpendicular|collinear|concurrent|concyclic|congruent|tangent|equidistant|midsegment)\b"
+    r"|\b(?:triangles?|rectangles?)\b.*\bsimilar\b|\bequal(?:ly)?\s+(?:in\s+length|long)\b"
+    r"|\b(?:meet|intersect|cross|pass|go)\w*\b.*\b(?:(?:at|in|through)\s+(?:one|a|the)\s+(?:same\s+|single\s+|common\s+)?point|cent(?:er|re))\b"
+    r"|\b(?:on|lie\s+on)\s+(?:one|the\s+same|a\s+common|a\s+single)\s+(?:straight\s+)?(?:line|circle)\b",
+    re.IGNORECASE,
+)
+_WHATEVER_THE_FIGURE = (
+    r"(?:always|in\s+general|no\s+matter|regardless|whatever|coincidence|by\s+chance|theorem"
+    r"|(?:any|every|all)\s+(?:\w+\s+)?(?:triangles?|quadrilaterals?|positions?|points?|circles?|places?|cases?))\b"
+)
+# "does this hold in general", "is that true for every triangle", "is it a coincidence"
+_IT_HOLDS_RE = re.compile(
+    r"\b(?:this|that|it|relation|relationship)\b[^.;=]*?\b(?:hold|true|coincidence|chance|theorem)\w*\b", re.IGNORECASE
+)
+_OTHER_CLAIMS = frozenset(
+    {"identity", "step", "equation", "formula", "inequality", "function", "series", "sequence", "mean", "median"}
+    | {"sin", "cos", "tan", "derivative", "integral", "matrix", "probability", "sum", "test", "limit", "expression"}
+)
+
+
 def boost_relation_inspection(query: SearchQuery, scores: Scores) -> None:
     """inspect_relation."""
     if query.words & {"inspect", "relation", "relationship"}:
         scores["inspect_relation"] += 6.0
+    if not _A_CHECK_RE.search(query.raw):
+        return
+    is_general = bool(re.search(rf"\b{_WHATEVER_THE_FIGURE}", query.lower))
+    if _A_RELATION_RE.search(query.raw):
+        scores["inspect_relation"] += 18.0 if is_general else 8.0
+    elif is_general and _IT_HOLDS_RE.search(query.raw) and not query.words & _OTHER_CLAIMS and "=" not in query.raw:
+        scores["inspect_relation"] += 12.0
 
 
 def boost_polygons(query: SearchQuery, scores: Scores) -> None:
