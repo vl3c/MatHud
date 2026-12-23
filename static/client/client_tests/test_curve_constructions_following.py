@@ -250,6 +250,28 @@ class TestIntersectionsFollow(_CurveCase):
             self.slide("a", value)
         self.assertEqual(self.places(names), before)
 
+    def test_a_parabola_turned_upside_down(self) -> None:
+        self.set("a", 1)
+        self.draw("f", "a*(x-1)*(x-5)")
+        names = self.meet("f", "AB")
+        for value in (-1, 1, 0, -1):
+            self.set("a", value)
+            self.assertEqual(self.places(names), [(1, 0), (5, 0)] if value else [None, None])
+        self.slide("a", 1)
+        self.assertEqual(self.places(names), [(1, 0), (5, 0)])
+        self.assertIn("they lie on each other", str(self.set("a", 0)))
+
+    def test_a_slider_that_rests_on_the_way(self) -> None:
+        self.set("a", 1)
+        self.draw("f", "sin(a*x)")
+        self.draw("g", "0")
+        names = self.meet("f", "g")
+        before = self.places(names)
+        self.slide("a", 0.1)
+        self.assertIn(None, self.places(names))
+        self.slide("a", 1)
+        self.assertEqual(self.places(names), before)
+
     def test_a_segment_turned_back_to_front(self) -> None:
         self.canvas.create_segment(-3, 2, 3, 2, name="DE", extra_graphics=False)
         self.draw("f", "x^2")

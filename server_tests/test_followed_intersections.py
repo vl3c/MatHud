@@ -227,12 +227,39 @@ class TestMatching:
             assert sorted(shown(tracks)) == [0, 1]
         assert set(shown(tracks).values()) == {round(crossing.x, 3) for crossing in crossings(figures(5))[1]}
 
+    @pytest.mark.parametrize(
+        "before, after, places",
+        [
+            ("x^2 - 4", "4 - x^2", {0: -2, 1: 2}),
+            ("sin(x)", "-sin(x)", {0: -6.283, 1: -3.142, 2: 0, 3: 3.142, 4: 6.283}),
+            ("(x + 1)*(x - 2)", "4 - x - x^2", {0: -2.562, 1: 1.562}),
+            ("x^2 - 4", "0*x + 1", {}),
+        ],
+    )
+    def test_a_graph_turned_upside_down(self, before: str, after: str, places: Dict[int, float]) -> None:
+        assert shown(moved(placed([graph(before), *X_AXIS]), [graph(after), *X_AXIS])) == places
+
+    def test_after_a_large_jump_none_is_lost(self) -> None:
+        curve = lambda height: [graph("x^3 - 3*x"), (-9.0, height), (9.0, height)]  # noqa: E731
+        tracks = start = placed(curve(0.0))
+        assert shown(moved(tracks, curve(3.0))) == {2: 2.104}
+        for height in (3.0, -3.0, 0.0):
+            tracks = moved(tracks, curve(height))
+        assert shown(tracks) == shown(start)
+
+    def test_a_wave_stretched_keeps_its_points(self) -> None:
+        """Two new intersections come up near them, between the wave and the hyperbola."""
+        start = placed([graph("3*sin(x)", 0, 30), graph("4/(x - 1)", 1.5, 30)])
+        stretched = shown(moved(start, [graph("3*sin(0.8*x)", 0, 30), graph("4/(x - 1)", 1.5, 30)]))
+        assert [stretched[label] for label in (0, 1)] == [8.09, 11.624]
+
     def test_a_segment_turned_back_to_front(self) -> None:
         start = placed([graph("x^2 - 3"), (-5.0, 0.0), (5.0, 1.0)])
         turned = [graph("x^2 - 3"), (5.0, 1.0), (-5.0, 0.0)]
-        [seen] = seen_from_line(start, (10.0, 1.0), (-10.0, -1.0))
+        seen, is_sure = seen_from_line(start, (1.0, 0.1), (-1.0, -0.1))
+        assert is_sure
         assert shown(moved(seen, turned)) == shown(start)
-        assert len(seen_from_line(start, (1.0, 0.0), (0.0, 1.0))) == 2
+        assert not seen_from_line(start, (1.0, 0.0), (0.0, 1.0))[1]
 
     @pytest.mark.parametrize("seed", range(20))
     def test_small_steps_agree_with_the_search(self, seed: int) -> None:
