@@ -290,6 +290,34 @@ class TestIntersectionsFollow(_CurveCase):
             self.assertGreater(self.point(right).x, 3 + step / 10)
         parameters.settle(["a"])
 
+    def test_drawn_anew_touching_and_crossing(self) -> None:
+        self.draw("f", "4 - x^2")
+        self.draw("g", "abs(x)")
+        [left, right] = self.meet("f", "g")
+        self.draw("f", "x^2")
+        self.assert_at(left, -1, 1)
+        self.assert_at(right, 1, 1)
+
+    def test_closed_figures_that_touched_on_the_way(self) -> None:
+        self.ok("create_circle", center_x=-2, center_y=3, radius=4, name="c1")
+        self.ok("create_ellipse", center_x=0, center_y=1, radius_x=4, radius_y=3, name="e1")
+        drawables = self.canvas.drawable_manager.drawables
+        circle, ellipse = drawables.Circles[-1].name, drawables.Ellipses[-1].name
+        names = self.meet(circle, ellipse)
+        for name, x, y in ((ellipse, -2, 1), (circle, 0, -2), (ellipse, 1, -1)):
+            self.move(name, x, y)
+        self.assertEqual([self.point(name).undefined for name in names], [False, False])
+        self.assertNotEqual(*self.places(names))
+
+    def test_beside_the_edge_of_a_logarithm(self) -> None:
+        self.set("a", 0.5)
+        self.draw("f", "x^2 - 2*x - 3", None, None)
+        self.draw("g", "ln(x) + a", None, None)
+        left = self.meet("f", "g")[0]
+        self.set("a", 1)
+        x = self.point(left).x
+        self.assertAlmostEqual(math.log(x) + 1, x**2 - 2 * x - 3, places=6)
+
     def test_a_cubic_shifted_past_its_roots(self) -> None:
         self.draw("f", "x^3 - x", None, None)
         self.canvas.create_segment(-9, -5, 9, -5, name="DE", extra_graphics=False)
