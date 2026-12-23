@@ -344,7 +344,7 @@ class IntersectionTracker:
         start = pair
         if self._nearby and not (pair.jumped and key in memory.pairs) and not pair.has_two_in_one():
             tracks = moved_a_little(seen_from_line(pair.tracks, pair.direction, walk.direction)[0], walk)
-            if tracks is not None and self._passed_a_holder(tracks, walk):
+            if tracks is not None and (_lost_a_holder(pair.tracks, tracks) or self._passed_a_holder(tracks, walk)):
                 tracks = None
         searched = tracks is None
         count = pair.count if self._nearby else 0
@@ -590,6 +590,14 @@ def _poses(record: Construction) -> List[Pose]:
 
 def _has_graph(poses: Sequence[Pose]) -> bool:
     return any(pose.only_shifts for pose in poses)
+
+
+def _lost_a_holder(before: Sequence[Track], now: Sequence[Track]) -> bool:
+    """Whether a small change left a standing point without its track: a line that is upright for a
+    moment, say, which another point would be put on when it leans again.
+    """
+    held = [track.holder for track in now if track.alive]
+    return any(track.alive and track.holder and track.holder not in held for track in before)
 
 
 def _label(record: Construction) -> int:

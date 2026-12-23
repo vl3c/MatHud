@@ -2,8 +2,124 @@
 
 from __future__ import annotations
 
+import re
+
 from server.tool_search.query import SearchQuery
 from server.tool_search.scores import Scores
+
+# -- Points that stay on a curve --
+_POINT_CURVE = (
+    r"(?:(?:semi|unit\s+)?circles?|curves?|parabolas?|ellipses?|hyperbolas?|cardioids?|spirals?|functions?|segments?"
+    r"|arcs?|vectors?|sides?|edges?|lines?|graph\s+of|graph\s+(?-i:[a-z])\b|circumference|perimeter|diameter"
+    r"|hypotenuse|[cfgh]\d?\b|(?-i:[A-Z]{2})\b|y\s*=)"
+)
+_ARTICLE = r"(?:(?:the|a|an|its|this|that|my|our|one|each)\s+)?"
+# "on the circle", "along its longer side", "around c1"
+_ON_CURVE = (
+    r"\b(?:on|onto|along|around|round|over)\s+" + _ARTICLE + r"(?:(?!and\b|or\b|at\b|with\b)[\w'-]+\s+){0,2}?"
+) + _POINT_CURVE
+# "at angle a", "at t = 0.5", "at 30 degrees", said between the point and its curve
+_AT_A_PLACE = r"\s+(?:at|with)\s+(?:(?!at\b|on\b)[^\s;?,]+\s+){1,5}?(?=on\b)"
+_POINT_NAME = r"(?-i:[A-Z])\d?"
+_A_POINT = rf"\b(?:points?|dots?|gliders?|{_POINT_NAME})\b"
+_POINT_NAMES = rf"(?:\s+{_POINT_NAME}(?:\s*(?:,|and|,\s*and)\s*{_POINT_NAME})*\b)?"
+_MOVING = (
+    r"(?:mov|slid|travel|run|go|walk|rotat|orbit|revolv|circl|trac|glid|roll|driv)"
+    r"(?:e|es|s|ing|ning|ving|ling|ding)?\b(?:\s+(?:freely|slowly|back\s+and\s+forth|once))?"
+)
+_POINT_ON_CURVE_RE = re.compile(
+    "|".join(
+        (
+            # "put a point P on the circle", "construct points A, B and C on c1"
+            r"\b(?:put|place|position|add|create|draw|plot|make|mark|show|construct|define|have|set|let|attach|glue"
+            r"|constrain|fix|keep|pin|stick|bind|snap|take|pick|choose|need|want|another|new)\b"
+            r"(?:\s+(?!from\b|through\b|with\b|between\b|to\b|at\b|angle\b)[\w'-]+){0,4}?\s+"
+            + _A_POINT
+            + _POINT_NAMES
+            + rf"(?:[^.;?,()]*?|{_AT_A_PLACE})"
+            + _ON_CURVE,
+            # "draw a point at x = 2 on the graph"
+            _A_POINT + r"\s+(?:at|with)\s+(?:x|t)\s*=\s*[^\s,;?]+\s+on\s+the\s+graph\b",
+            # "a point P on the circle", "P is a point on the circle", "Q lies on c1"
+            r"^\s*"
+            + _ARTICLE
+            + r"(?:\w+\s+)?"
+            + _A_POINT
+            + _POINT_NAMES
+            + rf"(?:{_AT_A_PLACE}|\s+)"
+            + r"(?:(?:is|be|lies|lie|sits|stays|should\s+(?:be|lie|stay)|must\s+(?:be|lie|stay)|constrained|fixed)\s+(?:always\s+)?)?"
+            r"(?:(?:a|some|any)\s+(?:\w+\s+)?point\s+)?(?:" + _ON_CURVE + r"|to\s+" + _ARTICLE + _POINT_CURVE + ")",
+            # "a triangle ABP where P is a point on the circle"
+            r"\b" + _POINT_NAME + r"\s+(?:is|be|being)\s+(?:a|some|any)\s+(?:\w+\s+)?point\s+" + _ON_CURVE,
+            # "attach P to the circle", "add a sliding point to the graph of f"
+            r"\b(?:attach|glue|constrain|pin|stick|bind|snap|(?:movable|moveable|moving|sliding|draggable|gliding)\s+point)\b"
+            r"[^.;?]*?\bto\s+" + _ARTICLE + r"(?:\w+\s+)?" + _POINT_CURVE,
+            # "P moves along the parabola", "a point running around the circle"
+            _A_POINT + r"[^.;?]*?\b" + _MOVING + r"\s+" + _ON_CURVE,
+            # "a point tracing out the cardioid"
+            _A_POINT + r"\s+(?:that\s+|which\s+)?trac(?:es|ing)\s+(?:out\s+)?" + _ARTICLE + _POINT_CURVE,
+            # "slide P along AB", "animate a point around the circle"
+            r"\b(?:"
+            + _MOVING
+            + r"|animat\w*|drag\w*)\s+"
+            + _ARTICLE
+            + _A_POINT
+            + r"[^.;?]*?\b(?:along|around|round)\s+"
+            + _ARTICLE
+            + r"(?:\w+\s+){0,2}?"
+            + _POINT_CURVE,
+        )
+    ),
+    re.IGNORECASE,
+)
+# A question about points, not a request for one
+_QUESTION_RE = re.compile(
+    r"^\s*(?:please\s+)?(?:is|are|does|do|which|what|where|when|how|why|find|check|verify|test|calculate|compute"
+    r"|determine|measure|evaluate|take|get|tell)\b(?!\s+(?:a|any|some)\s+(?:random\s+|arbitrary\s+)?point\b)",
+    re.IGNORECASE,
+)
+# Said before the point: something else finds it, or it is only where something else is
+_FOUND_POINT_WORDS = frozenset(
+    {"highest", "lowest", "maximum", "minimum", "maxima", "minima", "turning", "inflection", "critical", "stationary"}
+    | {
+        "intersection",
+        "intersections",
+        "tangent",
+        "tangents",
+        "normal",
+        "midpoint",
+        "middle",
+        "perpendicular",
+        "vertex",
+    }
+    | {"closest", "nearest", "label", "features", "roots", "zeros", "data", "scatter", "best", "translate", "angle"}
+    | {"delete", "remove", "distance", "length", "velocity", "speed", "work", "colour", "color", "rename", "reflect"}
+)
+# "the points on f where it is steepest", but not "the point on f where x = 2" or "where P moves"
+_CONDITION_RE = re.compile(
+    r"\bwhere\s+(?!(?:x|t|θ|theta|the\s+angle)\s*(?:=|is\b|equals\b)|(?-i:[A-Z])\s+(?:is|moves|slides|runs|travels)\b)",
+    re.IGNORECASE,
+)
+# "A, B and C on a line": collinear, on no line that is there
+_COLLINEAR_RE = re.compile(
+    r"\b(?:points|(?-i:[A-Z])(?:,|\s+and)\s.*)\bon\s+(?:a|one|the\s+same)\s+(?:straight\s+)?line\b", re.IGNORECASE
+)
+
+
+def boost_points_on_curves(query: SearchQuery, scores: Scores) -> None:
+    """create_point_on_curve, only where a point is to be on a curve or to move along one: its name
+    and description share their words with every tool for points or curves."""
+    if "create_point_on_curve" in query.lower:
+        return
+    asked = _POINT_ON_CURVE_RE.search(query.raw)
+    others = (_QUESTION_RE, _CONDITION_RE, _COLLINEAR_RE)
+    if asked is not None and not any(pattern.search(query.raw) for pattern in others):
+        said = re.sub(r"\b(?:at|with)\s+(?:an\s+|the\s+)?angle\b", "", query.lower[: asked.end()])
+        before = set(re.findall(r"[a-z]+", said))
+        if not before & _FOUND_POINT_WORDS:
+            scores["create_point_on_curve"] += 14.0
+            return
+    scores.pop("create_point_on_curve", None)
 
 
 def boost_constructions(query: SearchQuery, scores: Scores) -> None:

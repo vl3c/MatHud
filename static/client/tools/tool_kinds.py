@@ -77,7 +77,8 @@ UNDOABLE_TOOLS: Tuple[str, ...] = (
     "draw_implicit_curve",
     "update_implicit_curve",
     "shade_inequality",
-    # Tangent and normal line operations
+    # Points on curves, tangent and normal line operations
+    "create_point_on_curve",
     "draw_tangent_line",
     "draw_normal_line",
     # Geometric construction operations

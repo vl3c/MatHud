@@ -83,6 +83,7 @@ TOOL_CATEGORIES: Dict[str, CategoryEntry] = {
     },
     "constructions": {
         "tools": [
+            "create_point_on_curve",
             "construct_midpoint",
             "construct_perpendicular_bisector",
             "construct_perpendicular_from_point",

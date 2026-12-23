@@ -122,6 +122,8 @@ class TransformationsManager:
         for drawable in candidates:
             if self._supports(drawable, method, exclude_types):
                 self._refuse_defined(drawable, tool)
+                if self._get_class_name(drawable) == "Point":
+                    self.canvas.drawable_manager.construction_follower.note_moved_alone(drawable)
                 return drawable
         drawable = candidates[0]
         class_name = self._get_class_name(drawable)

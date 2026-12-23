@@ -555,9 +555,16 @@ _CONSTRUCTION_TEXTS: Dict[str, str] = {
     "incircle": "incircle of {0}, {1}, {2}",
     "tangent_line": "ends of the tangent to {0} at {parameter}",
     "normal_line": "ends of the normal of {0} at {parameter}",
+    "point_on_curve": "point on {curve} at {parameter}",
 }
-# What the parameter of a tangent is called, by the class of its curve
-_TANGENT_PARAMETERS: Dict[str, str] = {"Function": "x", "ParametricFunction": "t", "PolarFunction": "θ"}
+# What the parameter of a tangent or of a point on a curve is called, by the class of the curve
+_TANGENT_PARAMETERS: Dict[str, str] = {
+    "Function": "x",
+    "PiecewiseFunction": "x",
+    "ParametricFunction": "t",
+    "PolarFunction": "θ",
+    "Point": "t",  # the ends of a segment, for a point on it
+}
 
 
 def _construction_words(args: Mapping[str, Any]) -> Dict[str, str]:
@@ -581,7 +588,7 @@ def _construction_words(args: Mapping[str, Any]) -> Dict[str, str]:
             points = []
     figures += ["?"] * (2 - len(figures))
     place = parameter if isinstance(parameter, str) else format_number(parameter)
-    return {"parameter": f"{letter} = {place}", "first": figures[0], "second": figures[1]}
+    return {"parameter": f"{letter} = {place}", "curve": figures[0], "first": figures[0], "second": figures[1]}
 
 
 # What the text of a construction says already, or only the app has to know

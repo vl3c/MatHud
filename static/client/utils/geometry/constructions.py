@@ -23,6 +23,7 @@ from utils.geometry.followed_intersections import (
     mirrored_identity,
 )
 from utils.geometry.points import EPSILON, perpendicular_foot
+from utils.geometry.points_on_curves import POINT_CURVES, is_graph, is_round, place_on_curve, slid_parameter
 from utils.geometry.polygons import circumcenter, incenter_and_inradius
 from utils.geometry.tangents import TANGENT_CURVES, parameter_of_contact, tangent_at
 
@@ -47,6 +48,8 @@ class ConstructionRule:
         interchangeable: Groups of inputs whose order does not matter, by position.
         refit: The parameters that would give outputs somebody moved, as candidates to try with
             ``compute``: a perpendicular bisector made longer about its middle is still one.
+        slide: The parameters nearest to where somebody moved an output to, for one that never
+            leaves its construction, such as a point on a curve; None where it has a fixed place.
         accepts: Whether it can be computed from objects of these classes, for one that also
             takes curves.
     """
@@ -56,6 +59,7 @@ class ConstructionRule:
     compute: Callable[[Sequence[Input], Params], List[Values]]
     interchangeable: Tuple[Tuple[int, ...], ...]
     refit: Optional[Callable[[Sequence[Input], Sequence[Values], Params], List[Dict[str, Any]]]] = None
+    slide: Optional[Callable[[Sequence[Input], Sequence[Values], Params], Optional[Dict[str, Any]]]] = None
     accepts: Optional[Callable[[Sequence[str]], bool]] = None
 
     def fits(self, class_names: Sequence[str]) -> bool:
@@ -245,14 +249,67 @@ def _refit_at_contact(
     if parameter is not None and not isinstance(given, str):
         params = {**params, "parameter": parameter}
     elif parameter is not None and inputs[0].get_class_name() == "Function":
-        shift = round(parameter - _parameter(params), 10)
-        params = {**params, "parameter": f"{given} {'-' if shift < 0 else '+'} {abs(shift):.10g}"} if shift else params
+        params = _shifted(params, parameter - _parameter(params))
     ux, uy = tangent_at(inputs[0], _parameter(params))[1]
     return _refit_centered((-uy, ux) if normal else (ux, uy), outputs, params)
 
 
+def _shifted(params: Params, by: float) -> Dict[str, Any]:
+    """The parameters with an expression that is larger by a number: a becomes a + 2."""
+    shift = round(by, 10)
+    if not shift:
+        return dict(params)
+    return {**params, "parameter": f"{params['parameter']} {'-' if shift < 0 else '+'} {abs(shift):.10g}"}
+
+
+def _turned(params: Params, by: float) -> Dict[str, Any]:
+    """The parameters with an angle that is larger by at most half a turn: a becomes a + pi/2."""
+    by = (by + math.pi) % (2 * math.pi) - math.pi
+    twelfths = round(12 * by / math.pi)
+    if twelfths == 0 or abs(by - twelfths * math.pi / 12) > 1e-9:
+        return _shifted(params, by)
+    common = math.gcd(twelfths, 12)
+    times, over = abs(twelfths) // common, 12 // common
+    turn = ("pi" if times == 1 else f"{times}*pi") + ("" if over == 1 else f"/{over}")
+    return {**params, "parameter": f"{params['parameter']} {'-' if twelfths < 0 else '+'} {turn}"}
+
+
+def _point_on_curve(inputs: Sequence[Input], params: Params) -> List[Values]:
+    return [place_on_curve(inputs, _parameter(params))]
+
+
+def _refit_point_on_curve(inputs: Sequence[Input], outputs: Sequence[Values], params: Params) -> List[Dict[str, Any]]:
+    """Another place on the curve, as after a graph moved by 2: x = 1 becomes x = 3, and x = a becomes x = a + 2."""
+    x, y = outputs[0]
+    present = _parameter(params)
+    slid = slid_parameter(inputs, (x, y), present)
+    if not isinstance(params.get("parameter"), str):
+        return [{**params, "parameter": slid}]
+    if is_graph(inputs):
+        return [_shifted(params, slid - present)]
+    if is_round(inputs):
+        return [_turned(params, slid - present)]
+    return []
+
+
+def _slide_point_on_curve(
+    inputs: Sequence[Input], outputs: Sequence[Values], params: Params
+) -> Optional[Dict[str, Any]]:
+    """Nearest to where the point was moved, unless a slider gives its place."""
+    given = params.get("parameter") or 0.0
+    if isinstance(given, str):
+        return None
+    x, y = outputs[0]
+    return {**params, "parameter": slid_parameter(inputs, (x, y), float(given))}
+
+
 def _refit_intersection(inputs: Sequence[Input], outputs: Sequence[Values], params: Params) -> List[Dict[str, Any]]:
     return [mirrored_identity(params)]
+
+
+def _is_point_curve(class_names: Sequence[str]) -> bool:
+    """A curve, or the two ends of a segment."""
+    return list(class_names) == ["Point", "Point"] or (len(class_names) == 1 and class_names[0] in POINT_CURVES)
 
 
 def _is_tangent_curve(class_names: Sequence[str]) -> bool:
@@ -274,6 +331,15 @@ CONSTRUCTIONS: Dict[str, ConstructionRule] = {
     ),
     "normal_line": ConstructionRule(
         0, ("Point", "Point"), _normal_line, (), refit=_refit_normal_line, accepts=_is_tangent_curve
+    ),
+    "point_on_curve": ConstructionRule(
+        0,
+        ("Point",),
+        _point_on_curve,
+        (),
+        refit=_refit_point_on_curve,
+        slide=_slide_point_on_curve,
+        accepts=_is_point_curve,
     ),
     "intersection": ConstructionRule(
         0, ("Point",), _intersection, (), refit=_refit_intersection, accepts=are_two_figures

@@ -923,6 +923,52 @@ class TestCreativePrompts:
                        "draw the tangent to y=x^3 at the point where x=1")
         assert "draw_tangent_line" in names
 
+    def test_points_on_curves(self) -> None:
+        """A point that is to be on a curve or to move along one, however it is said."""
+        for query in (
+            "put a point P on the circle",
+            "create a point on the graph of f",
+            "place a movable point on the parabola",
+            "point P moves around the circle",
+            "slide point P along segment AB",
+            "animate a point moving along the sine curve",
+            "attach a point to the circle",
+            "put point Q on f at x=a",
+            "point on curve",
+            "P lies on the circle c1",
+            "put points A, B and C on the circle",
+            "make a point which slides along the segment AB",
+            "put a point P on the parabola and draw the tangent there",
+            "mark the point on the parabola where x = 2",
+            "draw a triangle ABP where P is a point on the circle",
+            "put a point P at angle a on the circle",
+            "put a point at angle 60 degrees on the circle",
+            "point at 30 degrees on the circle",
+            "create point at t=0.5 on segment AB",
+            "draw a point at x = 2 on the graph",
+            "the triangle ABP where P moves on the circle",
+            "show a point tracing out the cardioid",
+        ):
+            assert "create_point_on_curve" in _top_n(self.service, query)[:2], query
+
+    def test_points_on_curves_leave_other_points_alone(self) -> None:
+        for query in (
+            "plot the point (1,2) on the graph",
+            "draw an angle at point B on the line",
+            "draw a tangent to the circle at point P on the circle",
+            "find the highest point on the curve",
+            "place points where the line meets the circle",
+            "draw points A, B and C on a line",
+            "draw an arc from point A to point B on the circle",
+            "distance travelled by a point moving along the line with velocity v(t)=t^2",
+            "is point A on the circle",
+            "translate A along the vector v",
+            "draw an angle at point B on the line",
+            "take the derivative at a point on the curve",
+            "mark the points on f where it is steepest",
+        ):
+            assert "create_point_on_curve" not in _top_n(self.service, query), query
+
     def test_convert_degrees_radians(self) -> None:
         """Convert between angle units."""
         names = _top_n(self.service, "how many radians is 270 degrees?")

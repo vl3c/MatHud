@@ -122,7 +122,8 @@ def update_point_tool(canvas: "Canvas", update_point: Callable[..., Any]) -> Cal
     point defined by parameters make it free at them, even where it stands and even when
     other objects use it, so update_point always frees a point translate_object refuses.
     The same holds for a point a construction places (a midpoint), unless the numbers are where
-    the construction puts it.
+    the construction puts it. A point on a curve stays on it: it goes nearest to the numbers, and
+    on a function one x is enough.
     An expression defines that coordinate on any point, referenced or not (segments on it
     follow); a coordinate not given keeps its number or its expression.
     """
@@ -137,6 +138,11 @@ def update_point_tool(canvas: "Canvas", update_point: Callable[..., Any]) -> Cal
         given = _definitions({"new_x": new_x, "new_y": new_y})
         point = canvas.get_point_by_name(point_name)
         defines = any(definition is not None and definition.expression for definition in given.values())
+        if not defines and point is not None and _is_on_curve(point) and list(given.values()).count(None) == 1:
+            place = canvas.drawable_manager.curve_point_manager.completed_place(
+                point, *(None if definition is None else definition.value for definition in given.values())
+            )
+            given = _definitions({"new_x": place[0], "new_y": place[1]})
         if not defines and point is not None and _is_placed(point) and None not in given.values():
             return _free_placed_point(point, given["new_x"], given["new_y"], new_name, new_color)
         if not defines:
@@ -175,16 +181,23 @@ def update_point_tool(canvas: "Canvas", update_point: Callable[..., Any]) -> Cal
         follower = canvas.drawable_manager.construction_follower
         return bool(point.has_definition) or follower.record_placing(point) is not None
 
+    def _is_on_curve(point: Any) -> bool:
+        record = canvas.drawable_manager.construction_follower.record_placing(point)
+        return record is not None and record.op == "point_on_curve"
+
     def _free_placed_point(point: Any, x_definition: Any, y_definition: Any, new_name: Any, new_color: Any) -> Any:
         """Numbers for a point defined by parameters or placed by a construction: it becomes
         free at them, even when other objects use it (they follow, as with a parameter change).
         A constructed point given the place it has anyway goes on following."""
         x, y = x_definition.value, y_definition.value
-        if not point.has_definition and not point_matches_coordinates(point, x, y):
+        fixed = not point.has_definition and not _is_on_curve(point)
+        if fixed and not point_matches_coordinates(point, x, y):
             canvas.drawable_manager.point_manager.refuse_taken_place(point, x, y)
         _rename_or_archive(point.name, new_name, new_color)
         point.clear_definition()
-        canvas.drawable_manager.construction_follower.note_given(point, x, y)
+        follower = canvas.drawable_manager.construction_follower
+        follower.note_given(point, x, y)
+        follower.note_moved_alone(point)
         point.update_position(x, y)
         canvas.drawable_manager.parameter_manager.refresh_segments_on({id(point)})
         redraw_if_enabled(canvas)

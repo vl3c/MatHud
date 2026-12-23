@@ -39,6 +39,7 @@ from utils.geometry.constructions import (
 )
 from utils.geometry.followed_intersections import FOLLOWED_FIGURES, figure_signature, paired
 from utils.geometry.intersections.drawn_shapes import POLYGON_CLASSES
+from utils.geometry.points_on_curves import POINT_CURVES, parameter_name
 from utils.geometry.tangents import TANGENT_CURVES
 
 if TYPE_CHECKING:
@@ -53,7 +54,7 @@ _SAME_PLACE = 1e-6
 # The same for the size of the coordinates themselves, for small figures far from the origin.
 _COORDINATE_ROUNDING = 1e-12
 # The classes of what constructions are computed from and of what they place
-_PARTS = tuple(dict.fromkeys(("Point", "Circle", *FOLLOWED_FIGURES, *TANGENT_CURVES)))
+_PARTS = tuple(dict.fromkeys(("Point", "Circle", *FOLLOWED_FIGURES, *POINT_CURVES)))
 # How many moved objects a note lists before it only counts them.
 _OBJECTS_LISTED = 6
 
@@ -85,14 +86,20 @@ def describe_construction(record: Construction) -> str:
         return f"the intersection of {first} and {second}"
     if record.op in ("tangent_line", "normal_line"):
         [curve] = record.inputs
-        given = record.params.get("parameter") or 0
-        place = given if isinstance(given, str) else f"{given:.6g}"
         kind = "tangent to" if record.op == "tangent_line" else "normal of"
-        return f"the {kind} {curve.name} at {TANGENT_CURVES[curve.get_class_name()]} = {place}"
+        return f"the {kind} {curve.name} at {TANGENT_CURVES[curve.get_class_name()]} = {_shown_parameter(record)}"
+    if record.op == "point_on_curve":
+        curve = "".join(str(part.name) for part in record.inputs)
+        return f"the point on {curve} at {parameter_name(record.inputs)} = {_shown_parameter(record)}"
     text = _DESCRIPTIONS[record.op].format(*(drawable.name for drawable in record.inputs))
     if "Circle" in CONSTRUCTIONS[record.op].outputs and record.outputs[1] is None:
         return f"the centre of {text}"  # its circle was deleted
     return text
+
+
+def _shown_parameter(record: Construction) -> str:
+    given = record.params.get("parameter") or 0
+    return given if isinstance(given, str) else f"{given:.6g}"
 
 
 def _figure_name(figure: Any) -> str:
@@ -115,6 +122,10 @@ class ConstructionFollower:
         self._moved: Dict[int, Any] = {}
         # Coordinates a tool call gave a constructed point, by the point's identity, until settled
         self._given: Dict[int, Tuple[float, float]] = {}
+        # The points a call moved by themselves, not with a figure, until settled
+        self._moved_alone: Set[int] = set()
+        # The objects that a change moved and their construction put back where they were
+        self._put_back: Set[int] = set()
         self._standing_points = StandingPoints(drawables)
         self._tracker = IntersectionTracker(parameter_manager, self._standing_points)
         self._nearby: bool = False
@@ -135,6 +146,19 @@ class ConstructionFollower:
         name = self.drawables.unique_name(name or f"construction{len(self.records) + 1}")
         record = Construction(name, op, inputs, outputs, params)
         self.drawables.add(record)
+        return record
+
+    def attach(self, op: str, inputs: Sequence[Any], point: Any, params: Dict[str, Any]) -> Construction:
+        """Let a construction place a free point that is there already.
+
+        What was constructed from the point settles after it from now on. The inputs must not
+        depend on the point.
+        """
+        built_on_it = [
+            record for record in self.records if any(id(point) in self._sources_of(part) for part in record.inputs)
+        ]
+        record = self.add(op, inputs, [point], params)
+        self.drawables.move_last("Construction", built_on_it)
         return record
 
     def remove(self, record: Construction) -> None:
@@ -215,6 +239,10 @@ class ConstructionFollower:
         if self.record_placing(point) is not None:
             self._given[id(point)] = (float(x), float(y))
 
+    def note_moved_alone(self, point: Any) -> None:
+        """A call moves this very point: on a curve it slides, while a figure takes its corners along."""
+        self._moved_alone.add(id(point))
+
     def _free(self, record: Construction, reason: str) -> None:
         """Drop the record; its objects stay where they are, on the canvas and visible."""
         self.drawables.remove(record)
@@ -248,6 +276,7 @@ class ConstructionFollower:
             return False
         records = self.records
         if not records and not self.drawables.CircleArcs:
+            self._moved_alone.clear()
             return False
         self._nearby, self._by_parameter = nearby, by_parameter
         notes_before = len(self._notes)
@@ -264,11 +293,13 @@ class ConstructionFollower:
         if points:
             self.parameter_manager.refresh_segments_on(points)
         self._note_kept_places()
+        self._moved_alone.clear()
         changed = bool(moved) or len(self._notes) > notes_before
         if live:
             del self._notes[notes_before:]
         else:
-            self._moved.update(moved)
+            self._moved.update({key: drawable for key, drawable in moved.items() if key not in self._put_back})
+        self._put_back.clear()
         return changed
 
     def _note_kept_places(self) -> None:
@@ -355,7 +386,30 @@ class ConstructionFollower:
             if same_places(values, now, tolerance):
                 record.params = dict(params)
                 return True
-        return False
+        return self._slid(record, inputs)
+
+    def _slid(self, record: Construction, inputs: Sequence[Any]) -> bool:
+        """Whether a moved output slides along its curve instead of leaving it, to the nearest place."""
+        slide = CONSTRUCTIONS[record.op].slide
+        if slide is None or not all(id(output) in self._moved_alone for output in record.live_outputs()):
+            return False
+        params = slide(inputs, record.output_values(), record.params)
+        if params is None:
+            return False
+        [output] = record.live_outputs()
+        try:
+            values = self._compute(record, params)
+        except ValueError as exc:
+            self._given.pop(id(output), None)
+            self._notes.append(f"{output.name} stays where it was on its curve: {exc}.")
+            return True
+        record.params = params
+        self._given.pop(id(output), None)
+        if values == record.placed:
+            self._notes.append(f"{output.name} stays where it was on its curve.")
+        else:
+            self._notes.append(f"{output.name} slid along its curve and is now {describe_construction(record)}.")
+        return True
 
     def _is_on_tracked(self, record: Construction) -> bool:
         try:
@@ -399,6 +453,8 @@ class ConstructionFollower:
             if Construction.values_of(output) != values[index]:
                 self._write(output, values[index])
                 moved[id(output)] = output
+                if values[index] == record.placed[index]:
+                    self._put_back.add(id(output))
             record.placed[index] = Construction.values_of(output)
         if returned:
             self._notes.append(f"{self._subject(record)} {self._are(record)} shown again.")

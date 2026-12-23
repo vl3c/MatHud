@@ -56,7 +56,12 @@ from server.tool_search.intents.function_plots import (
     boost_parametric_curves,
     boost_piecewise_functions,
 )
-from server.tool_search.intents.geometry import boost_constructions, boost_polygons, boost_relation_inspection
+from server.tool_search.intents.geometry import (
+    boost_constructions,
+    boost_points_on_curves,
+    boost_polygons,
+    boost_relation_inspection,
+)
 from server.tool_search.intents.graph_theory import boost_graph_theory
 from server.tool_search.intents.implicit_curves import boost_implicit_tools
 from server.tool_search.intents.inference import boost_inference_and_distributions
@@ -114,6 +119,7 @@ INTENT_RULES: Tuple[IntentRule, ...] = (
     boost_coordinate_system,
     boost_parameter_tools,
     boost_implicit_tools,
+    boost_points_on_curves,
     raise_simplify_beside_leader,
     boost_deletion,
 )

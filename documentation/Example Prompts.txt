@@ -156,6 +156,13 @@ Construct the incircle of triangle ABC.
 Create points P(0,0), Q(6,0), R(3,5) and draw the circle passing through all three.
 Move A to (1, 2). (Midpoints, bisectors, perpendiculars, parallels and circumscribed or inscribed circles follow the points they were built on.)
 
+# Points on Curves
+Put a point P on the circle c1 at an angle of 45 degrees, and move the circle; P stays on it.
+Add a slider a from 0 to 2*pi, put a point P on the circle at angle a, and animate a so that P runs around the circle.
+Put a point on the parabola f at x = 1, then slide it to x = 3.
+Put a point halfway along side AB of the triangle, then move it towards B. (It stays on the side.)
+Put a point M on segment AB at t = a, with a slider a from 0 to 1, and draw the segment from C to M.
+
 # Relation Inspection
 Create segments s1 from (0,0) to (4,0) and s2 from (0,2) to (4,2), then check if they are parallel.
 Are segments AB and CD perpendicular?
