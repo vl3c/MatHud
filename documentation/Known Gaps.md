@@ -372,7 +372,7 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - Only `draw_function` and the update tools refuse a color name CSS does not know; the other create tools take any text.
 - An angle's degree label stands far outside its arc for small angles.
 - An implicit curve is drawn over the visible view, and the default view (x from -250 to 250 on a 500 px canvas) is wide for textbook curves.
-- Points that are on the same spot when a workspace is saved come back as one point.
+- Two points on the same spot need their names to be told apart: a figure drawn there without a name that spells its points (`CH`) goes on the older one, and `delete_point` asks which one is meant. `create_graph` always takes the older one.
 - `convert` does not know `knot`, `rpm`, `light-year` or a spelled-out `degrees Celsius`.
 
 ## Drawings built on other drawings
