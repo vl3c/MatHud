@@ -95,11 +95,16 @@ class TrialFigure:
 
     def move_slider(self, slider: Any, value: float) -> None:
         """Give a copied slider a value, and let everything follow."""
-        slider.value = value
+        self.move_sliders({slider.name: value})
+
+    def move_sliders(self, values: Dict[str, float]) -> None:
+        """Give the sliders of these names their values, and let everything follow."""
+        for slider in self.parameters.parameters:
+            slider.value = values.get(slider.name, slider.value)
         compiled_expression.set_parameter_values(self.slider_values())
         if self._has_breaks:
             self._now += _STEP_MS  # look for the breaks of the functions again
-        self.parameters.after_change([slider.name], live=True, nearby=True)
+        self.parameters.after_change(list(values), live=True, nearby=True)
 
     def is_free(self, copy: Any) -> bool:
         """Whether nothing but its own definition places a copied point."""
@@ -176,7 +181,10 @@ def figure_of(managers: "DrawableManager", targets: Sequence[Any]) -> List[Any]:
                 if other is not record and is_same_pair(other, record):
                     found.update(id(output) for output in other.live_outputs())
         grows = len(found) > size
-    found.update(id(record) for record in records if any(id(output) in found for output in record.live_outputs()))
+    for record in records:
+        outputs = {id(output) for output in record.live_outputs()}
+        if outputs & found:  # with the rest of what it places, or the copy would take that for deleted
+            found |= outputs | {id(record)}
     found.update(id(parameter) for parameter in drawables.Parameters)
     return [drawable for drawable in drawables.get_all() if id(drawable) in found]
 
