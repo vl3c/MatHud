@@ -55,9 +55,9 @@ class TestArcManager(unittest.TestCase):
         def get_circle_by_name(name: str) -> Optional[Circle]:
             return self.circles.get(name)
 
-        self.drawable_manager_proxy = SimpleMock(
-            create_drawables_from_new_connections=lambda: None,
-            get_circle_by_name=get_circle_by_name,
+        self.drawable_manager = SimpleMock(
+            polygon_manager=SimpleMock(create_triangles_from_segments=lambda: None),
+            circle_manager=SimpleMock(get_circle_by_name=get_circle_by_name),
         )
 
         self.name_generator = SimpleMock(
@@ -73,7 +73,7 @@ class TestArcManager(unittest.TestCase):
             name_generator=self.name_generator,
             dependency_manager=self.dependency_manager,
             point_manager=self.point_manager,
-            drawable_manager_proxy=self.drawable_manager_proxy,
+            drawable_manager=self.drawable_manager,
         )
 
         center_point = Point(0, 0, name="O")

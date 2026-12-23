@@ -51,7 +51,7 @@ class TestPointNameCollisions(unittest.TestCase):
         x_data = [float(i) for i in range(30)]
         y_data = [2.0 * x + 1.0 for x in x_data]
 
-        result = self.canvas.fit_regression(
+        result = self.canvas.drawable_manager.statistics_manager.fit_regression(
             name="fit1",
             x_data=x_data,
             y_data=y_data,

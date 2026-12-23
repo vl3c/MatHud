@@ -15,12 +15,13 @@ from constants import default_color, default_label_font_size
 from drawables.label import Label
 from managers.base_drawable_manager import BaseDrawableManager
 from managers.edit_policy import EditRule
+from managers.redraw import redraw_if_enabled
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
     from managers.drawables_container import DrawablesContainer
     from managers.drawable_dependency_manager import DrawableDependencyManager
-    from managers.drawable_manager_proxy import DrawableManagerProxy
+    from managers.drawable_manager import DrawableManager
     from name_generator.drawable import DrawableNameGenerator
 
 
@@ -35,14 +36,14 @@ class LabelManager(BaseDrawableManager):
         drawables_container: "DrawablesContainer",
         name_generator: "DrawableNameGenerator",
         dependency_manager: "DrawableDependencyManager",
-        drawable_manager_proxy: "DrawableManagerProxy",
+        drawable_manager: "DrawableManager",
     ) -> None:
         super().__init__(
             canvas,
             drawables_container,
             name_generator,
             dependency_manager,
-            drawable_manager_proxy,
+            drawable_manager,
         )
 
     def get_label_by_name(self, name: str) -> Optional[Label]:
@@ -78,8 +79,7 @@ class LabelManager(BaseDrawableManager):
             reference_scale_factor=scale_factor,
         )
         self.drawables.add(label)
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
         return label
 
     def delete_label(self, name: str) -> bool:
@@ -88,13 +88,13 @@ class LabelManager(BaseDrawableManager):
             return False
         self.canvas.undo_redo_manager.archive()
         removed = self.drawables.remove(label)
-        if removed and self.canvas.draw_enabled:
-            self.canvas.draw()
+        if removed:
+            redraw_if_enabled(self.canvas)
         return bool(removed)
 
     def update_label(
         self,
-        label_name: str,
+        name: str,
         new_text: Optional[str] = None,
         new_x: Optional[float] = None,
         new_y: Optional[float] = None,
@@ -102,9 +102,9 @@ class LabelManager(BaseDrawableManager):
         new_font_size: Optional[float] = None,
         new_rotation_degrees: Optional[float] = None,
     ) -> bool:
-        label = self.get_label_by_name(label_name)
+        label = self.get_label_by_name(name)
         if not label:
-            raise ValueError(f"Label '{label_name}' was not found.")
+            raise ValueError(f"Label '{name}' was not found.")
 
         pending_fields = self._collect_label_requested_fields(
             new_text,
@@ -139,8 +139,7 @@ class LabelManager(BaseDrawableManager):
         if normalized_rotation is not None:
             label.update_rotation(normalized_rotation)
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return True
 

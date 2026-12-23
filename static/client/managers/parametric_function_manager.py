@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from view.canvas import Canvas
     from managers.drawables_container import DrawablesContainer
     from managers.drawable_dependency_manager import DrawableDependencyManager
-    from managers.drawable_manager_proxy import DrawableManagerProxy
+    from managers.drawable_manager import DrawableManager
     from name_generator.drawable import DrawableNameGenerator
 
 
@@ -38,7 +38,7 @@ class ParametricFunctionManager:
         drawables: Container for all drawable objects
         name_generator: Generates unique names for unnamed functions
         dependency_manager: Tracks object dependencies
-        proxy: Manager proxy for inter-manager communication
+        drawable_manager: The main DrawableManager, to reach other managers
     """
 
     def __init__(
@@ -47,7 +47,7 @@ class ParametricFunctionManager:
         drawables: "DrawablesContainer",
         name_generator: "DrawableNameGenerator",
         dependency_manager: "DrawableDependencyManager",
-        proxy: "DrawableManagerProxy",
+        drawable_manager: "DrawableManager",
     ) -> None:
         """
         Initialize the ParametricFunctionManager.
@@ -57,13 +57,13 @@ class ParametricFunctionManager:
             drawables: Container for storing drawables
             name_generator: Generator for unique drawable names
             dependency_manager: Manager for tracking dependencies
-            proxy: Proxy for inter-manager communication
+            drawable_manager: The main DrawableManager, to reach other managers
         """
         self.canvas: "Canvas" = canvas
         self.drawables: "DrawablesContainer" = drawables
         self.name_generator: "DrawableNameGenerator" = name_generator
         self.dependency_manager: "DrawableDependencyManager" = dependency_manager
-        self.proxy: "DrawableManagerProxy" = proxy
+        self.drawable_manager: "DrawableManager" = drawable_manager
 
     def _archive_for_undo(self) -> None:
         """Archive current state before making changes for undo support."""
@@ -76,7 +76,7 @@ class ParametricFunctionManager:
         x_expression: str,
         y_expression: str,
         name: Optional[str] = None,
-        t_min: float = 0.0,
+        t_min: Optional[float] = 0.0,
         t_max: Optional[float] = None,
         color: Optional[str] = None,
     ) -> ParametricFunction:
@@ -87,7 +87,7 @@ class ParametricFunctionManager:
             x_expression: Mathematical expression for x(t)
             y_expression: Mathematical expression for y(t)
             name: Optional name for the function (auto-generated if not provided)
-            t_min: Minimum value of parameter t (default: 0)
+            t_min: Minimum value of parameter t (default, and when None: 0)
             t_max: Maximum value of parameter t (default: 2*pi)
             color: Display color (default: default_color)
 
@@ -98,6 +98,7 @@ class ParametricFunctionManager:
             ValueError: If expressions cannot be parsed, or t_min equals t_max (a reversed
                 range is swapped)
         """
+        t_min = 0.0 if t_min is None else t_min
         ParametricFunction.ordered_t_range(t_min, t_max if t_max is not None else 2 * math.pi)
         self._archive_for_undo()
 

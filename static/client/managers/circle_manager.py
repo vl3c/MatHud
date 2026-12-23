@@ -43,12 +43,13 @@ from drawables.circle import Circle
 from managers.base_drawable_manager import BaseDrawableManager
 from managers.edit_policy import EditRule, center_move_hint
 from managers.dependency_removal import remove_drawable_with_dependencies
+from managers.redraw import redraw_if_enabled
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
     from managers.drawables_container import DrawablesContainer
     from managers.drawable_dependency_manager import DrawableDependencyManager
-    from managers.drawable_manager_proxy import DrawableManagerProxy
+    from managers.drawable_manager import DrawableManager
     from managers.point_manager import PointManager
     from name_generator.drawable import DrawableNameGenerator
 
@@ -81,7 +82,7 @@ class CircleManager(BaseDrawableManager):
         name_generator: "DrawableNameGenerator",
         dependency_manager: "DrawableDependencyManager",
         point_manager: "PointManager",
-        drawable_manager_proxy: "DrawableManagerProxy",
+        drawable_manager: "DrawableManager",
     ) -> None:
         """
         Initialize the CircleManager.
@@ -92,14 +93,14 @@ class CircleManager(BaseDrawableManager):
             name_generator: Generator for drawable names
             dependency_manager: Manager for drawable dependencies
             point_manager: Manager for point drawables
-            drawable_manager_proxy: Proxy to the main DrawableManager
+            drawable_manager: The main DrawableManager
         """
         super().__init__(
             canvas,
             drawables_container,
             name_generator,
             dependency_manager,
-            drawable_manager_proxy,
+            drawable_manager,
         )
         self.point_manager: "PointManager" = point_manager
 
@@ -209,11 +210,10 @@ class CircleManager(BaseDrawableManager):
 
         # Handle extra graphics if requested
         if extra_graphics:
-            self.drawable_manager.create_drawables_from_new_connections()
+            self.drawable_manager.polygon_manager.create_triangles_from_segments()
 
         # Draw the circle
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return new_circle
 
@@ -272,32 +272,29 @@ class CircleManager(BaseDrawableManager):
             self.drawable_manager.arc_manager.handle_circle_removed(name)
 
         # Delete any colored areas that depend on this circle (region areas, circle segments, etc.).
-        if hasattr(self.drawable_manager, "delete_colored_areas_for_circle"):
-            try:
-                self.drawable_manager.delete_colored_areas_for_circle(circle, archive=False)
-            except Exception:
-                pass
+        try:
+            self.drawable_manager.colored_area_manager.delete_colored_areas_for_circle(circle, archive=False)
+        except Exception:
+            pass
 
         # Remove from drawables
         removed = remove_drawable_with_dependencies(self.drawables, self.dependency_manager, circle)
 
-        # Redraw
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return bool(removed)
 
     def update_circle(
         self,
-        circle_name: str,
+        name: str,
         new_color: Optional[str] = None,
         new_center_x: Optional[float] = None,
         new_center_y: Optional[float] = None,
     ) -> bool:
-        circle = self._get_circle_or_raise(circle_name)
+        circle = self._get_circle_or_raise(name)
         if (new_center_x is not None or new_center_y is not None) and circle.center.has_definition:
             raise ValueError(
-                f"The centre {circle.center.name} of '{circle_name}' is defined by parameters; change them with "
+                f"The centre {circle.center.name} of '{name}' is defined by parameters; change them with "
                 f"set_parameter, or first give {circle.center.name} numbers with update_point."
             )
         pending_fields = self._collect_circle_requested_fields(new_color, new_center_x, new_center_y)
@@ -308,8 +305,7 @@ class CircleManager(BaseDrawableManager):
         self.canvas.undo_redo_manager.archive()
         self._apply_circle_updates(circle, pending_fields, new_color, new_center_x, new_center_y)
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return True
 

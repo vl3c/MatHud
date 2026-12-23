@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence
 from drawables.cobweb_plot import CobwebPlot
 from drawables.data_plot import DataPlot
 from drawables.sequence_plot import SequencePlot
+from managers.redraw import redraw_if_enabled
 from utils.calculus.sequences import (
     MAX_LISTED_UNDEFINED,
     check_index_range,
@@ -183,8 +184,7 @@ class SequencePlotManager:
         """Add the plot as one undo step and redraw."""
         self.canvas.undo_redo_manager.archive()
         self.drawables.add(plot)
-        if getattr(self.canvas, "draw_enabled", False):
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
 
 def _rounded(value: Optional[float], digits: int = 12) -> Optional[float]:

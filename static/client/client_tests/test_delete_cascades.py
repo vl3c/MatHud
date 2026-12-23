@@ -63,7 +63,7 @@ class TestDeleteCascades(unittest.TestCase):
             polygon_type="triangle",
             name=name,
         )
-        return self.canvas.get_polygon_by_vertices(vertices, polygon_type="triangle")
+        return self.canvas.drawable_manager.polygon_manager.get_polygon_by_vertices(vertices, polygon_type="triangle")
 
     def _assert_not_tracked(self, drawables: List[Any]) -> None:
         """Deleted drawables must leave no entries in the dependency manager."""
@@ -164,7 +164,9 @@ class TestDeleteCascades(unittest.TestCase):
         self._triangle([(0, 0), (4, 0), (4, 4)], "ABC")
         other = self._triangle([(0, 0), (4, 4), (0, 4)], "ACD")
         self.assertEqual(len(self._drawables("Segment")), 5)
-        deleted = self.canvas.get_polygon_by_vertices([(0, 0), (4, 0), (4, 4)], polygon_type="triangle")
+        deleted = self.canvas.drawable_manager.polygon_manager.get_polygon_by_vertices(
+            [(0, 0), (4, 0), (4, 4)], polygon_type="triangle"
+        )
         deleted_edges = [
             s
             for s in self._drawables("Segment")
@@ -294,7 +296,7 @@ class TestDeleteCascades(unittest.TestCase):
     def test_undirected_adjacency_matrix_creates_undirected_edges(self) -> None:
         self._call("generate_graph", **self._matrix_graph_args(directed=False))
 
-        graph = self.canvas.get_graph("M")
+        graph = self.canvas.drawable_manager.graph_manager.get_graph("M")
         self.assertEqual(graph.get_class_name(), "UndirectedGraph")
         self.assertEqual(self._drawables("Vector"), [])
         self.assertEqual(len(self._drawables("Segment")), 2)
@@ -315,7 +317,7 @@ class TestDeleteCascades(unittest.TestCase):
     def test_directed_adjacency_matrix_keeps_one_vector_per_entry(self) -> None:
         self._call("generate_graph", **self._matrix_graph_args(directed=True))
 
-        graph = self.canvas.get_graph("M")
+        graph = self.canvas.drawable_manager.graph_manager.get_graph("M")
         self.assertEqual(graph.get_class_name(), "DirectedGraph")
         self.assertEqual(len(self._drawables("Vector")), 4)
         self.assertEqual(self._drawables("Segment"), [])
@@ -336,7 +338,7 @@ class TestDeleteCascades(unittest.TestCase):
         return triangle
 
     def _assert_graph_gone_triangle_kept(self, triangle: Any) -> None:
-        self.assertIsNone(self.canvas.get_graph("G"))
+        self.assertIsNone(self.canvas.drawable_manager.graph_manager.get_graph("G"))
         self.assertEqual(self._drawables("Triangle"), [triangle])
         self.assertEqual(self._segment_keys(), [((0, 0), (0, 3)), ((0, 0), (4, 0)), ((0, 3), (4, 0))])
         self.assertEqual(self._point_coords(), [(0, 0), (0, 3), (4, 0)])
@@ -344,7 +346,7 @@ class TestDeleteCascades(unittest.TestCase):
 
     def test_delete_graph_keeps_preexisting_vertex_and_its_triangle(self) -> None:
         triangle = self._triangle_and_graph_on_its_vertex()
-        graph = self.canvas.get_graph("G")
+        graph = self.canvas.drawable_manager.graph_manager.get_graph("G")
         graph_edges = list(graph.segments)
         created_point = self.canvas.get_point(8, 8)
 
@@ -390,7 +392,7 @@ class TestDeleteCascades(unittest.TestCase):
 
         self._call("delete_graph", name="G")
 
-        self.assertIsNone(self.canvas.get_graph("G"))
+        self.assertIsNone(self.canvas.drawable_manager.graph_manager.get_graph("G"))
         self.assertEqual(self._drawables("Point"), [])
         self.assertEqual(self._drawables("Segment"), [])
 
@@ -424,7 +426,7 @@ class TestDeleteCascades(unittest.TestCase):
         self._call("delete_graph", name="G")
         self._call("undo")
 
-        self.assertIsNotNone(self.canvas.get_graph("G"))
+        self.assertIsNotNone(self.canvas.drawable_manager.graph_manager.get_graph("G"))
         self.assertEqual(len(self._drawables("Triangle")), 1)
         self.assertEqual(self._segment_keys(), segments_before)
         self.assertEqual(self._point_coords(), points_before)
@@ -445,7 +447,7 @@ class TestDeleteCascades(unittest.TestCase):
         return self.canvas.get_point(0, 0)
 
     def _assert_only_lone_point_left(self) -> None:
-        self.assertIsNone(self.canvas.get_graph("G"))
+        self.assertIsNone(self.canvas.drawable_manager.graph_manager.get_graph("G"))
         self.assertEqual(self._segment_keys(), [])
         self.assertEqual([p.name for p in self._drawables("Point")], ["K"])
 
@@ -468,11 +470,11 @@ class TestDeleteCascades(unittest.TestCase):
 
     def test_preexisting_record_survives_delete_undo_redo(self) -> None:
         point = self._lone_point_and_graph_on_it()
-        self.assertTrue(self.canvas.get_graph("G").is_preexisting(point))
+        self.assertTrue(self.canvas.drawable_manager.graph_manager.get_graph("G").is_preexisting(point))
 
         self._call("delete_graph", name="G")
         self._call("undo")
-        restored_graph = self.canvas.get_graph("G")
+        restored_graph = self.canvas.drawable_manager.graph_manager.get_graph("G")
         self.assertIsNotNone(restored_graph)
         self.assertTrue(restored_graph.is_preexisting(self.canvas.get_point(0, 0)))
 
@@ -555,13 +557,13 @@ class TestDeleteCascades(unittest.TestCase):
     def _labelled_triangle_side(self) -> Tuple[Coord, Coord]:
         """Triangle ABC whose side AB carries the user's own visible label "side"."""
         self._triangle([(0, 0), (4, 0), (0, 3)], "ABC")
-        side = self.canvas.get_segment_by_coordinates(0, 0, 4, 0)
+        side = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(0, 0, 4, 0)
         self._call("update_segment", name=side.name, new_label_text="side", new_label_visible=True)
         return ((0, 0), (4, 0))
 
     def _label(self, ends: Tuple[Coord, Coord]) -> Tuple[str, bool]:
         (x1, y1), (x2, y2) = ends
-        label = self.canvas.get_segment_by_coordinates(x1, y1, x2, y2).label
+        label = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(x1, y1, x2, y2).label
         return (label.text, bool(label.visible))
 
     def test_reused_vector_gets_weight_and_gets_its_own_label_back(self) -> None:
@@ -584,7 +586,9 @@ class TestDeleteCascades(unittest.TestCase):
     def test_reused_segment_gets_weight_and_gets_its_own_label_back_after_save_load(self) -> None:
         ends = self._labelled_triangle_side()
         self._weighted_graph("G", 5, ends)
-        self.assertEqual([e.get("weight") for e in self.canvas.get_graph("G").edges], [5.0])
+        self.assertEqual(
+            [e.get("weight") for e in self.canvas.drawable_manager.graph_manager.get_graph("G").edges], [5.0]
+        )
         self._save_and_load()
         self.assertEqual(self._label(ends), ("5", True))
 
@@ -661,7 +665,7 @@ class TestDeleteCascades(unittest.TestCase):
         self._call("create_segment", x1=0, y1=0, x2=4, y2=0, label_text="mine", label_visible=True)
         ends: Tuple[Coord, Coord] = ((0, 0), (4, 0))
         self._weighted_graph("G", 5, ends)
-        segment = self.canvas.get_segment_by_coordinates(0, 0, 4, 0)
+        segment = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(0, 0, 4, 0)
         self._call("update_segment", name=segment.name, new_label_text="user-edit")
         self._save_and_load()
 
@@ -724,7 +728,7 @@ class TestDeleteCascades(unittest.TestCase):
     def test_user_edit_on_created_edge_survives_its_creator_and_later_graph(self) -> None:
         ends: Tuple[Coord, Coord] = ((10, 10), (14, 10))
         self._weighted_graph("G0", 5, ends)
-        edge = self.canvas.get_segment_by_coordinates(10, 10, 14, 10)
+        edge = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(10, 10, 14, 10)
         self._call("update_segment", name=edge.name, new_label_text="X")
         self._weighted_graph("G1", 8, ends)
 
@@ -783,12 +787,12 @@ class TestDeleteCascades(unittest.TestCase):
         self.assertEqual(self._drawables("Vector")[0].segment.label.text, "7")
 
         self._call("undo")
-        self.assertIsNotNone(self.canvas.get_graph("G"))
+        self.assertIsNotNone(self.canvas.drawable_manager.graph_manager.get_graph("G"))
         self.assertEqual(self._drawables("Vector")[0].segment.label.text, "7")
         self.assertEqual(self._path_cost("H", *ends), 7.0)
 
         self._call("redo")
-        self.assertIsNone(self.canvas.get_graph("G"))
+        self.assertIsNone(self.canvas.drawable_manager.graph_manager.get_graph("G"))
         self.assertEqual(self._path_cost("H", *ends), 7.0)
 
         self._call("delete_graph", name="H")
@@ -816,7 +820,7 @@ class TestDeleteCascades(unittest.TestCase):
 
         self._call("delete_graph", name="G")
 
-        self.assertIsNone(self.canvas.get_graph("G"))
+        self.assertIsNone(self.canvas.drawable_manager.graph_manager.get_graph("G"))
         self.assertEqual(self._drawables("Triangle"), [triangle])
         self.assertEqual(len(self._drawables("Segment")), 3)
         self.assertEqual(self._point_coords(), [(10, 10), (12, 14), (14, 10)])
@@ -827,7 +831,7 @@ class TestDeleteCascades(unittest.TestCase):
         self._graph_with_vertices_p_and_q("H")
 
         self._call("delete_graph", name="G")
-        self.assertIsNotNone(self.canvas.get_graph("H"))
+        self.assertIsNotNone(self.canvas.drawable_manager.graph_manager.get_graph("H"))
         self.assertEqual(self._segment_keys(), [((10, 10), (14, 10))])
         self.assertEqual(len(self._drawables("Point")), 2)
 

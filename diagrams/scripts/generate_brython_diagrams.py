@@ -103,7 +103,7 @@ class BrythonDiagramGenerator:
             "functions_bounded_colored_area.py",
             "function_segment_bounded_colored_area.py",
             "segments_bounded_colored_area.py",
-            "rotatable_polygon.py",
+            "polygon.py",
             "drawable.py",
         ]
 
@@ -119,7 +119,6 @@ class BrythonDiagramGenerator:
             "function_manager.py",
             "colored_area_manager.py",
             "drawable_dependency_manager.py",
-            "drawable_manager_proxy.py",
             "transformations_manager.py",
             "undo_redo_manager.py",
             "drawables_container.py",
@@ -369,7 +368,7 @@ class BrythonDiagramGenerator:
                 ],
                 "brython_colored_areas",
             ),
-            (["rotatable_polygon.py", "drawable.py", "position.py"], "brython_base_drawable_system"),
+            (["polygon.py", "drawable.py", "position.py"], "brython_base_drawable_system"),
         ]
 
         for category_files, diagram_name in drawable_categories:
@@ -468,7 +467,6 @@ class BrythonDiagramGenerator:
                 [
                     "drawable_manager.py",
                     "drawable_dependency_manager.py",
-                    "drawable_manager_proxy.py",
                     "drawables_container.py",
                 ],
                 "brython_core_managers",

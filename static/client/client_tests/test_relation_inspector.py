@@ -5,6 +5,7 @@ from __future__ import annotations
 import unittest
 from typing import Dict, Any
 
+from tools.relation_tools import inspect_relation_tool
 from view.canvas import Canvas
 from managers.polygon_type import PolygonType
 from utils.geometry.relation_inspector import RelationInspector
@@ -32,7 +33,7 @@ class _RelationTestBase(unittest.TestCase):
         names: list[str],
         types: list[str],
     ) -> Dict[str, Any]:
-        return self.canvas.inspect_relation(
+        return inspect_relation_tool(self.canvas)(
             operation=operation,
             objects=names,
             object_types=types,

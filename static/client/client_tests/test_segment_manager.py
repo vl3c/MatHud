@@ -38,10 +38,10 @@ class TestSegmentManager(unittest.TestCase):
             name="PointManagerMock",
             create_point=lambda x, y, name="", extra_graphics=True: Point(x, y, name=name),
         )
-        self.drawable_manager_proxy = SimpleMock(
-            name="DrawableManagerProxyMock",
-            create_drawables_from_new_connections=SimpleMock(),
-            delete_vector=SimpleMock(),
+        self.drawable_manager = SimpleMock(
+            name="DrawableManagerMock",
+            polygon_manager=SimpleMock(create_triangles_from_segments=SimpleMock()),
+            vector_manager=SimpleMock(delete_vector=SimpleMock()),
             angle_manager=None,
         )
 
@@ -51,7 +51,7 @@ class TestSegmentManager(unittest.TestCase):
             name_generator=self.name_generator,
             dependency_manager=self.dependency_manager,
             point_manager=self.point_manager,
-            drawable_manager_proxy=self.drawable_manager_proxy,
+            drawable_manager=self.drawable_manager,
         )
 
     def _add_segment(self, name: str = "AB", color: str = "#111111") -> Segment:

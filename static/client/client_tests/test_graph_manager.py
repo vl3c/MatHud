@@ -102,9 +102,9 @@ class TestGraphManager(unittest.TestCase):
             delete_vector=SimpleMock(return_value=True),
         )
 
-        self.drawable_manager_proxy = SimpleMock(
-            name="DrawableManagerProxyMock",
-            create_drawables_from_new_connections=SimpleMock(),
+        self.drawable_manager = SimpleMock(
+            name="DrawableManagerMock",
+            polygon_manager=SimpleMock(create_triangles_from_segments=SimpleMock()),
         )
 
         self.graph_manager = GraphManager(
@@ -115,7 +115,7 @@ class TestGraphManager(unittest.TestCase):
             self.point_manager,
             self.segment_manager,
             self.vector_manager,
-            self.drawable_manager_proxy,
+            self.drawable_manager,
         )
 
     def test_tree_with_directed_edges_creates_segments_not_vectors(self) -> None:
@@ -581,10 +581,8 @@ class TestGraphManager(unittest.TestCase):
         all_names = [p.name for p in self.points_created]
         self.assertEqual(len(all_names), len(set(all_names)), f"Duplicate names: {all_names}")
 
-    def test_drawable_manager_capture_graph_state_returns_state(self) -> None:
-        """DrawableManager must return the captured state; analyze_graph relies on it."""
-        from managers.drawable_manager import DrawableManager
-
+    def test_capture_state_returns_state(self) -> None:
+        """The captured state must be returned; analyze_graph relies on it."""
         state = self.graph_manager.build_graph_state(
             name="capture_passthrough",
             graph_type="tree",
@@ -598,9 +596,8 @@ class TestGraphManager(unittest.TestCase):
             metadata=None,
         )
         self.graph_manager.create_graph(state)
-        owner = SimpleMock(graph_manager=self.graph_manager)
 
-        captured = DrawableManager.capture_graph_state(owner, "capture_passthrough")
+        captured = self.graph_manager.capture_state("capture_passthrough")
 
         self.assertIsNotNone(captured)
         self.assertEqual(captured.name, "capture_passthrough")

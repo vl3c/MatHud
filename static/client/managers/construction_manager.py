@@ -15,6 +15,7 @@ import math
 from typing import TYPE_CHECKING, Dict, Optional, Tuple, Union
 
 from constants import default_color
+from managers.redraw import redraw_if_enabled
 from utils.geometry.points import EPSILON, get_2D_midpoint, perpendicular_foot
 from utils.geometry.polygons import circumcenter, incenter_and_inradius
 
@@ -25,7 +26,7 @@ if TYPE_CHECKING:
     from managers.segment_manager import SegmentManager
     from managers.angle_manager import AngleManager
     from managers.drawable_dependency_manager import DrawableDependencyManager
-    from managers.drawable_manager_proxy import DrawableManagerProxy
+    from managers.drawable_manager import DrawableManager
     from name_generator.drawable import DrawableNameGenerator
     from drawables.point import Point
     from drawables.segment import Segment
@@ -55,7 +56,7 @@ class ConstructionManager:
         angle_manager: Manager for looking up angle drawables
         name_generator: Generates unique names for drawables
         dependency_manager: Tracks object dependencies
-        proxy: Manager proxy for inter-manager communication
+        drawable_manager: The main DrawableManager, to reach other managers
     """
 
     def __init__(
@@ -67,7 +68,7 @@ class ConstructionManager:
         angle_manager: "AngleManager",
         name_generator: "DrawableNameGenerator",
         dependency_manager: "DrawableDependencyManager",
-        proxy: "DrawableManagerProxy",
+        drawable_manager: "DrawableManager",
     ) -> None:
         self.canvas: "Canvas" = canvas
         self.drawables: "DrawablesContainer" = drawables
@@ -76,7 +77,7 @@ class ConstructionManager:
         self.angle_manager: "AngleManager" = angle_manager
         self.name_generator: "DrawableNameGenerator" = name_generator
         self.dependency_manager: "DrawableDependencyManager" = dependency_manager
-        self.proxy: "DrawableManagerProxy" = proxy
+        self.drawable_manager: "DrawableManager" = drawable_manager
 
     # ------------------- Helpers -------------------
 
@@ -349,8 +350,7 @@ class ConstructionManager:
 
             undo_manager.push_undo_state(baseline_state)
 
-            if self.canvas.draw_enabled:
-                self.canvas.draw()
+            redraw_if_enabled(self.canvas)
 
             return {"foot": foot_point, "segment": perp_segment}
         except Exception:
@@ -560,7 +560,7 @@ class ConstructionManager:
         undo_manager.suspend_archiving()
 
         try:
-            circle = self.proxy.create_circle(
+            circle = self.drawable_manager.circle_manager.create_circle(
                 cx,
                 cy,
                 radius,
@@ -569,8 +569,7 @@ class ConstructionManager:
                 extra_graphics=True,
             )
             undo_manager.push_undo_state(baseline_state)
-            if self.canvas.draw_enabled:
-                self.canvas.draw()
+            redraw_if_enabled(self.canvas)
             return circle  # type: ignore[return-value]
         except Exception:
             undo_manager.restore_state(baseline_state, redraw=self.canvas.draw_enabled)
@@ -623,7 +622,7 @@ class ConstructionManager:
         undo_manager.suspend_archiving()
 
         try:
-            circle = self.proxy.create_circle(
+            circle = self.drawable_manager.circle_manager.create_circle(
                 cx,
                 cy,
                 radius,
@@ -632,8 +631,7 @@ class ConstructionManager:
                 extra_graphics=True,
             )
             undo_manager.push_undo_state(baseline_state)
-            if self.canvas.draw_enabled:
-                self.canvas.draw()
+            redraw_if_enabled(self.canvas)
             return circle  # type: ignore[return-value]
         except Exception:
             undo_manager.restore_state(baseline_state, redraw=self.canvas.draw_enabled)

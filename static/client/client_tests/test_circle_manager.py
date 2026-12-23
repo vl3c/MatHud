@@ -24,9 +24,9 @@ class TestCircleManager(unittest.TestCase):
         self.drawables = DrawablesContainer()
         self.name_generator = SimpleMock(name="NameGeneratorMock")
         self.point_manager = SimpleMock(name="PointManagerMock")
-        self.drawable_manager_proxy = SimpleMock(
-            name="DrawableManagerProxyMock",
-            create_drawables_from_new_connections=SimpleMock(),
+        self.drawable_manager = SimpleMock(
+            name="DrawableManagerMock",
+            polygon_manager=SimpleMock(create_triangles_from_segments=SimpleMock()),
         )
 
         self.dependency_manager = SimpleMock(
@@ -41,7 +41,7 @@ class TestCircleManager(unittest.TestCase):
             name_generator=self.name_generator,
             dependency_manager=self.dependency_manager,
             point_manager=self.point_manager,
-            drawable_manager_proxy=self.drawable_manager_proxy,
+            drawable_manager=self.drawable_manager,
         )
 
     def _add_circle(self, name: str = "CircleA", color: str = "#111111") -> Circle:

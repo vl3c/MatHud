@@ -84,7 +84,7 @@ class TestNamesOnCanvas(unittest.TestCase):
         manager._restore_workspace_state(saved)
 
     def _graph(self, name: str, vertex_names: str, y: float = 0.0) -> Any:
-        return self.canvas.generate_graph(
+        return self.canvas.drawable_manager.graph_manager.generate_graph(
             name=name,
             graph_type="graph",
             vertices=[{"name": v, "x": 10.0 * i, "y": y} for i, v in enumerate(vertex_names)],
@@ -140,14 +140,16 @@ class TestNamesOnCanvas(unittest.TestCase):
         self.canvas.create_point(1, 2, name="A", extra_graphics=False)
         self._graph("Q", "CD")
         with self.assertRaises(ValueError):
-            self.canvas.update_point("A", new_name="Q")
+            self.canvas.drawable_manager.point_manager.update_point("A", new_name="Q")
         self.assertIsNotNone(self.canvas.get_point_by_name("A"))
 
     def test_parametric_function_and_angle_names_get_suffixes(self) -> None:
         self.canvas.draw_function("x", name="curve")
         parametric = self.canvas.draw_parametric_function("cos(t)", "sin(t)", name="curve")
         self.assertEqual(parametric.name, "curve_1")
-        angle = self.canvas.create_angle(0, 0, 5, 0, 0, 5, angle_name="curve", extra_graphics=False)
+        angle = self.canvas.drawable_manager.angle_manager.create_angle(
+            0, 0, 5, 0, 0, 5, angle_name="curve", extra_graphics=False
+        )
         self.assertEqual(angle.name, "curve_2")
         self._assert_unique()
 
@@ -194,8 +196,8 @@ class TestNamesOnCanvas(unittest.TestCase):
 
     def test_custom_name_survives_transforms_and_undo(self) -> None:
         circle = self.canvas.create_circle(0, 0, 3, name="orbit", extra_graphics=False)
-        self.canvas.scale_object("orbit", 2, 2, 0, 0)
-        self.canvas.translate_object("orbit", 1, 1)
+        self.canvas.transformations_manager.scale_object("orbit", 2, 2, 0, 0)
+        self.canvas.transformations_manager.translate_object("orbit", 1, 1)
         self.assertEqual(circle.name, "orbit")
         self.assertEqual(circle.radius, 6)
         self.canvas.undo()
@@ -216,7 +218,7 @@ class TestNamesOnCanvas(unittest.TestCase):
         default = self.canvas.create_circle(0, 0, 5, extra_graphics=False)
         self.assertIs(default.center, custom.center)
         old_center = custom.center.name
-        self.canvas.update_point(old_center, new_name="Z")
+        self.canvas.drawable_manager.point_manager.update_point(old_center, new_name="Z")
         self.assertEqual(custom.name, "orbit")
         self.assertEqual(default.name, "Z(5)")
         self._assert_unique()
@@ -224,14 +226,14 @@ class TestNamesOnCanvas(unittest.TestCase):
     def test_scaling_into_a_name_in_use_gets_suffix(self) -> None:
         self.canvas.create_circle(0, 0, 6, name="A", extra_graphics=False)
         small = self.canvas.create_circle(0, 0, 3, extra_graphics=False)
-        self.canvas.scale_object(small.name, 2, 2, 0, 0)
+        self.canvas.transformations_manager.scale_object(small.name, 2, 2, 0, 0)
         self.assertEqual(small.name, "A(6)_1")
         self._assert_unique()
 
     def test_workspace_reload_keeps_custom_suffixed_and_twin_circles(self) -> None:
         self.canvas.create_circle(0, 0, 6, name="A", extra_graphics=False)
         small = self.canvas.create_circle(0, 0, 3, extra_graphics=False)
-        self.canvas.scale_object(small.name, 2, 2, 0, 0)
+        self.canvas.transformations_manager.scale_object(small.name, 2, 2, 0, 0)
         self.canvas.create_circle(20, 20, 2, name="orbit", extra_graphics=False)
         self.canvas.create_region_colored_area(circle_name="orbit")
         self._reload_workspace()

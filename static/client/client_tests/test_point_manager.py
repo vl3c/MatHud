@@ -36,14 +36,15 @@ class TestPointManagerUpdates(unittest.TestCase):
             filter_string=lambda value: value,
         )
 
-        self.drawable_manager_proxy = SimpleMock(
-            name="DrawableManagerProxyMock",
-            segment_manager=SimpleMock(name="SegmentManagerMock", _split_segments_with_point=MagicMock()),
-            create_drawables_from_new_connections=MagicMock(),
-            delete_ellipse=MagicMock(),
-            delete_circle=MagicMock(),
-            delete_vector=MagicMock(),
-            delete_segment=MagicMock(),
+        self.drawable_manager = SimpleMock(
+            name="DrawableManagerMock",
+            segment_manager=SimpleMock(
+                name="SegmentManagerMock", _split_segments_with_point=MagicMock(), delete_segment=MagicMock()
+            ),
+            polygon_manager=SimpleMock(create_triangles_from_segments=MagicMock()),
+            ellipse_manager=SimpleMock(delete_ellipse=MagicMock()),
+            circle_manager=SimpleMock(delete_circle=MagicMock()),
+            vector_manager=SimpleMock(delete_vector=MagicMock()),
         )
 
         self.point_manager = PointManager(
@@ -51,7 +52,7 @@ class TestPointManagerUpdates(unittest.TestCase):
             drawables_container=self.drawables,
             name_generator=self.name_generator,
             dependency_manager=self.dependency_manager,
-            drawable_manager_proxy=self.drawable_manager_proxy,
+            drawable_manager=self.drawable_manager,
         )
 
     def test_update_point_allows_solitary_edits(self) -> None:

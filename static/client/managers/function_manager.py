@@ -50,6 +50,7 @@ from managers.dependency_removal import remove_drawable_with_dependencies
 from managers.edit_policy import DrawableEditPolicy, EditRule, get_drawable_edit_policy
 from managers.plotted_curves import resolve_plotted_curve
 from managers.point_placement import place_points_at
+from managers.redraw import redraw_if_enabled
 from utils.calculus.arc_length_tool import arc_length_tool
 from utils.calculus.function_features.feature_report import round_report_value
 from utils.calculus.function_features.feature_types import DEFAULT_FEATURES, FeatureReport, FunctionFeature
@@ -60,7 +61,7 @@ if TYPE_CHECKING:
     from view.canvas import Canvas
     from managers.drawables_container import DrawablesContainer
     from managers.drawable_dependency_manager import DrawableDependencyManager
-    from managers.drawable_manager_proxy import DrawableManagerProxy
+    from managers.drawable_manager import DrawableManager
     from name_generator.drawable import DrawableNameGenerator
 
 
@@ -73,7 +74,7 @@ class FunctionManager:
         drawables_container: "DrawablesContainer",
         name_generator: "DrawableNameGenerator",
         dependency_manager: "DrawableDependencyManager",
-        drawable_manager_proxy: "DrawableManagerProxy",
+        drawable_manager: "DrawableManager",
     ) -> None:
         """
         Initialize the FunctionManager.
@@ -83,13 +84,13 @@ class FunctionManager:
             drawables_container: The container for storing drawables
             name_generator: Generator for drawable names
             dependency_manager: Manager for drawable dependencies
-            drawable_manager_proxy: Proxy to the main DrawableManager
+            drawable_manager: The main DrawableManager
         """
         self.canvas: "Canvas" = canvas
         self.drawables: "DrawablesContainer" = drawables_container
         self.name_generator: "DrawableNameGenerator" = name_generator
         self.dependency_manager: "DrawableDependencyManager" = dependency_manager
-        self.drawable_manager: "DrawableManagerProxy" = drawable_manager_proxy
+        self.drawable_manager: "DrawableManager" = drawable_manager
         self.function_edit_policy: Optional[DrawableEditPolicy] = get_drawable_edit_policy("Function")
 
     def get_function(self, name: str) -> Optional[Function]:
@@ -160,8 +161,7 @@ class FunctionManager:
             if color_value:
                 existing_function.update_color(color_value)
 
-            if self.canvas.draw_enabled:
-                self.canvas.draw()
+            redraw_if_enabled(self.canvas)
             return existing_function
         else:
             # Generate a proper name if needed
@@ -183,8 +183,7 @@ class FunctionManager:
             self.drawables.add(new_function)
 
             # Draw the function
-            if self.canvas.draw_enabled:
-                self.canvas.draw()
+            redraw_if_enabled(self.canvas)
 
             return new_function
 
@@ -241,24 +240,22 @@ class FunctionManager:
         removed = remove_drawable_with_dependencies(self.drawables, self.dependency_manager, function)
 
         # Also delete any colored areas associated with this function
-        self.canvas.drawable_manager.delete_colored_areas_for_function(function, archive=False)
+        self.canvas.drawable_manager.colored_area_manager.delete_colored_areas_for_function(function, archive=False)
 
-        # Redraw the canvas
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return bool(removed)
 
     def update_function(
         self,
-        function_name: str,
+        name: str,
         new_color: Optional[str] = None,
         new_left_bound: Optional[float] = None,
         new_right_bound: Optional[float] = None,
     ) -> bool:
-        function = self.get_function(function_name)
+        function = self.get_function(name)
         if not function:
-            raise ValueError(f"Function '{function_name}' was not found.")
+            raise ValueError(f"Function '{name}' was not found.")
 
         pending_fields = self._collect_function_fields(new_color, new_left_bound, new_right_bound)
         self._validate_function_policy(list(pending_fields.keys()))
@@ -267,8 +264,7 @@ class FunctionManager:
         self.canvas.undo_redo_manager.archive()
         self._apply_function_updates(function, pending_fields, new_color, new_left_bound, new_right_bound)
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return True
 

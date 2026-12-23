@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from managers.drawables_container import DrawablesContainer
     from managers.segment_manager import SegmentManager
     from managers.drawable_dependency_manager import DrawableDependencyManager
-    from managers.drawable_manager_proxy import DrawableManagerProxy
+    from managers.drawable_manager import DrawableManager
     from name_generator.drawable import DrawableNameGenerator
     from drawables.segment import Segment
     from drawables.function import Function
@@ -127,7 +127,7 @@ class TangentManager:
         segment_manager: Manager for creating segment drawables
         name_generator: Generates unique names for segments
         dependency_manager: Tracks object dependencies
-        proxy: Manager proxy for inter-manager communication
+        drawable_manager: The main DrawableManager, to reach other managers
     """
 
     def __init__(
@@ -137,7 +137,7 @@ class TangentManager:
         segment_manager: "SegmentManager",
         name_generator: "DrawableNameGenerator",
         dependency_manager: "DrawableDependencyManager",
-        proxy: "DrawableManagerProxy",
+        drawable_manager: "DrawableManager",
     ) -> None:
         """
         Initialize the TangentManager.
@@ -148,14 +148,14 @@ class TangentManager:
             segment_manager: Manager for creating segments
             name_generator: Generator for unique drawable names
             dependency_manager: Manager for tracking dependencies
-            proxy: Proxy for inter-manager communication
+            drawable_manager: The main DrawableManager, to reach other managers
         """
         self.canvas: "Canvas" = canvas
         self.drawables: "DrawablesContainer" = drawables
         self.segment_manager: "SegmentManager" = segment_manager
         self.name_generator: "DrawableNameGenerator" = name_generator
         self.dependency_manager: "DrawableDependencyManager" = dependency_manager
-        self.proxy: "DrawableManagerProxy" = proxy
+        self.drawable_manager: "DrawableManager" = drawable_manager
 
     def _archive_for_undo(self) -> None:
         """Archive current state before making changes for undo support."""

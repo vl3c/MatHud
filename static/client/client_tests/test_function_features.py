@@ -275,7 +275,7 @@ class TestFunctionFeaturesCanvas(unittest.TestCase):
         bounds: Tuple[Optional[float], Optional[float]] = (None, None),
         place_points: Optional[bool] = None,
     ) -> Dict[str, Any]:
-        return self.canvas.find_function_features(
+        return self.canvas.drawable_manager.function_manager.find_function_features(
             names, features=features, left_bound=bounds[0], right_bound=bounds[1], place_points=place_points
         )
 

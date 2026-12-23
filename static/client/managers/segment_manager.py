@@ -39,6 +39,7 @@ from typing import TYPE_CHECKING, Dict, List, Optional, cast
 
 from drawables.label import Label
 from drawables.segment import Segment
+from managers.redraw import redraw_if_enabled
 from utils.geometry.points import EPSILON, point_matches_coordinates
 from utils.geometry.segments import is_point_on_segment, segment_matches_coordinates
 from managers.base_drawable_manager import BaseDrawableManager
@@ -51,7 +52,7 @@ if TYPE_CHECKING:
     from view.canvas import Canvas
     from managers.drawables_container import DrawablesContainer
     from managers.drawable_dependency_manager import DrawableDependencyManager
-    from managers.drawable_manager_proxy import DrawableManagerProxy
+    from managers.drawable_manager import DrawableManager
     from managers.point_manager import PointManager
     from name_generator.drawable import DrawableNameGenerator
 
@@ -75,7 +76,7 @@ class SegmentManager(BaseDrawableManager):
         name_generator: "DrawableNameGenerator",
         dependency_manager: "DrawableDependencyManager",
         point_manager: "PointManager",
-        drawable_manager_proxy: "DrawableManagerProxy",
+        drawable_manager: "DrawableManager",
     ) -> None:
         """
         Initialize the SegmentManager.
@@ -86,14 +87,14 @@ class SegmentManager(BaseDrawableManager):
             name_generator: Generator for drawable names
             dependency_manager: Manager for drawable dependencies
             point_manager: Manager for point drawables
-            drawable_manager_proxy: Proxy to the main DrawableManager
+            drawable_manager: The main DrawableManager
         """
         super().__init__(
             canvas,
             drawables_container,
             name_generator,
             dependency_manager,
-            drawable_manager_proxy,
+            drawable_manager,
         )
         self.point_manager: "PointManager" = point_manager
 
@@ -228,12 +229,10 @@ class SegmentManager(BaseDrawableManager):
 
         # Handle extra graphics
         if extra_graphics:
-            # Call the method on DrawableManager via the proxy
-            self.drawable_manager.create_drawables_from_new_connections()
+            self.drawable_manager.polygon_manager.create_triangles_from_segments()
 
         # Draw the segment
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return segment
 
@@ -288,8 +287,7 @@ class SegmentManager(BaseDrawableManager):
         self.drawables.add(segment)
         self.dependency_manager.analyze_drawable_for_dependencies(segment)
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return segment
 
@@ -317,11 +315,10 @@ class SegmentManager(BaseDrawableManager):
 
         # Delete any colored areas that depend on this segment.
         # This keeps region/area drawables from becoming orphaned when a boundary segment is removed.
-        if hasattr(self.drawable_manager, "delete_colored_areas_for_segment"):
-            try:
-                self.drawable_manager.delete_colored_areas_for_segment(segment, archive=False)
-            except Exception:
-                pass
+        try:
+            self.drawable_manager.colored_area_manager.delete_colored_areas_for_segment(segment, archive=False)
+        except Exception:
+            pass
 
         # Handle deletion of dependent angles using the dependency manager
         if segment:
@@ -346,9 +343,7 @@ class SegmentManager(BaseDrawableManager):
         # Now remove the segment itself
         remove_drawable_with_dependencies(self.drawables, self.dependency_manager, segment)
 
-        # Redraw
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return True
 
@@ -381,12 +376,12 @@ class SegmentManager(BaseDrawableManager):
 
     def update_segment(
         self,
-        segment_name: str,
+        name: str,
         new_color: Optional[str] = None,
         new_label_text: Optional[str] = None,
         new_label_visible: Optional[bool] = None,
     ) -> bool:
-        segment = self._get_segment_or_raise(segment_name)
+        segment = self._get_segment_or_raise(name)
         pending_fields = self._collect_segment_requested_fields(new_color, new_label_text, new_label_visible)
         self._validate_segment_policy(list(pending_fields.keys()))
 
@@ -403,8 +398,7 @@ class SegmentManager(BaseDrawableManager):
         if normalized_label_visibility is not None:
             segment.set_label_visibility(normalized_label_visibility)
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return True
 
@@ -557,11 +551,9 @@ class SegmentManager(BaseDrawableManager):
             polygon_segments = get_polygon_segments(polygon)
             if any(segment_matches_coordinates(s, x1, y1, x2, y2) for s in polygon_segments if s is not None):
                 polygon_name = getattr(polygon, "name", "")
-                if polygon_name and hasattr(
-                    self.drawable_manager, "delete_region_expression_colored_areas_referencing_name"
-                ):
+                if polygon_name:
                     try:
-                        self.drawable_manager.delete_region_expression_colored_areas_referencing_name(
+                        self.drawable_manager.colored_area_manager.delete_region_expression_colored_areas_referencing_name(
                             polygon_name,
                             archive=False,
                         )

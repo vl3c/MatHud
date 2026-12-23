@@ -1108,7 +1108,9 @@ class WorkspaceManager:
             return
 
         try:
-            self.canvas.create_circle_arc(**self._build_restored_circle_arc_kwargs(arc_state, args, point1, point2))
+            self.canvas.drawable_manager.arc_manager.create_circle_arc(
+                **self._build_restored_circle_arc_kwargs(arc_state, args, point1, point2)
+            )
         except Exception as exc:
             self._warn_circle_arc_restore_failure(arc_state, exc)
 

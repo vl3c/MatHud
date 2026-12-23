@@ -19,19 +19,21 @@ class TestFunctionManager(unittest.TestCase):
                 archive=SimpleMock(),
             ),
         )
-        self.canvas.drawable_manager = SimpleMock(delete_colored_areas_for_function=SimpleMock())
+        self.canvas.drawable_manager = SimpleMock(
+            colored_area_manager=SimpleMock(delete_colored_areas_for_function=SimpleMock())
+        )
         self.drawables = DrawablesContainer()
         self.name_generator = SimpleMock(name="NameGeneratorMock")
         self.dependency_manager = SimpleMock(name="DependencyManagerMock")
         self.dependency_manager.remove_drawable = SimpleMock()
-        self.drawable_manager_proxy = SimpleMock(name="DrawableManagerProxyMock")
+        self.drawable_manager = SimpleMock(name="DrawableManagerMock")
 
         self.manager = FunctionManager(
             canvas=self.canvas,
             drawables_container=self.drawables,
             name_generator=self.name_generator,
             dependency_manager=self.dependency_manager,
-            drawable_manager_proxy=self.drawable_manager_proxy,
+            drawable_manager=self.drawable_manager,
         )
 
     def _add_function(self, name: str = "f1", color: str = "#111111") -> Function:
@@ -97,7 +99,7 @@ class TestFunctionManager(unittest.TestCase):
 
         self.assertTrue(removed)
         self.dependency_manager.remove_drawable.assert_called_once_with(func)
-        self.canvas.drawable_manager.delete_colored_areas_for_function.assert_called_once()
+        self.canvas.drawable_manager.colored_area_manager.delete_colored_areas_for_function.assert_called_once()
 
 
 if __name__ == "__main__":

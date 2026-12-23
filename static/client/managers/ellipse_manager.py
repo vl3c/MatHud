@@ -42,12 +42,13 @@ from drawables.ellipse import Ellipse
 from managers.base_drawable_manager import BaseDrawableManager
 from managers.edit_policy import EditRule, center_move_hint
 from managers.dependency_removal import remove_drawable_with_dependencies
+from managers.redraw import redraw_if_enabled
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
     from managers.drawables_container import DrawablesContainer
     from managers.drawable_dependency_manager import DrawableDependencyManager
-    from managers.drawable_manager_proxy import DrawableManagerProxy
+    from managers.drawable_manager import DrawableManager
     from managers.point_manager import PointManager
     from name_generator.drawable import DrawableNameGenerator
 
@@ -91,7 +92,7 @@ class EllipseManager(BaseDrawableManager):
         name_generator: "DrawableNameGenerator",
         dependency_manager: "DrawableDependencyManager",
         point_manager: "PointManager",
-        drawable_manager_proxy: "DrawableManagerProxy",
+        drawable_manager: "DrawableManager",
     ) -> None:
         """
         Initialize the EllipseManager.
@@ -102,14 +103,14 @@ class EllipseManager(BaseDrawableManager):
             name_generator: Generator for drawable names
             dependency_manager: Manager for drawable dependencies
             point_manager: Manager for point drawables
-            drawable_manager_proxy: Proxy to the main DrawableManager
+            drawable_manager: The main DrawableManager
         """
         super().__init__(
             canvas,
             drawables_container,
             name_generator,
             dependency_manager,
-            drawable_manager_proxy,
+            drawable_manager,
         )
         self.point_manager: "PointManager" = point_manager
 
@@ -181,7 +182,7 @@ class EllipseManager(BaseDrawableManager):
         center_y: float,
         radius_x: float,
         radius_y: float,
-        rotation_angle: float = 0,
+        rotation_angle: Optional[float] = 0,
         name: str = "",
         color: Optional[str] = None,
         extra_graphics: bool = True,
@@ -198,7 +199,8 @@ class EllipseManager(BaseDrawableManager):
             center_y (float): Y-coordinate of the ellipse center
             radius_x (float): Horizontal radius of the ellipse
             radius_y (float): Vertical radius of the ellipse
-            rotation_angle (float): Rotation angle in degrees (default: 0)
+            rotation_angle (float): Rotation angle in degrees (default: 0). None (strict-schema
+                models send null for "not given") means 0
             name (str): Optional name (default: ""). Its letters name the centre point. A
                 point name such as "A" or "B'", capital letters such as "AB", or a name
                 already in the default '<center>(<radius_x>, <radius_y>)' form gives the
@@ -222,6 +224,7 @@ class EllipseManager(BaseDrawableManager):
         """
         _require_positive_radius("radius_x", radius_x)
         _require_positive_radius("radius_y", radius_y)
+        rotation_angle = 0 if rotation_angle is None else rotation_angle
         requested_name = str(name or "").strip()
         custom_name = self._custom_name_from_request(requested_name)
 
@@ -262,11 +265,10 @@ class EllipseManager(BaseDrawableManager):
 
         # Handle extra graphics if requested
         if extra_graphics:
-            self.drawable_manager.create_drawables_from_new_connections()
+            self.drawable_manager.polygon_manager.create_triangles_from_segments()
 
         # Draw the ellipse
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return new_ellipse
 
@@ -326,24 +328,21 @@ class EllipseManager(BaseDrawableManager):
         self.canvas.undo_redo_manager.archive()
 
         # Delete any colored areas that depend on this ellipse (region areas, ellipse segments, etc.).
-        if hasattr(self.drawable_manager, "delete_colored_areas_for_ellipse"):
-            try:
-                self.drawable_manager.delete_colored_areas_for_ellipse(ellipse, archive=False)
-            except Exception:
-                pass
+        try:
+            self.drawable_manager.colored_area_manager.delete_colored_areas_for_ellipse(ellipse, archive=False)
+        except Exception:
+            pass
 
         # Remove from drawables
         removed = remove_drawable_with_dependencies(self.drawables, self.dependency_manager, ellipse)
 
-        # Redraw
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return bool(removed)
 
     def update_ellipse(
         self,
-        ellipse_name: str,
+        name: str,
         new_color: Optional[str] = None,
         new_radius_x: Optional[float] = None,
         new_radius_y: Optional[float] = None,
@@ -351,11 +350,11 @@ class EllipseManager(BaseDrawableManager):
         new_center_x: Optional[float] = None,
         new_center_y: Optional[float] = None,
     ) -> bool:
-        ellipse = self._get_ellipse_or_raise(ellipse_name)
+        ellipse = self._get_ellipse_or_raise(name)
         center: Any = getattr(ellipse, "center", None)
         if (new_center_x is not None or new_center_y is not None) and getattr(center, "has_definition", False):
             raise ValueError(
-                f"The centre {center.name} of '{ellipse_name}' is defined by parameters; change them with "
+                f"The centre {center.name} of '{name}' is defined by parameters; change them with "
                 f"set_parameter, or first give {center.name} numbers with update_point."
             )
         pending_fields = self._collect_ellipse_requested_fields(
@@ -379,8 +378,7 @@ class EllipseManager(BaseDrawableManager):
             new_center_y,
         )
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return True
 

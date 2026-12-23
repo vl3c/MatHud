@@ -41,7 +41,7 @@ class TestConstructMidpoint(TestConstructionManager):
         self.canvas.create_point(0, 0, name="A")
         self.canvas.create_point(4, 0, name="B")
         self.canvas.create_segment(0, 0, 4, 0, name="AB")
-        pt = self.canvas.create_midpoint(segment_name="AB", name="M")
+        pt = self.canvas.drawable_manager.construction_manager.create_midpoint(segment_name="AB", name="M")
         self.assertAlmostEqual(pt.x, 2.0, places=5)
         self.assertAlmostEqual(pt.y, 0.0, places=5)
 
@@ -50,7 +50,7 @@ class TestConstructMidpoint(TestConstructionManager):
         self.canvas.create_point(0, 0, name="A")
         self.canvas.create_point(0, 6, name="B")
         self.canvas.create_segment(0, 0, 0, 6, name="AB")
-        pt = self.canvas.create_midpoint(segment_name="AB", name="M")
+        pt = self.canvas.drawable_manager.construction_manager.create_midpoint(segment_name="AB", name="M")
         self.assertAlmostEqual(pt.x, 0.0, places=5)
         self.assertAlmostEqual(pt.y, 3.0, places=5)
 
@@ -59,7 +59,7 @@ class TestConstructMidpoint(TestConstructionManager):
         self.canvas.create_point(1, 1, name="A")
         self.canvas.create_point(5, 7, name="B")
         self.canvas.create_segment(1, 1, 5, 7, name="AB")
-        pt = self.canvas.create_midpoint(segment_name="AB", name="M")
+        pt = self.canvas.drawable_manager.construction_manager.create_midpoint(segment_name="AB", name="M")
         self.assertAlmostEqual(pt.x, 3.0, places=5)
         self.assertAlmostEqual(pt.y, 4.0, places=5)
 
@@ -67,7 +67,7 @@ class TestConstructMidpoint(TestConstructionManager):
         """Midpoint using p1_name/p2_name instead of segment_name."""
         self.canvas.create_point(0, 0, name="A")
         self.canvas.create_point(10, 0, name="B")
-        pt = self.canvas.create_midpoint(p1_name="A", p2_name="B", name="M")
+        pt = self.canvas.drawable_manager.construction_manager.create_midpoint(p1_name="A", p2_name="B", name="M")
         self.assertAlmostEqual(pt.x, 5.0, places=5)
         self.assertAlmostEqual(pt.y, 0.0, places=5)
 
@@ -75,25 +75,25 @@ class TestConstructMidpoint(TestConstructionManager):
         """Midpoint of (-4,-2)-(6,8) should be (1,3)."""
         self.canvas.create_point(-4, -2, name="A")
         self.canvas.create_point(6, 8, name="B")
-        pt = self.canvas.create_midpoint(p1_name="A", p2_name="B", name="M")
+        pt = self.canvas.drawable_manager.construction_manager.create_midpoint(p1_name="A", p2_name="B", name="M")
         self.assertAlmostEqual(pt.x, 1.0, places=5)
         self.assertAlmostEqual(pt.y, 3.0, places=5)
 
     def test_midpoint_nonexistent_segment_raises(self) -> None:
         """Midpoint of nonexistent segment raises ValueError."""
         with self.assertRaises(ValueError):
-            self.canvas.create_midpoint(segment_name="nonexistent")
+            self.canvas.drawable_manager.construction_manager.create_midpoint(segment_name="nonexistent")
 
     def test_midpoint_nonexistent_point_raises(self) -> None:
         """Midpoint with nonexistent point names raises ValueError."""
         self.canvas.create_point(0, 0, name="A")
         with self.assertRaises(ValueError):
-            self.canvas.create_midpoint(p1_name="A", p2_name="Z")
+            self.canvas.drawable_manager.construction_manager.create_midpoint(p1_name="A", p2_name="Z")
 
     def test_midpoint_no_args_raises(self) -> None:
         """Midpoint with no arguments raises ValueError."""
         with self.assertRaises(ValueError):
-            self.canvas.create_midpoint()
+            self.canvas.drawable_manager.construction_manager.create_midpoint()
 
     def test_midpoint_undo(self) -> None:
         """Undo should remove the midpoint."""
@@ -101,7 +101,7 @@ class TestConstructMidpoint(TestConstructionManager):
         self.canvas.create_point(4, 0, name="B")
         self.canvas.create_segment(0, 0, 4, 0, name="AB")
         count_before = self._point_count()
-        self.canvas.create_midpoint(segment_name="AB", name="M")
+        self.canvas.drawable_manager.construction_manager.create_midpoint(segment_name="AB", name="M")
         self.assertEqual(self._point_count(), count_before + 1)
         self.canvas.undo()
         self.assertEqual(self._point_count(), count_before)
@@ -113,7 +113,7 @@ class TestConstructPerpendicularBisector(TestConstructionManager):
     def test_bisector_passes_through_midpoint(self) -> None:
         """Perpendicular bisector should pass through the midpoint."""
         self.canvas.create_segment(0, 0, 4, 0, name="AB")
-        bisector = self.canvas.create_perpendicular_bisector("AB")
+        bisector = self.canvas.drawable_manager.construction_manager.create_perpendicular_bisector("AB")
         # Midpoint of (0,0)-(4,0) is (2,0)
         # Bisector is vertical (perp to horizontal), so both endpoints have x=2
         mid_x = (bisector.point1.x + bisector.point2.x) / 2
@@ -124,7 +124,7 @@ class TestConstructPerpendicularBisector(TestConstructionManager):
     def test_bisector_is_perpendicular(self) -> None:
         """Perpendicular bisector should be perpendicular to the original (dot product ~ 0)."""
         self.canvas.create_segment(0, 0, 4, 2, name="AB")
-        bisector = self.canvas.create_perpendicular_bisector("AB")
+        bisector = self.canvas.drawable_manager.construction_manager.create_perpendicular_bisector("AB")
         # Original direction vector
         orig_dx = 4.0 - 0.0
         orig_dy = 2.0 - 0.0
@@ -137,7 +137,7 @@ class TestConstructPerpendicularBisector(TestConstructionManager):
     def test_bisector_of_vertical_segment(self) -> None:
         """Perpendicular bisector of vertical segment should be horizontal."""
         self.canvas.create_segment(0, 0, 0, 6, name="AB")
-        bisector = self.canvas.create_perpendicular_bisector("AB")
+        bisector = self.canvas.drawable_manager.construction_manager.create_perpendicular_bisector("AB")
         # Bisector should be horizontal (same y for both endpoints)
         self.assertAlmostEqual(bisector.point1.y, bisector.point2.y, places=5)
         # And pass through midpoint (0, 3)
@@ -146,7 +146,7 @@ class TestConstructPerpendicularBisector(TestConstructionManager):
     def test_bisector_custom_length(self) -> None:
         """Perpendicular bisector should have the specified length."""
         self.canvas.create_segment(0, 0, 4, 0, name="AB")
-        bisector = self.canvas.create_perpendicular_bisector("AB", length=10.0)
+        bisector = self.canvas.drawable_manager.construction_manager.create_perpendicular_bisector("AB", length=10.0)
         dx = bisector.point2.x - bisector.point1.x
         dy = bisector.point2.y - bisector.point1.y
         actual_length = math.sqrt(dx**2 + dy**2)
@@ -155,13 +155,13 @@ class TestConstructPerpendicularBisector(TestConstructionManager):
     def test_bisector_nonexistent_segment_raises(self) -> None:
         """Perpendicular bisector of nonexistent segment raises ValueError."""
         with self.assertRaises(ValueError):
-            self.canvas.create_perpendicular_bisector("nonexistent")
+            self.canvas.drawable_manager.construction_manager.create_perpendicular_bisector("nonexistent")
 
     def test_bisector_undo(self) -> None:
         """Undo should remove the bisector segment."""
         self.canvas.create_segment(0, 0, 4, 0, name="AB")
         count_before = self._segment_count()
-        self.canvas.create_perpendicular_bisector("AB")
+        self.canvas.drawable_manager.construction_manager.create_perpendicular_bisector("AB")
         self.assertEqual(self._segment_count(), count_before + 1)
         self.canvas.undo()
         self.assertEqual(self._segment_count(), count_before)
@@ -174,7 +174,7 @@ class TestConstructPerpendicularFromPoint(TestConstructionManager):
         """Foot of perpendicular from (3,5) to x-axis segment should be (3,0)."""
         self.canvas.create_point(3, 5, name="P")
         self.canvas.create_segment(0, 0, 6, 0, name="AB")
-        result = self.canvas.create_perpendicular_from_point("P", "AB")
+        result = self.canvas.drawable_manager.construction_manager.create_perpendicular_from_point("P", "AB")
         foot = result["foot"]
         self.assertAlmostEqual(foot.x, 3.0, places=5)
         self.assertAlmostEqual(foot.y, 0.0, places=5)
@@ -183,7 +183,7 @@ class TestConstructPerpendicularFromPoint(TestConstructionManager):
         """Foot of perpendicular from (5,3) to y-axis segment should be (0,3)."""
         self.canvas.create_point(5, 3, name="P")
         self.canvas.create_segment(0, 0, 0, 6, name="AB")
-        result = self.canvas.create_perpendicular_from_point("P", "AB")
+        result = self.canvas.drawable_manager.construction_manager.create_perpendicular_from_point("P", "AB")
         foot = result["foot"]
         self.assertAlmostEqual(foot.x, 0.0, places=5)
         self.assertAlmostEqual(foot.y, 3.0, places=5)
@@ -192,7 +192,7 @@ class TestConstructPerpendicularFromPoint(TestConstructionManager):
         """Foot of perpendicular from (0,4) to y=x should be (2,2)."""
         self.canvas.create_point(0, 4, name="P")
         self.canvas.create_segment(0, 0, 4, 4, name="AB")
-        result = self.canvas.create_perpendicular_from_point("P", "AB")
+        result = self.canvas.drawable_manager.construction_manager.create_perpendicular_from_point("P", "AB")
         foot = result["foot"]
         self.assertAlmostEqual(foot.x, 2.0, places=5)
         self.assertAlmostEqual(foot.y, 2.0, places=5)
@@ -201,7 +201,7 @@ class TestConstructPerpendicularFromPoint(TestConstructionManager):
         """Construction should create a segment from point to foot."""
         self.canvas.create_point(3, 5, name="P")
         self.canvas.create_segment(0, 0, 6, 0, name="AB")
-        result = self.canvas.create_perpendicular_from_point("P", "AB")
+        result = self.canvas.drawable_manager.construction_manager.create_perpendicular_from_point("P", "AB")
         seg = result["segment"]
         # Segment endpoints should be at (3,5) and (3,0)
         xs = sorted([seg.point1.x, seg.point2.x])
@@ -217,7 +217,7 @@ class TestConstructPerpendicularFromPoint(TestConstructionManager):
         self.canvas.create_segment(0, 0, 6, 0, name="AB")
         pts_before = self._point_count()
         segs_before = self._segment_count()
-        self.canvas.create_perpendicular_from_point("P", "AB")
+        self.canvas.drawable_manager.construction_manager.create_perpendicular_from_point("P", "AB")
         # Should have added 1 point (foot) and 1 segment
         self.assertEqual(self._point_count(), pts_before + 1)
         self.assertEqual(self._segment_count(), segs_before + 1)
@@ -230,13 +230,13 @@ class TestConstructPerpendicularFromPoint(TestConstructionManager):
         """Nonexistent point name raises ValueError."""
         self.canvas.create_segment(0, 0, 6, 0, name="AB")
         with self.assertRaises(ValueError):
-            self.canvas.create_perpendicular_from_point("Z", "AB")
+            self.canvas.drawable_manager.construction_manager.create_perpendicular_from_point("Z", "AB")
 
     def test_perpendicular_nonexistent_segment_raises(self) -> None:
         """Nonexistent segment name raises ValueError."""
         self.canvas.create_point(3, 5, name="P")
         with self.assertRaises(ValueError):
-            self.canvas.create_perpendicular_from_point("P", "nonexistent")
+            self.canvas.drawable_manager.construction_manager.create_perpendicular_from_point("P", "nonexistent")
 
     def test_perpendicular_from_point_on_the_line_raises(self) -> None:
         """A point on the segment's line (here far out, at a large scale) would give a zero-length segment."""
@@ -245,7 +245,7 @@ class TestConstructPerpendicularFromPoint(TestConstructionManager):
         pts_before = self._point_count()
         segs_before = self._segment_count()
         with self.assertRaisesRegex(ValueError, "lies on the line"):
-            self.canvas.create_perpendicular_from_point("P", "AB")
+            self.canvas.drawable_manager.construction_manager.create_perpendicular_from_point("P", "AB")
         self.assertEqual(self._point_count(), pts_before)
         self.assertEqual(self._segment_count(), segs_before)
 
@@ -253,7 +253,7 @@ class TestConstructPerpendicularFromPoint(TestConstructionManager):
         """Relative tolerance: a point 1e-7 off a segment of length 1e-6 is off its line."""
         self.canvas.create_segment(0, 0, 1e-6, 0, name="AB")
         self.canvas.create_point(5e-7, 1e-7, name="P")
-        result = self.canvas.create_perpendicular_from_point("P", "AB")
+        result = self.canvas.drawable_manager.construction_manager.create_perpendicular_from_point("P", "AB")
         self.assertAlmostEqual(result["foot"].y, 0.0)
 
     def test_zero_length_constructions_raise(self) -> None:
@@ -262,11 +262,11 @@ class TestConstructPerpendicularFromPoint(TestConstructionManager):
         self.canvas.create_point(3, 5, name="P")
         segs_before = self._segment_count()
         with self.assertRaises(ValueError):
-            self.canvas.create_perpendicular_bisector("AB", length=0)
+            self.canvas.drawable_manager.construction_manager.create_perpendicular_bisector("AB", length=0)
         with self.assertRaises(ValueError):
-            self.canvas.create_parallel_line("AB", "P", length=0)
+            self.canvas.drawable_manager.construction_manager.create_parallel_line("AB", "P", length=0)
         with self.assertRaises(ValueError):
-            self.canvas.create_angle_bisector("A", "B", "P", length=0)
+            self.canvas.drawable_manager.construction_manager.create_angle_bisector("A", "B", "P", length=0)
         self.assertEqual(self._segment_count(), segs_before)
 
     def test_create_segment_rejects_identical_endpoints(self) -> None:
@@ -284,7 +284,7 @@ class TestConstructAngleBisector(TestConstructionManager):
         self.canvas.create_point(0, 0, name="V")
         self.canvas.create_point(4, 0, name="A")
         self.canvas.create_point(0, 4, name="B")
-        bisector = self.canvas.create_angle_bisector("V", "A", "B")
+        bisector = self.canvas.drawable_manager.construction_manager.create_angle_bisector("V", "A", "B")
         # Direction from vertex should be (1/sqrt2, 1/sqrt2)
         dx = bisector.point2.x - bisector.point1.x
         dy = bisector.point2.y - bisector.point1.y
@@ -298,7 +298,7 @@ class TestConstructAngleBisector(TestConstructionManager):
         self.canvas.create_point(0, 0, name="V")
         self.canvas.create_point(4, 0, name="A")
         self.canvas.create_point(2, 2 * math.sqrt(3), name="B")  # 60 degrees
-        bisector = self.canvas.create_angle_bisector("V", "A", "B")
+        bisector = self.canvas.drawable_manager.construction_manager.create_angle_bisector("V", "A", "B")
         dx = bisector.point2.x - bisector.point1.x
         dy = bisector.point2.y - bisector.point1.y
         angle = math.atan2(dy, dx)
@@ -309,7 +309,7 @@ class TestConstructAngleBisector(TestConstructionManager):
         self.canvas.create_point(1, 1, name="V")
         self.canvas.create_point(5, 1, name="A")
         self.canvas.create_point(1, 5, name="B")
-        bisector = self.canvas.create_angle_bisector("V", "A", "B")
+        bisector = self.canvas.drawable_manager.construction_manager.create_angle_bisector("V", "A", "B")
         self.assertAlmostEqual(bisector.point1.x, 1.0, places=5)
         self.assertAlmostEqual(bisector.point1.y, 1.0, places=5)
 
@@ -318,7 +318,7 @@ class TestConstructAngleBisector(TestConstructionManager):
         self.canvas.create_point(0, 0, name="V")
         self.canvas.create_point(4, 0, name="A")
         self.canvas.create_point(0, 4, name="B")
-        bisector = self.canvas.create_angle_bisector("V", "A", "B", length=8.0)
+        bisector = self.canvas.drawable_manager.construction_manager.create_angle_bisector("V", "A", "B", length=8.0)
         dx = bisector.point2.x - bisector.point1.x
         dy = bisector.point2.y - bisector.point1.y
         actual_length = math.sqrt(dx**2 + dy**2)
@@ -329,7 +329,7 @@ class TestConstructAngleBisector(TestConstructionManager):
         self.canvas.create_point(0, 0, name="V")
         self.canvas.create_point(4, 0, name="A")
         self.canvas.create_point(-4, 0, name="B")
-        bisector = self.canvas.create_angle_bisector("V", "A", "B", length=2.0)
+        bisector = self.canvas.drawable_manager.construction_manager.create_angle_bisector("V", "A", "B", length=2.0)
         self.assertAlmostEqual(bisector.point1.x, 0.0)
         self.assertAlmostEqual(bisector.point1.y, 0.0)
         self.assertAlmostEqual(bisector.point2.x, 0.0)
@@ -341,19 +341,19 @@ class TestConstructAngleBisector(TestConstructionManager):
         self.canvas.create_point(0, 0, name="A")
         self.canvas.create_point(0, 4, name="B")
         with self.assertRaises(ValueError):
-            self.canvas.create_angle_bisector("V", "A", "B")
+            self.canvas.drawable_manager.construction_manager.create_angle_bisector("V", "A", "B")
 
     def test_bisector_nonexistent_point_raises(self) -> None:
         """Bisector with nonexistent point raises ValueError."""
         self.canvas.create_point(0, 0, name="V")
         self.canvas.create_point(4, 0, name="A")
         with self.assertRaises(ValueError):
-            self.canvas.create_angle_bisector("V", "A", "Z")
+            self.canvas.drawable_manager.construction_manager.create_angle_bisector("V", "A", "Z")
 
     def test_bisector_no_args_raises(self) -> None:
         """Bisector with neither points nor angle raises ValueError."""
         with self.assertRaises(ValueError):
-            self.canvas.create_angle_bisector()
+            self.canvas.drawable_manager.construction_manager.create_angle_bisector()
 
     def test_bisector_undo(self) -> None:
         """Undo should remove the bisector segment."""
@@ -361,7 +361,7 @@ class TestConstructAngleBisector(TestConstructionManager):
         self.canvas.create_point(4, 0, name="A")
         self.canvas.create_point(0, 4, name="B")
         count_before = self._segment_count()
-        self.canvas.create_angle_bisector("V", "A", "B")
+        self.canvas.drawable_manager.construction_manager.create_angle_bisector("V", "A", "B")
         self.assertEqual(self._segment_count(), count_before + 1)
         self.canvas.undo()
         self.assertEqual(self._segment_count(), count_before)
@@ -375,8 +375,8 @@ class TestConstructAngleBisector(TestConstructionManager):
         self.canvas.create_segment(0, 0, 4, 0)
         self.canvas.create_segment(0, 0, 0, 4)
         # Create the reflex (270-degree) angle
-        reflex = self.canvas.create_angle(0, 0, 4, 0, 0, 4, is_reflex=True)
-        bisector = self.canvas.create_angle_bisector(angle_name=reflex.name)
+        reflex = self.canvas.drawable_manager.angle_manager.create_angle(0, 0, 4, 0, 0, 4, is_reflex=True)
+        bisector = self.canvas.drawable_manager.construction_manager.create_angle_bisector(angle_name=reflex.name)
         # The reflex bisector should point into the third quadrant (negative x, negative y)
         dx = bisector.point2.x - bisector.point1.x
         dy = bisector.point2.y - bisector.point1.y
@@ -393,7 +393,7 @@ class TestConstructParallelLine(TestConstructionManager):
         """Parallel to horizontal segment through (0,5) should be horizontal at y=5."""
         self.canvas.create_segment(0, 0, 4, 0, name="AB")
         self.canvas.create_point(0, 5, name="P")
-        parallel = self.canvas.create_parallel_line("AB", "P")
+        parallel = self.canvas.drawable_manager.construction_manager.create_parallel_line("AB", "P")
         # Both endpoints should have y=5
         self.assertAlmostEqual(parallel.point1.y, 5.0, places=5)
         self.assertAlmostEqual(parallel.point2.y, 5.0, places=5)
@@ -402,7 +402,7 @@ class TestConstructParallelLine(TestConstructionManager):
         """Parallel to vertical segment through (5,0) should be vertical at x=5."""
         self.canvas.create_segment(0, 0, 0, 4, name="AB")
         self.canvas.create_point(5, 0, name="P")
-        parallel = self.canvas.create_parallel_line("AB", "P")
+        parallel = self.canvas.drawable_manager.construction_manager.create_parallel_line("AB", "P")
         # Both endpoints should have x=5
         self.assertAlmostEqual(parallel.point1.x, 5.0, places=5)
         self.assertAlmostEqual(parallel.point2.x, 5.0, places=5)
@@ -411,7 +411,7 @@ class TestConstructParallelLine(TestConstructionManager):
         """Parallel line should have the same slope as the original."""
         self.canvas.create_segment(0, 0, 4, 2, name="AB")
         self.canvas.create_point(0, 5, name="P")
-        parallel = self.canvas.create_parallel_line("AB", "P")
+        parallel = self.canvas.drawable_manager.construction_manager.create_parallel_line("AB", "P")
         # Original slope = 2/4 = 0.5
         orig_slope = 2.0 / 4.0
         par_dx = parallel.point2.x - parallel.point1.x
@@ -424,7 +424,7 @@ class TestConstructParallelLine(TestConstructionManager):
         """Parallel line should be centered on the specified point."""
         self.canvas.create_segment(0, 0, 4, 0, name="AB")
         self.canvas.create_point(2, 3, name="P")
-        parallel = self.canvas.create_parallel_line("AB", "P")
+        parallel = self.canvas.drawable_manager.construction_manager.create_parallel_line("AB", "P")
         mid_x = (parallel.point1.x + parallel.point2.x) / 2
         mid_y = (parallel.point1.y + parallel.point2.y) / 2
         self.assertAlmostEqual(mid_x, 2.0, places=5)
@@ -434,7 +434,7 @@ class TestConstructParallelLine(TestConstructionManager):
         """Parallel line should have the specified length."""
         self.canvas.create_segment(0, 0, 4, 0, name="AB")
         self.canvas.create_point(0, 5, name="P")
-        parallel = self.canvas.create_parallel_line("AB", "P", length=12.0)
+        parallel = self.canvas.drawable_manager.construction_manager.create_parallel_line("AB", "P", length=12.0)
         dx = parallel.point2.x - parallel.point1.x
         dy = parallel.point2.y - parallel.point1.y
         actual_length = math.sqrt(dx**2 + dy**2)
@@ -444,20 +444,20 @@ class TestConstructParallelLine(TestConstructionManager):
         """Parallel to nonexistent segment raises ValueError."""
         self.canvas.create_point(0, 5, name="P")
         with self.assertRaises(ValueError):
-            self.canvas.create_parallel_line("nonexistent", "P")
+            self.canvas.drawable_manager.construction_manager.create_parallel_line("nonexistent", "P")
 
     def test_parallel_nonexistent_point_raises(self) -> None:
         """Parallel through nonexistent point raises ValueError."""
         self.canvas.create_segment(0, 0, 4, 0, name="AB")
         with self.assertRaises(ValueError):
-            self.canvas.create_parallel_line("AB", "Z")
+            self.canvas.drawable_manager.construction_manager.create_parallel_line("AB", "Z")
 
     def test_parallel_undo(self) -> None:
         """Undo should remove the parallel segment."""
         self.canvas.create_segment(0, 0, 4, 0, name="AB")
         self.canvas.create_point(0, 5, name="P")
         count_before = self._segment_count()
-        self.canvas.create_parallel_line("AB", "P")
+        self.canvas.drawable_manager.construction_manager.create_parallel_line("AB", "P")
         self.assertEqual(self._segment_count(), count_before + 1)
         self.canvas.undo()
         self.assertEqual(self._segment_count(), count_before)
@@ -542,7 +542,7 @@ class TestConstructCircumcircle(TestConstructionManager):
         triangles = self.canvas.get_drawables_by_class_name("Triangle")
         self.assertTrue(len(triangles) > 0)
         tri_name = triangles[0].name
-        circle = self.canvas.create_circumcircle(triangle_name=tri_name)
+        circle = self.canvas.drawable_manager.construction_manager.create_circumcircle(triangle_name=tri_name)
         self.assertAlmostEqual(circle.radius, 2.5, places=3)
 
     def test_circumcircle_by_three_points(self) -> None:
@@ -550,7 +550,9 @@ class TestConstructCircumcircle(TestConstructionManager):
         self.canvas.create_point(0, 0, name="P")
         self.canvas.create_point(4, 0, name="Q")
         self.canvas.create_point(0, 3, name="R")
-        circle = self.canvas.create_circumcircle(p1_name="P", p2_name="Q", p3_name="R")
+        circle = self.canvas.drawable_manager.construction_manager.create_circumcircle(
+            p1_name="P", p2_name="Q", p3_name="R"
+        )
         self.assertAlmostEqual(circle.radius, 2.5, places=3)
 
     def test_circumcircle_collinear_raises(self) -> None:
@@ -559,12 +561,12 @@ class TestConstructCircumcircle(TestConstructionManager):
         self.canvas.create_point(1, 0, name="Q")
         self.canvas.create_point(2, 0, name="R")
         with self.assertRaises(ValueError):
-            self.canvas.create_circumcircle(p1_name="P", p2_name="Q", p3_name="R")
+            self.canvas.drawable_manager.construction_manager.create_circumcircle(p1_name="P", p2_name="Q", p3_name="R")
 
     def test_circumcircle_no_args_raises(self) -> None:
         """No arguments should raise ValueError."""
         with self.assertRaises(ValueError):
-            self.canvas.create_circumcircle()
+            self.canvas.drawable_manager.construction_manager.create_circumcircle()
 
     def test_circumcircle_undo(self) -> None:
         """Undo should remove the circumcircle."""
@@ -572,7 +574,7 @@ class TestConstructCircumcircle(TestConstructionManager):
         self.canvas.create_point(4, 0, name="Q")
         self.canvas.create_point(0, 3, name="R")
         count_before = self._circle_count()
-        self.canvas.create_circumcircle(p1_name="P", p2_name="Q", p3_name="R")
+        self.canvas.drawable_manager.construction_manager.create_circumcircle(p1_name="P", p2_name="Q", p3_name="R")
         self.assertEqual(self._circle_count(), count_before + 1)
         self.canvas.undo()
         self.assertEqual(self._circle_count(), count_before)
@@ -599,19 +601,19 @@ class TestConstructIncircle(TestConstructionManager):
     def test_incircle_right_triangle(self) -> None:
         """Incircle of 3-4-5 right triangle: inradius = (3+4-5)/2 = 1."""
         tri_name = self._create_triangle()
-        circle = self.canvas.create_incircle(tri_name)
+        circle = self.canvas.drawable_manager.construction_manager.create_incircle(tri_name)
         self.assertAlmostEqual(circle.radius, 1.0, places=3)
 
     def test_incircle_nonexistent_raises(self) -> None:
         """Nonexistent triangle name should raise ValueError."""
         with self.assertRaises(ValueError):
-            self.canvas.create_incircle("nonexistent")
+            self.canvas.drawable_manager.construction_manager.create_incircle("nonexistent")
 
     def test_incircle_undo(self) -> None:
         """Undo should remove the incircle."""
         tri_name = self._create_triangle()
         count_before = self._circle_count()
-        self.canvas.create_incircle(tri_name)
+        self.canvas.drawable_manager.construction_manager.create_incircle(tri_name)
         self.assertEqual(self._circle_count(), count_before + 1)
         self.canvas.undo()
         self.assertEqual(self._circle_count(), count_before)

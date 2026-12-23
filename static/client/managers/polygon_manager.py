@@ -35,6 +35,7 @@ from managers.polygon_type import PolygonType
 from managers.edit_policy import EditRule, get_drawable_edit_policy
 from itertools import combinations
 
+from managers.redraw import redraw_if_enabled
 from utils.geometry.geometry_utils import GeometryUtils
 from utils.geometry.points import points_orientation
 from utils.geometry.polygon_subtype_checks import (
@@ -51,7 +52,7 @@ if TYPE_CHECKING:
     from drawables.point import Point
     from drawables.segment import Segment
     from managers.drawable_dependency_manager import DrawableDependencyManager
-    from managers.drawable_manager_proxy import DrawableManagerProxy
+    from managers.drawable_manager import DrawableManager
     from managers.drawables_container import DrawablesContainer
     from managers.point_manager import PointManager
     from managers.segment_manager import SegmentManager
@@ -120,14 +121,14 @@ class PolygonManager(BaseDrawableManager):
         dependency_manager: "DrawableDependencyManager",
         point_manager: "PointManager",
         segment_manager: "SegmentManager",
-        drawable_manager_proxy: "DrawableManagerProxy",
+        drawable_manager: "DrawableManager",
     ) -> None:
         super().__init__(
             canvas,
             drawables_container,
             name_generator,
             dependency_manager,
-            drawable_manager_proxy,
+            drawable_manager,
         )
         self.point_manager: "PointManager" = point_manager
         self.segment_manager: "SegmentManager" = segment_manager
@@ -191,12 +192,11 @@ class PolygonManager(BaseDrawableManager):
         self.dependency_manager.analyze_drawable_for_dependencies(polygon)
 
         if extra_graphics:
-            self.drawable_manager.create_drawables_from_new_connections()
+            self.drawable_manager.polygon_manager.create_triangles_from_segments()
         # Set after the extra graphics, which may create polygons of their own.
         self.last_adjustment_notes = notes
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return polygon
 
@@ -218,8 +218,7 @@ class PolygonManager(BaseDrawableManager):
         self.canvas.undo_redo_manager.archive()
         self._apply_updates(polygon, pending_fields, new_color)
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return True
 
@@ -249,8 +248,7 @@ class PolygonManager(BaseDrawableManager):
         finally:
             undo_manager.resume_archiving()
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return bool(removed)
 
@@ -264,9 +262,9 @@ class PolygonManager(BaseDrawableManager):
         """
         # Remove any expression-based region colored areas that reference this polygon by name.
         polygon_name = getattr(target, "name", "")
-        if polygon_name and hasattr(self.drawable_manager, "delete_region_expression_colored_areas_referencing_name"):
+        if polygon_name:
             try:
-                self.drawable_manager.delete_region_expression_colored_areas_referencing_name(
+                self.drawable_manager.colored_area_manager.delete_region_expression_colored_areas_referencing_name(
                     polygon_name,
                     archive=False,
                 )

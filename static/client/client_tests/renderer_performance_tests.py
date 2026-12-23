@@ -172,7 +172,7 @@ def _populate_scene(
     mark("distributions")
     for dist_spec in spec.get("distributions", []):
         shade = dist_spec.get("shade")
-        canvas.plot_distribution(
+        canvas.drawable_manager.statistics_manager.plot_distribution(
             name=dist_spec.get("name"),
             representation=dist_spec.get("representation", "continuous"),
             distribution_params={"mean": dist_spec.get("mean", 0), "sigma": dist_spec.get("sigma", 1)},
@@ -183,7 +183,7 @@ def _populate_scene(
     mark("bars")
     for bars_spec in spec.get("bars", []):
         values = bars_spec.get("values", [])
-        canvas.plot_bars(
+        canvas.drawable_manager.statistics_manager.plot_bars(
             name=bars_spec.get("name"),
             values=values,
             labels_below=[str(index + 1) for index in range(len(values))],

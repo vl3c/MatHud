@@ -21,7 +21,7 @@ from drawables.bar import Bar
 if TYPE_CHECKING:
     from view.canvas import Canvas
     from managers.drawable_dependency_manager import DrawableDependencyManager
-    from managers.drawable_manager_proxy import DrawableManagerProxy
+    from managers.drawable_manager import DrawableManager
     from managers.drawables_container import DrawablesContainer
     from name_generator.drawable import DrawableNameGenerator
 
@@ -35,13 +35,13 @@ class BarManager:
         drawables_container: "DrawablesContainer",
         name_generator: "DrawableNameGenerator",
         dependency_manager: "DrawableDependencyManager",
-        drawable_manager_proxy: "DrawableManagerProxy",
+        drawable_manager: "DrawableManager",
     ) -> None:
         self.canvas = canvas
         self.drawables = drawables_container
         self.name_generator = name_generator
         self.dependency_manager = dependency_manager
-        self.drawable_manager = drawable_manager_proxy
+        self.drawable_manager = drawable_manager
 
     def get_bar_by_name(self, name: str) -> Optional[Bar]:
         if not name:

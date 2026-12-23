@@ -13,7 +13,7 @@ Key Features:
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, cast
 
 from drawables.graph import Graph
 from drawables.directed_graph import DirectedGraph
@@ -28,6 +28,8 @@ from managers.dependency_removal import (
     release_segment,
     remove_drawable_with_dependencies,
 )
+from managers.redraw import redraw_if_enabled
+from utils.graphs.graph_analyzer import GraphAnalyzer
 from utils.graphs.graph_layout import layout_vertices
 from utils.graphs.graph_utils import Edge, GraphUtils
 
@@ -38,7 +40,7 @@ if TYPE_CHECKING:
     from drawables.segment import Segment
     from managers.drawables_container import DrawablesContainer
     from managers.drawable_dependency_manager import DrawableDependencyManager
-    from managers.drawable_manager_proxy import DrawableManagerProxy
+    from managers.drawable_manager import DrawableManager
     from managers.point_manager import PointManager
     from managers.segment_manager import SegmentManager
     from managers.vector_manager import VectorManager
@@ -62,7 +64,7 @@ class GraphManager:
         point_manager: "PointManager",
         segment_manager: "SegmentManager",
         vector_manager: "VectorManager",
-        drawable_manager_proxy: "DrawableManagerProxy",
+        drawable_manager: "DrawableManager",
     ) -> None:
         self.canvas = canvas
         self.drawables = drawables
@@ -71,11 +73,49 @@ class GraphManager:
         self.point_manager = point_manager
         self.segment_manager = segment_manager
         self.vector_manager = vector_manager
-        self.drawable_manager = drawable_manager_proxy
+        self.drawable_manager = drawable_manager
 
     # ------------------------------------------------------------------
     # Public API
     # ------------------------------------------------------------------
+    def generate_graph(
+        self,
+        *,
+        name: Optional[str] = None,
+        graph_type: str = "graph",
+        vertices: Optional[List[Dict[str, Any]]] = None,
+        edges: Optional[List[Dict[str, Any]]] = None,
+        adjacency_matrix: Optional[List[List[float]]] = None,
+        directed: Optional[bool] = None,
+        root: Optional[str] = None,
+        layout: Optional[str] = None,
+        placement_box: Optional[Dict[str, float]] = None,
+        metadata: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Draw a graph from its vertices and edges (or an adjacency matrix) and return its state."""
+        state = self.build_graph_state(
+            name=name or "Graph",
+            graph_type=graph_type,
+            vertices=vertices or [],
+            edges=edges or [],
+            adjacency_matrix=adjacency_matrix,
+            directed=directed,
+            root=root,
+            layout=layout,
+            placement_box=placement_box,
+            metadata=metadata,
+        )
+        return cast(Dict[str, Any], self.create_graph(state).get_state())
+
+    def analyze_graph(
+        self, *, graph_name: str, operation: str, params: Optional[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
+        """Run a graph operation (shortest path, MST, ...) on a drawn graph."""
+        state = self.capture_state(graph_name)
+        if state is None:
+            return {"error": "Graph not found or spec missing"}
+        return cast(Dict[str, Any], GraphAnalyzer.analyze(state, operation, params))
+
     def create_graph(self, state: GraphState) -> Graph:
         self.canvas.undo_redo_manager.archive()
 
@@ -383,8 +423,8 @@ class GraphManager:
         finally:
             undo_manager.resume_archiving()
 
-        if removed and self.canvas.draw_enabled:
-            self.canvas.draw()
+        if removed:
+            redraw_if_enabled(self.canvas)
         return bool(removed)
 
     def _delete_graph_and_owned_drawables(self, graph: Graph) -> bool:

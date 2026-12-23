@@ -55,9 +55,9 @@ class TestPolygonManager(unittest.TestCase):
             create_segment=self._create_segment_mock,
             delete_segment=SimpleMock(),
         )
-        self.drawable_manager_proxy = SimpleMock(
-            name="DrawableManagerProxyMock",
-            create_drawables_from_new_connections=SimpleMock(),
+        self.drawable_manager = SimpleMock(
+            name="DrawableManagerMock",
+            polygon_manager=SimpleMock(create_triangles_from_segments=SimpleMock()),
         )
 
         self.polygon_manager = PolygonManager(
@@ -67,7 +67,7 @@ class TestPolygonManager(unittest.TestCase):
             dependency_manager=self.dependency_manager,
             point_manager=self.point_manager,
             segment_manager=self.segment_manager,
-            drawable_manager_proxy=self.drawable_manager_proxy,
+            drawable_manager=self.drawable_manager,
         )
 
     def _get_or_create_point(self, x: float, y: float, name: str = "") -> Point:

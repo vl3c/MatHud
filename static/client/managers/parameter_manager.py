@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Sequence,
 
 from expressions import compiled_expression
 from drawables.parameter import ANIMATION_REPEATS, Parameter, check_parameter_name, resolve_range
+from managers.redraw import redraw_if_enabled
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
@@ -477,5 +478,4 @@ class ParameterManager:
             undo_redo.archive()
 
     def _redraw(self) -> None:
-        if getattr(self.canvas, "draw_enabled", False):
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)

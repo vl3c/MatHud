@@ -42,6 +42,7 @@ from typing import TYPE_CHECKING, List, Optional, cast
 from drawables.vector import Vector
 from managers.base_drawable_manager import BaseDrawableManager
 from managers.dependency_removal import remove_drawable_with_dependencies
+from managers.redraw import redraw_if_enabled
 from utils.geometry.points import point_matches_coordinates
 
 if TYPE_CHECKING:
@@ -49,7 +50,7 @@ if TYPE_CHECKING:
     from drawables.point import Point
     from managers.drawables_container import DrawablesContainer
     from managers.drawable_dependency_manager import DrawableDependencyManager
-    from managers.drawable_manager_proxy import DrawableManagerProxy
+    from managers.drawable_manager import DrawableManager
     from managers.point_manager import PointManager
     from name_generator.drawable import DrawableNameGenerator
 
@@ -73,7 +74,7 @@ class VectorManager(BaseDrawableManager):
         name_generator: "DrawableNameGenerator",
         dependency_manager: "DrawableDependencyManager",
         point_manager: "PointManager",
-        drawable_manager_proxy: "DrawableManagerProxy",
+        drawable_manager: "DrawableManager",
     ) -> None:
         """
         Initialize the VectorManager.
@@ -84,14 +85,14 @@ class VectorManager(BaseDrawableManager):
             name_generator: Generator for drawable names
             dependency_manager: Manager for drawable dependencies
             point_manager: Manager for point drawables
-            drawable_manager_proxy: Proxy to the main DrawableManager
+            drawable_manager: The main DrawableManager
         """
         super().__init__(
             canvas,
             drawables_container,
             name_generator,
             dependency_manager,
-            drawable_manager_proxy,
+            drawable_manager,
         )
         self.point_manager: "PointManager" = point_manager
 
@@ -179,11 +180,10 @@ class VectorManager(BaseDrawableManager):
 
         # Handle extra graphics if requested
         if extra_graphics:
-            self.drawable_manager.create_drawables_from_new_connections()
+            self.drawable_manager.polygon_manager.create_triangles_from_segments()
 
         # Draw the vector
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return new_vector
 
@@ -229,8 +229,7 @@ class VectorManager(BaseDrawableManager):
         # Register with dependency manager
         self.dependency_manager.analyze_drawable_for_dependencies(new_vector)
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return new_vector
 
@@ -269,21 +268,19 @@ class VectorManager(BaseDrawableManager):
                 if removed and internal_segment is not None:
                     self.dependency_manager.remove_drawable(internal_segment)
 
-                # Redraw
-                if self.canvas.draw_enabled:
-                    self.canvas.draw()
+                redraw_if_enabled(self.canvas)
 
                 return bool(removed)
         return False
 
     def update_vector(
         self,
-        vector_name: str,
+        name: str,
         new_color: Optional[str] = None,
     ) -> bool:
-        vector = self.get_vector_by_name(vector_name)
+        vector = self.get_vector_by_name(name)
         if not vector:
-            raise ValueError(f"Vector '{vector_name}' was not found.")
+            raise ValueError(f"Vector '{name}' was not found.")
 
         if new_color is None:
             raise ValueError("Provide at least one property to update.")
@@ -295,7 +292,6 @@ class VectorManager(BaseDrawableManager):
         self.canvas.undo_redo_manager.archive()
         vector.update_color(sanitized_color)
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return True

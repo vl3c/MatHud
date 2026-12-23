@@ -12,7 +12,7 @@ class TestWorkspacePlotsRestore(unittest.TestCase):
 
     def test_canvas_state_omits_derived_plot_bars(self) -> None:
         canvas = Canvas(500, 500, draw_enabled=False)
-        canvas.plot_distribution(
+        canvas.drawable_manager.statistics_manager.plot_distribution(
             name="MyBars",
             representation="discrete",
             distribution_type="normal",
@@ -24,7 +24,7 @@ class TestWorkspacePlotsRestore(unittest.TestCase):
             fill_opacity=None,
             bar_count=5,
         )
-        canvas.plot_bars(
+        canvas.drawable_manager.statistics_manager.plot_bars(
             name="Poll",
             values=[10.0, 20.0, 5.0],
             labels_below=["A", "B", "C"],
@@ -48,7 +48,7 @@ class TestWorkspacePlotsRestore(unittest.TestCase):
 
     def test_bars_plot_state_omits_empty_base_fields(self) -> None:
         canvas = Canvas(500, 500, draw_enabled=False)
-        canvas.plot_bars(
+        canvas.drawable_manager.statistics_manager.plot_bars(
             name="Poll",
             values=[10.0, 20.0, 5.0],
             labels_below=["A", "B", "C"],
@@ -80,7 +80,7 @@ class TestWorkspacePlotsRestore(unittest.TestCase):
 
     def test_restore_workspace_rebuilds_plot_bars_and_supports_delete_plot(self) -> None:
         canvas1 = Canvas(500, 500, draw_enabled=False)
-        canvas1.plot_distribution(
+        canvas1.drawable_manager.statistics_manager.plot_distribution(
             name="MyPlot",
             representation="continuous",
             distribution_type="normal",
@@ -92,7 +92,7 @@ class TestWorkspacePlotsRestore(unittest.TestCase):
             fill_opacity=None,
             bar_count=None,
         )
-        canvas1.plot_distribution(
+        canvas1.drawable_manager.statistics_manager.plot_distribution(
             name="MyBars",
             representation="discrete",
             distribution_type="normal",
@@ -104,7 +104,7 @@ class TestWorkspacePlotsRestore(unittest.TestCase):
             fill_opacity=None,
             bar_count=5,
         )
-        canvas1.plot_bars(
+        canvas1.drawable_manager.statistics_manager.plot_bars(
             name="Poll",
             values=[10.0, 20.0, 5.0],
             labels_below=["A", "B", "C"],
@@ -138,9 +138,9 @@ class TestWorkspacePlotsRestore(unittest.TestCase):
             self.assertIn(f"Poll_bar_{i}", bar_names)
 
         # delete_plot should work after restore for all plot types.
-        self.assertTrue(canvas2.delete_plot("MyBars"))
-        self.assertTrue(canvas2.delete_plot("Poll"))
-        self.assertTrue(canvas2.delete_plot("MyPlot"))
+        self.assertTrue(canvas2.drawable_manager.statistics_manager.delete_plot("MyBars"))
+        self.assertTrue(canvas2.drawable_manager.statistics_manager.delete_plot("Poll"))
+        self.assertTrue(canvas2.drawable_manager.statistics_manager.delete_plot("MyPlot"))
 
         self.assertNotIn("MyBars", self._names_for_class(canvas2, "DiscretePlot"))
         self.assertNotIn("Poll", self._names_for_class(canvas2, "BarsPlot"))

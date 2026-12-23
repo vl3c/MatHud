@@ -27,12 +27,13 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional
 from drawables.piecewise_function import PiecewiseFunction
 from managers.dependency_removal import remove_drawable_with_dependencies
 from managers.edit_policy import DrawableEditPolicy, EditRule, get_drawable_edit_policy
+from managers.redraw import redraw_if_enabled
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
     from managers.drawables_container import DrawablesContainer
     from managers.drawable_dependency_manager import DrawableDependencyManager
-    from managers.drawable_manager_proxy import DrawableManagerProxy
+    from managers.drawable_manager import DrawableManager
     from name_generator.drawable import DrawableNameGenerator
 
 
@@ -45,7 +46,7 @@ class PiecewiseFunctionManager:
         drawables_container: "DrawablesContainer",
         name_generator: "DrawableNameGenerator",
         dependency_manager: "DrawableDependencyManager",
-        drawable_manager_proxy: "DrawableManagerProxy",
+        drawable_manager: "DrawableManager",
     ) -> None:
         """
         Initialize the PiecewiseFunctionManager.
@@ -55,13 +56,13 @@ class PiecewiseFunctionManager:
             drawables_container: The container for storing drawables
             name_generator: Generator for drawable names
             dependency_manager: Manager for drawable dependencies
-            drawable_manager_proxy: Proxy to the main DrawableManager
+            drawable_manager: The main DrawableManager
         """
         self.canvas: "Canvas" = canvas
         self.drawables: "DrawablesContainer" = drawables_container
         self.name_generator: "DrawableNameGenerator" = name_generator
         self.dependency_manager: "DrawableDependencyManager" = dependency_manager
-        self.drawable_manager: "DrawableManagerProxy" = drawable_manager_proxy
+        self.drawable_manager: "DrawableManager" = drawable_manager
         self.piecewise_function_edit_policy: Optional[DrawableEditPolicy] = get_drawable_edit_policy(
             "PiecewiseFunction"
         )
@@ -127,8 +128,7 @@ class PiecewiseFunctionManager:
 
         self.drawables.add(new_function)
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return new_function
 
@@ -169,21 +169,20 @@ class PiecewiseFunctionManager:
 
         removed = remove_drawable_with_dependencies(self.drawables, self.dependency_manager, pf)
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return bool(removed)
 
     def update_piecewise_function(
         self,
-        function_name: str,
+        name: str,
         new_color: Optional[str] = None,
     ) -> bool:
         """
         Update properties of an existing piecewise function.
 
         Args:
-            function_name: Name of the piecewise function to update
+            name: Name of the piecewise function to update
             new_color: Optional new color for the function
 
         Returns:
@@ -192,9 +191,9 @@ class PiecewiseFunctionManager:
         Raises:
             ValueError: If function not found or no valid updates provided
         """
-        pf = self.get_piecewise_function(function_name)
+        pf = self.get_piecewise_function(name)
         if not pf:
-            raise ValueError(f"Piecewise function '{function_name}' was not found.")
+            raise ValueError(f"Piecewise function '{name}' was not found.")
 
         pending_fields = self._collect_fields(new_color)
         self._validate_policy(list(pending_fields.keys()))
@@ -203,8 +202,7 @@ class PiecewiseFunctionManager:
         self.canvas.undo_redo_manager.archive()
         self._apply_updates(pf, pending_fields, new_color)
 
-        if self.canvas.draw_enabled:
-            self.canvas.draw()
+        redraw_if_enabled(self.canvas)
 
         return True
 

@@ -93,11 +93,11 @@ class TestGraphTools(unittest.TestCase):
         return result
 
     def _vertex_coords(self, graph_name: str) -> List[Tuple[float, float]]:
-        state = self.canvas.capture_graph_state(graph_name)
+        state = self.canvas.drawable_manager.graph_manager.capture_state(graph_name)
         return [(round(v.x, 9), round(v.y, 9)) for v in state.vertices]
 
     def _edge_weights(self, graph_name: str) -> List[Any]:
-        state = self.canvas.capture_graph_state(graph_name)
+        state = self.canvas.drawable_manager.graph_manager.capture_state(graph_name)
         return [(e.source, e.target, e.weight) for e in state.edges]
 
     def _weights(self, graph_name: str) -> List[float]:
@@ -124,12 +124,12 @@ class TestGraphTools(unittest.TestCase):
         self._graph(vertices=[_vertex("X", 2, 3), _vertex("Y", 6, 3)], edges=[_edge(0, 1)])
 
         self.assertEqual(len(self.canvas.get_drawables_by_class_name("Point")), 2)
-        self.assertIn("K", [v.id for v in self.canvas.capture_graph_state("G").vertices])
+        self.assertIn("K", [v.id for v in self.canvas.drawable_manager.graph_manager.capture_state("G").vertices])
 
     def test_explicit_coordinates_are_kept_when_other_vertices_are_laid_out(self) -> None:
         self._graph(vertices=[_vertex("A", 7, 9), _vertex("B"), _vertex("C")], edges=[_edge(0, 1), _edge(1, 2)])
 
-        state = self.canvas.capture_graph_state("G")
+        state = self.canvas.drawable_manager.graph_manager.capture_state("G")
         a = [v for v in state.vertices if v.id == "A"][0]
         self.assertEqual((a.x, a.y), (7.0, 9.0))
 
@@ -139,7 +139,7 @@ class TestGraphTools(unittest.TestCase):
             vertices=[_vertex("A", 0, 0), _vertex("B", 0, 0), _vertex("C", 5, 5)],
             edges=[_edge(0, 2), _edge(1, 2)],
         )
-        self.assertIsNone(self.canvas.get_graph("G"))
+        self.assertIsNone(self.canvas.drawable_manager.graph_manager.get_graph("G"))
 
     def test_grid_layout_keeps_components_apart(self) -> None:
         self._graph(
@@ -267,7 +267,7 @@ class TestGraphTools(unittest.TestCase):
         self._call("translate_object", name="G", x_offset=1, y_offset=2)
 
         self.assertEqual(sorted(self._vertex_coords("G")), [(1.0, 2.0), (1.0, 5.0), (5.0, 2.0)])
-        segment = self.canvas.get_graph("G").segments[0]
+        segment = self.canvas.drawable_manager.graph_manager.get_graph("G").segments[0]
         self.assertEqual(
             sorted([(segment.point1.x, segment.point1.y), (segment.point2.x, segment.point2.y)]),
             [(1.0, 2.0), (5.0, 2.0)],
@@ -292,7 +292,7 @@ class TestGraphTools(unittest.TestCase):
 
     def test_root_is_ignored_for_a_graph_that_is_not_a_tree(self) -> None:
         self._graph(root="Z", vertices=[_vertex("A", 0, 0), _vertex("B", 4, 0)], edges=[_edge(0, 1)])
-        self.assertIsNotNone(self.canvas.get_graph("G"))
+        self.assertIsNotNone(self.canvas.drawable_manager.graph_manager.get_graph("G"))
 
 
 if __name__ == "__main__":

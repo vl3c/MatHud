@@ -109,7 +109,7 @@ def _polygon_builder(sides: int, polygon_type: str) -> Callable[[Canvas], None]:
 def _build_curves(c: Canvas) -> None:
     circle = c.create_circle(0, -30, 5)
     c.create_ellipse(20, -30, 6, 3, rotation_angle=30)
-    c.create_circle_arc(
+    c.drawable_manager.arc_manager.create_circle_arc(
         point1_x=5,
         point1_y=-30,
         point2_x=0,
@@ -119,7 +119,7 @@ def _build_curves(c: Canvas) -> None:
         use_major_arc=False,
         extra_graphics=False,
     )
-    c.create_angle(40, -30, 45, -30, 40, -25)
+    c.drawable_manager.angle_manager.create_angle(40, -30, 45, -30, 40, -25)
     c.create_region_colored_area(circle_name=circle.name)
 
 
@@ -148,14 +148,14 @@ def _build_functions_and_areas(c: Canvas) -> None:
 
 
 def _build_plots(c: Canvas) -> None:
-    c.plot_distribution(
+    c.drawable_manager.statistics_manager.plot_distribution(
         name="Cont",
         representation="continuous",
         distribution_type="normal",
         distribution_params={"mean": 0.0, "sigma": 1.0},
         plot_bounds={"left_bound": -2.0, "right_bound": 2.0},
     )
-    c.plot_distribution(
+    c.drawable_manager.statistics_manager.plot_distribution(
         name="Disc",
         representation="discrete",
         distribution_type="normal",
@@ -163,7 +163,9 @@ def _build_plots(c: Canvas) -> None:
         plot_bounds={"left_bound": -2.0, "right_bound": 2.0},
         bar_count=4,
     )
-    c.plot_bars(name="Poll", values=[1.0, 2.0], labels_below=["a", "b"], x_start=60.0, y_base=60.0)
+    c.drawable_manager.statistics_manager.plot_bars(
+        name="Poll", values=[1.0, 2.0], labels_below=["a", "b"], x_start=60.0, y_base=60.0
+    )
     data_plots = c.drawable_manager.data_plot_manager
     # Small and large values: Brython's json.loads misreads some exponents on load
     data_plots.plot_histogram(name="Hist", data=[1e-05, 0.3, 0.3, 0.7, 1.0], bin_width=0.25, bin_start=0.0)
@@ -175,7 +177,7 @@ def _build_plots(c: Canvas) -> None:
 
 
 def _build_graphs(c: Canvas) -> None:
-    c.generate_graph(
+    c.drawable_manager.graph_manager.generate_graph(
         name="G1",
         graph_type="graph",
         vertices=[
@@ -191,7 +193,7 @@ def _build_graphs(c: Canvas) -> None:
         ],
         **_graph_kwargs(directed=False),
     )
-    c.generate_graph(
+    c.drawable_manager.graph_manager.generate_graph(
         name="D1",
         graph_type="dag",
         vertices=[
@@ -205,7 +207,7 @@ def _build_graphs(c: Canvas) -> None:
         ],
         **_graph_kwargs(directed=True),
     )
-    c.generate_graph(
+    c.drawable_manager.graph_manager.generate_graph(
         name="T1",
         graph_type="tree",
         vertices=[
@@ -312,7 +314,9 @@ class TestWorkspaceRoundTrip(unittest.TestCase):
 
     def _graph_vertex_names(self, graph_name: str) -> List[str]:
         # Vertex points in creation order (the name generator may rename requested names).
-        return [point.name for point in self.canvas.get_graph(graph_name)._isolated_points]
+        return [
+            point.name for point in self.canvas.drawable_manager.graph_manager.get_graph(graph_name)._isolated_points
+        ]
 
     def _analyze_graph(self, graph_name: str, operation: str, params: Any = None) -> Dict[str, Any]:
         # Analyze the manager-captured graph state (what the analyze_graph tool consumes).
@@ -323,7 +327,7 @@ class TestWorkspaceRoundTrip(unittest.TestCase):
     def test_restored_graphs_support_analysis(self) -> None:
         _build_graphs(self.canvas)
         start, goal, middle, isolated = self._graph_vertex_names("G1")
-        root_before = self.canvas.get_graph("T1").root
+        root_before = self.canvas.drawable_manager.graph_manager.get_graph("T1").root
         shortest_params = {"start": start, "goal": goal}
         expected_path = self._analyze_graph("G1", "shortest_path", shortest_params)
         expected_topo = self._analyze_graph("D1", "topological_sort")
@@ -335,9 +339,9 @@ class TestWorkspaceRoundTrip(unittest.TestCase):
         self.assertEqual(path, expected_path)
         self.assertEqual(self._analyze_graph("D1", "topological_sort"), expected_topo)
 
-        g1 = self.canvas.get_graph("G1")
-        d1 = self.canvas.get_graph("D1")
-        t1 = self.canvas.get_graph("T1")
+        g1 = self.canvas.drawable_manager.graph_manager.get_graph("G1")
+        d1 = self.canvas.drawable_manager.graph_manager.get_graph("D1")
+        t1 = self.canvas.drawable_manager.graph_manager.get_graph("T1")
         self.assertEqual(g1.get_class_name(), "UndirectedGraph")
         self.assertFalse(g1.directed)
         self.assertIn(isolated, g1.vertices.values(), "Isolated vertex should stay part of the graph")
@@ -350,7 +354,7 @@ class TestWorkspaceRoundTrip(unittest.TestCase):
 
     def test_legacy_graph_state_without_new_fields_restores_edges(self) -> None:
         _build_graphs(self.canvas)
-        root_before = self.canvas.get_graph("T1").root
+        root_before = self.canvas.drawable_manager.graph_manager.get_graph("T1").root
         state = self._saved_state(self.manager)
         for key in ("UndirectedGraphs", "DirectedGraphs", "Trees"):
             for item in state.get(key, []):
@@ -360,13 +364,13 @@ class TestWorkspaceRoundTrip(unittest.TestCase):
 
         self.manager._restore_workspace_state(state)
 
-        g1 = self.canvas.get_graph("G1")
-        d1 = self.canvas.get_graph("D1")
+        g1 = self.canvas.drawable_manager.graph_manager.get_graph("G1")
+        d1 = self.canvas.drawable_manager.graph_manager.get_graph("D1")
         self.assertIsNotNone(g1)
         self.assertIsNotNone(d1)
         self.assertEqual(len(g1.edges), 3)
         self.assertEqual(len(d1.edges), 2)
-        self.assertEqual(self.canvas.get_graph("T1").root, root_before)
+        self.assertEqual(self.canvas.drawable_manager.graph_manager.get_graph("T1").root, root_before)
 
     def test_restore_does_not_synthesize_triangles_from_segments(self) -> None:
         # Three connected segments without a saved Triangle must not gain one on reload.

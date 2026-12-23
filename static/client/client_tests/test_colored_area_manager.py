@@ -39,7 +39,15 @@ class TestColoredAreaManager(unittest.TestCase):
         self.dependency_manager = SimpleMock(name="DependencyManagerMock")
         self.dependency_manager.analyze_drawable_for_dependencies = SimpleMock(return_value=[])
         self.dependency_manager.remove_drawable = SimpleMock()
-        self.drawable_manager_proxy = SimpleMock(name="DrawableManagerProxyMock")
+        self.drawable_manager = SimpleMock(
+            name="DrawableManagerMock",
+            point_manager=SimpleMock(),
+            segment_manager=SimpleMock(),
+            circle_manager=SimpleMock(),
+            ellipse_manager=SimpleMock(),
+            polygon_manager=SimpleMock(),
+            function_manager=SimpleMock(),
+        )
 
         def get_segment_by_name(name: str) -> Optional[Segment]:
             for segment in self.drawables.Segments:
@@ -83,19 +91,19 @@ class TestColoredAreaManager(unittest.TestCase):
             self.drawables.add(point)
             return point
 
-        self.drawable_manager_proxy.get_segment_by_name = get_segment_by_name
-        self.drawable_manager_proxy.get_circle_by_name = get_circle_by_name
-        self.drawable_manager_proxy.get_ellipse_by_name = get_ellipse_by_name
-        self.drawable_manager_proxy.get_polygon_by_name = get_polygon_by_name
-        self.drawable_manager_proxy.get_function = get_function
-        self.drawable_manager_proxy.create_point = create_point
+        self.drawable_manager.segment_manager.get_segment_by_name = get_segment_by_name
+        self.drawable_manager.circle_manager.get_circle_by_name = get_circle_by_name
+        self.drawable_manager.ellipse_manager.get_ellipse_by_name = get_ellipse_by_name
+        self.drawable_manager.polygon_manager.get_polygon_by_name = get_polygon_by_name
+        self.drawable_manager.function_manager.get_function = get_function
+        self.drawable_manager.point_manager.create_point = create_point
 
         self.manager = ColoredAreaManager(
             canvas=self.canvas,
             drawables_container=self.drawables,
             name_generator=self.name_generator,
             dependency_manager=self.dependency_manager,
-            drawable_manager_proxy=self.drawable_manager_proxy,
+            drawable_manager=self.drawable_manager,
         )
 
     def _add_functions_area(self) -> FunctionsBoundedColoredArea:
@@ -197,7 +205,7 @@ class TestColoredAreaManager(unittest.TestCase):
         def fake_get_segment(name: str):
             return segments.get(name)
 
-        self.drawable_manager_proxy.get_segment_by_name = fake_get_segment
+        self.drawable_manager.segment_manager.get_segment_by_name = fake_get_segment
 
         area = self.manager.create_region_colored_area(
             polygon_segment_names=["AB", "BC", "CA"],
@@ -226,7 +234,7 @@ class TestColoredAreaManager(unittest.TestCase):
         def fake_get_segment(name: str):
             return segments.get(name)
 
-        self.drawable_manager_proxy.get_segment_by_name = fake_get_segment
+        self.drawable_manager.segment_manager.get_segment_by_name = fake_get_segment
 
         with self.assertRaises(ValueError):
             self.manager.create_region_colored_area(
@@ -240,12 +248,12 @@ class TestColoredAreaManager(unittest.TestCase):
         circle = Circle(circle_center, 5.0)
         chord = Segment(Point(5.0, 0.0, "P"), Point(-5.0, 0.0, "Q"))
 
-        self.drawable_manager_proxy.get_circle_by_name = lambda name: circle if name == circle.name else None
+        self.drawable_manager.circle_manager.get_circle_by_name = lambda name: circle if name == circle.name else None
 
         def fake_get_segment(name: str):
             return chord if name == chord.name else None
 
-        self.drawable_manager_proxy.get_segment_by_name = fake_get_segment
+        self.drawable_manager.segment_manager.get_segment_by_name = fake_get_segment
 
         area = self.manager.create_region_colored_area(
             circle_name=circle.name,
@@ -265,7 +273,7 @@ class TestColoredAreaManager(unittest.TestCase):
     def test_create_closed_shape_full_circle(self) -> None:
         circle_center = Point(0.0, 0.0, "O")
         circle = Circle(circle_center, 4.0)
-        self.drawable_manager_proxy.get_circle_by_name = lambda name: circle if name == circle.name else None
+        self.drawable_manager.circle_manager.get_circle_by_name = lambda name: circle if name == circle.name else None
 
         area = self.manager.create_region_colored_area(
             circle_name=circle.name,
@@ -316,7 +324,7 @@ class TestColoredAreaManager(unittest.TestCase):
     def test_create_closed_shape_invalid_polygon_loop(self) -> None:
         seg1 = Segment(Point(0.0, 0.0, "A"), Point(1.0, 0.0, "B"))
         seg2 = Segment(Point(2.0, 0.0, "C"), Point(3.0, 0.0, "D"))
-        self.drawable_manager_proxy.get_segment_by_name = lambda name: {"AB": seg1, "CD": seg2}.get(name)
+        self.drawable_manager.segment_manager.get_segment_by_name = lambda name: {"AB": seg1, "CD": seg2}.get(name)
 
         with self.assertRaises(ValueError):
             self.manager.create_region_colored_area(polygon_segment_names=["AB", "CD"])
@@ -324,8 +332,8 @@ class TestColoredAreaManager(unittest.TestCase):
     def test_create_colored_area_segment_function_swap(self) -> None:
         func = Function("sin(x)", name="f1")
         seg = Segment(Point(0.0, 0.0, "A"), Point(1.0, 1.0, "B"))
-        self.drawable_manager_proxy.get_function = lambda name: func if name == func.name else None
-        self.drawable_manager_proxy.get_segment_by_name = lambda name: seg if name == seg.name else None
+        self.drawable_manager.function_manager.get_function = lambda name: func if name == func.name else None
+        self.drawable_manager.segment_manager.get_segment_by_name = lambda name: seg if name == seg.name else None
 
         area = self.manager.create_colored_area(
             drawable1_name=seg.name,
@@ -343,8 +351,8 @@ class TestColoredAreaManager(unittest.TestCase):
         """left_bound/right_bound apply to a function-segment area as the tool schema says."""
         func = Function("x^2", name="f1")
         seg = Segment(Point(0.0, 0.0, "A"), Point(4.0, 0.0, "B"))
-        self.drawable_manager_proxy.get_function = lambda name: func if name == func.name else None
-        self.drawable_manager_proxy.get_segment_by_name = lambda name: seg if name == seg.name else None
+        self.drawable_manager.function_manager.get_function = lambda name: func if name == func.name else None
+        self.drawable_manager.segment_manager.get_segment_by_name = lambda name: seg if name == seg.name else None
 
         area = self.manager.create_colored_area(
             drawable1_name=func.name, drawable2_name=seg.name, left_bound=1, right_bound=3
@@ -369,7 +377,7 @@ class TestColoredAreaManager(unittest.TestCase):
     def test_create_colored_area_function_function(self) -> None:
         func1 = Function("x", name="f1")
         func2 = Function("x^2", name="f2")
-        self.drawable_manager_proxy.get_function = lambda name: {"f1": func1, "f2": func2}.get(name)
+        self.drawable_manager.function_manager.get_function = lambda name: {"f1": func1, "f2": func2}.get(name)
 
         area = self.manager.create_colored_area(drawable1_name="f1", drawable2_name="f2")
 
@@ -383,7 +391,7 @@ class TestColoredAreaManager(unittest.TestCase):
     def test_create_colored_area_segment_segment(self) -> None:
         seg1 = Segment(Point(0.0, 0.0, "A"), Point(1.0, 1.0, "B"))
         seg2 = Segment(Point(0.0, 1.0, "C"), Point(1.0, 2.0, "D"))
-        self.drawable_manager_proxy.get_segment_by_name = lambda name: {"AB": seg1, "CD": seg2}.get(name)
+        self.drawable_manager.segment_manager.get_segment_by_name = lambda name: {"AB": seg1, "CD": seg2}.get(name)
 
         area = self.manager.create_colored_area(drawable1_name="AB", drawable2_name="CD")
 
@@ -464,7 +472,7 @@ class TestColoredAreaManager(unittest.TestCase):
     def test_create_closed_shape_circle_full_defaults_resolution(self) -> None:
         center = Point(0.0, 0.0, "O")
         circle = Circle(center, 4.5)
-        self.drawable_manager_proxy.get_circle_by_name = lambda name: circle if name == circle.name else None
+        self.drawable_manager.circle_manager.get_circle_by_name = lambda name: circle if name == circle.name else None
 
         area = self.manager.create_region_colored_area(
             circle_name=circle.name,
@@ -485,7 +493,9 @@ class TestColoredAreaManager(unittest.TestCase):
     def test_create_closed_shape_ellipse_full(self) -> None:
         center = Point(1.0, -1.0, "H")
         ellipse = Ellipse(center, 6.0, 3.0, rotation_angle=15.0)
-        self.drawable_manager_proxy.get_ellipse_by_name = lambda name: ellipse if name == ellipse.name else None
+        self.drawable_manager.ellipse_manager.get_ellipse_by_name = lambda name: (
+            ellipse if name == ellipse.name else None
+        )
 
         area = self.manager.create_region_colored_area(
             ellipse_name=ellipse.name,
@@ -506,12 +516,14 @@ class TestColoredAreaManager(unittest.TestCase):
         ellipse = Ellipse(center, 5.0, 2.5, rotation_angle=30.0)
         chord = Segment(Point(0.0, 0.0, "P"), Point(1.0, 1.0, "Q"))
 
-        self.drawable_manager_proxy.get_ellipse_by_name = lambda name: ellipse if name == ellipse.name else None
+        self.drawable_manager.ellipse_manager.get_ellipse_by_name = lambda name: (
+            ellipse if name == ellipse.name else None
+        )
 
         def fake_get_segment(name: str):
             return chord if name == chord.name else None
 
-        self.drawable_manager_proxy.get_segment_by_name = fake_get_segment
+        self.drawable_manager.segment_manager.get_segment_by_name = fake_get_segment
 
         area = self.manager.create_region_colored_area(
             ellipse_name=ellipse.name,
@@ -547,7 +559,9 @@ class TestColoredAreaManager(unittest.TestCase):
 
         mock_module = ModuleType("utils.geometry.area_expression_evaluator")
         mock_module.AreaExpressionEvaluator = mock_evaluator
-        original_modules["utils.geometry.area_expression_evaluator"] = sys.modules.get("utils.geometry.area_expression_evaluator")
+        original_modules["utils.geometry.area_expression_evaluator"] = sys.modules.get(
+            "utils.geometry.area_expression_evaluator"
+        )
         sys.modules["utils.geometry.area_expression_evaluator"] = mock_module
 
         try:
@@ -565,7 +579,9 @@ class TestColoredAreaManager(unittest.TestCase):
             self.assertIn(area, self.drawables.ClosedShapeColoredAreas)
         finally:
             if original_modules.get("utils.geometry.area_expression_evaluator") is not None:
-                sys.modules["utils.geometry.area_expression_evaluator"] = original_modules["utils.geometry.area_expression_evaluator"]
+                sys.modules["utils.geometry.area_expression_evaluator"] = original_modules[
+                    "utils.geometry.area_expression_evaluator"
+                ]
 
     def test_create_region_from_expression_error_raises(self) -> None:
         import sys

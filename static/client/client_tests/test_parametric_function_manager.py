@@ -32,14 +32,14 @@ class TestParametricFunctionManager(unittest.TestCase):
         )
         self.dependency_manager = SimpleMock(name="DependencyManagerMock")
         self.dependency_manager.remove_drawable = SimpleMock()
-        self.proxy = SimpleMock(name="ProxyMock")
+        self.drawable_manager = SimpleMock(name="DrawableManagerMock")
 
         self.manager = ParametricFunctionManager(
             canvas=self.canvas,
             drawables=self.drawables,
             name_generator=self.name_generator,
             dependency_manager=self.dependency_manager,
-            proxy=self.proxy,
+            drawable_manager=self.drawable_manager,
         )
 
     def _add_parametric_function(

@@ -61,7 +61,7 @@ class TestAngle(unittest.TestCase):
             self.drawable_manager_segments[segment.name] = segment
 
         self.drawable_manager = SimpleMock(
-            get_segment_by_name=get_segment_by_name_mock,
+            segment_manager=SimpleMock(get_segment_by_name=get_segment_by_name_mock),
             add_segment=add_segment_mock,
             name_generator=self.name_generator,
         )
@@ -263,7 +263,7 @@ class TestAngle(unittest.TestCase):
             dependency_manager=dep_mgr,
             point_manager=SimpleMock(),
             segment_manager=SimpleMock(),
-            drawable_manager_proxy=self.drawable_manager,
+            drawable_manager=self.drawable_manager,
         )
         angle_manager.load_angles([state_non_reflex])
         self.assertTrue(len(angle_bucket) > 0)
@@ -300,7 +300,7 @@ class TestAngle(unittest.TestCase):
             dependency_manager=dep_mgr,
             point_manager=SimpleMock(),
             segment_manager=SimpleMock(),
-            drawable_manager_proxy=self.drawable_manager,
+            drawable_manager=self.drawable_manager,
         )
         angle_manager2.load_angles([state_reflex])
         self.assertTrue(len(angle_bucket2) > 0)
@@ -330,7 +330,7 @@ class TestAngle(unittest.TestCase):
             dependency_manager=SimpleMock(register_dependency=SimpleMock(return_value=None)),
             point_manager=SimpleMock(),
             segment_manager=SimpleMock(),
-            drawable_manager_proxy=self.drawable_manager,
+            drawable_manager=self.drawable_manager,
         )
         angle_manager3.load_angles([state])
         # No angle should have been added

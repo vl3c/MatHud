@@ -39,8 +39,8 @@ def largest(*values: float) -> float:
 def coincidence_tolerance(size: float, *coordinates: float) -> float:
     """How far apart two things may be and still be one: 1e-10 of the objects' size, plus the
     rounding of their coordinates (never a fraction of the coordinates themselves)."""
-    largest = max((abs(c) for c in coordinates), default=0.0)
-    return ON_OBJECT_TOLERANCE * size + ROUNDING_UNITS * EPS * largest
+    largest_coordinate = max((abs(c) for c in coordinates), default=0.0)
+    return ON_OBJECT_TOLERANCE * size + ROUNDING_UNITS * EPS * largest_coordinate
 
 
 def minus(p: Point2, q: Point2) -> Point2:
