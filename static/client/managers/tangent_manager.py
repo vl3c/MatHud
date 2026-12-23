@@ -27,6 +27,7 @@ from utils.calculus.local_shape import (
     JUMP,
     LocalShape,
     Vec,
+    graph_shape,
     local_shape,
     turns_where_velocity_vanishes,
     unit_vector,
@@ -114,7 +115,7 @@ def _refuse_corner_or_jump(what: str, where: str, shape: LocalShape) -> None:
         ValueError: At a corner or a jump
     """
     if shape.kind == JUMP:
-        raise ValueError(f"{what} jumps at {where}; there is no tangent or normal there")
+        raise ValueError(f"{what} breaks at {where} (a jump or a pole); there is no tangent or normal there")
     if shape.kind == CORNER and shape.before is not None and shape.after is not None:
         raise ValueError(
             f"{what} has a corner at {where} (slope {_slope_text(shape.before)} before it, "
@@ -297,7 +298,7 @@ class TangentManager:
                 f"above {MAX_TANGENT_MAGNITUDE:g}, next to the vertical asymptote at x={nearby_asymptote}"
             )
 
-        shape = local_shape(lambda value: (value, func.function(value)), x)
+        shape = graph_shape(func.function, x)
         _refuse_corner_or_jump(f"Function '{func.name}'", f"x={x}", shape)
         return _line_data((x, y), shape.cusp_direction or _direction_from_slope(slope), length)
 

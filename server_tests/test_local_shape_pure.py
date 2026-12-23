@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 import unittest
-from typing import Callable, Optional, Tuple
+from typing import Callable, Tuple
 
 from server_tests import python_path_setup  # noqa: F401
 from utils.calculus.local_shape import (
@@ -17,6 +17,7 @@ from utils.calculus.local_shape import (
     JUMP,
     SMOOTH,
     LocalShape,
+    graph_shape,
     local_shape,
     turns_where_velocity_vanishes,
 )
@@ -24,12 +25,12 @@ from utils.calculus.local_shape import (
 Real = Callable[[float], float]
 
 
-def _graph_shape(f: Real, x: float) -> LocalShape:
-    return local_shape(lambda value: (value, f(value)), x)
-
-
 def _curve_shape(x: Real, y: Real, t: float) -> LocalShape:
     return local_shape(lambda value: (x(value), y(value)), t)
+
+
+def _polar_shape(r: Real, theta: float) -> LocalShape:
+    return _curve_shape(lambda t: r(t) * math.cos(t), lambda t: r(t) * math.sin(t), theta)
 
 
 def _signed_square(value: float) -> float:
@@ -38,7 +39,7 @@ def _signed_square(value: float) -> float:
 
 class TestGraphs(unittest.TestCase):
     def assertKind(self, kind: str, f: Real, x: float) -> LocalShape:
-        shape = _graph_shape(f, x)
+        shape = graph_shape(f, x)
         self.assertEqual(shape.kind, kind, f"at x={x}")
         return shape
 
@@ -50,6 +51,7 @@ class TestGraphs(unittest.TestCase):
         self.assertKind(CORNER, lambda x: math.asin(math.sin(x)), math.pi / 2)
         self.assertKind(CORNER, lambda x: abs(x) + 1e9, 0)
         self.assertKind(CORNER, lambda x: 1e5 * abs(x - 2), 2)
+        self.assertKind(CORNER, lambda x: 1e7 * abs(x), 0)
         self.assertKind(CORNER, lambda x: 0.001 * abs(x) + x * x, 0)
         self.assertKind(CORNER, lambda x: abs(math.sin(x)), 3000 * math.pi)
 
@@ -76,6 +78,7 @@ class TestGraphs(unittest.TestCase):
             (lambda x: 5.0, 0),
             (_signed_square, 0),
             (lambda x: abs(x) ** 1.5, 0),
+            (lambda x: abs(x) ** 1.1, 0),
             (lambda x: 1e8 * x * x, 0),
             (lambda x: math.sqrt(x * x + 1e-12), 0),
             (lambda x: math.sin(1000 * x), 0.3),
@@ -84,6 +87,7 @@ class TestGraphs(unittest.TestCase):
             (math.tan, 1.5707),
             (lambda x: x**10, 10),
             (math.exp, 20),
+            (lambda x: 1 / math.sin(x), 1e5),
         )
         for index, (f, x) in enumerate(cases):
             with self.subTest(case=index):
@@ -94,7 +98,7 @@ class TestGraphs(unittest.TestCase):
             self.assertKind(SMOOTH, lambda x: math.copysign(abs(x) ** (1 / root), x), 0)
 
     def test_cusps_have_a_vertical_tangent(self) -> None:
-        for power in (1 / 3, 1 / 2, 2 / 3):
+        for power in (1 / 3, 1 / 2, 2 / 3, 0.9):
             shape = self.assertKind(CUSP, lambda x: abs(x) ** power, 0)
             assert shape.cusp_direction is not None
             self.assertAlmostEqual(abs(shape.cusp_direction[1]), 1.0)
@@ -103,6 +107,7 @@ class TestGraphs(unittest.TestCase):
         self.assertKind(JUMP, math.floor, 1)
         self.assertKind(JUMP, lambda x: x - math.floor(x), 3)
         self.assertKind(JUMP, lambda x: float((x > 0) - (x < 0)), 0)
+        self.assertKind(JUMP, lambda x: math.floor(3 * x), 0.33333334)
         self.assertKind(SMOOTH, math.floor, 1.5)
 
     def test_edge_of_the_domain_has_nothing_to_compare(self) -> None:
@@ -111,10 +116,16 @@ class TestGraphs(unittest.TestCase):
 
 
 class TestCurves(unittest.TestCase):
-    def assertKind(self, kind: str, x: Real, y: Real, t: float) -> Optional[Tuple[float, float]]:
-        shape = _curve_shape(x, y, t)
-        self.assertEqual(shape.kind, kind)
-        return shape.cusp_direction
+    def assertKind(self, kind: str, x: Real, y: Real, t: float) -> None:
+        self.assertEqual(_curve_shape(x, y, t).kind, kind)
+
+    def assertCusp(self, shape: LocalShape, degrees: float) -> None:
+        """The curve turns back along a line at this angle (0 to 180 degrees)."""
+        self.assertEqual(shape.kind, CUSP)
+        assert shape.cusp_direction is not None
+        ux, uy = shape.cusp_direction
+        angle = math.radians(degrees)
+        self.assertAlmostEqual(ux * math.sin(angle) - uy * math.cos(angle), 0.0, places=5)
 
     def test_corner_and_jump(self) -> None:
         self.assertKind(CORNER, abs, lambda t: t, 0)
@@ -123,20 +134,35 @@ class TestCurves(unittest.TestCase):
 
     def test_a_change_of_speed_alone_is_no_corner(self) -> None:
         self.assertKind(SMOOTH, lambda t: abs(t) + 2 * t, lambda t: abs(t) + 2 * t, 0)
+        self.assertKind(SMOOTH, lambda t: abs(t) + 2 * t, lambda t: (abs(t) + 2 * t) ** 2, 0)
 
-    def test_cusps(self) -> None:
-        astroid = self.assertKind(CUSP, lambda t: math.cos(t) ** 3, lambda t: math.sin(t) ** 3, 0)
-        assert astroid is not None
-        self.assertAlmostEqual(abs(astroid[0]), 1.0)
-        cycloid = self.assertKind(CUSP, lambda t: t - math.sin(t), lambda t: 1 - math.cos(t), 2 * math.pi)
-        assert cycloid is not None
-        self.assertAlmostEqual(abs(cycloid[1]), 1.0)
+    def test_polar_corners(self) -> None:
+        self.assertEqual(_polar_shape(lambda t: 1 + abs(math.sin(t)), 0).kind, CORNER)
+        square = _polar_shape(lambda t: 1 / max(abs(math.cos(t)), abs(math.sin(t))), math.pi / 4)
+        self.assertEqual(square.kind, CORNER)
+
+    def test_turning_back_at_the_pole_is_a_cusp(self) -> None:
+        """r = abs(...) passes the pole along one line, although its velocity changes at once."""
+        self.assertCusp(_polar_shape(lambda t: abs(math.sin(t)), 0), 0)
+        self.assertCusp(_polar_shape(lambda t: abs(math.sin(t)), math.pi), 0)
+        self.assertCusp(_polar_shape(lambda t: abs(math.cos(2 * t)), math.pi / 4), 45)
+        self.assertCusp(_polar_shape(lambda t: 2 * abs(math.cos(t)), 1.5707963), 90)
+        self.assertCusp(_polar_shape(lambda t: abs(1 + 2 * math.cos(t)), 2 * math.pi / 3), 120)
+
+    def test_retracing_a_curve_is_a_cusp(self) -> None:
+        for t in (math.pi, 3.1415927):
+            self.assertCusp(_curve_shape(math.cos, lambda s: abs(math.sin(s)), t), 90)
+
+    def test_stopping_at_a_point_is_no_jump(self) -> None:
+        """sin(π) is 1.2e-16, so max(0, sin(θ)) ends a rounding error away from the pole."""
+        self.assertEqual(_polar_shape(lambda t: max(0.0, math.sin(t)), math.pi).kind, SMOOTH)
 
     def test_corner_where_the_velocity_vanishes(self) -> None:
         def square(t: float) -> Tuple[float, float]:
             return _signed_square(math.cos(t)), _signed_square(math.sin(t))
 
-        for corner in (0, math.pi / 2, math.pi):
+        for corner in (0, math.pi / 2, math.pi, 2 * math.pi):
+            self.assertEqual(local_shape(square, corner).kind, SMOOTH)
             self.assertTrue(turns_where_velocity_vanishes(square, corner))
         self.assertTrue(turns_where_velocity_vanishes(lambda t: (t**3, abs(t) ** 3), 0))
         self.assertFalse(turns_where_velocity_vanishes(lambda t: (t**3, 2 * t**3), 0))

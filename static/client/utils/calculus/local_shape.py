@@ -4,12 +4,14 @@ A central difference averages the two sides of a point, so it gives abs(x) the s
 x = 0. Here the secants to each side are compared over three shrinking steps instead:
 
 - smooth: the two sides approach the same direction as the step shrinks;
-- corner: the difference between the two sides stays the same;
+- corner: the velocity changes by the same vector and the angle between the sides stays;
 - jump: the curve point stays away from its neighbours, however short the step;
 - cusp: the two sides approach the same line, but the curve turns back along it
-  (sqrt(abs(x)) at 0), so the line is the tangent.
+  (sqrt(abs(x)) at 0, or r = abs(sin(θ)) at the pole), so the line is the tangent.
 
-A graph y = f(x) is the curve (x, f(x)).
+A graph y = f(x) is the curve (x, f(x)). Where a curve comes to rest, as (t^2, t^3) does at
+t = 0, these steps are too short to tell and local_shape answers smooth;
+turns_where_velocity_vanishes looks for a corner there over longer steps.
 """
 
 from __future__ import annotations
@@ -33,15 +35,41 @@ _STEPS = (2e-7, 2e-6, 2e-5)
 # errors grow a hundredfold, and a corner's difference stays within this factor
 _STEADY_FACTOR = 2.0
 
+# Over one tenfold change of the step a corner's difference stays within this factor: the
+# curve's bend shows at the longer steps, a corner beside t at the shortest. The difference
+# of abs(x)^1.1, which is smooth, and of abs(x)^0.9, a cusp, changes by 1.26 each time.
+_STEADY_DECADE_FACTOR = 1.1
+
+# Over a tenfold shorter step the angle at a corner keeps at least this part of its size (a
+# corner beside t can halve it); a smooth curve's and most cusps' angle falls below it
+_KEPT_ANGLE = 0.4
+
+# A cusp's angle shrinks at least by this factor for a tenfold shorter step
+_CUSP_ANGLE_FACTOR = 0.9
+
 # A continuous curve comes closer as the step shrinks: over _STEPS even x^(1/7) halves its distance
 _JUMP_FACTOR = 1.25
+
+# Halvings of the shortest step that a jump must survive; a fast oscillation does not
+_JUMP_HALVINGS = 20
+
+# Distances below these parts of the step and of the coordinates are rounding, not a jump
+_ROUNDING_PER_STEP = 1e-6
+_ROUNDING_PER_COORDINATE = 1e-12
+
+# A side slower than this part of the other side's speed is at rest up to rounding
+_RESTING_SPEED_RATIO = 1e-8
 
 # Longer steps for a point where the velocity vanishes: over _STEPS a curve such as
 # (cos(t)*abs(cos(t)), sin(t)*abs(sin(t))) moves less than the rounding of its coordinates
 _VANISHING_VELOCITY_STEPS = (1e-4, 1e-3, 1e-2)
 
-# Sine of the smallest angle between the two sides that counts as a corner
-_MIN_CORNER_SINE = 1e-6
+# Sine of the smallest angle between the two sides that counts as a corner. A graph only needs
+# to rise above rounding: 1e6*abs(x) is steep, so its sides are nearly parallel. A curve that
+# retraces itself, such as (cos(t), abs(sin(t))) at π, shows an angle as large as the rounding
+# of t when t is written with a few digits.
+_MIN_GRAPH_CORNER_SINE = 1e-8
+_MIN_CURVE_CORNER_SINE = 1e-5
 
 
 class LocalShape(NamedTuple):
@@ -70,7 +98,14 @@ def unit_vector(vector: Vec) -> Optional[Vec]:
     return vector[0] / length, vector[1] / length
 
 
-def local_shape(position: Callable[[float], Any], t: float) -> LocalShape:
+def graph_shape(function: Callable[[float], float], x: float) -> LocalShape:
+    """The shape of the graph y = function(x) at x."""
+    return local_shape(lambda value: (value, function(value)), x, _MIN_GRAPH_CORNER_SINE)
+
+
+def local_shape(
+    position: Callable[[float], Any], t: float, min_corner_sine: float = _MIN_CURVE_CORNER_SINE
+) -> LocalShape:
     """The shape of the curve position(t) -> (x, y) at t.
 
     A curve that cannot be evaluated on both sides counts as smooth: there is nothing to compare.
@@ -82,18 +117,23 @@ def local_shape(position: Callable[[float], Any], t: float) -> LocalShape:
             return LocalShape(SMOOTH)
         secants.append(pair)
 
-    middle = secants[1]
-    before, after = unit_vector(middle.before), unit_vector(middle.after)
-    if _is_jump(secants):
+    if _is_jump(position, t, secants):
         return LocalShape(JUMP)
-    if before is None or after is None:
+    if _one_side_rests(secants[0]):
         return LocalShape(SMOOTH)
-    if _is_corner(secants, abs(_cross(before, after))):
-        return LocalShape(CORNER, before, after)
-    direction = _cusp_direction(secants)
+    befores = [unit_vector(pair.before) for pair in secants]
+    afters = [unit_vector(pair.after) for pair in secants]
+    sines: List[float] = []
+    for before, after in zip(befores, afters):
+        if before is None or after is None:
+            return LocalShape(SMOOTH)
+        sines.append(abs(_cross(before, after)))
+    if _is_corner(secants, sines, min_corner_sine):
+        return LocalShape(CORNER, befores[1], afters[1])
+    direction = _cusp_direction(secants, sines, min_corner_sine)
     if direction is not None:
-        return LocalShape(CUSP, before, after, direction)
-    return LocalShape(SMOOTH, before, after)
+        return LocalShape(CUSP, befores[1], afters[1], direction)
+    return LocalShape(SMOOTH, befores[1], afters[1])
 
 
 def turns_where_velocity_vanishes(position: Callable[[float], Any], t: float) -> bool:
@@ -110,7 +150,7 @@ def turns_where_velocity_vanishes(position: Callable[[float], Any], t: float) ->
         if before is None or after is None:
             return False
         sines.append(abs(_cross(before, after)))
-    return min(sines) >= _MIN_CORNER_SINE and _is_steady(sines, _STEADY_FACTOR)
+    return min(sines) >= _MIN_CURVE_CORNER_SINE and _is_steady(sines, _STEADY_FACTOR)
 
 
 def _secants_at(position: Callable[[float], Any], t: float, step: float) -> Optional[_Secants]:
@@ -130,34 +170,80 @@ def _secants_at(position: Callable[[float], Any], t: float, step: float) -> Opti
     return _Secants(before, after, math.hypot(x - left_x, y - left_y), math.hypot(right_x - x, right_y - y))
 
 
-def _is_jump(secants: List[_Secants]) -> bool:
+def _is_jump(position: Callable[[float], Any], t: float, secants: List[_Secants]) -> bool:
     """On one side the distance to the point stays the same as the step shrinks."""
-    return _is_steady([pair.distance_before for pair in secants], _JUMP_FACTOR) or _is_steady(
-        [pair.distance_after for pair in secants], _JUMP_FACTOR
+    step = _STEPS[0] * max(1.0, abs(t))
+    before = [pair.distance_before for pair in secants]
+    after = [pair.distance_after for pair in secants]
+    return (_is_steady(before, _JUMP_FACTOR) and _jumps_between(position, t - step, t)) or (
+        _is_steady(after, _JUMP_FACTOR) and _jumps_between(position, t, t + step)
     )
 
 
-def _is_corner(secants: List[_Secants], corner_sine: float) -> bool:
-    """The velocity changes by the same vector over every step, and not only in speed."""
-    if corner_sine < _MIN_CORNER_SINE:
+def _jumps_between(position: Callable[[float], Any], start: float, end: float) -> bool:
+    """Halve the range around the longest move: a jump keeps its size, a continuous move shrinks."""
+    try:
+        first, last = position(start), position(end)
+        distance = math.hypot(last[0] - first[0], last[1] - first[1])
+        size = max(abs(first[0]), abs(first[1]), abs(last[0]), abs(last[1]))
+        if distance <= _ROUNDING_PER_STEP * (end - start) + _ROUNDING_PER_COORDINATE * size:
+            return False
+        remaining = distance
+        for _ in range(_JUMP_HALVINGS):
+            middle_t = (start + end) / 2
+            middle = position(middle_t)
+            to_middle = math.hypot(middle[0] - first[0], middle[1] - first[1])
+            from_middle = math.hypot(last[0] - middle[0], last[1] - middle[1])
+            if to_middle >= from_middle:
+                end, last, remaining = middle_t, middle, to_middle
+            else:
+                start, first, remaining = middle_t, middle, from_middle
+        return remaining >= distance / 2
+    except Exception:
+        return False
+
+
+def _one_side_rests(pair: _Secants) -> bool:
+    """Whether the curve only arrives at the point or only leaves it, such as max(0, sin(θ)) at π."""
+    before, after = math.hypot(*pair.before), math.hypot(*pair.after)
+    return min(before, after) <= _RESTING_SPEED_RATIO * max(before, after)
+
+
+def _is_corner(secants: List[_Secants], sines: List[float], min_corner_sine: float) -> bool:
+    """The velocity changes by the same vector over every step, and the angle does not close."""
+    if min(sines[1], sines[2]) < min_corner_sine:
+        return False
+    if sines[0] < _KEPT_ANGLE * sines[1] or sines[1] < _KEPT_ANGLE * sines[2]:
         return False
     changes = [(pair.after[0] - pair.before[0], pair.after[1] - pair.before[1]) for pair in secants]
     if min(_dot(changes[0], changes[1]), _dot(changes[1], changes[2])) <= 0.0:
         return False
-    return _is_steady([math.hypot(change[0], change[1]) for change in changes], _STEADY_FACTOR)
+    sizes = [math.hypot(change[0], change[1]) for change in changes]
+    return _is_steady(sizes, _STEADY_FACTOR) and (
+        _is_steady(sizes[:2], _STEADY_DECADE_FACTOR) or _is_steady(sizes[1:], _STEADY_DECADE_FACTOR)
+    )
 
 
-def _cusp_direction(secants: List[_Secants]) -> Optional[Vec]:
-    """The common line of two sides that run opposite ways, more nearly so the shorter the step."""
-    sines: List[float] = []
+def _cusp_direction(secants: List[_Secants], sines: List[float], min_corner_sine: float) -> Optional[Vec]:
+    """The common line of two sides that run opposite ways, at once or more nearly so the shorter the step.
+
+    None as well where the velocity vanishes: rounding decides the directions there.
+    """
     for pair in secants:
-        before, after = unit_vector(pair.before), unit_vector(pair.after)
-        if before is None or after is None or _dot(before, after) >= 0.0:
+        if _dot(pair.before, pair.after) >= 0.0:
             return None
-        sines.append(abs(_cross(before, after)))
-        if len(sines) == 1:
-            direction = unit_vector((after[0] - before[0], after[1] - before[1]))
-    return direction if sines[0] < sines[1] < sines[2] else None
+    closing = sines[0] <= _CUSP_ANGLE_FACTOR * sines[1] and sines[1] <= _CUSP_ANGLE_FACTOR * sines[2]
+    if not closing and max(sines) >= min_corner_sine:
+        return None
+    shortest, longest = secants[0], secants[2]
+    if math.hypot(*shortest.before) < math.hypot(*longest.before) / _STEADY_FACTOR:
+        return None
+    if math.hypot(*shortest.after) < math.hypot(*longest.after) / _STEADY_FACTOR:
+        return None
+    before, after = unit_vector(shortest.before), unit_vector(shortest.after)
+    if before is None or after is None:
+        return None
+    return unit_vector((after[0] - before[0], after[1] - before[1]))
 
 
 def _is_steady(values: List[float], factor: float) -> bool:

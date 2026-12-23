@@ -309,13 +309,14 @@ class TestTangentAtCornersAndJumps(TestTangentManager):
 
     def test_jump_of_a_function(self) -> None:
         self.canvas.draw_function("floor(x)", "f1")
-        self.assertIn("jumps at x=1", self._refusal("f1", 1))
+        self.assertIn("breaks at x=1", self._refusal("f1", 1))
 
     def test_corners_of_parametric_and_polar_curves(self) -> None:
         self.canvas.draw_parametric_function("t", "abs(t)", "p1", t_min=-1, t_max=1)
         self.assertIn("corner at t=0", self._refusal("p1", 0))
         self.canvas.draw_parametric_function("cos(t)*abs(cos(t))", "sin(t)*abs(sin(t))", "p2")
-        self.assertIn("corner", self._refusal("p2", math.pi / 2))
+        for t in (0, math.pi / 2, math.pi, 2 * math.pi):
+            self.assertIn("corner", self._refusal("p2", t))
         self.canvas.drawable_manager.polar_function_manager.draw_polar_function("1 + abs(sin(theta))", name="r1")
         self.assertIn("corner at θ=0", self._refusal("r1", 0))
 
@@ -324,6 +325,26 @@ class TestTangentAtCornersAndJumps(TestTangentManager):
         segment = self.canvas.drawable_manager.tangent_manager.create_tangent_line("f1", -0.001)
         slope = (segment.point2.y - segment.point1.y) / (segment.point2.x - segment.point1.x)
         self.assertAlmostEqual(slope, -1.0, places=6)
+
+    def test_polar_curve_that_turns_back_at_the_pole_has_a_tangent(self) -> None:
+        manager = self.canvas.drawable_manager.tangent_manager
+        for expression, theta, slope in (
+            ("abs(sin(theta))", 0, 0.0),
+            ("abs(cos(2*theta))", math.pi / 4, 1.0),
+            ("max(0, sin(theta))", math.pi, 0.0),
+        ):
+            curve = self.canvas.drawable_manager.polar_function_manager.draw_polar_function(expression)
+            segment = manager.create_tangent_line(curve.name, theta)
+            drawn = (segment.point2.y - segment.point1.y) / (segment.point2.x - segment.point1.x)
+            self.assertAlmostEqual(drawn, slope, places=5, msg=expression)
+
+    def test_astroid_cusps_keep_their_tangent(self) -> None:
+        self.canvas.draw_parametric_function("cos(t)^3", "sin(t)^3", "p1")
+        manager = self.canvas.drawable_manager.tangent_manager
+        level = manager.create_tangent_line("p1", math.pi)
+        self.assertAlmostEqual(level.point1.y, level.point2.y, places=3)
+        upright = manager.create_tangent_line("p1", math.pi / 2)
+        self.assertAlmostEqual(upright.point1.x, upright.point2.x, places=3)
 
     def test_cusp_of_a_function_has_a_vertical_tangent(self) -> None:
         self.canvas.draw_function("sqrt(abs(x))", "f1")
