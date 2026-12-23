@@ -73,6 +73,33 @@ class TestGeneralRelation(_FollowingCase):
         self.assertTrue(answer["result"], answer)
         self.assertIn("The size of c1, c2 was kept.", answer["explanation"])
 
+    def test_typed_points_may_stay_while_a_slider_moves(self) -> None:
+        self.set("s", 3)
+        for name, x, y in (("P", 10, 0), ("Q", "10+s", 0), ("R", "10+s", "s"), ("S", 10, "s")):
+            self.ok("create_point", x=x, y=y, name=name)
+        answer = self.in_general("perpendicular", "segment", self.segment("P", "R"), self.segment("Q", "S"))
+        self.assertEqual(answer["result"], "only while fixed", answer)
+        self.assertEqual(answer["fixed"], ["P"])
+        self.assertIn("random places of s ", answer["explanation"])
+        self.assertIn("as long as P stays fixed", answer["explanation"])
+
+    def test_a_point_on_a_side_does_not_make_a_typed_right_angle_general(self) -> None:
+        for name, x, y in (("P", 10, 0), ("Q", 14, 0), ("R", 10, 3)):
+            self.ok("create_point", x=x, y=y, name=name)
+        self.ok("create_point_on_curve", curve_name=self.segment("Q", "R"), parameter=0.3, name="S")
+        answer = self.in_general("perpendicular", "segment", self.segment("P", "Q"), self.segment("P", "R"))
+        self.assertIs(answer["result"], False, answer)
+
+    def test_a_tangent_at_a_number_is_named(self) -> None:
+        self.ok("create_circle", center_x=10, center_y=0, radius=2, name="c1")
+        self.ok("create_point_on_curve", curve_name="c1", parameter=1, name="T")
+        self.ok("draw_tangent_line", curve_name="c1", parameter=1)
+        tangent = self.canvas.get_drawables_by_class_name("Segment")[-1].name
+        radius = self.segment(self.circle("c1").center.name, "T")
+        answer = self.in_general("perpendicular", "segment", radius, tangent)
+        self.assertFalse(answer["result"], answer)
+        self.assertIn("give both the same slider", answer["explanation"])
+
     def test_an_intersection_that_vanishes_on_the_way(self) -> None:
         """A line through one common point of two circles meets them in D and E; then FDE is similar to FPQ."""
         self.ok("create_circle", center_x=-2, center_y=0, radius=3, name="c1")
@@ -135,7 +162,8 @@ class TestGeneralRelation(_FollowingCase):
         self.canvas.create_segment(0, 0, 0, 3, name="PQ", extra_graphics=False)
         answer = self.in_general("auto", "segment", self.segment("D", "E"), self.segment("A", "F"))
         self.assertTrue(answer["result"], answer)
-        self.assertTrue(answer["explanation"].startswith("parallel, equal_length: holds in general"), answer)
+        self.assertTrue(answer["explanation"].startswith("parallel: holds in general"), answer)
+        self.assertEqual(answer["results"], {"parallel": True, "equal_length": True})
 
     def test_nothing_to_move_and_nothing_found(self) -> None:
         self.ok("draw_function", function_string="x^2", name="f")

@@ -234,7 +234,8 @@ _A_CHECK_RE = re.compile(
 _A_RELATION_RE = re.compile(
     r"\b(?:parallel|perpendicular|collinear|concurrent|concyclic|congruent|tangent|equidistant|midsegment)\b"
     r"|\b(?:triangles?|rectangles?)\b.*\bsimilar\b|\bequal(?:ly)?\s+(?:in\s+length|long)\b"
-    r"|\b(?:meet|intersect|cross|pass|go)\w*\b.*\b(?:(?:at|in|through)\s+(?:one|a|the)\s+(?:same\s+|single\s+|common\s+)?point|cent(?:er|re))\b"
+    r"|\b(?:meet|intersect|cross|pass|go)\w*\b.*\b(?:(?:at|in|through)\s+(?:one|a|the)\s+(?:same\s+|single\s+|common\s+)?point|\w*cent(?:er|re)|centroid)\b"
+    r"|\bbisects?\s+each\s+other\b"
     r"|\b(?:on|lie\s+on)\s+(?:one|the\s+same|a\s+common|a\s+single)\s+(?:straight\s+)?(?:line|circle)\b",
     re.IGNORECASE,
 )
