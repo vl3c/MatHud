@@ -24,7 +24,7 @@ from managers.sequence_plot_manager import SequencePlotManager
 from managers.plot_kinds import build_saved_plot, plot_kind
 from server.canvas_state_formatter import render_state
 from server.canvas_view_note import measure_shapes
-from server.tool_search_service import ToolSearchService
+from server.tool_search.service import ToolSearchService
 from utils.calculus.sequences import (
     CLASSIFY_STEPS,
     MAX_SEQUENCE_TERMS,

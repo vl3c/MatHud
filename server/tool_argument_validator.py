@@ -35,7 +35,7 @@ Canonicalization rules (applied when schema type is matched):
     - bool is NOT a number: True/False rejected for number/integer fields
 
 Developer guide for adding new tools:
-    1. Define the JSON schema in functions_definitions.py with "strict": True,
+    1. Define the JSON schema in server/tool_definitions/ with "strict": True,
        "additionalProperties": False, and explicit "required" array.
     2. The validator automatically picks up new schemas at import time.
     3. Add test cases to test_tool_argument_validator.py for the new tool.

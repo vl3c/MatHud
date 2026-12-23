@@ -24,7 +24,8 @@ _project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _project_root not in sys.path:
     sys.path.insert(0, _project_root)
 
-from server.tool_search_service import ToolSearchService, clear_search_cache
+from server.tool_search.result_cache import clear_search_cache
+from server.tool_search.service import ToolSearchService
 
 DATASET_PATH = Path("server_tests/data/tool_discovery_cases.yaml")
 

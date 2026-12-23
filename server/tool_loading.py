@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, cast
 
 from server.openai_api_base import OpenAIAPIBase
 from server.tool_argument_validator import ToolArgumentValidator
-from server.tool_search_service import DEFAULT_SEARCH_RESULTS
+from server.tool_search.service import DEFAULT_SEARCH_RESULTS
 
 if TYPE_CHECKING:
     from server.app_manager import MatHudFlask
@@ -55,7 +55,7 @@ def _intercept_search_tools(
     Returns:
         Filtered list of tool calls (only allowed tools).
     """
-    from server.tool_search_service import ToolSearchService
+    from server.tool_search.service import ToolSearchService
     from server.conversation.tool_set import ESSENTIAL_TOOLS
 
     search_calls = _find_search_tools_calls(tool_calls)
@@ -268,11 +268,11 @@ def _extract_injectable_tools(tool_call_results: str) -> Optional[List[Dict[str,
 
 def _resolve_tool_names(entries: List[Any]) -> List[Dict[str, Any]]:
     """The app's tool definitions for the tool names among a search result's entries."""
-    from server.tool_search_service import ToolSearchService
+    from server.tool_search.tool_index import TOOL_BY_NAME
 
     tools: List[Dict[str, Any]] = []
     for entry in entries:
-        tool = ToolSearchService.get_tool_by_name(entry) if isinstance(entry, str) else None
+        tool = TOOL_BY_NAME.get(entry) if isinstance(entry, str) else None
         if tool is not None:
             tools.append(cast(Dict[str, Any], tool))
     return tools

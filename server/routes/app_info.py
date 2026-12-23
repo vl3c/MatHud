@@ -54,7 +54,7 @@ def register(app: MatHudFlask) -> None:
         request cap cannot count).
         """
         from server.providers.openrouter_api import OpenRouterAPI, configured_max_retries
-        from server.tool_search_service import configured_search_mode
+        from server.tool_search.service import configured_search_mode
 
         return AppManager.make_response(
             data={

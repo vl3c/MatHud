@@ -8,7 +8,7 @@ MatHud is an interactive mathematical visualization tool that combines a drawing
 - This codebase is the prototype and foundation: a desktop and web app (Flask and Brython, 2D canvas) now; Android is the next platform, then glasses and VR. 3D comes to this app first. It may be rewritten in another language or stack on the way; `documentation/Roadmap.md` ("The path to the HUD") orders the steps.
 - Build the parts below so they can outlive this stack. They are the design a rewrite keeps:
   - AI-first operating model: the user states intent, the model calls tools, the canvas shows and verifies the result (next section).
-  - Tool contract: `server/functions_definitions.py` holds the JSON-schema tool definitions from which every provider's tool list is built; the model's whole vocabulary is defined here, independent of the UI.
+  - Tool contract: `server/tool_definitions/` holds the JSON-schema tool definitions, one file per category, and `server/functions_definitions.py` lists them; from that list every provider's tool list is built; the model's whole vocabulary is defined here, independent of the UI.
   - Math-only models: drawables in `static/client/drawables/` hold geometry and state (labels also keep a screen-space render mode), and renderers (`static/client/rendering/`, chosen by `factory.create_renderer`) turn them into screen primitives. A 3D, mobile or AR display is another renderer over the models (3D also needs 3D models, which do not exist yet).
   - Scene state for the model: `server/canvas_state_formatter.py` renders the canvas as compact text in every prompt and as `[canvas changes]` after each tool batch, so the model reasons over exact state rather than pixels.
   - Checked math: SymPy on the server (`server/sympy_cas.py`, `/api/cas`) is the only symbolic engine, with numeric checks of symbolic results in the client (`static/client/utils/cas/symbolic_checks.py`).
@@ -56,8 +56,8 @@ MatHud is an interactive mathematical visualization tool that combines a drawing
 - Coordinate Conversion: rectangular to polar and polar to rectangular transformations
 - Equation Solving: linear equations, quadratic equations, systems of equations (two-equation x/y systems report every intersection, found by substitution with numeric root checks), numeric solving for transcendental/nonlinear systems via multi-start Newton-Raphson (Gauss-Newton or minimum-norm steps for over/underdetermined systems)
 - Linear Algebra: matrix and vector arithmetic, transpose, inverse, determinant, dot/cross products, norms, traces, diagonal/identity/zeros/ones helpers, reshape/size queries, and grouped expressions evaluated via MathJS
-- Advanced Operations: 90+ AI tool definitions available in `server/functions_definitions.py` including canvas operations, geometric shape creation/deletion, mathematical operations, transformations, coordinate system management, and workspace management
-- Tool Discovery: `server/tool_search_service.py` provides fast local keyword/category search (hybrid mode by default) to select relevant tools per query without requiring an API call for every interaction
+- Advanced Operations: 90+ AI tool definitions in `server/tool_definitions/` including canvas operations, geometric shape creation/deletion, mathematical operations, transformations, coordinate system management, and workspace management
+- Tool Discovery: `server/tool_search/` provides fast local keyword/category search (hybrid mode by default) to select relevant tools per query without requiring an API call for every interaction
 
 ## Geometric Shape Management
 - Points: create, delete, translate points with coordinates and labels
@@ -211,10 +211,11 @@ server/
 ├── canvas_view_note.py                # "View note:" when what a tool batch drew cannot be seen
 ├── canvas_state_summarizer.py         # Summaries for the legacy json canvas format
 ├── token_estimation.py                # Token estimates for canvas budgets and telemetry
-├── tool_search_service.py             # search_tools discovery (local / api / hybrid)
+├── tool_search/                       # search_tools discovery: service.py (local / api / hybrid modes), local_search.py (word scores), intents/ (one file of ranking rules per topic, run in the order of intents/rules.py)
 ├── workspace_manager.py               # Server-side workspace file operations
 ├── log_manager.py                     # Application logging system
-├── functions_definitions.py           # 90+ AI function/tool definitions
+├── functions_definitions.py           # The list of all tools, in the order providers get them
+├── tool_definitions/                  # 90+ tool definitions, one file per category
 ├── ai_model.py                        # AI model configuration utilities
 ├── tool_argument_validator.py         # Checks and converts tool call arguments against the tool schemas
 ├── config.py                          # Centralized server-side constants
@@ -507,7 +508,7 @@ server_tests/
 - **`requirements.txt`**: Python dependencies (openai, flask, flask-session, cachelib, python-dotenv, selenium, requests, types-requests, mypy)
 - **`.env`**: Environment variables (provider API keys, auth flags, canvas/tool settings such as `MATHUD_CANVAS_FORMAT`) - create this in the project root
 - **`app.py`**: Main entry point including threaded server startup and graceful shutdown handling
-- **`server/functions_definitions.py`**: Defines 90+ AI functions with full JSON schema
+- **`server/tool_definitions/`**: Defines 90+ AI functions with full JSON schema, listed in `server/functions_definitions.py`
 - **`templates/index.html`**: Main HTML template with canvas, chat interface, AI model selector, and vision toggle
 
 ## Data Directories

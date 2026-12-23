@@ -13,7 +13,7 @@ from collections import Counter
 from typing import Set
 
 from server.functions_definitions import FUNCTIONS
-from server.tool_search_service import TOOL_CATEGORIES
+from server.tool_search.categories import TOOL_CATEGORIES
 from tools.tool_kinds import DRAWING_VALUE_TOOLS, META_TOOLS, UNDOABLE_TOOLS, VALUE_TOOLS
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

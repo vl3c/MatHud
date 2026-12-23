@@ -10,7 +10,7 @@ Adding a function:
        browser). Set ``mathjs`` when math.js knows it under another name and ``None`` when
        math.js lacks it; mark it ``python_only`` when MathUtils.evaluate must use Python.
     2. When ``described`` is true (the default), also name it in the hand-written
-       ``evaluate_expression`` description in ``server/functions_definitions.py``;
+       ``evaluate_expression`` description in ``server/tool_definitions/evaluation.py``;
        ``server_tests/test_expression_functions.py`` fails until both agree.
     3. Set ``sympy`` when ``server/sympy_cas.py`` accepts it (the same test checks the
        SymPy table).

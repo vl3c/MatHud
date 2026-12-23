@@ -316,7 +316,7 @@ class TestCallsWithoutIds(unittest.TestCase):
         for _ in self.CALLS:
             provider.messages.append({"role": "tool", "tool_call_id": "", "content": PLACEHOLDER})
 
-        with patch("server.tool_search_service.ToolSearchService") as service_class:
+        with patch("server.tool_search.service.ToolSearchService") as service_class:
             service_class.return_value.search_tools.return_value = [{"function": {"name": "create_circle"}}]
             with self.assertLogs("server.tool_loading", level="WARNING"):
                 kept = _intercept_search_tools(self.app, [dict(c) for c in self.CALLS], provider)

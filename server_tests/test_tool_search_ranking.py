@@ -8,11 +8,14 @@ offered when the query is about tests.
 
 from __future__ import annotations
 
-from typing import Dict, List, Optional
+from typing import List, Optional
 
 import pytest
 
-from server.tool_search_service import CONFIDENCE_THRESHOLD, ToolSearchService, clear_search_cache
+from server.tool_search.query import SearchQuery
+from server.tool_search.result_cache import clear_search_cache
+from server.tool_search.scores import Scores
+from server.tool_search.service import CONFIDENCE_THRESHOLD, ToolSearchService
 
 DESTRUCTIVE_PREFIXES = ("delete_", "clear_", "reset_")
 
@@ -102,10 +105,10 @@ def test_drop_a_perpendicular_is_not_a_delete(service: ToolSearchService) -> Non
 def test_confidence_is_best_raw_score_even_when_demoted(
     service: ToolSearchService, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def boost_delete_circle(query_tokens: List[str], scores: Dict[str, float], raw_query: str = "") -> None:
+    def boost_delete_circle(query: SearchQuery, scores: Scores) -> None:
         scores["delete_circle"] += 50.0
 
-    monkeypatch.setattr(ToolSearchService, "_apply_intent_boosts", staticmethod(boost_delete_circle))
+    monkeypatch.setattr("server.tool_search.local_search.INTENT_RULES", (boost_delete_circle,))
     names = _names(service, "show the circle")
     assert names[0] != "delete_circle"
     assert service._last_local_top_score >= 50.0

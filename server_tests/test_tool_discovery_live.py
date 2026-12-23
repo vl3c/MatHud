@@ -14,7 +14,10 @@ from server.ai_model import AIModel
 from server.functions_definitions import FUNCTIONS
 from server.conversation.tool_set import ESSENTIAL_TOOLS
 from server.providers import create_provider_instance, discover_providers
-from server.tool_search_service import ToolSearchService
+from server.tool_search.api_search import TOOL_SELECTOR_PROMPT, describe_tools
+from server.tool_search.service import ToolSearchService
+from server.tool_search.tool_index import TOOL_BY_NAME
+from server.tool_search.tool_name_parser import parse_tool_names
 
 pytestmark = pytest.mark.live_tool_discovery
 
@@ -102,8 +105,8 @@ def _search_ranked_names_with_model(
         provider_name = model.provider if model is not None else "unknown"
         return [], f"{provider_name} provider unavailable for tool discovery benchmark"
 
-    tool_descriptions = service.build_tool_descriptions()
-    prompt = service.TOOL_SELECTOR_PROMPT.format(
+    tool_descriptions = describe_tools()
+    prompt = TOOL_SELECTOR_PROMPT.format(
         tool_descriptions=tool_descriptions,
         query=query,
         max_results=max_results,
@@ -116,13 +119,13 @@ def _search_ranked_names_with_model(
         content = getattr(message_obj, "content", "") if message_obj is not None else ""
         if not isinstance(content, str):
             content = str(content)
-        tool_names = service._parse_tool_names(content)
+        tool_names = parse_tool_names(content)
 
         ranked = []
         for name in tool_names:
             if name in ESSENTIAL_TOOLS:
                 continue
-            tool = service.get_tool_by_name(name)
+            tool = TOOL_BY_NAME.get(name)
             if tool is None:
                 continue
             ranked.append(name)

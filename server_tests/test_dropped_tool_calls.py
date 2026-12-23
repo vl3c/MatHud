@@ -52,7 +52,7 @@ class TestDroppedToolCalls(unittest.TestCase):
     def _intercept(self, provider: Optional[OpenAIAPIBase] = None) -> List[Dict[str, Any]]:
         from server.tool_loading import _intercept_search_tools
 
-        with patch("server.tool_search_service.ToolSearchService") as service_class:
+        with patch("server.tool_search.service.ToolSearchService") as service_class:
             service = Mock()
             service.search_tools.return_value = [{"function": {"name": "create_circle"}}]
             service_class.return_value = service
@@ -104,7 +104,7 @@ class TestDroppedToolCalls(unittest.TestCase):
             _add_pending_turn(api)
         full_count = len(self.app.ai_api.tools)
 
-        with patch("server.tool_search_service.ToolSearchService") as service_class:
+        with patch("server.tool_search.service.ToolSearchService") as service_class:
             service_class.return_value.search_tools.return_value = [{"function": {"name": "create_circle"}}]
             result = _intercept_search_tools(self.app, [dict(c) for c in CALLS])
 
