@@ -62,7 +62,7 @@ class TestTaylorSympy(unittest.TestCase):
         # math.js rounds cos(h) to 1 - h^2/2 and 2^h to 1 + h*ln(2) near 0: still checked as right
         self.assertEqual(_taylor("(1-cos(x))/x^2", "0", 2)["polynomial"], "1/2 - x^2/24")
         self.assertEqual(_taylor("(e^x-1)/x", "0", 1)["polynomial"], "1 + x/2")
-        self.assertTrue(_taylor("(2^x-1)/x", "0", 1)["polynomial"].startswith("log(2)"))
+        self.assertTrue(_taylor("(2^x-1)/x", "0", 1)["polynomial"].startswith("ln(2)"))
 
     def test_exact_flat_and_refused(self) -> None:
         result = _taylor("x^3+2x", "1", 5)

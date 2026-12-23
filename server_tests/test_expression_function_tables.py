@@ -139,7 +139,6 @@ def _tables() -> Dict[str, Any]:
         "superscript_functions": sorted(ExpressionValidator._SUPERSCRIPT_FUNCTIONS),
         "inverse_functions": dict(sorted(ExpressionValidator._INVERSE_FUNCTIONS.items())),
         "call_aliases": dict(sorted(ef.CALL_ALIASES.items())),
-        "word_aliases": dict(sorted(ef.WORD_ALIASES.items())),
         "python_only_functions": sorted(ef.PYTHON_ONLY_NAMES),
     }
 
@@ -167,7 +166,7 @@ def _curve_values() -> Dict[str, List[str]]:
 
 def _alias_corpus() -> Dict[str, List[str]]:
     words = list(ef.CALL_ALIASES)
-    names = sorted(ExpressionValidator.ALLOWED_FUNCTIONS) + sorted(words) + ["ln"]
+    names = sorted(ExpressionValidator.ALLOWED_FUNCTIONS) + sorted(words)
     expressions = [context.replace("N", name) for name in names for context in _ALIAS_CONTEXTS]
     expressions.extend(_ALIAS_EXTRAS)
     return {expression: _fix_both(expression) for expression in expressions}
@@ -308,9 +307,9 @@ class TestExpressionFunctionTables(unittest.TestCase):
     def test_known_counts(self) -> None:
         # Sanity checks on the golden itself, so an empty or truncated file cannot pass
         tables = self.golden["tables"]
-        self.assertEqual(len(tables["allowed_functions"]), 85)
-        self.assertEqual(len(self.golden["namespaces"]["x"]), 87)
-        self.assertEqual(len(self.golden["namespaces"]["t"]), 44)
+        self.assertEqual(len(tables["allowed_functions"]), 86)
+        self.assertEqual(len(self.golden["namespaces"]["x"]), 88)
+        self.assertEqual(len(self.golden["namespaces"]["t"]), 45)
         self.assertGreater(len(self.golden["aliases"]), 1000)
         self.assertTrue(math.isclose(float(self.golden["namespaces"]["x"]["pi"][len("const:") :]), math.pi))
 

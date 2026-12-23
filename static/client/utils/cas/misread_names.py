@@ -31,10 +31,9 @@ def calculator_spellings() -> FrozenSet[str]:
 
 def _function_spellings() -> FrozenSet[str]:
     """Every spelling of a function (sin, ln, sine, gamma, max)."""
-    from expressions.expression_functions import BY_NAME, CALL_ALIASES, WORD_ALIASES
+    from expressions.expression_functions import BY_NAME, CALL_ALIASES
 
-    names: Set[str] = set(BY_NAME) | set(calculator_spellings()) | set(CALL_ALIASES) | set(WORD_ALIASES)
-    return frozenset(names)
+    return frozenset(BY_NAME) | calculator_spellings() | frozenset(CALL_ALIASES)
 
 
 def _callable_names() -> List[str]:

@@ -859,9 +859,9 @@
    "EXCEPTION ValueError",
    "EXCEPTION ValueError",
    "EXCEPTION ValueError",
-   "-0.6931471805599453",
+   "-0.3010299956639812",
    "0.0",
-   "1.0986122886681098"
+   "0.47712125471966244"
   ],
   "log10(x)": [
    "EXCEPTION ValueError",
@@ -1414,9 +1414,9 @@
    "EXCEPTION ValueError",
    "EXCEPTION ValueError",
    "EXCEPTION ValueError",
-   "-0.6931471805599453",
+   "-0.3010299956639812",
    "0.0",
-   "1.0986122886681098"
+   "0.47712125471966244"
   ],
   "max(t, -∞)": [
    "-2.5",

@@ -100,14 +100,14 @@ class InequalitySolver:
     def prepared(text: str) -> str:
         """text read the same way by SymPy and math.js: call aliases as their names (arctan(x)
         as atan(x)), bars as abs(), cas_input (after the bars, so ln|x| becomes
-        log(abs(x))), x(x+2) as x*(x+2), and (x-1)(x+2), (x+1)2 and (x-2)^2 (x+1) as products.
+        ln(abs(x))), x(x+2) as x*(x+2), and (x-1)(x+2), (x+1)2 and (x-2)^2 (x+1) as products.
         Calculator spellings (sin x, sinx, xe^x) are not rewritten; refuse_misspellings refuses
         them."""
-        from expressions.expression_functions import BY_NAME, CALL_ALIASES, replace_absolute_bars, replace_call_aliases
+        from expressions.expression_functions import BY_NAME, CALL_ALIASES, replace_absolute_bars, replace_aliases
 
         if not isinstance(text, str):
             raise ValueError("The expression must be given as text.")
-        prepared = replace_absolute_bars(replace_call_aliases(str(normalize_symbols(text))))
+        prepared = replace_absolute_bars(replace_aliases(str(normalize_symbols(text))))
         prepared = str(cas_input(prepared))
         prepared = insert_letter_call_products(prepared, list(BY_NAME) + list(CALL_ALIASES))
         return str(insert_implicit_products(prepared))

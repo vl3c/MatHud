@@ -30,6 +30,7 @@ CURVE_UNARY_SAMPLES: Dict[str, Sequence[float]] = {
     "cos": (0.3, -1.2),
     "tan": (0.3, -1.2),
     "sqrt": (2.5, 0.04),
+    "ln": (2.5, 0.3),
     "log10": (2.5, 300.0),
     "log2": (2.5, 0.3),
     "factorial": (0, 5),
@@ -67,11 +68,11 @@ BINARY_SAMPLES: Dict[str, Sequence[Tuple[float, float]]] = {
 
 # Aliases are matched as whole tokens; the same cases as server_tests/test_expression_functions.py, run through Brython's re
 ALIAS_CASES = {
-    "2ln(x) + sine(x)": "2log(x) + sin(x)",
-    "1e3ln(x)": "1e3log(x)",
-    "2.5e-3ln(x)": "2.5e-3log(x)",
-    "θ2ln(x)": "θ2log(x)",
-    "ln (x)": "log (x)",
+    "2ln(x) + sine(x)": "2ln(x) + sin(x)",
+    "1e3logarithm(x)": "1e3log(x)",
+    "2.5e-3logarithm(x)": "2.5e-3log(x)",
+    "θ2logarithm(x)": "θ2log(x)",
+    "ln (x)": "ln (x)",
     "hyperbolic sine(x) + 2square root(x)": "sinh(x) + 2sqrt(x)",
     "arcsine(x)*cosine(x)": "asin(x)*cos(x)",
     "std(x)+var(y)": "stdev(x)+variance(y)",

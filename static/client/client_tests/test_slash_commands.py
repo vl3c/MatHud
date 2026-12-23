@@ -109,7 +109,7 @@ class MockWorkspaceManager:
         return self.load_workspace(name)
 
     def snapshot_canvas_state(self) -> Dict[str, Any]:
-        return {"Points": [], "view": {"scale_factor": 25.0}}
+        return {"Points": [], "view": {"scale_factor": 25.0}, "notation": 2}
 
     def list_workspaces(self) -> str:
         return "workspace1, workspace2"

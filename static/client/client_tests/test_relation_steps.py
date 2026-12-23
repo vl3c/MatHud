@@ -68,10 +68,10 @@ class TestRelationSteps(unittest.TestCase):
 
     def test_what_mathjs_reads_otherwise(self) -> None:
         for steps, reason in (
-            (["log(x) = 2", "x = 100"], "write log10(...)"),
+            (["log(x) = 2", "x = e^2"], "write ln(...)"),
             (["x^3 = -8", "x = (-8)^(1/3)"], "write cbrt(...)"),
             (["x^(2/3) = 4", "x = ±8"], "write cbrt(x)"),
-            (["2*log(x) = 4", "log(x^2) = 4", "x^2 = 10^4", "x = ±100", "x = 100"], "write log10(...)"),
+            (["2*log(x) = 4", "log(x^2) = 4", "x^2 = e^4", "x = ±e^2", "x = e^2"], "write ln(...)"),
             (["x = 6170", "x = 6200"], "if it is, write ≈"),
             (["1/2x = 3", "x = 1/6"], "ambiguous"),
             (["sinx = 1/2", "x = pi/6"], "write sin(x)"),

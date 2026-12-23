@@ -127,7 +127,7 @@ class TestOperations(unittest.TestCase):
         self.assertEqual(compute_integral("cos(x)*e^(sin(x))", "x"), "exp(sin(x))")
         self.assertEqual(compute_integral("sqrt(1-x^2)", "x", "-1", "1"), "pi/2")
         self.assertEqual(compute_integral("e^(-x^2)", "x", "-Infinity", "Infinity"), "sqrt(pi)")
-        self.assertEqual(compute_integral("1/(x^2-1)", "x", "2", "3"), "-log(2)/2+log(3)/2")
+        self.assertEqual(compute_integral("1/(x^2-1)", "x", "2", "3"), "-ln(2)/2+ln(3)/2")
         self.assertIsNone(compute_integral("1/x", "x", "-Infinity", "-1"))  # SymPy: -Infinity + i*pi
 
     def test_piecewise_antiderivatives_are_written_with_sign(self) -> None:
@@ -189,9 +189,12 @@ class TestOperations(unittest.TestCase):
         self.assertEqual(compute_solve("1/x=-x", "x"), {"roots": ["-i", "i"]})
 
     def test_roots_with_parameters(self) -> None:
-        self.assertEqual(compute_solve("e^(k*x)=2", "x"), {"roots": ["log(2)/k"]})
-        self.assertEqual(compute_solve("A*e^(r*t)=B", "t"), {"roots": ["log(B/A)/r"]})
-        self.assertEqual(compute_solve("log(x)=a", "x"), {"roots": ["exp(a)"]})
+        self.assertEqual(compute_solve("e^(k*x)=2", "x"), {"roots": ["ln(2)/k"]})
+        self.assertEqual(compute_solve("A*e^(r*t)=B", "t"), {"roots": ["ln(B/A)/r"]})
+        self.assertEqual(compute_solve("ln(x)=a", "x"), {"roots": ["exp(a)"]})
+        self.assertEqual(compute_solve("log(x)=a", "x"), {"roots": ["10^a"]})
+        self.assertEqual(compute_solve("log(x^4)=y", "x"), {"roots": ["(10^y)^(1/4)", "-(10^y)^(1/4)"]})
+        self.assertEqual(compute_solve("log(x)=a-b/c", "x"), {"roots": ["10^(a-b/c)"]})
         self.assertEqual(compute_solve("x^2=a", "x"), {"roots": ["sqrt(a)", "-sqrt(a)"]})
         self.assertIsNone(compute_solve("sin(x)=a", "x"))  # periodic with a condition: not listed
 
@@ -203,12 +206,12 @@ class TestOperations(unittest.TestCase):
         self.assertEqual(compute_solve("P=V^2/R", "R"), {"roots": ["V^2/P"]})
         self.assertEqual(compute_solve("T=2*pi*sqrt(L/g)", "g"), {"roots": ["4*pi^2*L/T^2"]})
         self.assertEqual(compute_solve("sqrt(x)=a", "x"), {"roots": ["a^2"]})
-        self.assertEqual(compute_solve("a^x=b", "x"), {"roots": ["log(b)/log(a)"]})
-        self.assertEqual(compute_solve("P*(1+r)^t=A", "t"), {"roots": ["log(A/P)/log(r+1)"]})
+        self.assertEqual(compute_solve("a^x=b", "x"), {"roots": ["ln(b)/ln(a)"]})
+        self.assertEqual(compute_solve("P*(1+r)^t=A", "t"), {"roots": ["ln(A/P)/ln(r+1)"]})
         self.assertEqual(compute_solve("d=sqrt((x-1)^2+4)", "x"), {"roots": ["sqrt(d^2-4)+1", "1-sqrt(d^2-4)"]})
         self.assertEqual(compute_solve("abs(x)=a", "x"), {"roots": ["a", "-a"]})  # a ConditionSet on a
         self.assertIsNone(compute_solve("abs(x)=-a^2-1", "x"))  # its condition never holds
-        self.assertEqual(compute_solve("A=P*(1-r)^t", "t"), {"roots": ["log(A/P)/log(1-r)"]})
+        self.assertEqual(compute_solve("A=P*(1-r)^t", "t"), {"roots": ["ln(A/P)/ln(1-r)"]})
         self.assertEqual(compute_solve("sqrt(x)=a-5", "x"), {"roots": ["(a-5)^2"]})  # real roots for a >= 5
         self.assertIsNone(compute_solve("sqrt(x)=-a", "x"))  # a^2 fails at every positive a
         cubic = compute_solve("x^3+a*x=1", "x")
@@ -304,8 +307,8 @@ class TestEquivalent(unittest.TestCase):
             ("cos(x)^4 - sin(x)^4", "cos(2x)"),
             ("sec(x)^2 - 1", "tan(x)^2"),
             ("sqrt(2) + sqrt(3)", "sqrt(5 + 2*sqrt(6))"),
-            # for real x, sqrt(x)^2 is x and e^(2*log(x)) is x^2 (the numeric check notes the domain)
-            ("e^(2*log(x))", "x^2"),
+            # for real x, sqrt(x)^2 is x and e^(2*ln(x)) is x^2 (the numeric check notes the domain)
+            ("e^(2*ln(x))", "x^2"),
         ):
             with self.subTest(first=first, second=second):
                 self.assertEqual(self._verdict(first, second), ("equivalent", None))
@@ -670,7 +673,8 @@ class TestInequalities(unittest.TestCase):
             _ends(compute_solve_inequality("(x-1)/(x+2) > 0", "x")),
             [("-Infinity", "-2", False, False), ("1", "Infinity", False, False)],
         )
-        self.assertEqual(_ends(compute_solve_inequality("log(x) < 2", "x")), [("0", "exp(2)", False, False)])
+        self.assertEqual(_ends(compute_solve_inequality("ln(x) < 2", "x")), [("0", "exp(2)", False, False)])
+        self.assertEqual(_ends(compute_solve_inequality("log(x) < 2", "x")), [("0", "100", False, False)])
         self.assertEqual(_ends(compute_solve_inequality("sqrt(x-1) < 3", "x")), [("1", "10", True, False)])
 
     def test_points_empty_and_every_real(self) -> None:
@@ -842,7 +846,7 @@ class TestSummation(unittest.TestCase):
     def test_infinite_sums(self) -> None:
         for term, lower, value, decimal in (
             ("1/k^2", "1", "pi^2/6", "1.64493406684823"),
-            ("(-1)^(k+1)/k", "1", "log(2)", "0.693147180559945"),
+            ("(-1)^(k+1)/k", "1", "ln(2)", "0.693147180559945"),
             ("(-1)^k/(2k+1)", "0", "pi/4", "0.785398163397448"),
             ("1/factorial(k)", "0", "e", "2.71828182845905"),
             ("e^(-k)", "0", "e/(-1+e)", "1.58197670686933"),
@@ -866,7 +870,7 @@ class TestSummation(unittest.TestCase):
             ("3*r^(k-1)", "1", "3/(1-r)", "-1 < r < 1"),
             ("(x/2)^k", "0", "2/(2-x)", "-2 < x < 2"),
             ("k*x^k", "0", "x/(x-1)^2", "-1 < x < 1"),
-            ("x^k/k", "1", "-log(1-x)", "-1 <= x < 1"),
+            ("x^k/k", "1", "-ln(1-x)", "-1 <= x < 1"),
         ):
             with self.subTest(term=term):
                 result = compute_summation(term, "k", lower, "Infinity")

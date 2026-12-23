@@ -21,7 +21,7 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - A solution that rounds to the written number counts as rounded, also when the number came from a mistake that small. What only `≈` can settle is undecided: a whole number of two digits for a decimal (`x = 36` for 35.7), zeros at the end that may be rounded places (`6200` for 6170), and several new decimals that are no constant part of the steps before. A number rounded to digits the step before already has (`6.2/2.5 + 1.1` as `2.5 + 1.1`) is called wrong. When one of several rounded numbers matches no part of the steps before, a slip of one unit in its last digit passes. A one-digit whole number for a decimal is wrong without `≈`. After `≈` zeros at the end are rounded places too, so `A ≈ 50°` is accepted for 51°.
 - An equation true wherever it is defined can be read wrongly where the numbers over- or underflow or a logarithm meets 0: `e^(ln(x)) = x` to `x > 0` "loses" x = 0, and `ln(e^x) = x` to "all real numbers" is called wrong. A high power times something else (`(x-1)^20*(x-2) = 0`) can take seconds and find no solution.
 - Two numbers closer than 1e-7 (relative) are one solution: `ln(x+5) = 20` to `x = e^20` is equivalent, and `|x - 10^7| = 5` to one of its solutions is undecided. A power whose expanded coefficients pass 2^53 (`(x-2000)^5 = -1`) loses its small right side. A double root inside a logarithm is no gap in `ln(x^2-2x+1) < 0`.
-- `log` is the natural logarithm; a derivation that is right for base 10 is undecided, and the solutions of step 1 are still shown for the natural one.
+- `log` is the logarithm to base 10; a derivation that is right for the natural one is undecided (with a hint to write `ln`), and the solutions of step 1 are still shown for base 10.
 - `xy` against `x` and `y` is undecided (with a hint to write `x*y`) rather than read as a product.
 - Real cube roots of negatives follow math.js's principal root: `x^(1/3)` has no value for negative x (a step to `cbrt(x)` gets a domain note), and `(-8)^(1/3)` is not `-2`.
 - Not read yet: `x|x|`, `∛`, `½` and `log_2(8)` (in equations refused with the form to write).
@@ -99,7 +99,7 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - Maple's `sum(k^2, k=1..n)` gets a bare "Unknown function sum()" error.
 - `evaluate_expression`'s `summation` with an Infinity or symbolic bound gives a raw error rather than pointing to `simplify`, and `sin k` in its term is not read.
 - `k^10/2^k` to Infinity runs out of time and `1/(9k^2-1)` takes 5 s to find no closed form.
-- `summation(ln(k), k, 1, 10)` is given in decimals rather than as `log(3628800)`.
+- `summation(ln(k), k, 1, 10)` is given in decimals rather than as `ln(3628800)`.
 - Tool search ranks `simplify` first for "interior angles ... formula" and "resistors in series formula" prompts.
 - `summation(k^2/k, k, 0, n)` is given unchecked though the k = 0 term is 0/0.
 - `evaluate_expression`'s `summation` now refuses some terms main computed (`arcsin`/`arccos`/`arctan`, `k^(1/3)` at negative k, `k%`) and reads `1/2k` as (1/2)*k as main does.
@@ -384,7 +384,12 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 ## Expressions and drawing
 
 - `evaluate_expression` shows float noise, and `tan(pi/2)` gives 1.6e16 instead of saying that it is undefined.
-- `log(x)` is the natural logarithm everywhere, not base 10 as on calculators (a choice for V).
+- `log(x)` is base 10 since December 2026. A drawing saved before is converted when it is loaded (`log(x)` becomes `ln(x)`), but not the text of its labels, nor the chat saved with it, where an old `log` still means `ln`. Loading and `/import` say that they converted; a page reload does not.
+- The note that tells the AI the base goes with a result whose call or answer has `log(...)` written in it, not with one that only reads a plotted function by name (`f(5)` with f = log(x)).
+- SymPy's simplified form of a base 10 logarithm can come back in natural ones: `1/log(x)` as `ln(10)/ln(x)`, `sqrt(log(x))` as `sqrt(ln(x))/sqrt(ln(10))`. A `log(100)` in a limit or an integral is not worked out to 2.
+- `solve` gives a root beyond about 1e308 as `inf` (`log(x) = 400`).
+- `simplify(...)` written inside `evaluate_expression` reaches math.js's own `simplify`, whose `log` is natural: `simplify('log(e)')` gives 1.
+- `ln (x, 2)` with a space or a power before the base, in a drawing saved before December 2026, is not converted, and that object does not come back.
 - Only `draw_function` and the update tools refuse a color name CSS does not know; the other create tools take any text.
 - An angle's degree label stands far outside its arc for small angles.
 - An implicit curve is drawn over the visible view, so one that lies beyond the starting view (about -10 to 10) shows nothing until the user zooms out.

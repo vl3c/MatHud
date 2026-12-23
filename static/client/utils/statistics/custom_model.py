@@ -284,12 +284,11 @@ def _refuse_bare_e(source: str, tree: ast.AST) -> None:
 
 
 def _written_name(source: str, name: str) -> str:
-    """The spelling the user wrote for a function name the compiler renamed (ln for log)."""
+    """The spelling the user wrote for a function name the compiler renamed (arctan for atan)."""
     tokens = set(_NAME.findall(source))
     if name in tokens:
         return name
-    aliases = {**ef.CALL_ALIASES, **ef.WORD_ALIASES}
-    return next((alias for alias in sorted(tokens) if aliases.get(alias) == name), name)
+    return next((alias for alias in sorted(tokens) if ef.CALL_ALIASES.get(alias) == name), name)
 
 
 def _power_constants(tree: ast.AST, constants: Tuple[str, ...]) -> FrozenSet[str]:

@@ -260,7 +260,7 @@ class TestEquationSolving(unittest.TestCase):
     def test_solve_a_formula_for_a_variable(self) -> None:
         self.assertEqual(solve("R = V/I", "I"), "[V/R]")
         self.assertEqual(solve("T = 2*pi*sqrt(L/g)", "g"), "[4*pi^2*L/T^2]")
-        self.assertEqual(solve("a^x = b", "x"), "[log(b)/log(a)]")
+        self.assertEqual(solve("a^x = b", "x"), "[ln(b)/ln(a)]")
 
     def test_solve_reads_arc_names(self) -> None:
         self.assertEqual(solve("arctan(x) = 1", "x"), "[tan(1)]")

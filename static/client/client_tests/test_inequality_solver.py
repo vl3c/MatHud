@@ -239,7 +239,7 @@ class TestInequalitySolverSympy(unittest.TestCase):
             ("sech(x) = 0.5", None): "[-asech(1/2),asech(1/2)]",
             ("asinh(x) = 1", None): "[sinh(1)]",
             ("sin(x)/x = 0", "[1, 4]"): "[pi] (the roots in [1, 4])",
-            ("e^(x*ln(2)) = 8", None): "[log(8)/log(2)]",
+            ("e^(x*ln(2)) = 8", None): "[ln(8)/ln(2)]",
         }
         for (text, interval), expected in cases.items():
             self.assertEqual(_solve(text, interval), expected, f"{text} on {interval}")

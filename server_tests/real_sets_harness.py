@@ -2,7 +2,7 @@
 
 The browser evaluates with math.js; here compile_expression's Python evaluators stand in,
 with numpy float64 arithmetic so that an overflow is +-inf, inf - inf is NaN and 1/0 is inf
-as in math.js, and log, gamma, floor, ceil and sqrt as math.js has them (log(0) is
+as in math.js, and ln, log, gamma, floor, ceil and sqrt as math.js has them (log(0) is
 -Infinity; floor(1.999999999998) is 2; sqrt(-1) and (-2)^(1/2) are complex, so not real). The relations are InequalitySolver._relations' own; the seeds (the real roots of the
 polynomial parts) are found as InequalitySolver._seeds finds them, with the same expander
 (utils.algebra.polynomials) on a tree built from Python's ast instead of math.js's parse tree.
@@ -81,7 +81,7 @@ def _square_root(function: Callable[[float], float]) -> Callable[[float], float]
     return sqrt
 
 
-_GLOBALS.update({name: _logarithm(_GLOBALS[name]) for name in ("log", "log10", "log2") if name in _GLOBALS})
+_GLOBALS.update({name: _logarithm(_GLOBALS[name]) for name in ("ln", "log", "log10", "log2") if name in _GLOBALS})
 _GLOBALS.update({"gamma": _gamma, "floor": _floor, "ceil": _ceil, "sqrt": _square_root(_GLOBALS["sqrt"])})
 
 

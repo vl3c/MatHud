@@ -24,7 +24,7 @@ CARET_CASES: Dict[str, Tuple[str, str]] = {
     "tan^-1(1)": ("atan(1)", "atan(1)"),
     "sine^2(x)": ("sin(x)**2", "sin(x)^2"),
     "2sin^2(x)": ("2*sin(x)**2", "2*sin(x)^2"),
-    "ln^2(x)": ("log(x)**2", "log(x)^2"),
+    "ln^2(x)": ("ln(x)**2", "ln(x)^2"),
     "log^-1(x)": ("log(x)**(-1)", "log(x)^(-1)"),
     "sin^-2(x)": ("sin(x)**(-2)", "sin(x)^(-2)"),
     "sin ^ 2 (x)": ("sin(x)**2", "sin(x)^2"),
@@ -72,7 +72,8 @@ class TestCaretFunctionPowers(unittest.TestCase):
             "sin**2(x)": math.sin(0.5) ** 2,
             "sine^2(x)": math.sin(0.5) ** 2,
             "2sin^2(x)": 2 * math.sin(0.5) ** 2,
-            "log^-1(x)": 1 / math.log(0.5),
+            "log^-1(x)": 1 / math.log10(0.5),
+            "ln^-1(x)": 1 / math.log(0.5),
         }
         for expression, expected in cases.items():
             with self.subTest(expression=expression):
@@ -83,7 +84,7 @@ class TestCaretFunctionPowers(unittest.TestCase):
         from utils.cas.tool_input import cas_input
 
         self.assertEqual(cas_input("sin^2(x)"), "sin(x)^2")
-        self.assertEqual(cas_input("sin^-1(x) + ln^2(x)"), "asin(x) + log(x)^2")
+        self.assertEqual(cas_input("sin^-1(x) + ln^2(x)"), "asin(x) + ln(x)^2")
         self.assertEqual(ExpressionValidator.convert_caret_function_powers("x^2 + 1"), "x^2 + 1")
 
 
@@ -104,11 +105,11 @@ ALIAS_BAR_CASES: Dict[str, str] = {
 
 BAR_CASES: Dict[str, str] = {
     **ALIAS_BAR_CASES,
-    "ln|x|": "log(abs(x))",
+    "ln|x|": "ln(abs(x))",
     "sin|x|": "sin(abs(x))",
-    "2ln|x|": "2*log(abs(x))",
-    "ln |x|": "log (abs(x))",
-    "ln|x| + |x|ln|y|": "log(abs(x)) + abs(x)log(abs(y))",
+    "2ln|x|": "2*ln(abs(x))",
+    "ln |x|": "ln (abs(x))",
+    "ln|x| + |x|ln|y|": "ln(abs(x)) + abs(x)ln(abs(y))",
     # Unchanged: not after a one-argument function spelling
     "kiln|x|": "kilnabs(x)",
     "x|y|": "xabs(y)",
@@ -128,7 +129,7 @@ class TestAbsoluteBars(unittest.TestCase):
     def test_math_js_text_keeps_bars_until_the_math_js_boundary(self) -> None:
         import expressions.expression_functions as ef
 
-        self.assertEqual(ExpressionValidator.fix_math_expression("ln|x|"), "log|x|")
+        self.assertEqual(ExpressionValidator.fix_math_expression("ln|x|"), "ln|x|")
         cases = {
             "|x|": "abs(x)",
             "log|x|": "log(abs(x))",

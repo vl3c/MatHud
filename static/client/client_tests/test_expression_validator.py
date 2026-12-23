@@ -91,7 +91,9 @@ class TestExpressionValidator(unittest.TestCase):
             "sin(pi/2)": math.sin(math.pi / 2),
             "sqrt(16)": 4,
             "sqrt(-4)": "2i",
-            "log(e)": 1.0,
+            "ln(e)": 1.0,
+            "log(1000)": 3.0,
+            "log(8, 2)": 3.0,
             "cos(pi)": math.cos(math.pi),
             "tan(pi/4)": math.tan(math.pi / 4),
             "log10(100)": 2.0,
@@ -181,7 +183,8 @@ class TestExpressionValidator(unittest.TestCase):
             "cos(π/3)",
             "sqrt(16)",
             "tan(5)",
-            "log(e)",
+            "ln(e)",
+            "log(1000)",
             "log10(100)",
             "log2(8)",
             "factorial(3)",
@@ -210,12 +213,13 @@ class TestExpressionValidator(unittest.TestCase):
         expressions: Dict[str, Callable[[float], float]] = {
             "x^2": lambda x: x**2,
             "sin(x)": math.sin,
-            "log(x)": math.log,
+            "ln(x)": math.log,
+            "log(x)": math.log10,
             "log10(x)": math.log10,
             "sqrt(x)": math.sqrt,
             "exp(x)": math.exp,
             "tan(x)": math.tan,
-            "sin(pi/4) + cos(π/3) - tan(sqrt(16)) * log(e) / log10(100) + log2(8) * factorial(3) + asin(0.5) - acos(0.5) + atan(1) + sinh(1) - cosh(1) + tanh(0) + exp(1) - abs(-pi) + pow(2, 3)^2": lambda x: (
+            "sin(pi/4) + cos(π/3) - tan(sqrt(16)) * ln(e) / log(100) + log2(8) * factorial(3) + asin(0.5) - acos(0.5) + atan(1) + sinh(1) - cosh(1) + tanh(0) + exp(1) - abs(-pi) + pow(2, 3)^2": lambda x: (
                 82.09880526150872
             ),
         }

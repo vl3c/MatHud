@@ -1,7 +1,7 @@
 """Why a pair of steps is undecided rather than wrong: a spelling or a convention (check_steps).
 
 A step that differs from the one before may still be right as it was meant: log for the
-logarithm to base 10, degrees for radians, one solution of a trig equation in the interval
+natural logarithm, degrees for radians, one solution of a trig equation in the interval
 the problem had in mind, or a cube root of a negative number. ConventionDoubts looks for
 these after a difference is found and says what to write to settle it.
 """
@@ -12,6 +12,7 @@ import math
 import re
 from typing import Callable, Optional
 
+from expressions.expression_functions import with_natural_log
 from utils.cas.misread_names import glued_doubts
 from utils.cas.relation_input import Given, RelationStep, prepared_text, solutions_of
 from utils.cas.relation_readings import Clock, Unreadable
@@ -26,12 +27,11 @@ from utils.cas.solution_sets import (
     set_text,
     witness,
 )
+from utils.cas.step_records import NATURAL_LOG_DOUBT
 from utils.cas.step_relations import Statement, relations_of, with_parts
 
-_NATURAL_LOG = re.compile(r"(?<![A-Za-z_0-9])log\s*\(([^(),]|\([^(),]*\))*\)")
 # sin(30), tan(35.5): a plain number as the angle
 _ANGLE_NUMBER = re.compile(r"(?<![A-Za-z_0-9])((?:sin|cos|tan|sec|csc|cot)\s*\(\s*(\d+(?:\.\d+)?))\s*\)")
-_BASE_TEN = "log is the natural logarithm here, and the step is right for base 10; write log10(...)"
 _FRACTION_POWER = re.compile(r"\^\s*\(\s*-?\d+\s*/\s*\d*[13579]\s*\)")
 
 
@@ -70,7 +70,7 @@ class ConventionDoubts:
         return (
             self._one_turn_doubt(previous, step, found)
             or self._degree_doubt(previous, step, found)
-            or self._base_ten_doubt(previous, step)
+            or self._natural_log_doubt(previous, step, found)
             or self._constant_degrees_doubt(previous, step)
             or self._root_doubt(previous, step, found)
         )
@@ -99,15 +99,17 @@ class ConventionDoubts:
                 return f"{text} is read in radians, and would fit in degrees; write {text}°"
         return ""
 
-    def _base_ten_doubt(self, previous: RelationStep, step: RelationStep) -> str:
-        """log(x) = 2 to x = 100 is right for the logarithm to base 10; so is
-        log(x) + log(x-3) = 1 to x(x-3) = 10, though that adds a solution."""
-        return _BASE_TEN if self._right_when_read(previous, step, _with_base_ten, may_gain=True) else ""
+    def _natural_log_doubt(self, previous: RelationStep, step: RelationStep, found: Comparison) -> str:
+        """log(x) = 2 to x = e^2 is right for the natural logarithm; so is
+        log(x) + log(x-3) = 1 to x(x-3) = e, though that adds a solution. A step that only adds
+        one for base 10 too, log(x(x-3)) = 1, is not about the base."""
+        may_gain = bool(found.lost_from_reference)
+        return NATURAL_LOG_DOUBT if self._right_when_read(previous, step, with_natural_log, may_gain) else ""
 
     def reference_after(self, doubt: str, step: RelationStep) -> Optional[StepSet]:
         """What the steps after a doubt are compared with: the solutions of step, where the
-        derivation starts, for the logarithm to base 10 when that is the doubt; else None."""
-        return self._read(with_parts(step.written, _with_base_ten)) if doubt == _BASE_TEN else None
+        derivation starts, for the natural logarithm when that is the doubt; else None."""
+        return self._read(with_parts(step.written, with_natural_log)) if doubt == NATURAL_LOG_DOUBT else None
 
     def _constant_degrees_doubt(self, previous: RelationStep, step: RelationStep) -> str:
         """h = 50*tan(35) to h = 35.01 is right in degrees."""
@@ -168,10 +170,6 @@ def _ambiguous_division(step: RelationStep) -> str:
             except ValueError as error:
                 return str(error).rstrip(".")
     return ""
-
-
-def _with_base_ten(text: str) -> str:
-    return _NATURAL_LOG.sub(lambda match: "log10" + match.group(0)[3:], text)
 
 
 def _with_degrees(text: str) -> str:

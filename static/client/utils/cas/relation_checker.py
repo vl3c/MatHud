@@ -8,7 +8,7 @@ it. A verdict against a step always names a number that solves one step and not 
 
 After a wrong step the later ones are judged on their own: its solutions become the
 reference. What the difference may owe to a convention, not to a mistake (rounded decimals,
-log for log10, degrees, one turn of a trig equation), is said instead of called wrong.
+log for ln, degrees, one turn of a trig equation), is said instead of called wrong.
 """
 
 from __future__ import annotations
