@@ -45,6 +45,7 @@ from managers.dependency_removal import remove_drawable_with_dependencies
 from managers.redraw import redraw_if_enabled
 
 if TYPE_CHECKING:
+    from drawables.point import Point
     from view.canvas import Canvas
     from managers.drawables_container import DrawablesContainer
     from managers.drawable_dependency_manager import DrawableDependencyManager
@@ -140,16 +141,19 @@ class EllipseManager(BaseDrawableManager):
         Returns:
             Ellipse: The matching ellipse object, or None if not found
         """
-        ellipses = self.drawables.Ellipses
-        swapped_rotation = None if rotation_angle is None else float(rotation_angle) + 90
-        for ellipse in ellipses:
+        for ellipse in self.drawables.Ellipses:
             if ellipse.center.x != center_x or ellipse.center.y != center_y:
                 continue
-            if self._radii_match(ellipse, radius_x, radius_y) and self._rotation_matches(ellipse, rotation_angle):
-                return ellipse
-            if self._radii_match(ellipse, radius_y, radius_x) and self._rotation_matches(ellipse, swapped_rotation):
-                return ellipse
+            if self._has_shape(ellipse, radius_x, radius_y, rotation_angle):
+                return cast(Ellipse, ellipse)
         return None
+
+    def _has_shape(self, ellipse: Ellipse, radius_x: float, radius_y: float, rotation_angle: Optional[float]) -> bool:
+        """Whether the ellipse has these radii and this rotation, or the radii swapped and turned by 90 degrees."""
+        if self._radii_match(ellipse, radius_x, radius_y) and self._rotation_matches(ellipse, rotation_angle):
+            return True
+        swapped_rotation = None if rotation_angle is None else float(rotation_angle) + 90
+        return self._radii_match(ellipse, radius_y, radius_x) and self._rotation_matches(ellipse, swapped_rotation)
 
     @staticmethod
     def _radii_match(ellipse: Ellipse, radius_x: float, radius_y: float) -> bool:
@@ -187,6 +191,7 @@ class EllipseManager(BaseDrawableManager):
         color: Optional[str] = None,
         extra_graphics: bool = True,
         reuse_existing: bool = True,
+        center: Optional["Point"] = None,
     ) -> Ellipse:
         """
         Create an ellipse with the specified center, radii, and rotation angle.
@@ -213,6 +218,9 @@ class EllipseManager(BaseDrawableManager):
             reuse_existing (bool): Return an existing ellipse with the same centre, radii
                 and orientation instead of creating one (default: True); a workspace
                 restore passes False so every saved ellipse comes back
+            center (Point): The centre itself (a workspace restore knows which of several
+                points on one spot it is); without it the centre is found or made from
+                the coordinates and the name
 
         Raises:
             ValueError: If a custom name has characters other than those above, or a
@@ -232,15 +240,24 @@ class EllipseManager(BaseDrawableManager):
         self.canvas.undo_redo_manager.archive()
 
         # Check if the ellipse already exists
-        existing_ellipse = self.get_ellipse(center_x, center_y, radius_x, radius_y, rotation_angle)
-        if existing_ellipse and reuse_existing:
-            return existing_ellipse
+        center_hint = "" if custom_name else requested_name
+        found = self.point_manager.find_center(center_x, center_y, center_hint, min(radius_x, radius_y))
+        if reuse_existing:
+            for ellipse in self.drawables.Ellipses:
+                if found.is_center_of(ellipse, center_x, center_y) and self._has_shape(
+                    ellipse, radius_x, radius_y, rotation_angle
+                ):
+                    return cast(Ellipse, ellipse)
 
         # Extract point name from ellipse name
         point_names: List[str] = self.name_generator.split_point_names(requested_name, 1)
 
         # Create center point with the correct name
-        center = self.point_manager.create_point(center_x, center_y, point_names[0], extra_graphics=False)
+        center = (
+            center
+            or found.point
+            or self.point_manager.create_point(center_x, center_y, point_names[0], extra_graphics=False)
+        )
 
         # Create the ellipse (math-only)
         color_value = str(color).strip() if color is not None else ""

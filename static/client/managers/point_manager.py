@@ -34,15 +34,15 @@ Error Handling:
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Dict, List, Optional, cast
+from typing import TYPE_CHECKING, Dict, List, Optional, Sequence, Tuple, cast
 
 from drawables.point import Point
 from managers.redraw import redraw_if_enabled
 from utils.geometry.points import point_matches_coordinates
-from utils.geometry.segments import segment_has_end_point
 from managers.base_drawable_manager import BaseDrawableManager
 from managers.edit_policy import EditRule, translate_point_hint
-from managers.dependency_removal import get_polygon_segments, remove_drawable_with_dependencies
+from managers.dependency_removal import get_polygon_segments, is_on_canvas, remove_drawable_with_dependencies
+from managers.point_lookup import FoundPoint, find_points, points_at, smallest_side
 
 if TYPE_CHECKING:
     from drawables.drawable import Drawable
@@ -172,7 +172,7 @@ class PointManager(BaseDrawableManager):
 
         # Handle extra graphics - splits segments and creates connections
         if extra_graphics:
-            self.drawable_manager.segment_manager._split_segments_with_point(x, y)
+            self.drawable_manager.segment_manager._split_segments_with_point(new_point)
             self.drawable_manager.polygon_manager.create_triangles_from_segments()
 
         # Draw the point if draw_enabled is True
@@ -180,37 +180,57 @@ class PointManager(BaseDrawableManager):
 
         return new_point
 
-    def delete_point(self, x: float, y: float) -> bool:
-        """
-        Delete a point at the specified coordinates.
+    def find_points(
+        self,
+        coordinates: Sequence[Tuple[float, float]],
+        requested_name: Optional[str] = "",
+        size: Optional[float] = None,
+    ) -> List[FoundPoint]:
+        """The existing points a tool call means by these coordinates (see managers/point_lookup.py).
 
-        Finds and removes the point at the given coordinates, along with all
-        dependent geometric objects. Archives the state for undo functionality
-        and handles cascading deletion of dependent objects.
+        Args:
+            coordinates: Where the figure's points are to be
+            requested_name: The name asked for the figure, which can spell its points
+            size: The figure's size; by default its smallest side
+        """
+        reach = smallest_side(coordinates) if size is None else size
+        found: List[FoundPoint] = find_points(self.drawables.Points, coordinates, requested_name, reach)
+        return found
+
+    def find_center(self, x: float, y: float, requested_name: Optional[str], radius: float) -> FoundPoint:
+        """The existing point a call for a circle or an ellipse means by its centre."""
+        return self.find_points([(x, y)], requested_name, float(radius))[0]
+
+    def delete_point(self, x: float, y: float, name: Optional[str] = None) -> bool:
+        """
+        Delete a point at the specified coordinates, with everything that is built on it.
 
         Args:
             x (float): x-coordinate of the point to delete
             y (float): y-coordinate of the point to delete
+            name (str): The point's name; needed when several points are at the coordinates
 
         Returns:
             bool: True if the point was found and deleted, False otherwise
+
+        Raises:
+            ValueError: If the named point is not at the coordinates, or several points are and
+                no name says which
         """
-        point = self.get_point(x, y)
-        if not point:
-            return False
+        point = self._point_to_delete(x, y, name)
+        return point is not None and self.remove_point(point)
 
-        # Archive before deletion
-        self.canvas.undo_redo_manager.archive()
-
-        # Delete dependencies first
-        self._delete_point_dependencies(x, y)
-
-        # Now remove the point itself
-        removed = remove_drawable_with_dependencies(self.drawables, self.dependency_manager, point)
-
-        redraw_if_enabled(self.canvas)
-
-        return bool(removed)
+    def _point_to_delete(self, x: float, y: float, name: Optional[str]) -> Optional[Point]:
+        found = cast(List[Point], points_at(self.drawables.Points, x, y))
+        if name:
+            point = self.get_point_by_name(name)
+            if point is not None and not any(other is point for other in found):
+                raise ValueError(f"Point '{name}' is at ({point.x:g}, {point.y:g}), not at ({x:g}, {y:g}).")
+            return point
+        if len(found) > 1:
+            names = ", ".join(point.name for point in found)
+            raise ValueError(f"Points {names} are all at ({x:g}, {y:g}); give the name of the one to delete.")
+        return found[0] if found else None
 
     def delete_point_by_name(self, name: str) -> bool:
         """
@@ -226,27 +246,32 @@ class PointManager(BaseDrawableManager):
             bool: True if the point was found and deleted, False otherwise
         """
         point = self.get_point_by_name(name)
-        if not point:
-            return False
+        return point is not None and self.remove_point(point)
 
-        return self.delete_point(point.x, point.y)
+    def remove_point(self, point: Point) -> bool:
+        """Delete this point and everything built on it; other points on the same spot stay."""
+        self.canvas.undo_redo_manager.archive()
+        self._delete_point_dependencies(point)
+        removed = remove_drawable_with_dependencies(self.drawables, self.dependency_manager, point)
+        redraw_if_enabled(self.canvas)
+        return bool(removed)
 
-    def _delete_point_dependencies(self, x: float, y: float) -> None:
-        """Delete everything built on the point at (x, y), dependents before what they stand on."""
-        point = self.get_point(x, y)
-        if point:
-            self._delete_angles_and_arcs_on(point)
-        self._delete_polygons_with_vertex(x, y)
-        self._delete_segments_ending_at(x, y)
+    def _delete_point_dependencies(self, point: Point) -> None:
+        """Delete everything built on the point, dependents before what they stand on."""
+        self._delete_angles_and_arcs_on(point)
+        self._delete_polygons_with_vertex(point)
+        for segment in [s for s in self.drawables.Segments if s.point1 is point or s.point2 is point]:
+            # Deleting an earlier segment can take this one along (its split parts).
+            if is_on_canvas(self.drawables, segment):
+                self.drawable_manager.segment_manager.remove_segment(segment)
         for vector in self.drawables.Vectors.copy():
-            if segment_has_end_point(vector.segment, x, y):
-                origin, tip = vector.segment.point1, vector.segment.point2
-                self.drawable_manager.vector_manager.delete_vector(origin.x, origin.y, tip.x, tip.y)
+            if vector.origin is point or vector.tip is point:
+                self.drawable_manager.vector_manager.remove_vector(vector)
         for circle in self.drawables.Circles.copy():
-            if point_matches_coordinates(circle.center, x, y):
+            if circle.center is point:
                 self.drawable_manager.circle_manager.delete_circle(circle.name)
         for ellipse in self.drawables.Ellipses.copy():
-            if point_matches_coordinates(ellipse.center, x, y):
+            if ellipse.center is point:
                 self.drawable_manager.ellipse_manager.delete_ellipse(ellipse.name)
 
     def _delete_angles_and_arcs_on(self, point: Point) -> None:
@@ -258,10 +283,10 @@ class PointManager(BaseDrawableManager):
             elif class_name == "CircleArc":
                 self.drawable_manager.arc_manager.delete_circle_arc(child.name)
 
-    def _delete_polygons_with_vertex(self, x: float, y: float) -> None:
+    def _delete_polygons_with_vertex(self, point: Point) -> None:
         for polygon in list(self.drawables.iter_polygons()):
-            segments = get_polygon_segments(polygon)
-            if not any(segment_has_end_point(segment, x, y) for segment in segments if segment is not None):
+            segments = [segment for segment in get_polygon_segments(polygon) if segment is not None]
+            if not any(segment.point1 is point or segment.point2 is point for segment in segments):
                 continue
             if polygon.name:
                 try:
@@ -272,13 +297,6 @@ class PointManager(BaseDrawableManager):
                 except Exception:
                     pass
             remove_drawable_with_dependencies(self.drawables, self.dependency_manager, polygon)
-
-    def _delete_segments_ending_at(self, x: float, y: float) -> None:
-        for segment in [s for s in self.drawables.Segments if segment_has_end_point(s, x, y)]:
-            p1, p2 = segment.point1, segment.point2
-            self.drawable_manager.segment_manager.delete_segment(
-                p1.x, p1.y, p2.x, p2.y, delete_children=True, delete_parents=False
-            )
 
     def _is_point_solitary(self, point: Point) -> bool:
         """Return True when the point has no dependency relationships."""

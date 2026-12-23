@@ -35,9 +35,10 @@ from managers.polygon_type import PolygonType
 from managers.edit_policy import EditRule, get_drawable_edit_policy
 from itertools import combinations
 
+from managers.point_lookup import FoundPoint
 from managers.redraw import redraw_if_enabled
 from utils.geometry.geometry_utils import GeometryUtils
-from utils.geometry.points import points_orientation
+from utils.geometry.points import EPSILON, points_orientation
 from utils.geometry.polygon_subtype_checks import (
     SubtypeResolution,
     format_coordinate,
@@ -61,6 +62,10 @@ if TYPE_CHECKING:
 
 Coordinate = Tuple[float, float]
 SegmentList = List["Segment"]
+
+
+def _signed_double_area(vertices: Sequence[Coordinate]) -> float:
+    return sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(vertices, [*vertices[1:], vertices[0]]))
 
 
 _NAME_SEPARATOR = "\x00"
@@ -154,6 +159,11 @@ class PolygonManager(BaseDrawableManager):
         # possible (never an existing point), and anything else is refused.
         self.last_adjustment_notes = []
         normalized_vertices = self.vertex_coordinates(vertices)
+        found = self.point_manager.find_points(normalized_vertices, name)
+        normalized_vertices = [
+            (end.point.x, end.point.y) if end.point is not None else vertex
+            for end, vertex in zip(found, normalized_vertices)
+        ]
         normalized_type, constraints = self._resolve_polygon_type(normalized_vertices, polygon_type)
         triangle_subtype, quad_subtype = self._normalize_polygon_subtype(subtype, normalized_type)
         # Explicit None checks: truth-testing an Enum member fails under Brython.
@@ -169,27 +179,23 @@ class PolygonManager(BaseDrawableManager):
         )
         resolution: Optional[SubtypeResolution] = None
         if requested_subtype is not None:
-            resolution = self._resolve_subtype(normalized_vertices, requested_subtype, point_names)
+            resolution = self._resolve_subtype(normalized_vertices, requested_subtype, point_names, found)
             normalized_vertices = resolution.vertices
 
         self._validate_polygon_coordinates(normalized_vertices, normalized_type, constraints)
 
-        existing = self.get_polygon_by_vertices(normalized_vertices, normalized_type)
+        existing = self._find_polygon(found, normalized_vertices, normalized_type)
         if existing:
             return existing
+        self._refuse_sides_without_length(normalized_vertices)
 
         self.canvas.undo_redo_manager.archive()
 
-        points = self._create_points(normalized_vertices, point_names)
+        points = self._create_points(normalized_vertices, point_names, found)
         notes: List[str] = []
         if resolution is not None and requested_subtype is not None:
             notes = self._adjustment_notes(resolution, points, requested_subtype)
-        segment_kwargs = self._build_segment_kwargs(color)
-        segments = self._create_segments(points, segment_kwargs)
-
-        polygon = self._instantiate_polygon(normalized_type, segments, color)
-        self.drawables.add(polygon)
-        self.dependency_manager.analyze_drawable_for_dependencies(polygon)
+        polygon = self._add_polygon(points, normalized_type, color)
 
         if extra_graphics:
             self.drawable_manager.polygon_manager.create_triangles_from_segments()
@@ -198,6 +204,30 @@ class PolygonManager(BaseDrawableManager):
 
         redraw_if_enabled(self.canvas)
 
+        return polygon
+
+    def create_polygon_from_points(
+        self, points: Sequence["Point"], polygon_type: PolygonType, color: Optional[str] = None
+    ) -> "Drawable":
+        """Create a polygon with these point objects as its corners, in order.
+
+        Unlike create_polygon, it looks at the point objects and never at their coordinates, and
+        checks no shape: corners of a saved or followed polygon can lie on the same spot or on
+        one line at the moment. A polygon that already has these corners is returned as it is.
+        """
+        for polygon in self.drawables.iter_polygons(self._allowed_classes_for_type(polygon_type)):
+            corners = list(getattr(polygon, "get_vertices")())
+            if len(corners) == len(points) and all(any(p is corner for corner in corners) for p in points):
+                return polygon
+        self.canvas.undo_redo_manager.archive()
+        polygon = self._add_polygon(points, polygon_type, color)
+        redraw_if_enabled(self.canvas)
+        return polygon
+
+    def _add_polygon(self, points: Sequence["Point"], polygon_type: PolygonType, color: Optional[str]) -> "Drawable":
+        polygon = self._instantiate_polygon(polygon_type, self._create_segments(points, color), color)
+        self.drawables.add(polygon)
+        self.dependency_manager.analyze_drawable_for_dependencies(polygon)
         return polygon
 
     def update_polygon(
@@ -299,6 +329,20 @@ class PolygonManager(BaseDrawableManager):
                 return polygon
         return None
 
+    def _find_polygon(
+        self, found: Sequence[FoundPoint], vertices: Sequence[Coordinate], polygon_type: PolygonType
+    ) -> Optional["Drawable"]:
+        """The polygon a create call describes: with the corners its name spells, elsewhere at its coordinates."""
+        named = [end.point for end in found if end.named]
+        signature = self._build_vertex_signature(vertices)
+        for polygon in self.drawables.iter_polygons(self._allowed_classes_for_type(polygon_type)):
+            if self._build_vertex_signature(self._extract_polygon_vertices(polygon)) != signature:
+                continue
+            corners = list(getattr(polygon, "get_vertices")())
+            if all(any(point is corner for corner in corners) for point in named):
+                return polygon
+        return None
+
     # ------------------------------------------------------------------ #
     # Helpers
     # ------------------------------------------------------------------ #
@@ -369,6 +413,16 @@ class PolygonManager(BaseDrawableManager):
                 raise ValueError(
                     "Provided vertices do not form a square in the given order; vertices are never re-ordered."
                 )
+        if len(vertices) == 4 and abs(_signed_double_area(vertices)) <= 1e-9:
+            raise ValueError("Quadrilateral area must be non-zero")
+
+    @staticmethod
+    def _refuse_sides_without_length(vertices: Sequence[Coordinate]) -> None:
+        for (x1, y1), (x2, y2) in zip(vertices, [*vertices[1:], vertices[0]]):
+            if abs(x1 - x2) < EPSILON and abs(y1 - y2) < EPSILON:
+                raise ValueError(
+                    f"Two neighbouring vertices are both at ({x1}, {y1}); a polygon's side needs a length."
+                )
 
     @staticmethod
     def _subtype_from_constraints(constraints: Dict[str, bool]) -> Optional[QuadrilateralSubtype]:
@@ -383,10 +437,10 @@ class PolygonManager(BaseDrawableManager):
         vertices: Sequence[Coordinate],
         subtype: Union[TriangleSubtype, QuadrilateralSubtype],
         point_names: Sequence[str],
+        found: Sequence[FoundPoint],
     ) -> SubtypeResolution:
         """Fit the vertices to the subtype; raises ValueError when they cannot be fitted."""
-        get_point = getattr(self.point_manager, "get_point", None)
-        fixed = [bool(callable(get_point) and get_point(x, y) is not None) for x, y in vertices]
+        fixed = [end.point is not None for end in found]
         labels = list(point_names) if all(point_names) and len(set(point_names)) == len(point_names) else None
         return resolve_polygon_subtype(vertices, subtype, fixed=fixed, labels=labels)
 
@@ -411,11 +465,12 @@ class PolygonManager(BaseDrawableManager):
         self,
         vertices: Sequence[Coordinate],
         point_names: Sequence[str],
+        found: Sequence[FoundPoint],
     ) -> List["Point"]:
         points: List["Point"] = []
         for index, (x, y) in enumerate(vertices):
             preferred_name = point_names[index] if index < len(point_names) else ""
-            point = self.point_manager.create_point(
+            point = found[index].point or self.point_manager.create_point(
                 x,
                 y,
                 name=preferred_name,
@@ -424,32 +479,15 @@ class PolygonManager(BaseDrawableManager):
             points.append(point)
         return points
 
-    def _build_segment_kwargs(self, color: Optional[str]) -> Dict[str, str]:
-        color_value = str(color).strip() if color is not None else ""
-        if not color_value:
-            return {}
-        return {"color": color_value}
-
     def _create_segments(
         self,
         points: Sequence["Point"],
-        segment_kwargs: Dict[str, str],
+        color: Optional[str],
     ) -> SegmentList:
-        total = len(points)
-        segments: SegmentList = []
-        for index in range(total):
-            start = points[index]
-            end = points[(index + 1) % total]
-            segment = self.segment_manager.create_segment(
-                start.x,
-                start.y,
-                end.x,
-                end.y,
-                extra_graphics=False,
-                **segment_kwargs,
-            )
-            segments.append(segment)
-        return segments
+        return [
+            self.segment_manager.create_segment_from_points(start, end, color=color)
+            for start, end in zip(points, [*points[1:], points[0]])
+        ]
 
     def _instantiate_polygon(
         self,
@@ -648,11 +686,7 @@ class PolygonManager(BaseDrawableManager):
             if points_orientation(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y) == 0:
                 continue
 
-            self.create_polygon(
-                [(p1.x, p1.y), (p2.x, p2.y), (p3.x, p3.y)],
-                polygon_type=PolygonType.TRIANGLE,
-                extra_graphics=False,
-            )
+            self.create_polygon_from_points([p1, p2, p3], PolygonType.TRIANGLE)
 
     def _segment_triangle_point_names(self) -> List[List[str]]:
         """Sorted point names of each triangle the segments close, earliest segments first."""

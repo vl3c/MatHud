@@ -37,11 +37,12 @@ Mathematical Context:
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, List, Optional, cast
+from typing import TYPE_CHECKING, List, Optional, Sequence, Tuple, cast
 
 from drawables.vector import Vector
 from managers.base_drawable_manager import BaseDrawableManager
 from managers.dependency_removal import remove_drawable_with_dependencies
+from managers.point_lookup import FoundPoint
 from managers.redraw import redraw_if_enabled
 from utils.geometry.points import point_matches_coordinates
 
@@ -152,7 +153,9 @@ class VectorManager(BaseDrawableManager):
             Vector: The newly created or existing vector object
         """
         # Check if the vector already exists
-        existing_vector = self.get_vector(origin_x, origin_y, tip_x, tip_y)
+        coordinates = [(origin_x, origin_y), (tip_x, tip_y)]
+        ends = self.point_manager.find_points(coordinates, name)
+        existing_vector = self._find_vector(ends, coordinates)
         if existing_vector:
             return existing_vector
 
@@ -162,21 +165,11 @@ class VectorManager(BaseDrawableManager):
             point_names = self.name_generator.split_point_names(name, 2)
 
         # Create or get the origin and tip points
-        origin = self.point_manager.create_point(origin_x, origin_y, name=point_names[0], extra_graphics=False)
-        tip = self.point_manager.create_point(tip_x, tip_y, name=point_names[1], extra_graphics=False)
-
-        # Create the new vector
-        color_value = str(color).strip() if color is not None else ""
-        if color_value:
-            new_vector = Vector(origin, tip, color=color_value)
-        else:
-            new_vector = Vector(origin, tip)
-
-        # Add to drawables
-        self.drawables.add(new_vector)
-
-        # Register with dependency manager
-        self.dependency_manager.analyze_drawable_for_dependencies(new_vector)
+        origin, tip = [
+            end.point or self.point_manager.create_point(x, y, name=point_name, extra_graphics=False)
+            for end, (x, y), point_name in zip(ends, coordinates, point_names)
+        ]
+        new_vector = self._add_vector(origin, tip, color)
 
         # Handle extra graphics if requested
         if extra_graphics:
@@ -187,6 +180,21 @@ class VectorManager(BaseDrawableManager):
 
         return new_vector
 
+    def _find_vector(self, ends: List[FoundPoint], coordinates: Sequence[Tuple[float, float]]) -> Optional[Vector]:
+        """The vector a create call describes: on the points its name spells, elsewhere at its coordinates."""
+        origin, tip = ends
+        for vector in self.drawables.Vectors:
+            if origin.matches(vector.origin, *coordinates[0]) and tip.matches(vector.tip, *coordinates[1]):
+                return cast(Vector, vector)
+        return None
+
+    def _add_vector(self, origin: "Point", tip: "Point", color: Optional[str]) -> Vector:
+        color_value = str(color).strip() if color is not None else ""
+        vector = Vector(origin, tip, color=color_value) if color_value else Vector(origin, tip)
+        self.drawables.add(vector)
+        self.dependency_manager.analyze_drawable_for_dependencies(vector)
+        return vector
+
     def create_vector_from_points(
         self,
         origin: "Point",
@@ -194,43 +202,25 @@ class VectorManager(BaseDrawableManager):
         name: str = "",
         color: Optional[str] = None,
     ) -> Vector:
-        """Create a vector from existing Point objects.
+        """Create a vector between two existing Point objects.
 
-        Unlike create_vector which takes coordinates, this method directly uses
-        the provided Point objects, ensuring the vector references the exact
-        points without any floating-point lookup issues.
+        Unlike create_vector, it looks at the point objects and never at their coordinates: a
+        vector between other points on the same spots stays and is not reused.
 
         Args:
             origin: The origin Point object
             tip: The tip Point object
-            name: Optional name for the vector
+            name: Not used; a vector is named after its points
             color: Optional color for the vector
 
         Returns:
-            Vector: The newly created vector object
+            Vector: The new vector, or the one already between these points
         """
-        existing_vector = self.get_vector(origin.x, origin.y, tip.x, tip.y)
-        if existing_vector:
-            if existing_vector.origin is origin and existing_vector.tip is tip:
-                return existing_vector
-            # Existing vector has same coords but different Point objects.
-            # Remove stale vector to avoid duplicate rendering.
-            self.drawables.remove(existing_vector)
-            self.dependency_manager.remove_drawable(existing_vector)
-
-        color_value = str(color).strip() if color is not None else ""
-        if color_value:
-            new_vector = Vector(origin, tip, color=color_value)
-        else:
-            new_vector = Vector(origin, tip)
-
-        self.drawables.add(new_vector)
-
-        # Register with dependency manager
-        self.dependency_manager.analyze_drawable_for_dependencies(new_vector)
-
+        for vector in self.drawables.Vectors:
+            if vector.origin is origin and vector.tip is tip:
+                return cast(Vector, vector)
+        new_vector = self._add_vector(origin, tip, color)
         redraw_if_enabled(self.canvas)
-
         return new_vector
 
     def delete_vector(self, origin_x: float, origin_y: float, tip_x: float, tip_y: float) -> bool:
@@ -251,27 +241,21 @@ class VectorManager(BaseDrawableManager):
         Returns:
             bool: True if the vector was found and deleted, False otherwise
         """
-        # Find the vector that matches these coordinates
-        vectors = self.drawables.Vectors
-        for vector in vectors.copy():
-            if point_matches_coordinates(vector.origin, origin_x, origin_y) and point_matches_coordinates(
-                vector.tip, tip_x, tip_y
-            ):
-                # Archive before deletion
-                self.canvas.undo_redo_manager.archive()
+        vector = self.get_vector(origin_x, origin_y, tip_x, tip_y)
+        return vector is not None and self.remove_vector(vector)
 
-                # Remove the vector
-                removed = remove_drawable_with_dependencies(self.drawables, self.dependency_manager, vector)
+    def remove_vector(self, vector: Vector) -> bool:
+        """Delete this vector; other vectors at the same place stay."""
+        self.canvas.undo_redo_manager.archive()
+        removed = remove_drawable_with_dependencies(self.drawables, self.dependency_manager, vector)
 
-                # The internal segment is not a canvas drawable; drop its now-empty dependency entry.
-                internal_segment = getattr(vector, "segment", None)
-                if removed and internal_segment is not None:
-                    self.dependency_manager.remove_drawable(internal_segment)
+        # The internal segment is not a canvas drawable; drop its now-empty dependency entry.
+        internal_segment = getattr(vector, "segment", None)
+        if removed and internal_segment is not None:
+            self.dependency_manager.remove_drawable(internal_segment)
 
-                redraw_if_enabled(self.canvas)
-
-                return bool(removed)
-        return False
+        redraw_if_enabled(self.canvas)
+        return bool(removed)
 
     def update_vector(
         self,

@@ -35,16 +35,17 @@ State Management:
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Dict, List, Optional, cast
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, Tuple, cast
 
 from drawables.label import Label
 from drawables.segment import Segment
 from managers.redraw import redraw_if_enabled
-from utils.geometry.points import EPSILON, point_matches_coordinates
-from utils.geometry.segments import is_point_on_segment, segment_matches_coordinates
+from utils.geometry.points import EPSILON
+from utils.geometry.segments import is_point_on_segment, segment_has_end_point, segment_matches_coordinates
 from managers.base_drawable_manager import BaseDrawableManager
-from managers.dependency_removal import get_polygon_segments, remove_drawable_with_dependencies
+from managers.dependency_removal import get_polygon_segments, is_on_canvas, remove_drawable_with_dependencies
 from managers.edit_policy import EditRule
+from managers.point_lookup import FoundPoint, is_printed_at, names_spelled_in
 
 if TYPE_CHECKING:
     from drawables.drawable import Drawable
@@ -135,19 +136,23 @@ class SegmentManager(BaseDrawableManager):
         return cast(Optional[Segment], result)
 
     def get_segment_by_points(self, p1: "Point", p2: "Point") -> Optional[Segment]:
-        """
-        Get a segment by its endpoint points.
+        """The segment between these two point objects, in either direction, or None."""
+        for segment in self.drawables.Segments:
+            if (segment.point1 is p1 and segment.point2 is p2) or (segment.point1 is p2 and segment.point2 is p1):
+                return cast(Segment, segment)
+        return None
 
-        Searches for a segment that connects the two specified point objects.
-
-        Args:
-            p1 (Point): The first endpoint point
-            p2 (Point): The second endpoint point
-
-        Returns:
-            Segment: The segment connecting the two points, or None if not found
-        """
-        return self.get_segment_by_coordinates(p1.x, p1.y, p2.x, p2.y)
+    def _find_segment(self, ends: List[FoundPoint], coordinates: Sequence[Tuple[float, float]]) -> Optional[Segment]:
+        """The segment a create call describes: on the points its name spells, elsewhere at its coordinates."""
+        first, second = ends
+        start, end = coordinates
+        for segment in self.drawables.Segments:
+            p1, p2 = segment.point1, segment.point2
+            if (first.matches(p1, *start) and second.matches(p2, *end)) or (
+                first.matches(p2, *start) and second.matches(p1, *end)
+            ):
+                return cast(Segment, segment)
+        return None
 
     def create_segment(
         self,
@@ -188,7 +193,9 @@ class SegmentManager(BaseDrawableManager):
         self.canvas.undo_redo_manager.archive()
 
         # Check if the segment already exists
-        existing_segment = self.get_segment_by_coordinates(x1, y1, x2, y2)
+        coordinates = [(x1, y1), (x2, y2)]
+        ends = self.point_manager.find_points(coordinates, name)
+        existing_segment = self._find_segment(ends, coordinates)
         if existing_segment:
             return existing_segment
 
@@ -198,9 +205,29 @@ class SegmentManager(BaseDrawableManager):
             point_names = self.name_generator.split_point_names(name, 2)
 
         # Create or get the endpoints with proper names
-        p1 = self.point_manager.create_point(x1, y1, name=point_names[0], extra_graphics=False)
-        p2 = self.point_manager.create_point(x2, y2, name=point_names[1], extra_graphics=False)
+        p1, p2 = [
+            end.point or self.point_manager.create_point(x, y, name=point_name, extra_graphics=False)
+            for end, (x, y), point_name in zip(ends, coordinates, point_names)
+        ]
+        segment = self._add_segment(p1, p2, color, label_text, label_visible)
 
+        # Handle extra graphics
+        if extra_graphics:
+            self.drawable_manager.polygon_manager.create_triangles_from_segments()
+
+        # Draw the segment
+        redraw_if_enabled(self.canvas)
+
+        return segment
+
+    def _add_segment(
+        self,
+        p1: "Point",
+        p2: "Point",
+        color: Optional[str],
+        label_text: Optional[str],
+        label_visible: Optional[bool],
+    ) -> Segment:
         # Create the segment (math-only; renderer uses canvas as needed)
         color_value = str(color).strip() if color is not None else ""
         sanitized_label_text = Label.validate_text(label_text or "") if label_text is not None else ""
@@ -227,13 +254,6 @@ class SegmentManager(BaseDrawableManager):
         # Register with dependency manager
         self.dependency_manager.analyze_drawable_for_dependencies(segment)
 
-        # Handle extra graphics
-        if extra_graphics:
-            self.drawable_manager.polygon_manager.create_triangles_from_segments()
-
-        # Draw the segment
-        redraw_if_enabled(self.canvas)
-
         return segment
 
     def create_segment_from_points(
@@ -245,71 +265,95 @@ class SegmentManager(BaseDrawableManager):
         label_text: Optional[str] = None,
         label_visible: Optional[bool] = None,
     ) -> Segment:
-        """Create a segment from existing Point objects.
+        """Create a segment between two existing Point objects.
 
-        Unlike create_segment which takes coordinates, this method directly uses
-        the provided Point objects, ensuring the segment references the exact
-        points without any floating-point lookup issues.
+        Unlike create_segment, it looks at the point objects and never at their coordinates: a
+        segment between other points on the same spots stays and is not reused, and the two
+        points may lie on the same spot (a saved segment that has no length at the moment).
 
         Args:
             p1: The first endpoint Point object
             p2: The second endpoint Point object
-            name: Optional name for the segment
+            name: Not used; a segment is named after its points
             color: Optional color for the segment
             label_text: Optional label text to attach to the segment
             label_visible: Optional visibility flag for the attached label
 
         Returns:
-            Segment: The newly created segment object
+            Segment: The new segment, or the one already between these points
+
+        Raises:
+            ValueError: If both ends are the same point
         """
-        existing_segment = self.get_segment_by_coordinates(p1.x, p1.y, p2.x, p2.y)
+        if p1 is p2:
+            raise ValueError(f"A segment needs two different points; both ends are '{p1.name}'.")
+        existing_segment = self.get_segment_by_points(p1, p2)
         if existing_segment:
-            if existing_segment.point1 is p1 and existing_segment.point2 is p2:
-                return existing_segment
-            if existing_segment.point1 is p2 and existing_segment.point2 is p1:
-                return existing_segment
-            # Existing segment has same coords but different Point objects.
-            # Remove stale segment to avoid duplicate rendering.
-            self.drawables.remove(existing_segment)
-            self.dependency_manager.remove_drawable(existing_segment)
-
-        color_value = str(color).strip() if color is not None else ""
-        sanitized_label_text = Label.validate_text(label_text or "") if label_text is not None else ""
-        label_visibility = bool(label_visible) if label_visible is not None else False
-
-        if color_value:
-            segment = Segment(
-                p1, p2, color=color_value, label_text=sanitized_label_text, label_visible=label_visibility
-            )
-        else:
-            segment = Segment(p1, p2, label_text=sanitized_label_text, label_visible=label_visibility)
-
-        self.drawables.add(segment)
-        self.dependency_manager.analyze_drawable_for_dependencies(segment)
-
+            return existing_segment
+        segment = self._add_segment(p1, p2, color, label_text, label_visible)
         redraw_if_enabled(self.canvas)
-
         return segment
 
-    def delete_segment(
-        self, x1: float, y1: float, x2: float, y2: float, delete_children: bool = True, delete_parents: bool = False
-    ) -> bool:
+    def delete_segment(self, x1: float, y1: float, x2: float, y2: float, name: Optional[str] = None) -> bool:
         """
-        Delete a segment by its endpoint coordinates
+        Delete a segment by its endpoint coordinates, with everything that is built on it.
 
         Args:
             x1, y1: Coordinates of the first endpoint
             x2, y2: Coordinates of the second endpoint
-            delete_children: Whether to delete child objects
-            delete_parents: Whether to delete parent objects
+            name: The segment's name; needed when several segments are at the coordinates
 
         Returns:
             bool: True if the segment was deleted, False otherwise
-        """
-        segment = self.get_segment_by_coordinates(x1, y1, x2, y2)
-        if not segment:
-            return False
 
+        Raises:
+            ValueError: If the named segment is not at the coordinates, or several segments are
+                and no name says which
+        """
+        segment = self._segment_to_delete(x1, y1, x2, y2, name)
+        return segment is not None and self.remove_segment(segment)
+
+    def _segment_to_delete(self, x1: float, y1: float, x2: float, y2: float, name: Optional[str]) -> Optional[Segment]:
+        found = self._segments_at(x1, y1, x2, y2)
+        place = f"({x1:g}, {y1:g}) to ({x2:g}, {y2:g})"
+        if name:
+            segment = self.get_segment_by_name(name) or self.get_segment_by_name(self._reversed_name(name))
+            if segment is not None and not any(other is segment for other in found):
+                p1, p2 = segment.point1, segment.point2
+                raise ValueError(
+                    f"Segment '{segment.name}' goes from ({p1.x:g}, {p1.y:g}) to ({p2.x:g}, {p2.y:g}), not from {place}."
+                )
+            return segment
+        if len(found) > 1:
+            names = ", ".join(segment.name for segment in found)
+            raise ValueError(f"Segments {names} all go from {place}; give the name of the one to delete.")
+        return found[0] if found else None
+
+    def _segments_at(self, x1: float, y1: float, x2: float, y2: float) -> List[Segment]:
+        """Every segment at the coordinates, or else every one whose printed coordinates they are."""
+        segments = cast(List[Segment], self.drawables.Segments)
+        here = [segment for segment in segments if segment_matches_coordinates(segment, x1, y1, x2, y2)]
+        return here or [
+            segment
+            for segment in segments
+            if (is_printed_at(segment.point1, x1, y1) and is_printed_at(segment.point2, x2, y2))
+            or (is_printed_at(segment.point1, x2, y2) and is_printed_at(segment.point2, x1, y1))
+        ]
+
+    @staticmethod
+    def _reversed_name(name: str) -> str:
+        """BA for AB: a segment is named after its points in the order they were given."""
+        return "".join(reversed(names_spelled_in(name)))
+
+    def remove_segment(self, segment: Segment, delete_children: bool = True, delete_parents: bool = False) -> bool:
+        """
+        Delete this segment and what is built on it; other segments at the same place stay.
+
+        Args:
+            segment: The segment to delete
+            delete_children: Whether to delete the segments it was split into
+            delete_parents: Whether to delete the segments it is a part of
+        """
         # Archive before deletion
         self.canvas.undo_redo_manager.archive()
 
@@ -321,24 +365,22 @@ class SegmentManager(BaseDrawableManager):
             pass
 
         # Handle deletion of dependent angles using the dependency manager
-        if segment:
-            # Get all children (including angles) that depend on this segment
-            dependent_children = self.dependency_manager.get_children(segment)
-            for child in cast(List["Drawable"], list(dependent_children)):
-                if hasattr(child, "get_class_name") and child.get_class_name() == "Angle":
-                    print(
-                        f"SegmentManager: Segment '{segment.name}' is being deleted. Removing dependent angle '{child.name}'."
-                    )
-                    if hasattr(self.drawable_manager, "angle_manager") and self.drawable_manager.angle_manager:
-                        # The segment is going; the angle's other arm stays.
-                        self.drawable_manager.angle_manager.delete_angle(child.name, delete_unused_arms=False)
+        dependent_children = self.dependency_manager.get_children(segment)
+        for child in cast(List["Drawable"], list(dependent_children)):
+            if hasattr(child, "get_class_name") and child.get_class_name() == "Angle":
+                print(
+                    f"SegmentManager: Segment '{segment.name}' is being deleted. Removing dependent angle '{child.name}'."
+                )
+                if hasattr(self.drawable_manager, "angle_manager") and self.drawable_manager.angle_manager:
+                    # The segment is going; the angle's other arm stays.
+                    self.drawable_manager.angle_manager.delete_angle(child.name, delete_unused_arms=False)
 
         # Also notify AngleManager if a segment is about to be removed (for backward compatibility)
         if hasattr(self.drawable_manager, "angle_manager") and self.drawable_manager.angle_manager:
             self.drawable_manager.angle_manager.handle_segment_removed(segment.name)
 
         # Handle dependencies by calling the internal method
-        self._delete_segment_dependencies(x1, y1, x2, y2, delete_children, delete_parents)
+        self._delete_segment_dependencies(segment, delete_children, delete_parents)
 
         # Now remove the segment itself
         remove_drawable_with_dependencies(self.drawables, self.dependency_manager, segment)
@@ -363,16 +405,7 @@ class SegmentManager(BaseDrawableManager):
             bool: True if the segment was found and deleted, False otherwise
         """
         segment = self.get_segment_by_name(name)
-        if not segment:
-            return False
-
-        x1 = segment.point1.x
-        y1 = segment.point1.y
-        x2 = segment.point2.x
-        y2 = segment.point2.y
-
-        result = self.delete_segment(x1, y1, x2, y2, delete_children, delete_parents)
-        return result
+        return segment is not None and self.remove_segment(segment, delete_children, delete_parents)
 
     def update_segment(
         self,
@@ -470,7 +503,7 @@ class SegmentManager(BaseDrawableManager):
         return bool(new_label_visible)
 
     def _delete_segment_dependencies(
-        self, x1: float, y1: float, x2: float, y2: float, delete_children: bool = True, delete_parents: bool = False
+        self, segment: Segment, delete_children: bool = True, delete_parents: bool = False
     ) -> None:
         """
         Delete all geometric objects that depend on the specified segment.
@@ -481,15 +514,10 @@ class SegmentManager(BaseDrawableManager):
         Uses dependency manager for proper relationship tracking.
 
         Args:
-            x1, y1 (float): Coordinates of the first endpoint
-            x2, y2 (float): Coordinates of the second endpoint
+            segment (Segment): The segment being deleted
             delete_children (bool): Whether to recursively delete child segments
             delete_parents (bool): Whether to recursively delete parent segments
         """
-        segment = self.get_segment_by_coordinates(x1, y1, x2, y2)
-        if not segment:
-            return
-
         # Handle recursive deletion of children if requested
         if delete_children:
             children = self.dependency_manager.get_all_children(segment)
@@ -507,14 +535,7 @@ class SegmentManager(BaseDrawableManager):
 
                     # If the child no longer has any segment parents, delete it recursively
                     if not has_segment_parent:
-                        self.delete_segment(
-                            child.point1.x,
-                            child.point1.y,
-                            child.point2.x,
-                            child.point2.y,
-                            delete_children=True,
-                            delete_parents=False,
-                        )
+                        self._remove_related_segment(child)
                 else:
                     # Handle non-segment children.
                     #
@@ -535,21 +556,14 @@ class SegmentManager(BaseDrawableManager):
             print(f"Handling deletion of {len(parents_to_delete)} parents for segment {segment.name}")
             for parent in cast(List["Drawable"], list(parents_to_delete)):
                 if hasattr(parent, "point1") and hasattr(parent, "point2"):
-                    self.delete_segment(
-                        parent.point1.x,
-                        parent.point1.y,
-                        parent.point2.x,
-                        parent.point2.y,
-                        delete_children=True,
-                        delete_parents=False,
-                    )
+                    self._remove_related_segment(parent)
                 else:
                     print(f"Warning: Parent {parent} of {segment.name} is not a segment, cannot recursively delete.")
 
         # Delete all polygons that contain the segment
         for polygon in list(self.drawables.iter_polygons()):
             polygon_segments = get_polygon_segments(polygon)
-            if any(segment_matches_coordinates(s, x1, y1, x2, y2) for s in polygon_segments if s is not None):
+            if any(edge is segment for edge in polygon_segments):
                 polygon_name = getattr(polygon, "name", "")
                 if polygon_name:
                     try:
@@ -561,43 +575,33 @@ class SegmentManager(BaseDrawableManager):
                         pass
                 remove_drawable_with_dependencies(self.drawables, self.dependency_manager, polygon)
 
-    def _split_segments_with_point(self, x: float, y: float) -> None:
-        """
-        Split existing segments that pass through the specified point.
+    def _remove_related_segment(self, segment: Any) -> None:
+        """Delete a split part or a parent, unless an earlier step of the same delete already did."""
+        if is_on_canvas(self.drawables, segment):
+            self.remove_segment(segment)
 
-        When a new point is created, this method finds all existing segments that
-        pass through the point's coordinates and splits them into two new segments.
-        The original segment becomes a parent to the two new child segments through
-        the dependency manager.
+    def _split_segments_with_point(self, point: "Point") -> None:
+        """
+        Split the existing segments that pass through a new point.
+
+        Each of them becomes a parent of the two new segments from the point to its ends,
+        through the dependency manager.
 
         Args:
-            x (float): x-coordinate of the splitting point
-            y (float): y-coordinate of the splitting point
+            point: The new point
         """
-        segments = self.drawables.Segments
-        for segment in segments.copy():
-            sp1x, sp1y = segment.point1.x, segment.point1.y
-            sp2x, sp2y = segment.point2.x, segment.point2.y
-            # If the new point is either of the segment's endpoints, we don't need to create new segments
-            if point_matches_coordinates(segment.point1, x, y) or point_matches_coordinates(segment.point2, x, y):
+        for segment in self.drawables.Segments.copy():
+            # No split where the point is on one of the segment's ends
+            if segment_has_end_point(segment, point.x, point.y):
                 continue
-            if is_point_on_segment(x, y, sp1x, sp1y, sp2x, sp2y):
-                # Create new segments
-                segment1 = self.create_segment(x, y, sp1x, sp1y, extra_graphics=False)
-                segment2 = self.create_segment(x, y, sp2x, sp2y, extra_graphics=False)
+            p1, p2 = segment.point1, segment.point2
+            if is_point_on_segment(point.x, point.y, p1.x, p1.y, p2.x, p2.y):
+                for end in (p1, p2):
+                    self._register_split_part(self.create_segment_from_points(point, end), segment)
 
-                # Register the new segments as children of the original segment that was split
-                if segment1:
-                    # The original segment that was split is a direct parent of the new segment
-                    self.dependency_manager.register_dependency(child=segment1, parent=segment)
-                    # Propagate dependency to SEGMENT ancestors of the original segment
-                    for ancestor in self.dependency_manager.get_all_parents(segment):
-                        if hasattr(ancestor, "get_class_name") and ancestor.get_class_name() == "Segment":
-                            self.dependency_manager.register_dependency(child=segment1, parent=ancestor)
-                if segment2:
-                    # The original segment that was split is a direct parent of the new segment
-                    self.dependency_manager.register_dependency(child=segment2, parent=segment)
-                    # Propagate dependency to SEGMENT ancestors of the original segment
-                    for ancestor in self.dependency_manager.get_all_parents(segment):
-                        if hasattr(ancestor, "get_class_name") and ancestor.get_class_name() == "Segment":
-                            self.dependency_manager.register_dependency(child=segment2, parent=ancestor)
+    def _register_split_part(self, part: Segment, segment: Segment) -> None:
+        """Make a part the child of the segment that was split, and of the segments that one is a part of."""
+        self.dependency_manager.register_dependency(child=part, parent=segment)
+        for ancestor in self.dependency_manager.get_all_parents(segment):
+            if hasattr(ancestor, "get_class_name") and ancestor.get_class_name() == "Segment":
+                self.dependency_manager.register_dependency(child=part, parent=ancestor)
