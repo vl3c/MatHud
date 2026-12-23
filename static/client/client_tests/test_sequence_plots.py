@@ -196,7 +196,7 @@ class TestSequencePlotTools(unittest.TestCase):
         self.run_batch(("plot_cobweb", {"function": "cos(x)", "x0": 1, "name": "W"}))
         traced = self.run_batch(("translate_object", {"name": "W", "x_offset": 1, "y_offset": 0}))
         self.assertIn("plot_cobweb", str(traced[0]["result"]))
-        self.run_batch(("delete_plot", {"name": "W"}))
+        self.run_batch(("delete_object", {"name": "W", "object_type": "plot"}))
         self.assertEqual(self.plot_names(), [])
 
     def test_content_extent_frames_the_plots(self) -> None:

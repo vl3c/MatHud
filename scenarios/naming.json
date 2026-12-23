@@ -70,7 +70,7 @@
       "steps": [
         {
           "user": "Delete point B.",
-          "reference": [{"tool": "delete_point", "args": {"x": 4, "y": 0}}],
+          "reference": [{"tool": "delete_object", "args": {"name": "B", "object_type": "point"}}],
           "checks": [
             {"check": "absent", "select": {"type": "Point", "at": [4, 0]}},
             {"check": "absent", "select": {"type": "Segment", "ends": [[0, 0], [4, 0]]}},
@@ -96,8 +96,8 @@
       "steps": [
         {
           "user": "Delete the circle Z(9).",
-          "reference": [{"tool": "delete_circle", "args": {"name": "Z(9)"}}],
-          "checks": [{"check": "state_equals", "snapshot": "setup"}, {"check": "tool_error", "tool": "delete_circle"}]
+          "reference": [{"tool": "delete_object", "args": {"name": "Z(9)", "object_type": "circle"}}],
+          "checks": [{"check": "state_equals", "snapshot": "setup"}, {"check": "tool_error", "tool": "delete_object"}]
         }
       ]
     },
@@ -150,14 +150,7 @@
         {
           "user": "Delete triangle ABC.",
           "reference": [
-            {
-              "tool": "delete_polygon",
-              "args": {
-                "polygon_type": "triangle",
-                "name": "ABC",
-                "vertices": [{"x": 0, "y": 0}, {"x": 4, "y": 0}, {"x": 4, "y": 4}]
-              }
-            }
+            {"tool": "delete_object", "args": {"name": "ABC", "object_type": "triangle"}}
           ],
           "checks": [
             {"check": "exists", "select": {"type": "Triangle", "vertices": [[0, 0], [4, 4], [0, 4]]}},
@@ -259,7 +252,7 @@
         },
         {
           "user": "Delete orbit_1.",
-          "reference": [{"tool": "delete_ellipse", "args": {"name": "orbit_1"}}],
+          "reference": [{"tool": "delete_object", "args": {"name": "orbit_1", "object_type": "ellipse"}}],
           "checks": [
             {"check": "count", "select": {"type": "Ellipse"}, "eq": 1},
             {"check": "exists", "select": {"type": "Ellipse", "name": "orbit", "center": [0, 0]}}

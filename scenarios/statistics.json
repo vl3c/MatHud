@@ -45,7 +45,7 @@
         },
         {
           "user": "Remove the plot.",
-          "reference": [{"tool": "delete_plot", "args": {"name": "nd"}}],
+          "reference": [{"tool": "delete_object", "args": {"name": "nd", "object_type": "plot"}}],
           "checks": [
             {"check": "count", "select": {"type": "ContinuousPlot"}, "eq": 0},
             {"check": "count", "select": {"type": "Function"}, "eq": 0},

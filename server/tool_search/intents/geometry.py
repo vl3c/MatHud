@@ -40,5 +40,4 @@ def boost_polygons(query: SearchQuery, scores: Scores) -> None:
     """The polygon tools, for each polygon's name."""
     if query.words & {"triangle", "quadrilateral", "pentagon", "hexagon", "rectangle", "square"}:
         scores["create_polygon"] += 4.0
-        scores["delete_polygon"] += 4.0
         scores["update_polygon"] += 4.0

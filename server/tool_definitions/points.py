@@ -36,27 +36,6 @@ POINT_TOOLS: List[Dict[str, Any]] = [
     {
         "type": "function",
         "function": {
-            "name": "delete_point",
-            "description": "Deletes the point with the given coordinates and the figures built on it.",
-            "strict": True,
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "x": {"type": "number", "description": "The X coordinate of the point"},
-                    "y": {"type": "number", "description": "The Y coordinate of the point"},
-                    "name": {
-                        "type": ["string", "null"],
-                        "description": "The point's name, e.g. H. Needed when several points are at these coordinates; null otherwise.",
-                    },
-                },
-                "required": ["x", "y", "name"],
-                "additionalProperties": False,
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
             "name": "update_point",
             "description": "Updates the name, color, or position of a solitary point without recreating it. Provide at least one property to change. Objects constructed from the point follow by themselves.",
             "strict": True,
@@ -118,29 +97,6 @@ POINT_TOOLS: List[Dict[str, Any]] = [
     {
         "type": "function",
         "function": {
-            "name": "delete_segment",
-            "description": "Deletes the segment found at the given coordinates for two points. If only a name is given, search for appropriate point coordinates in the canvas state.",
-            "strict": True,
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "x1": {"type": "number", "description": "The X coordinate of the first point"},
-                    "y1": {"type": "number", "description": "The Y coordinate of the first point"},
-                    "x2": {"type": "number", "description": "The X coordinate of the second point"},
-                    "y2": {"type": "number", "description": "The Y coordinate of the second point"},
-                    "name": {
-                        "type": ["string", "null"],
-                        "description": "The segment's name, e.g. CH. Needed when several segments are at these coordinates; null otherwise.",
-                    },
-                },
-                "required": ["x1", "y1", "x2", "y2", "name"],
-                "additionalProperties": False,
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
             "name": "update_segment",
             "description": "Updates editable properties of an existing segment (color, label text, or label visibility). Provide null for fields that should remain unchanged.",
             "strict": True,
@@ -183,37 +139,6 @@ POINT_TOOLS: List[Dict[str, Any]] = [
                     },
                 },
                 "required": ["origin_x", "origin_y", "tip_x", "tip_y", "color", "name"],
-                "additionalProperties": False,
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "delete_vector",
-            "description": "Deletes the vector found at the given coordinates for two points called origin and tip. If only a name is given, search for appropriate point coordinates in the canvas state. A segment with the same endpoints is a separate object and stays.",
-            "strict": True,
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "origin_x": {
-                        "type": "number",
-                        "description": "The X coordinate of the origin point",
-                    },
-                    "origin_y": {
-                        "type": "number",
-                        "description": "The Y coordinate of the origin point",
-                    },
-                    "tip_x": {
-                        "type": "number",
-                        "description": "The X coordinate of the tip point",
-                    },
-                    "tip_y": {
-                        "type": "number",
-                        "description": "The Y coordinate of the tip point",
-                    },
-                },
-                "required": ["origin_x", "origin_y", "tip_x", "tip_y"],
                 "additionalProperties": False,
             },
         },

@@ -32,6 +32,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 from browser import window
 
 from constants import (
+    RETIRED_DELETE_TOOLS,
     nothing_deleted_message,
     nothing_to_redo_message,
     nothing_to_undo_message,
@@ -478,6 +479,9 @@ class ResultProcessor:
         """Check if the function exists and update results if not."""
         if function_name not in available_functions:
             error_msg: str = f"Error: function {function_name} not found."
+            if function_name in RETIRED_DELETE_TOOLS:
+                object_type = RETIRED_DELETE_TOOLS[function_name]
+                error_msg += f" Use delete_object with the object's name and object_type '{object_type}'."
             results[function_name] = error_msg
             return False
         return True

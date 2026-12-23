@@ -479,7 +479,7 @@ class StatisticsManager:
 
         Creates a standalone Function for the fitted curve and optionally
         Point markers for the data. No tracking entity is created - delete
-        the function with delete_function() and the data points individually.
+        the function with the delete_object tool and the data points individually.
         A data point on an existing point reuses it; the result then lists such
         points in reused_point_names, and only created_point_names may be deleted.
 

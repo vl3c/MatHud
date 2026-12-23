@@ -38,10 +38,11 @@ Before implementation, define how the drawable is created/updated/deleted throug
 3. `Canvas` gets no pass-through method. The ones it still has (`create_point`, `get_segment_by_name`, ...) are there because other app code uses them.
 
 ## 5. Update AI Function Definitions
-1. Add JSON schema entries for create/delete commands to the category's file in `server/tool_definitions/` (a new category also joins `server/functions_definitions.py`), and the tools to `server/tool_search/categories.py` and to one of the lists in `static/client/tools/tool_kinds.py` (`server_tests/test_tool_wiring.py` checks it).
+1. Add JSON schema entries for the create command (and an update command, if it has one) to the category's file in `server/tool_definitions/` (a new category also joins `server/functions_definitions.py`), and the tools to `server/tool_search/categories.py` and to one of the lists in `static/client/tools/tool_kinds.py` (`server_tests/test_tool_wiring.py` checks it).
 2. Document required parameters, optional styling, and validation limits (length, ranges, etc.).
 3. If server-side tools need access to client constants, mirror any new values through `server/mirror_client_modules.py` and import them from there so the schema stays in sync with the Brython defaults.
-4. Give the new saved bucket a formatter spec in `server/canvas_state_formatter.py` (`_BUCKET_SPECS`), so that the model sees the drawable in the canvas text.
+4. Deleting needs no new tool: add the class to `DELETABLE_CLASSES` in `static/client/tools/delete_tool.py`, and for a new object type its manager method to `_deleters` there and the type to the `object_type` enum and the description in `server/tool_definitions/deletion.py` (`server_tests/test_delete_tool.py` checks these).
+5. Give the new saved bucket a formatter spec in `server/canvas_state_formatter.py` (`_BUCKET_SPECS`), so that the model sees the drawable in the canvas text.
 
 ## 6. Implement Rendering Support
 

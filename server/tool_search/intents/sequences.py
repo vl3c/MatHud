@@ -94,7 +94,7 @@ def boost_sequence_tools(query: SearchQuery, scores: Scores) -> None:
     number sequences; deleting, zooming to or saving a plot is left to those tools.
     """
     if query.words & _SEQUENCE_REQUEST_EXCLUDED_WORDS:
-        _boost_deleting_sequence_plot(query, scores)
+        _penalize_when_deleting(query, scores)
         return
     web = _names_cobweb(query)
     if _asks_for_sum(query) and not web:
@@ -106,14 +106,10 @@ def boost_sequence_tools(query: SearchQuery, scores: Scores) -> None:
         _boost_terms(query, scores)
 
 
-def _boost_deleting_sequence_plot(query: SearchQuery, scores: Scores) -> None:
-    """ "remove the cobweb diagram", "delete the sequence": delete_plot, not a new plot."""
-    if not query.words & DESTRUCTIVE_QUERY_WORDS:
-        return
-    penalize(scores, _SEQUENCE_TOOLS, 6.0)
-    named = query.words & (SEQUENCE_WORDS | _COBWEB_WORDS)
-    if named and not query.words & (_NOT_NUMBER_SEQUENCE_WORDS - {"named"}):
-        scores["delete_plot"] += 8.0
+def _penalize_when_deleting(query: SearchQuery, scores: Scores) -> None:
+    """ "remove the cobweb diagram", "delete the sequence": not a new plot."""
+    if query.words & DESTRUCTIVE_QUERY_WORDS:
+        penalize(scores, _SEQUENCE_TOOLS, 6.0)
 
 
 def _names_cobweb(query: SearchQuery) -> bool:

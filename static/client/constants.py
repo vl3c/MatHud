@@ -18,6 +18,8 @@ Dependencies:
 
 from __future__ import annotations
 
+from typing import Dict
+
 # ===== VISUAL STYLING CONSTANTS =====
 # Default appearance settings for canvas elements
 default_point_size: int = 2
@@ -40,6 +42,30 @@ successful_call_message: str = "Call successful!"
 nothing_to_undo_message: str = "Nothing to undo: the undo history is empty."
 nothing_to_redo_message: str = "Nothing to redo: there is no undone change to restore."
 nothing_deleted_message: str = "Error: nothing was deleted; no matching object exists on the canvas."
+
+# ===== RETIRED AI TOOLS =====
+# The delete tools that delete_object replaced, with its object_type for each. A model can still
+# name one: saved conversations hold calls to them, and create_circle suggests delete_circle.
+RETIRED_DELETE_TOOLS: Dict[str, str] = {
+    "delete_point": "point",
+    "delete_segment": "segment",
+    "delete_vector": "vector",
+    "delete_polygon": "polygon",
+    "delete_circle": "circle",
+    "delete_circle_arc": "circle_arc",
+    "delete_ellipse": "ellipse",
+    "delete_label": "label",
+    "delete_angle": "angle",
+    "delete_function": "function",
+    "delete_piecewise_function": "function",
+    "delete_parametric_function": "function",
+    "delete_polar_function": "function",
+    "delete_implicit_curve": "function",
+    "delete_colored_area": "colored_area",
+    "delete_graph": "graph",
+    "delete_plot": "plot",
+    "delete_parameter": "parameter",
+}
 
 # ===== USER INTERACTION CONSTANTS =====
 # Timing and behavior thresholds for user interactions

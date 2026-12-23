@@ -343,7 +343,7 @@ class TestToolSearch(unittest.TestCase):
         ):
             with self.subTest(query=query):
                 self.assertEqual(self._top(query)[:1], ["plot_sequence"])
-        self.assertEqual(self._top("delete the sequence")[:1], ["delete_plot"])
+        self.assertEqual(self._top("delete the sequence")[:1], ["delete_object"])
 
 
 class TestDrawables(unittest.TestCase):

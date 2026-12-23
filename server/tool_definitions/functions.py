@@ -45,22 +45,6 @@ FUNCTION_TOOLS: List[Dict[str, Any]] = [
     {
         "type": "function",
         "function": {
-            "name": "delete_function",
-            "description": "Removes the plotted mathematical function with the given name from the canvas.",
-            "strict": True,
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "name": {"type": "string", "description": "The name or label of the function to be deleted."}
-                },
-                "required": ["name"],
-                "additionalProperties": False,
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
             "name": "update_function",
             "description": "Updates editable properties of an existing plotted function (color and/or bounds). Provide null for fields to leave them unchanged.",
             "strict": True,
@@ -177,22 +161,6 @@ FUNCTION_TOOLS: List[Dict[str, Any]] = [
                     "color": {"type": ["string", "null"], "description": "Optional color for the plotted function."},
                 },
                 "required": ["pieces", "name", "color"],
-                "additionalProperties": False,
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "delete_piecewise_function",
-            "description": "Removes the plotted piecewise function with the given name from the canvas.",
-            "strict": True,
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "name": {"type": "string", "description": "The name of the piecewise function to delete."}
-                },
-                "required": ["name"],
                 "additionalProperties": False,
             },
         },

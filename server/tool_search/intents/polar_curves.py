@@ -101,12 +101,12 @@ def _names_new_polar_curve(query: SearchQuery) -> bool:
 
 
 def boost_polar_curves(query: SearchQuery, scores: Scores) -> None:
-    """Drawing, editing or deleting a polar curve."""
+    """Drawing or editing a polar curve."""
     polar_curve = names_polar_curve(query)
     if polar_curve:
         if query.words & {"delete", "remove", "erase"}:
-            scores["delete_polar_function"] += 8.0
-        elif query.words & POLAR_UPDATE_VERBS and not POLAR_CURVE_RE.search(query.lower):
+            return  # delete_object (boost_deletion)
+        if query.words & POLAR_UPDATE_VERBS and not POLAR_CURVE_RE.search(query.lower):
             # "update two cardioids", "change the polar plot to red": the verb says edit
             scores["update_polar_function"] += 8.0
             if query.words & _POLAR_DRAW_WORDS:

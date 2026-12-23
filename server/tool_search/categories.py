@@ -47,18 +47,8 @@ TOOL_CATEGORIES: Dict[str, CategoryEntry] = {
             "line",
         ],
     },
-    "geometry_delete": {
-        "tools": [
-            "delete_point",
-            "delete_segment",
-            "delete_vector",
-            "delete_polygon",
-            "delete_circle",
-            "delete_circle_arc",
-            "delete_ellipse",
-            "delete_label",
-            "delete_angle",
-        ],
+    "delete": {
+        "tools": ["delete_object"],
         "keywords": [
             "delete",
             "remove",
@@ -117,16 +107,12 @@ TOOL_CATEGORIES: Dict[str, CategoryEntry] = {
     "functions_plots": {
         "tools": [
             "draw_function",
-            "delete_function",
             "update_function",
             "draw_piecewise_function",
-            "delete_piecewise_function",
             "update_piecewise_function",
             "draw_parametric_function",
-            "delete_parametric_function",
             "update_parametric_function",
             "draw_polar_function",
-            "delete_polar_function",
             "update_polar_function",
             "draw_tangent_line",
             "draw_normal_line",
@@ -225,7 +211,6 @@ TOOL_CATEGORIES: Dict[str, CategoryEntry] = {
             "plot_histogram",
             "plot_box",
             "plot_scatter",
-            "delete_plot",
             "fit_regression",
             "compute_descriptive_statistics",
             "compute_distribution",
@@ -276,7 +261,7 @@ TOOL_CATEGORIES: Dict[str, CategoryEntry] = {
         ],
     },
     "sequences": {
-        "tools": ["plot_sequence", "plot_cobweb", "delete_plot"],
+        "tools": ["plot_sequence", "plot_cobweb"],
         # Only the unambiguous words: "sequence", "iterate" and "orbit" also name sequences of
         # actions, graph traversals and objects, so boost_sequence_tools weighs them instead.
         "keywords": ["cobweb", "cobwebs"],
@@ -284,7 +269,6 @@ TOOL_CATEGORIES: Dict[str, CategoryEntry] = {
     "graph_theory": {
         "tools": [
             "generate_graph",
-            "delete_graph",
             "analyze_graph",
         ],
         "keywords": [
@@ -406,7 +390,6 @@ TOOL_CATEGORIES: Dict[str, CategoryEntry] = {
     "implicit": {
         "tools": [
             "draw_implicit_curve",
-            "delete_implicit_curve",
             "update_implicit_curve",
             "shade_inequality",
         ],
@@ -416,7 +399,6 @@ TOOL_CATEGORIES: Dict[str, CategoryEntry] = {
         "tools": [
             "create_colored_area",
             "create_region_colored_area",
-            "delete_colored_area",
             "update_colored_area",
             "calculate_area",
         ],
@@ -452,7 +434,7 @@ TOOL_CATEGORIES: Dict[str, CategoryEntry] = {
         ],
     },
     "parameters": {
-        "tools": ["set_parameter", "animate_parameter", "delete_parameter"],
+        "tools": ["set_parameter", "animate_parameter"],
         # "parameter(s)" counts through boost_parameter_tools, outside other senses of the word
         "keywords": ["slider", "sliders", "animate", "animation", "animating", "animated"],
     },

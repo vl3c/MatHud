@@ -275,9 +275,9 @@ class TestCreativePrompts:
         assert "undo" in names
 
     def test_casual_delete(self) -> None:
-        """'get rid of that triangle' should find delete_polygon."""
+        """'get rid of that triangle' should find delete_object."""
         names = _top_n(self.service, "get rid of that triangle")
-        assert "delete_polygon" in names
+        assert "delete_object" in names
 
     def test_casual_zoom(self) -> None:
         """'I can't see anything, zoom out' should find zoom."""
@@ -520,18 +520,18 @@ class TestCreativePrompts:
 
     def test_editing_implicit_curves_and_shaded_regions(self) -> None:
         for query, tool in (
-            ("delete the implicit curve c1", "delete_implicit_curve"),
+            ("delete the implicit curve c1", "delete_object"),
             ("make implicit curve c1 blue", "update_implicit_curve"),
-            ("erase the curve x^2 + y^2 = 4", "delete_implicit_curve"),
-            ("delete the shaded region R1", "delete_colored_area"),
-            ("remove the feasible region", "delete_colored_area"),
+            ("erase the curve x^2 + y^2 = 4", "delete_object"),
+            ("delete the shaded region R1", "delete_object"),
+            ("remove the feasible region", "delete_object"),
             ("make the region R1 red", "update_colored_area"),
             ("change region R2 opacity to 0.1", "update_colored_area"),
             ("shade region R2 blue", "update_colored_area"),
             ("fill region R1 with yellow", "update_colored_area"),
             ("Color the polygonal region enclosed by segments AB, BC, CD, DA.", "create_region_colored_area"),
             ("fill the region inside circle c1 with red", "create_region_colored_area"),
-            ("delete point P in the shaded region", "delete_point"),
+            ("delete point P in the shaded region", "delete_object"),
             ("change the triangle so its area is 10", "calculate_area"),
         ):
             assert _top_n(self.service, query)[0] == tool, query
@@ -881,7 +881,7 @@ class TestCreativePrompts:
         """Delete a named plot."""
         names = _top_n(self.service,
                        "remove the distribution plot called 'bell1'")
-        assert "delete_plot" in names
+        assert "delete_object" in names
 
     def test_update_circle_color(self) -> None:
         """Change a circle's color."""
