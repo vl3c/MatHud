@@ -509,7 +509,7 @@ def load_known_bugs(directory: Path, problems: list[str]) -> tuple[dict[str, str
 
 
 def _catalogue_order(scenario: Scenario) -> tuple[int, str, int]:
-    """Areas in the design doc's order (unknown areas last), then by scenario number."""
+    """Areas in the order of ``AREA_ORDER`` (unknown areas last), then by scenario number."""
     area_rank = AREA_ORDER.index(scenario.area) if scenario.area in AREA_ORDER else len(AREA_ORDER)
     number = scenario.id.rsplit("-", 1)[-1]
     return area_rank, scenario.area, int(number) if number.isdigit() else 0

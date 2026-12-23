@@ -221,6 +221,7 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 
 ## Implicit curves and shaded inequalities
 
+- Region areas: of each pair of pieces that meet in an `&`, `|` or difference, one must still be convex; two concave polygons are refused.
 - A pan into a new view bucket replots in full (about 170 ms or more in Brython for a dense curve), with no node reuse across buckets and no budget shared between drawables in one frame.
 - Jump discontinuities (floor(x) = y) draw their risers.
 - A curve stops up to a cell short of a domain edge (sqrt(x) = y near x = 0).
@@ -374,12 +375,12 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - Renaming an endpoint of a vector leaves the vector's own name unchanged.
 - A point that other drawables use cannot be recoloured, although nothing about them would change (`managers/edit_policy.py`).
 - `update_colored_area` fails on a region area ("Edit policy for ClosedShapeColoredArea is not configured").
-- A continuous `plot_distribution` refused for its fill colour or opacity leaves the density curve on the canvas.
+- A continuous `plot_distribution` refused for its fill colour leaves the density curve on the canvas.
 - A segment and a vector can both be called `AB`; `translate_object` takes the first match in layering order.
 
 ## Chat, history and login
 
-- Each `search_tools` call runs twice: the server intercepts it, then the client sends it to `/search_tools` as well. In `api` or `hybrid` mode one search can cost two model requests.
+- Each `search_tools` call runs twice: the server intercepts it, then the client sends it to `/search_tools` as well. The second one is answered from a 5-minute cache, so it costs a round trip but no model request.
 
 - `new_label_text` of `update_segment` and `new_text` of `update_label` read `""` as clearing the label, so a model that sends `""` as a filler clears it by accident.
 - Switching from one provider to another and back hands the first one the shortened plain-text history instead of its own full one.

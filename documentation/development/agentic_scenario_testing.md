@@ -73,7 +73,7 @@ These follow the existing pattern: functions on `window` that take and return JS
 | `runMatHudToolCalls(callsJson, optionsJson?)` | `{"traced": [...], "undoable": [...], "state": ..., "trace_id", "undo_depth_before", "undo_depth_after", "redo_depth_before", "redo_depth_after"}` | Runs one batch through `AIInterface.execute_tool_batch`, the method both model response paths now use: `ProcessFunctionCalls.get_results_traced(calls, ai.available_functions, ai.undoable_functions, canvas)`, result storage, the current turn's metrics and an action trace, so replay and live leave identical traces. Calls are `{"function_name", "arguments"}` or the scenario form `{"tool", "args"}`. The batch is one undo step, as a reply of one batch is; option `turn` (`"continue"`, then `"end"` for the last batch) runs a reply of several batches in one undo group, as a chat turn does. A call without it first closes a group left open. The prototype used `__BRYTHON__.runPythonSource` to do this; the hook replaces that trick. |
 | `sendMatHudMessage(text, modelId)` | `{"status": "started"}`, `"busy"` or `{"status": "error", ...}` | Sets `#ai-model-selector` to `modelId` and fails if that option is missing. Turns vision off unless asked. Then calls `ai_interface.send_user_message(text)`. |
 | `getMatHudTurnStatus()` | `{"processing": bool, "completed_turns": n, "last_outcome": ..., "tool_batches": k, "requests": r, "tool_calls": c}` | "Done" means `processing` is false and `completed_turns` went up. `requests` and `tool_batches` let the harness enforce per-turn caps while a turn runs. The client itself has no tool-loop cap. |
-| `stopMatHudTurn()` | `{"status": ...}` | `ai_interface.stop_ai_processing()`. Used for caps and timeouts. The client's own timeout is 60 s for the first response and 300 s after tool results (`constants.py:66-67`). |
+| `stopMatHudTurn()` | `{"status": ...}` | `ai_interface.stop_ai_processing()`. Used for caps and timeouts. The client's own timeout is 60 s for the first response and 300 s after tool results (`constants.py`). |
 | `fitMatHudView(optionsJson?)` | `{"status": "ok", "fitted": bool, "extent", "view"}` or `"busy"` | Zooms the view (through `Canvas.zoom`, like a mouse zoom: no undo entry, redo stack and drawables untouched, coordinate mode kept) to the bounding box of every drawable plus 12% padding on each side: points, segment, vector and polygon vertices, circles, arcs and rotated ellipses by their extent, labels, bars, parametric curves by samples, functions over their bounds with Tukey-fenced samples so an asymptote does not stretch the view. An empty canvas leaves the view alone; a single point gets a window of about +-1. Added for attach mode. Only the automation paths call it (the hook, attach mode, `desktop prompt` and `desktop fit`): in regular use the app never pans or zooms the canvas on its own. |
 | `resetMatHudSession(optionsJson?)` | `{"status": ...}` | Clears the drawables without archiving. Clears the undo and redo stacks, computations, the name-generator state, view, coordinate system (cartesian), grid visibility, both grids' zoom-adapted spacing (through `Canvas.reset`, which resets the polar grid's too since the K25 fix), traces and metrics. Options: `fixture` restores a canvas state through `WorkspaceManager`'s restore phases and then clears the undo stack; `chat` (default true) clears the chat DOM; `conversation` (default false) POSTs `/new_conversation`. Replay leaves it off because every POST starts a new server session log and `log_manager.py` keeps only the newest 50. It never saves a workspace. |
 
@@ -96,7 +96,7 @@ Scenarios are plain JSON under `scenarios/`, one file per area (`scenarios/geome
       "title": "Point on a segment splits it; undo is one step",
       "tags": ["points", "segments", "undo"],
       "smoke": false,
-      "known": ["K1"],
+      "known": [],
       "setup": {
         "fixture": null,
         "calls": [
@@ -119,7 +119,7 @@ Scenarios are plain JSON under `scenarios/`, one file per area (`scenarios/geome
           ]
         },
         {"do": [{"tool": "undo", "args": {}}]},
-        {"checks": [{"check": "state_equals", "snapshot": "before", "known": "K1"}]}
+        {"checks": [{"check": "state_equals", "snapshot": "before"}]}
       ]
     }
   ]
@@ -261,8 +261,7 @@ As built, I3 also checks that a circle arc's endpoints lie on its circle and tha
 | `model` | An outcome check fails live, replay passes, and re-executing the live trace reproduces the same failing state. The model's own calls produce the wrong canvas. |
 | `nondeterministic` | Re-executing the live trace does not reproduce the live state, or repeated runs of the same trace differ. This points to app non-determinism (for example force layouts) or to harness timing, and needs investigating. |
 | `known` | A failing check marked `known`, or a waived invariant. When a marked check passes: `XPASS`. |
-| `infra` | Turn outcome `error` or `timeout`, llama-server unreachable, provider errors, a browser crash. Not counted in accuracy, like the benchmark's request errors. |
-| `check` | A replay failure right after a scenario was added or edited, caught by the pytest gate that requires the catalogue to replay green. |
+| `infra` | Turn outcome `timeout`, `request_cap` or `not_started`, llama-server unreachable, provider and transport errors, a browser crash, unreadable action traces, and every later turn of that run. Not counted in accuracy. A turn that ends in a client or server error, or that the server `abandoned`, is `app` instead; one that ends at `max_requests`, `truncated` or `filtered` is `model`. |
 
 Two more signals are reported but not classified:
 
@@ -302,4 +301,4 @@ Checked end to end on Windows 11 with a window of its own (`--port 5110 --automa
 
 ## Known bugs
 
-All 32 app bugs the scenarios found (K1 to K32) are fixed, and their checks stay as regression guards. A new one gets the next number in `scenarios/known_bugs.json`, and each check that fails because of it is marked `"known": "K<n>"` until it is fixed. Bugs found by reading the code, without a scenario yet, are in [`Known Gaps.md`](../Known%20Gaps.md).
+All 32 app bugs the scenarios found (K1 to K32) are fixed, and their checks stay as regression guards. A new one gets the next number in `scenarios/known_bugs.json`, and each check that fails because of it is marked `"known": "K<n>"` until it is fixed. The loader refuses a scenario that marks a bug listed there as fixed. Bugs found by reading the code, without a scenario yet, are in [`Known Gaps.md`](../Known%20Gaps.md).
