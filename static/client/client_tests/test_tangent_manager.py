@@ -275,6 +275,65 @@ class TestTangentToParametricFunction(TestTangentManager):
             self.canvas.drawable_manager.tangent_manager.create_normal_line("p1", 1, length=0)
 
 
+class TestTangentAtCornersAndJumps(TestTangentManager):
+    """A corner or a jump has no tangent: both tools refuse it and leave the canvas as it was."""
+
+    def _refusal(self, name: str, parameter: float) -> str:
+        """The message both tools refuse with, after checking they created nothing."""
+        manager = self.canvas.drawable_manager.tangent_manager
+        undo_steps = len(self.canvas.undo_redo_manager.undo_stack)
+        messages = []
+        for create in (manager.create_tangent_line, manager.create_normal_line):
+            with self.assertRaises(ValueError) as context:
+                create(name, parameter)
+            messages.append(str(context.exception))
+        self.assertEqual(messages[0], messages[1])
+        self.assertEqual(self._get_segment_names(), [])
+        self.assertEqual(len(self.canvas.undo_redo_manager.undo_stack), undo_steps)
+        return messages[0]
+
+    def test_corner_of_abs(self) -> None:
+        self.canvas.draw_function("abs(x)", "f1")
+        self.assertEqual(
+            self._refusal("f1", 0),
+            "Function 'f1' has a corner at x=0 (slope -1 before it, 1 after it); there is no tangent or normal there",
+        )
+
+    def test_other_corners_of_functions(self) -> None:
+        self.canvas.draw_function("abs(x^2 - 4)", "f1")
+        self.assertIn("corner", self._refusal("f1", 2))
+        self.canvas.draw_function("max(x, x^2)", "f2")
+        self.assertIn("slope 1 before it, 2 after it", self._refusal("f2", 1))
+        self.canvas.draw_function("abs(sin(x))", "f3")
+        self.assertIn("corner", self._refusal("f3", math.pi))
+
+    def test_jump_of_a_function(self) -> None:
+        self.canvas.draw_function("floor(x)", "f1")
+        self.assertIn("jumps at x=1", self._refusal("f1", 1))
+
+    def test_corners_of_parametric_and_polar_curves(self) -> None:
+        self.canvas.draw_parametric_function("t", "abs(t)", "p1", t_min=-1, t_max=1)
+        self.assertIn("corner at t=0", self._refusal("p1", 0))
+        self.canvas.draw_parametric_function("cos(t)*abs(cos(t))", "sin(t)*abs(sin(t))", "p2")
+        self.assertIn("corner", self._refusal("p2", math.pi / 2))
+        self.canvas.drawable_manager.polar_function_manager.draw_polar_function("1 + abs(sin(theta))", name="r1")
+        self.assertIn("corner at θ=0", self._refusal("r1", 0))
+
+    def test_beside_a_corner_the_tangent_follows_its_side(self) -> None:
+        self.canvas.draw_function("abs(x)", "f1")
+        segment = self.canvas.drawable_manager.tangent_manager.create_tangent_line("f1", -0.001)
+        slope = (segment.point2.y - segment.point1.y) / (segment.point2.x - segment.point1.x)
+        self.assertAlmostEqual(slope, -1.0, places=6)
+
+    def test_cusp_of_a_function_has_a_vertical_tangent(self) -> None:
+        self.canvas.draw_function("sqrt(abs(x))", "f1")
+        manager = self.canvas.drawable_manager.tangent_manager
+        tangent = manager.create_tangent_line("f1", 0)
+        self.assertAlmostEqual(tangent.point1.x, tangent.point2.x, places=6)
+        normal = manager.create_normal_line("f1", 0)
+        self.assertAlmostEqual(normal.point1.y, normal.point2.y, places=6)
+
+
 class TestTangentFunctions(unittest.TestCase):
     """Tests for the tangent slope and derivative functions."""
 

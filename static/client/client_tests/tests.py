@@ -144,6 +144,7 @@ from .test_tangent_manager import (
     TestTangentToCircle,
     TestTangentToEllipse,
     TestTangentToParametricFunction,
+    TestTangentAtCornersAndJumps,
     TestTangentFunctions,
     TestUndoRedo as TestTangentUndoRedo,
 )
@@ -697,6 +698,7 @@ class Tests:
             TestTangentToCircle,
             TestTangentToEllipse,
             TestTangentToParametricFunction,
+            TestTangentAtCornersAndJumps,
             TestTangentFunctions,
             TestTangentUndoRedo,
             TestConstructMidpoint,
