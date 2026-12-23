@@ -17,10 +17,12 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - Equations and inequalities are compared in one unknown and in real numbers only: with several letters the pair is undecided until `given` has values for the others, complex roots and general solutions (`x = pi/6 + 2*pi*n`) are not checked, and lists (`x = 2, 3`), `x = 2 or 3`, `x ∈ [0, 2]`, side computations (`D = 25 - 24`) and `x_1 = 2` are refused with the form to write.
 - A trig equation without an interval in `given` is compared on one turn each way; a step that keeps one solution of it is then undecided, with the interval to pass.
 - Equations with no real solution in either step are "equivalent" with a note, whatever the algebra between them; so are two identities.
-- A solution that rounds to the written number counts as rounded, also when the number came from a mistake that small. A whole number of one or two digits needs `≈`.
+- A solution that rounds to the written number counts as rounded, also when the number came from a mistake that small. What only `≈` can settle is undecided: a whole number of two digits for a decimal (`x = 36` for 35.7), zeros at the end that may be rounded places (`6200` for 6170), and several new short decimals in one step. A one-digit whole number for a decimal is wrong without `≈`.
+- An equation true wherever it is defined can be read wrongly where the numbers over- or underflow or a logarithm meets 0: `e^(ln(x)) = x` to `x > 0` "loses" x = 0, and `ln(e^x) = x` to "all real numbers" is called wrong. A high power written out (`(x-1)^20 = 0`) can take seconds and find no solution.
+- `log` is the natural logarithm; a derivation that is right for base 10 is undecided, and the solutions of step 1 are still shown for the natural one.
 - `xy` against `x` and `y` is undecided (with a hint to write `x*y`) rather than read as a product.
 - Real cube roots of negatives follow math.js's principal root: `x^(1/3)` has no value for negative x (a step to `cbrt(x)` gets a domain note), and `(-8)^(1/3)` is not `-2`.
-- Not read yet: `x|x|`, `∛`, `½` and `log_2(8)`.
+- Not read yet: `x|x|`, `∛`, `½` and `log_2(8)` (in equations refused with the form to write).
 - A glued-looking name that holds no other variable stays a variable: `solve` answers `profit = revenue - cost` for revenue as main does, and check_steps calls `revenue - cost` and `-(cost - revenue)` equivalent with a note. A name that starts with a function name is a misspelling in check_steps when the steps differ, so `seconds*60` against `61*seconds` is undecided rather than not_equivalent; `costheta` gets the general hint, not `cos(theta)`.
 - `misspellings` (`utils/cas/cas_text.py`) takes quadratic time on 3000 bare calls.
 - `sign(x) = 1` gives [0] and `floor(x) = 2` gives [2], the same as main.
