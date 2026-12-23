@@ -392,7 +392,8 @@ def _definition_suffix(args: Mapping[str, Any], keys: Sequence[Tuple[str, str]])
     """'  defined by x = a, y = a^2' for the parameter expressions an object's state holds."""
     parts = [f"{label} = {format_expression(args[key])}" for key, label in keys if args.get(key) is not None]
     if not parts:
-        return ""
+        # Placed by a construction that does not exist now (see _render_construction)
+        return "  (not defined now, so hidden; these are its last values)" if args.get("undefined") else ""
     text = "  defined by " + ", ".join(parts)
     if args.get("undefined"):
         text += " (undefined at the current parameter values, so not drawn; the coordinates are its last ones)"
@@ -501,7 +502,7 @@ def _render_circle(scene: _Scene, item: JsonDict) -> str:
     line = f"{item.get('name', '?')} = Circle(center {center}, r {format_number(radius)})"
     line += _definition_suffix(args, (("radius_expression", "r"),))
     r = _as_float(radius)
-    if r is not None:
+    if r is not None and not args.get("undefined"):
         line += f"  area {format_number(math.pi * r * r)}"
         center_xy = scene.xy(center)
         if center_xy is not None and r > 0 and scene.check_points_on_circles:
@@ -514,6 +515,41 @@ def _render_circle(scene: _Scene, item: JsonDict) -> str:
                 line += "; passes through " + ", ".join(on_circle)
     handled = {"center", "radius", "color", "radius_expression", "undefined"}
     return line + _color_suffix(args) + _extras_suffix(args, handled)
+
+
+# What a construction places and from what, by its op; {0}, {1}, ... are its inputs.
+_CONSTRUCTION_TEXTS: Dict[str, str] = {
+    "midpoint": "midpoint of {0} and {1}",
+    "perpendicular_bisector": "ends of the perpendicular bisector of {0} and {1}",
+    "perpendicular_foot": "foot of the perpendicular from {0} to line {1}{2}",
+    "angle_bisector": "end of the bisector of angle {1}{0}{2}",
+    "parallel_line": "ends of the parallel to {1}{2} through {0}",
+    "circumcircle": "circumcircle of {0}, {1}, {2}",
+    "incircle": "incircle of {0}, {1}, {2}",
+}
+
+
+def _render_construction(scene: _Scene, item: JsonDict) -> str:
+    """'M = midpoint of A and B': the objects that follow the points they were constructed from."""
+    args = _args(item)
+    op = str(args.get("op", "?"))
+    inputs = [str(reference[1]) for reference in _as_list(args.get("inputs")) if isinstance(reference, list)]
+    template = _CONSTRUCTION_TEXTS.get(op)
+    try:
+        text = template.format(*inputs) if template else f"{op} of {', '.join(inputs)}"
+    except IndexError:
+        text = f"{op} of {', '.join(inputs)}"
+    outputs = [str(reference[1]) for reference in _as_list(args.get("outputs")) if isinstance(reference, list)]
+    if len(outputs) == 2 and op in ("circumcircle", "incircle"):
+        outputs = [f"{outputs[1]} (centre {outputs[0]})"]
+    line = f"{', '.join(outputs)} = {text}"
+    if args.get("length") is not None:
+        line += f", length {format_number(args.get('length'))}"
+    if args.get("reflex"):
+        line += ", on the reflex side"
+    if args.get("undefined"):
+        line += "  (not defined now, so hidden)"
+    return line + _extras_suffix(args, {"op", "inputs", "outputs", "length", "reflex", "mirrored", "undefined"})
 
 
 def _render_ellipse(scene: _Scene, item: JsonDict) -> str:
@@ -1168,6 +1204,7 @@ _BUCKET_SPECS: Tuple[_BucketSpec, ...] = (
     _BucketSpec("Ellipses", "circles and arcs", _render_ellipse),
     _BucketSpec("CircleArcs", "circles and arcs", _render_arc),
     _BucketSpec("Angles", "angles", _render_angle),
+    _BucketSpec("Constructions", "constructions", _render_construction),
     _BucketSpec("Functions", "functions", _render_function),
     _BucketSpec("PiecewiseFunctions", "functions", _render_piecewise),
     _BucketSpec("ParametricFunctions", "functions", _render_parametric),
@@ -1200,7 +1237,7 @@ _KNOWN_BUCKETS = frozenset(spec.bucket for spec in _BUCKET_SPECS)
 # Groups in one tier shrink together (same fraction kept) so no single kind vanishes first.
 _TRUNCATION_TIERS: Tuple[Tuple[str, ...], ...] = (
     ("text labels", "computations", "other objects"),
-    ("points", "segments", "vectors", "angles"),
+    ("points", "segments", "vectors", "angles", "constructions"),
     ("shaded areas", "plots", "circles and arcs"),
     ("polygons", "functions", "graphs", "parameters"),
 )

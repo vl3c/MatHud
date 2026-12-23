@@ -73,7 +73,7 @@ CONSTRUCTION_TOOLS: List[Dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "construct_midpoint",
-            "description": "Constructs a point at the midpoint of a segment or between two named points. Provide either 'segment_name' or both 'p1_name' and 'p2_name'.",
+            "description": "Constructs a point at the midpoint of a segment or between two named points. Provide either 'segment_name' or both 'p1_name' and 'p2_name'. The midpoint follows its points when they move.",
             "strict": True,
             "parameters": {
                 "type": "object",
@@ -102,7 +102,7 @@ CONSTRUCTION_TOOLS: List[Dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "construct_perpendicular_bisector",
-            "description": "Constructs the perpendicular bisector of a segment. Creates a new segment that passes through the midpoint and is perpendicular to the original.",
+            "description": "Constructs the perpendicular bisector of a segment. Creates a new segment that passes through the midpoint and is perpendicular to the original. It follows the original when that moves.",
             "strict": True,
             "parameters": {
                 "type": "object",
@@ -127,7 +127,7 @@ CONSTRUCTION_TOOLS: List[Dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "construct_perpendicular_from_point",
-            "description": "Drops a perpendicular from a point to a segment. Creates the foot point on the line and a segment from the original point to the foot.",
+            "description": "Drops a perpendicular from a point to a segment. Creates the foot point on the line and a segment from the original point to the foot. The foot follows when the point or the segment moves.",
             "strict": True,
             "parameters": {
                 "type": "object",
@@ -146,7 +146,7 @@ CONSTRUCTION_TOOLS: List[Dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "construct_angle_bisector",
-            "description": "Constructs a segment along the bisector of an angle. Provide either 'angle_name' for an existing angle, or 'vertex_name', 'p1_name', 'p2_name' to define the angle by three points.",
+            "description": "Constructs a segment along the bisector of an angle. Provide either 'angle_name' for an existing angle, or 'vertex_name', 'p1_name', 'p2_name' to define the angle by three points. The bisector follows those points when they move.",
             "strict": True,
             "parameters": {
                 "type": "object",
@@ -186,7 +186,7 @@ CONSTRUCTION_TOOLS: List[Dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "construct_parallel_line",
-            "description": "Constructs a segment through a point that is parallel to a given segment. The new segment is centered on the specified point.",
+            "description": "Constructs a segment through a point that is parallel to a given segment. The new segment is centered on the specified point. It follows when the point or the given segment moves.",
             "strict": True,
             "parameters": {
                 "type": "object",
@@ -218,7 +218,7 @@ CONSTRUCTION_TOOLS: List[Dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "construct_circumcircle",
-            "description": "Constructs the circumscribed circle (circumcircle) of a triangle or three points. The circumcircle passes through all three vertices. Provide either triangle_name or all three point names.",
+            "description": "Constructs the circumscribed circle (circumcircle) of a triangle or three points. The circumcircle passes through all three vertices. Provide either triangle_name or all three point names. The circle follows the points when they move.",
             "strict": True,
             "parameters": {
                 "type": "object",
@@ -248,7 +248,7 @@ CONSTRUCTION_TOOLS: List[Dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "construct_incircle",
-            "description": "Constructs the inscribed circle (incircle) of a triangle. The incircle is tangent to all three sides of the triangle.",
+            "description": "Constructs the inscribed circle (incircle) of a triangle. The incircle is tangent to all three sides of the triangle. It follows the triangle when its vertices move.",
             "strict": True,
             "parameters": {
                 "type": "object",
