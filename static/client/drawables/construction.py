@@ -14,6 +14,7 @@ from copy import deepcopy
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from drawables.drawable import Drawable
+from expressions.parameter_expressions import definition_parameters
 
 
 class Construction(Drawable):
@@ -21,13 +22,17 @@ class Construction(Drawable):
 
     Attributes:
         op: The construction, a key of ``utils.geometry.constructions.CONSTRUCTIONS``.
-        inputs: The points it is computed from. A segment, triangle or angle given to the tool
-            is recorded by its points, so deleting the segment AB keeps the midpoint of A and B.
+        inputs: The points it is computed from, and the curves of a tangent or an intersection. A
+            segment, triangle or angle given to the tool is recorded by its points, so deleting
+            the segment AB keeps the midpoint of A and B.
         outputs: The points and circles it places; None for one deleted since.
-        params: Plain values such as the length of a constructed segment.
+        params: Plain values such as the length of a constructed segment; the place of a tangent
+            may be an expression in parameters.
         placed: The numbers written into each output last, to notice one that something else moved.
         undefined: The construction does not exist for the inputs' present positions; its
             outputs are hidden at their last places.
+        hidden_from: Where the inputs were then, to tell hidden objects that moved with their
+            figure from those that somebody moved out of it.
     """
 
     def __init__(
@@ -44,10 +49,16 @@ class Construction(Drawable):
         self.outputs: List[Any] = list(outputs)
         self.params: Dict[str, Any] = dict(params or {})
         self.undefined: bool = False
+        self.hidden_from: str = ""
         self.placed: List[Optional[Tuple[float, ...]]] = self.output_values()
 
     def get_class_name(self) -> str:
         return "Construction"
+
+    @property
+    def shown_name(self) -> str:
+        """What to call it where the objects it places have to be told: 'tangent line AB'."""
+        return f"{self.op.replace('_', ' ')} {''.join(str(output.name) for output in self.live_outputs())}"
 
     @staticmethod
     def values_of(output: Any) -> Tuple[float, ...]:
@@ -63,6 +74,11 @@ class Construction(Drawable):
         """The outputs still on the canvas."""
         return [output for output in self.outputs if output is not None]
 
+    def parameter_names(self) -> Tuple[str, ...]:
+        """The parameters it reads itself, as the tangent at x = a does."""
+        given = self.params.get("parameter")
+        return definition_parameters(given) if isinstance(given, str) else ()
+
     def places(self, drawable: Any) -> bool:
         return any(output is drawable for output in self.outputs)
 
@@ -72,7 +88,7 @@ class Construction(Drawable):
             "inputs": [self._reference(drawable) for drawable in self.inputs],
             "outputs": [self._reference(drawable) for drawable in self.outputs],
         }
-        args.update({key: value for key, value in self.params.items() if value not in (None, False)})
+        args.update({key: value for key, value in self.params.items() if value is not None and value is not False})
         if self.undefined:
             args["undefined"] = True
         return {"name": self.name, "args": args}
@@ -95,6 +111,7 @@ class Construction(Drawable):
         )
         copied.placed = list(self.placed)
         copied.undefined = self.undefined
+        copied.hidden_from = self.hidden_from
         memo[id(self)] = copied
         return copied
 
