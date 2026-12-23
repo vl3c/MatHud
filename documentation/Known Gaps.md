@@ -14,6 +14,10 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 
 - A removed hole is not noted: `(x^2-1)/(x-1)` to `x+1` is equivalent with no note about x = 1; differences only at integers are not seen (`floor(x)+1` and `ceil(x)` count as equivalent).
 - Constants that differ only slightly (`pi/4` against `0.785398`) are undecided without SymPy.
+- Equations and inequalities are compared in one unknown and in real numbers only: with several letters the pair is undecided until `given` has values for the others, complex roots and general solutions (`x = pi/6 + 2*pi*n`) are not checked, and lists (`x = 2, 3`), `x = 2 or 3`, `x ∈ [0, 2]`, side computations (`D = 25 - 24`) and `x_1 = 2` are refused with the form to write.
+- A trig equation without an interval in `given` is compared on one turn each way; a step that keeps one solution of it is then undecided, with the interval to pass.
+- Equations with no real solution in either step are "equivalent" with a note, whatever the algebra between them; so are two identities.
+- A solution that rounds to the written number counts as rounded, also when the number came from a mistake that small. A whole number of one or two digits needs `≈`.
 - `xy` against `x` and `y` is undecided (with a hint to write `x*y`) rather than read as a product.
 - Real cube roots of negatives follow math.js's principal root: `x^(1/3)` has no value for negative x (a step to `cbrt(x)` gets a domain note), and `(-8)^(1/3)` is not `-2`.
 - Not read yet: `x|x|`, `∛`, `½` and `log_2(8)`.
@@ -23,7 +27,7 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - The tool search ranks check_steps first for "test whether the data is normally distributed".
 - A space between two names inside or after a call (`θ ln(θ)`, `x sin(x)`, `sin(pi x)`) is read by math.js but not by SymPy, so only the numeric check decides; `pi r^2` likewise; `d/dx x^2` is read as the variables d and dx.
 - `x/2y` is x/(2y) to math.js and (x/2)*y to SymPy.
-- `E` is read as e.
+- `E` is read as e; check_steps refuses it in an equation.
 - `derive` reads `xe^x` as the variable xe to the power x without saying so; only `solve` and `check_steps` refuse it.
 - The sampling range is not widened when too few points are defined: without SymPy, `sqrt(x-300)^2` to `x - 300` is undecided.
 - A step that overflows at the sample points is reported as "never both defined".
