@@ -226,8 +226,43 @@ class TestSavedWorkspaceFixtures(unittest.TestCase):
         canvas = Canvas(500, 500, draw_enabled=False)
         manager = WorkspaceManager(canvas)
         self.assertEqual(unknown_lists(saved), ["Widgets"])
-        manager.restore_canvas_state(saved)
+        self.assertEqual(manager.restore_canvas_state(saved), ["1 Widgets (this version does not know them)"])
         self.assertEqual(len(canvas.get_drawables_by_class_name("Point")), len(saved["Points"]))
+
+    def test_items_that_cannot_come_back_are_reported(self) -> None:
+        saved = {
+            "Points": [{"name": "A", "args": {"position": {"x": 0, "y": 0}}}],
+            "Segments": [{"name": "AB", "args": {"p1": "A", "p2": "B"}}],
+            "Circles": [{"name": "A(2)", "args": {"center": "A", "radius": 2}}, {"name": "broken"}],
+        }
+        canvas = Canvas(500, 500, draw_enabled=False)
+        problems = WorkspaceManager(canvas).restore_canvas_state(saved)
+        self.assertEqual(
+            problems,
+            ["'AB' in Segments (its point 'B' is missing)", "'broken' in Circles (it names no point)"],
+        )
+        self.assertEqual(len(canvas.get_drawables_by_class_name("Circle")), 1)
+
+    def test_every_fixture_restores_without_problems(self) -> None:
+        for name in FIXTURE_NAMES:
+            with self.subTest(workspace=name):
+                manager = WorkspaceManager(Canvas(500, 500, draw_enabled=False))
+                self.assertEqual(manager.restore_canvas_state(_load_fixture(name)["state"]), [])
+
+    def test_segment_to_a_point_on_top_of_another_comes_back(self) -> None:
+        """Two points on one spot come back as one; the segment of the other must not be lost."""
+        canvas = Canvas(500, 500, draw_enabled=False)
+        canvas.create_point(3, 0, name="A")
+        canvas.create_segment(1, -6, 5, 5, name="FG")
+        canvas.drawable_manager.point_manager.update_point("G", new_x=3, new_y=0)
+        manager = WorkspaceManager(canvas)
+        saved = json.loads(json.dumps(manager.snapshot_canvas_state()))
+        self.assertEqual([point["name"] for point in saved["Points"]], ["A", "F", "G"])
+
+        self.assertEqual(manager.restore_canvas_state(saved), [])
+        segment = canvas.get_drawables_by_class_name("Segment")[0]
+        ends = [(segment.point1.x, segment.point1.y), (segment.point2.x, segment.point2.y)]
+        self.assertEqual(ends, [(1, -6), (3, 0)])
 
 
 if __name__ == "__main__":

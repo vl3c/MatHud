@@ -24,7 +24,7 @@ import json
 
 from browser import ajax, window
 from tools.json_safe import loads_json
-from workspace.restore.canvas_restorer import CanvasRestorer
+from workspace.restore.canvas_restorer import CanvasRestorer, describe_problems
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
@@ -104,9 +104,13 @@ class WorkspaceManager:
         state.pop("Bars", None)
         return state
 
-    def restore_canvas_state(self, state: Dict[str, Any]) -> None:
-        """Replace the canvas with a state from ``snapshot_canvas_state``, as one undo step."""
-        CanvasRestorer(self.canvas).restore(state)
+    def restore_canvas_state(self, state: Dict[str, Any]) -> List[str]:
+        """Replace the canvas with a state from ``snapshot_canvas_state``, as one undo step.
+
+        Returns what could not be restored; ``describe_problems`` words it for the user.
+        """
+        problems: List[str] = CanvasRestorer(self.canvas).restore(state)
+        return problems
 
     def load_workspace(self, name: Optional[str] = None) -> str:
         """
@@ -184,8 +188,9 @@ class WorkspaceManager:
         state = self._workspace_state_from_response(response)
         if not state:
             return "Error loading workspace: No state data found in response"
-        self.restore_canvas_state(state)
-        message = f'Workspace "{name if name else "current"}" loaded successfully.'
+        problems = self.restore_canvas_state(state)
+        outcome = f"loaded, but {describe_problems(problems)}" if problems else "loaded successfully."
+        message = f'Workspace "{name if name else "current"}" {outcome}'
         chat_note = self._restore_or_describe_chat(response, name, restore_chat)
         return f"{message} {chat_note}" if chat_note else message
 

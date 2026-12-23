@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
 def restore_segment(canvas: "Canvas", item: SavedItem) -> None:
     args = item_args(item)
-    p1, p2 = _segment_end_points(canvas, args)
+    p1, p2 = _segment_end_points(canvas, item)
     label_args = _label_args(args)
     segment = canvas.create_segment(
         p1.x,
@@ -49,13 +49,16 @@ def reapply_segment_color(canvas: "Canvas", item: SavedItem) -> None:
         segment.update_color(color)
 
 
-def _segment_end_points(canvas: "Canvas", args: Dict[str, Any]) -> Tuple["Point", "Point"]:
+def _segment_end_points(canvas: "Canvas", item: SavedItem) -> Tuple["Point", "Point"]:
     """The end points, in the direction the saved coordinates give.
 
     Older saves can name them in the wrong order, or name a point that is no longer at the
-    saved coordinates.
+    saved coordinates. Two saved points on the same spot come back as one, so the segment of
+    the other finds its end by coordinates.
     """
-    p1_coords, p2_coords = args.get("p1_coords"), args.get("p2_coords")
+    args = item_args(item)
+    p1_coords = args.get("p1_coords") or item.get("_p1_coords")
+    p2_coords = args.get("p2_coords") or item.get("_p2_coords")
     p1 = _named_or_located_point(canvas, args.get("p1"), p1_coords)
     p2 = _named_or_located_point(canvas, args.get("p2"), p2_coords)
     if _is_at(p1, p1_coords) and _is_at(p2, p2_coords):

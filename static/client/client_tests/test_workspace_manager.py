@@ -7,6 +7,7 @@ from .simple_mock import SimpleMock
 from drawables.point import Point
 from drawables.segment import Segment
 from utils.geometry.points import point_matches_coordinates
+from workspace.restore.canvas_restorer import describe_problems
 from workspace.restore.lines import restore_segment
 from workspace.restore.points import restore_label
 from workspace.workspace_manager import WorkspaceManager
@@ -345,6 +346,25 @@ class TestWorkspaceManagerOrchestration(unittest.TestCase):
 
         self.assertEqual(message, 'Workspace "demo" loaded successfully.')
         self.assertEqual(restored.get("state"), {"Points": [{"name": "A"}]})
+
+    def test_load_says_what_could_not_be_restored(self) -> None:
+        manager = WorkspaceManager(SimpleMock())
+        manager.restore_canvas_state = lambda _: ["'AB' in Segments (its point 'B' is missing)"]  # type: ignore[assignment]
+        req = SimpleMock(text='{"status":"success","data":{"state":{"Points":[]}}}')
+
+        message = manager._parse_load_workspace_response(req, "demo")
+
+        self.assertEqual(
+            message,
+            "Workspace \"demo\" loaded, but could not fully restore 'AB' in Segments (its point 'B' is missing).",
+        )
+
+    def test_only_the_first_problems_are_listed(self) -> None:
+        problems = [f"item {number}" for number in range(8)]
+        self.assertEqual(
+            describe_problems(problems),
+            "could not fully restore item 0; item 1; item 2; item 3; item 4; and 3 more.",
+        )
 
     def test_parse_load_workspace_response_missing_state_message(self) -> None:
         manager = WorkspaceManager(SimpleMock())

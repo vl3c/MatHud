@@ -82,23 +82,29 @@ RESTORE_STEPS: Tuple[Tuple[str, RestoreFunction], ...] = (
 )
 
 # Every list in a saved state that the restore reads. Bars are rebuilt from their plots. A saved
-# list missing here is skipped with a warning (server_tests/test_drawable_wiring.py keeps it complete).
+# list missing here is skipped and reported (server_tests/test_drawable_wiring.py keeps it complete).
 RESTORED_BUCKETS = frozenset(bucket for bucket, _ in RESTORE_STEPS) | {"Bars", "computations"}
 
+_PROBLEMS_LISTED = 5
 _WORKSPACE_TOOLS = ("list_workspaces", "save_workspace", "load_workspace")
 
 
 class CanvasRestorer:
-    """Replaces what is on a canvas with a saved state."""
+    """Replaces what is on a canvas with a saved state, and keeps what could not be restored."""
 
     def __init__(self, canvas: "Canvas") -> None:
         self.canvas = canvas
+        self.problems: List[str] = []
 
-    def restore(self, state: Dict[str, Any]) -> None:
-        """Clear the canvas and rebuild the saved state on it, as one undo step."""
+    def restore(self, state: Dict[str, Any]) -> List[str]:
+        """Clear the canvas and rebuild the saved state on it, as one undo step.
+
+        Returns what could not be (fully) restored, one text per saved item; empty when all came back.
+        """
+        self.problems = []
         self.canvas.begin_undo_batch()
         try:
-            self._warn_unknown_lists(state)
+            self._report_unknown_lists(state)
             self.canvas.clear()
             self._restore_view(state)
             for bucket, restore_item in RESTORE_STEPS:
@@ -107,10 +113,15 @@ class CanvasRestorer:
             self._restore_computations(state)
         finally:
             self.canvas.end_undo_batch()
+        return self.problems
 
-    def _warn_unknown_lists(self, state: Dict[str, Any]) -> None:
+    def _report(self, problem: str) -> None:
+        print(f"Warning: Could not restore {problem}")
+        self.problems.append(problem)
+
+    def _report_unknown_lists(self, state: Dict[str, Any]) -> None:
         for key in unknown_lists(state):
-            print(f"Warning: the saved workspace has {len(state[key])} {key} item(s) this version cannot restore.")
+            self._report(f"{len(state[key])} {key} (this version does not know them)")
 
     def _restore_view(self, state: Dict[str, Any]) -> None:
         """The coordinate system (cartesian for older saves without one) and the Cartesian grid's visibility."""
@@ -123,7 +134,7 @@ class CanvasRestorer:
             if isinstance(state.get("visible"), bool):
                 self.canvas.cartesian2axis.visible = state["visible"]
         except Exception as exc:
-            print(f"Warning: Could not restore the coordinate system: {exc}")
+            self._report(f"the coordinate system ({exc})")
 
     def _restore_items(self, bucket: str, items: Any, restore_item: RestoreFunction) -> None:
         """Restore each saved item on its own, so one bad item never aborts the rest of the restore."""
@@ -132,7 +143,7 @@ class CanvasRestorer:
                 restore_item(self.canvas, item)
             except Exception as exc:
                 name = item.get("name", "") if isinstance(item, dict) else ""
-                print(f"Warning: Could not restore {bucket} item '{name}': {exc}")
+                self._report(f"'{name}' in {bucket} ({exc})")
 
     def _draw(self) -> None:
         if self.canvas.draw_enabled:
@@ -150,3 +161,10 @@ class CanvasRestorer:
 def unknown_lists(state: Dict[str, Any]) -> List[str]:
     """Non-empty lists in a saved state that no restore step reads."""
     return [key for key, value in state.items() if isinstance(value, list) and value and key not in RESTORED_BUCKETS]
+
+
+def describe_problems(problems: List[str]) -> str:
+    """One sentence on what a restore left out, naming the first few items."""
+    listed = "; ".join(problems[:_PROBLEMS_LISTED])
+    more = len(problems) - _PROBLEMS_LISTED
+    return f"could not fully restore {listed}{f'; and {more} more' if more > 0 else ''}."
