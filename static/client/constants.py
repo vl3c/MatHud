@@ -60,6 +60,8 @@ DEFAULT_CIRCLE_ARC_RADIUS_SCALE: float = 1.0
 # Scaling factors for canvas zoom operations
 zoom_in_scale_factor: float = 1.1  # 10% increase per zoom in action
 zoom_out_scale_factor: float = 1 / zoom_in_scale_factor  # exact inverse so in/out cycles do not drift
+# The view a new, cleared or reset canvas shows: at least -10 to 10 on both axes, centered on the origin
+STARTING_VIEW_HALF_RANGE: float = 10.0
 
 # ===== RENDERER SELECTION =====
 # Default rendering backend used by Canvas when none is specified

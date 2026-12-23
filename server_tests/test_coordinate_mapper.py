@@ -199,6 +199,22 @@ class TestCoordinateMapper(unittest.TestCase):
         self.assertEqual(self.mapper.origin.y, self.canvas_height / 2)
         self.assertEqual(self.mapper.zoom_direction, 0)
 
+    def test_show_starting_view(self) -> None:
+        """The starting view shows at least -10 to 10 on both axes, whatever the zoom and pan were."""
+        self.mapper.scale_factor = 3.0
+        self.mapper.offset = Position(40, 50)
+        self.mapper.show_starting_view()
+        bounds = self.mapper.get_visible_bounds()
+        self.assertAlmostEqual(bounds["top"], 10)
+        self.assertAlmostEqual(bounds["bottom"], -10)
+        self.assertAlmostEqual(bounds["left"], -40 / 3)
+        self.assertAlmostEqual(bounds["right"], 40 / 3)
+
+    def test_starting_view_without_a_canvas_size_stays_neutral(self) -> None:
+        mapper = CoordinateMapper(0, 0)
+        mapper.show_starting_view()
+        self.assertEqual(mapper.scale_factor, 1.0)
+
     def test_get_visible_bounds(self) -> None:
         """Test visible bounds calculation."""
         bounds = self.mapper.get_visible_bounds()

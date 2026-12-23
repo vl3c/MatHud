@@ -214,6 +214,8 @@ def run_renderer_performance(
 
     custom_renderer = create_renderer(renderer_name) if renderer_name else None
     canvas = Canvas(viewport.width, viewport.height, renderer=custom_renderer)
+    # The whole scene (-50 to 50) on screen, at the scale every earlier measurement used
+    canvas.coordinate_mapper.reset_transformations()
     active_renderer = getattr(canvas, "renderer", None)
     renderer_label = "None"
     if active_renderer is not None:
