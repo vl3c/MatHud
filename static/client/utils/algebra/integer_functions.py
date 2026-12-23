@@ -27,6 +27,13 @@ def _ensure_non_negative_integer(value: Number, name: str) -> int:
     return value
 
 
+def _integer_argument(value: Number, function_name: str) -> int:
+    """The value as an int (4.0 is 4); raises TypeError naming the function otherwise."""
+    if not isinstance(value, (int, float)) or (isinstance(value, float) and not value.is_integer()):
+        raise TypeError(f"{function_name} requires an integer argument")
+    return int(value)
+
+
 def gcd(*values: Number) -> int:
     """Greatest common divisor; raises TypeError for a non-integer argument such as 4.5."""
     return cast(int, number_theory.gcd(values))
@@ -53,9 +60,7 @@ def is_prime(n: Number) -> bool:
         ValueError: If n is negative
         TypeError: If n is not an integer
     """
-    if not isinstance(n, (int, float)) or (isinstance(n, float) and not n.is_integer()):
-        raise TypeError("is_prime requires an integer argument")
-    n = int(n)
+    n = _integer_argument(n, "is_prime")
     if n < 0:
         raise ValueError("is_prime requires a non-negative integer")
     return cast(bool, number_theory.is_prime(n))
@@ -81,9 +86,7 @@ def prime_factors(n: Number) -> List[int]:
         prime_factors(12) -> [2, 2, 3]
         prime_factors(1) -> []
     """
-    if not isinstance(n, (int, float)) or (isinstance(n, float) and not n.is_integer()):
-        raise TypeError("prime_factors requires an integer argument")
-    n = int(n)
+    n = _integer_argument(n, "prime_factors")
     if n < 1:
         raise ValueError("prime_factors requires a positive integer")
     return cast(List[int], number_theory.prime_factors(n))
@@ -165,9 +168,7 @@ def next_prime(n: Number) -> int:
     Raises:
         TypeError: If n is not an integer
     """
-    if not isinstance(n, (int, float)) or (isinstance(n, float) and not n.is_integer()):
-        raise TypeError("next_prime requires an integer argument")
-    n = int(n)
+    n = _integer_argument(n, "next_prime")
     if n <= 2:
         return 2
     candidate = n if n % 2 != 0 else n + 1
@@ -189,9 +190,7 @@ def prev_prime(n: Number) -> int:
         ValueError: If n < 2 (no prime exists <= n)
         TypeError: If n is not an integer
     """
-    if not isinstance(n, (int, float)) or (isinstance(n, float) and not n.is_integer()):
-        raise TypeError("prev_prime requires an integer argument")
-    n = int(n)
+    n = _integer_argument(n, "prev_prime")
     if n < 2:
         raise ValueError("No prime exists less than or equal to n (n must be >= 2)")
     if n == 2:
@@ -219,9 +218,7 @@ def totient(n: Number) -> int:
         ValueError: If n < 1
         TypeError: If n is not an integer
     """
-    if not isinstance(n, (int, float)) or (isinstance(n, float) and not n.is_integer()):
-        raise TypeError("totient requires an integer argument")
-    n = int(n)
+    n = _integer_argument(n, "totient")
     if n < 1:
         raise ValueError("totient requires a positive integer")
     if n == 1:
@@ -254,9 +251,7 @@ def divisors(n: Number) -> List[int]:
         ValueError: If n < 1
         TypeError: If n is not an integer
     """
-    if not isinstance(n, (int, float)) or (isinstance(n, float) and not n.is_integer()):
-        raise TypeError("divisors requires an integer argument")
-    n = int(n)
+    n = _integer_argument(n, "divisors")
     if n < 1:
         raise ValueError("divisors requires a positive integer")
     result = []
