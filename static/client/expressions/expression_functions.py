@@ -5,10 +5,10 @@ evaluation namespaces) and MathUtils (Python-only routing and the names math.js 
 derive their tables from the rows below, so a function is described in one place.
 
 Adding a function:
-    1. Add a row to ``FUNCTIONS``. ``python`` is the callable, or the name of a MathUtils
-       attribute as a string (resolved on first use, so this module never imports the
-       browser). Set ``mathjs`` when math.js knows it under another name and ``None`` when
-       math.js lacks it; mark it ``python_only`` when MathUtils.evaluate must use Python.
+    1. Add a row to ``FUNCTIONS``. ``python`` is the callable, or its name in
+       ``function_implementations`` as a string (resolved on first use, so this module never
+       imports the browser). Set ``mathjs`` when math.js knows it under another name and
+       ``None`` when math.js lacks it; mark it ``python_only`` when MathUtils.evaluate must use Python.
     2. When ``described`` is true (the default), also name it in the hand-written
        ``evaluate_expression`` description in ``server/tool_definitions/evaluation.py``;
        ``server_tests/test_expression_functions.py`` fails until both agree.
@@ -39,7 +39,7 @@ class ExpressionFunction:
 
     Attributes:
         name: The canonical name, as fix_math_expression writes it.
-        python: The callable, or the name of a MathUtils attribute (resolved lazily).
+        python: The callable, or its name in function_implementations (resolved lazily).
         arity: (min, max) argument counts, max None for variadic. Not enforced; tests
             check it against the callable's signature and the SymPy table.
         mathjs: The name math.js knows it by, or None when math.js lacks it.
@@ -362,11 +362,11 @@ RESERVED_NAMES: FrozenSet[str] = (
 
 
 def _resolve(row: ExpressionFunction) -> Callable[..., Any]:
-    """The row's callable; a string names a MathUtils attribute (imported here, on first use)."""
+    """The row's callable; a string names one in function_implementations (imported here, on first use)."""
     if isinstance(row.python, str):
-        from utils.math_utils import MathUtils
+        from expressions import function_implementations
 
-        return cast(Callable[..., Any], getattr(MathUtils, row.python))
+        return cast(Callable[..., Any], getattr(function_implementations, row.python))
     return row.python
 
 

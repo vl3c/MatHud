@@ -37,7 +37,7 @@ Object Restoration:
 
 Dependencies:
     - browser: AJAX communication for backend workspace operations
-    - utils.math_utils: Geometric calculations for object restoration
+    - utils.geometry.points: Geometric calculations for object restoration
     - json: State serialization and deserialization
 """
 
@@ -59,7 +59,7 @@ from drawables.label_render_mode import LabelRenderMode
 from drawables.directed_graph import DirectedGraph
 from drawables.tree import Tree
 from drawables.undirected_graph import UndirectedGraph
-from utils.math_utils import MathUtils
+from utils.geometry.points import point_matches_coordinates
 from managers.polygon_type import PolygonType
 from managers.plot_kinds import (
     PLOT_KINDS,
@@ -501,7 +501,7 @@ class WorkspaceManager:
     def _point_matches_coords(self, point: Optional["Point"], coords: Optional[List[float]]) -> bool:
         if not point or not coords or len(coords) != 2:
             return False
-        return bool(MathUtils.point_matches_coordinates(point, coords[0], coords[1]))
+        return bool(point_matches_coordinates(point, coords[0], coords[1]))
 
     def _create_vectors(self, state: Dict[str, Any]) -> None:
         """Create vectors from workspace state."""

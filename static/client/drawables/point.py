@@ -16,7 +16,7 @@ Dependencies:
     - constants: Point sizing and labeling configuration
     - drawables.drawable: Base class interface
     - drawables.position: Coordinate container
-    - utils.math_utils: Mathematical operations
+    - utils.geometry.points: The tolerance for equal coordinates
     - CoordinateMapper: View-layer service (used by renderer)
 """
 
@@ -28,7 +28,7 @@ from typing import Any, Dict, Optional, Tuple, cast
 from constants import default_color
 from drawables.attached_label import AttachedLabel
 from drawables.drawable import Drawable
-from utils.math_utils import MathUtils
+from utils.geometry.points import EPSILON
 from expressions.parameter_expressions import definition_parameters, evaluate_definition
 
 
@@ -246,9 +246,8 @@ class Point(Drawable):
         """Checks if two points are equal based on coordinates within tolerance."""
         if not isinstance(other, Point):
             return NotImplemented
-        # Use MathUtils for tolerance comparison
-        x_match = abs(self.x - other.x) < MathUtils.EPSILON
-        y_match = abs(self.y - other.y) < MathUtils.EPSILON
+        x_match = abs(self.x - other.x) < EPSILON
+        y_match = abs(self.y - other.y) < EPSILON
         return x_match and y_match
 
     def __hash__(self) -> int:

@@ -27,6 +27,7 @@ from tools import no_op_tools
 from tools import parameter_tools
 from tools.creation_report import CreationReport
 from tools.no_change_result import NoChangeResult
+from utils.geometry.points import polar_to_rectangular, rectangular_to_polar
 from utils.math_utils import MathUtils
 from utils.statistics.distribution_tool import compute_distribution_tool
 from utils.statistics.inference_tool import chi_squared_test_tool, confidence_interval_tool, hypothesis_test_tool
@@ -75,10 +76,10 @@ class FunctionRegistry:
             return {"coord1": coord1, "coord2": coord2, "system": to_system}
 
         if from_system == "rectangular" and to_system == "polar":
-            r, theta = MathUtils.rectangular_to_polar(coord1, coord2)
+            r, theta = rectangular_to_polar(coord1, coord2)
             return {"r": r, "theta": theta, "theta_degrees": theta * 180 / 3.141592653589793}
         elif from_system == "polar" and to_system == "rectangular":
-            x, y = MathUtils.polar_to_rectangular(coord1, coord2)
+            x, y = polar_to_rectangular(coord1, coord2)
             return {"x": x, "y": y}
         else:
             return {"error": f"Invalid conversion: {from_system} to {to_system}"}

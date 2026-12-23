@@ -25,7 +25,7 @@ Naming:
 Dependencies:
     - constants: Default styling values
     - drawables.drawable: Base class interface
-    - utils.math_utils: Ellipse equation calculations
+    - utils.geometry.ellipses: Ellipse equation calculations
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ from constants import default_color
 from drawables.drawable import Drawable
 from drawables.point import Point
 from name_generator.base import with_unique_suffix
-from utils.math_utils import MathUtils
+from utils.geometry.ellipses import get_ellipse_formula
 
 
 class Ellipse(Drawable):
@@ -97,7 +97,7 @@ class Ellipse(Drawable):
     def _calculate_ellipse_algebraic_formula(self) -> str:
         x: float = self.center.x
         y: float = self.center.y
-        return str(MathUtils.get_ellipse_formula(x, y, self.radius_x, self.radius_y, self.rotation_angle))
+        return str(get_ellipse_formula(x, y, self.radius_x, self.radius_y, self.rotation_angle))
 
     def get_state(self) -> Dict[str, Any]:
         """Return the state of the ellipse including rotation"""

@@ -42,7 +42,7 @@ from typing import TYPE_CHECKING, List, Optional, cast
 from drawables.vector import Vector
 from managers.base_drawable_manager import BaseDrawableManager
 from managers.dependency_removal import remove_drawable_with_dependencies
-from utils.math_utils import MathUtils
+from utils.geometry.points import point_matches_coordinates
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
@@ -113,9 +113,7 @@ class VectorManager(BaseDrawableManager):
         """
         vectors = self.drawables.Vectors
         for vector in vectors:
-            if MathUtils.point_matches_coordinates(vector.origin, x1, y1) and MathUtils.point_matches_coordinates(
-                vector.tip, x2, y2
-            ):
+            if point_matches_coordinates(vector.origin, x1, y1) and point_matches_coordinates(vector.tip, x2, y2):
                 return vector
         return None
 
@@ -257,9 +255,9 @@ class VectorManager(BaseDrawableManager):
         # Find the vector that matches these coordinates
         vectors = self.drawables.Vectors
         for vector in vectors.copy():
-            if MathUtils.point_matches_coordinates(
-                vector.origin, origin_x, origin_y
-            ) and MathUtils.point_matches_coordinates(vector.tip, tip_x, tip_y):
+            if point_matches_coordinates(vector.origin, origin_x, origin_y) and point_matches_coordinates(
+                vector.tip, tip_x, tip_y
+            ):
                 # Archive before deletion
                 self.canvas.undo_redo_manager.archive()
 

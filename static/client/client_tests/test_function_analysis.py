@@ -14,6 +14,7 @@ from browser import window
 from view.canvas import Canvas
 from tools.function_registry import FunctionRegistry
 from tools.process_function_calls import ProcessFunctionCalls
+from utils.calculus.series import ratio_test
 from utils.math_utils import MathUtils
 from workspace.workspace_manager import WorkspaceManager
 
@@ -696,7 +697,7 @@ class TestLimitsCannotHang(_FunctionToolTestCase):
 
     def test_series_tests_on_abs_quotients_finish(self) -> None:
         started = _now_seconds()
-        result = MathUtils.ratio_test("abs(n)/n", "n")
+        result = ratio_test("abs(n)/n", "n")
         self.assert_quick(started, "ratio_test(abs(n)/n)")
         self.assertIsInstance(result, str)
 

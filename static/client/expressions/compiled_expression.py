@@ -43,7 +43,7 @@ FUNCTIONS_ALL = "all"
 FUNCTIONS_CURVE = "curve"
 FUNCTIONS_REAL = "real"
 
-# Names each namespace defines (functions and constants), without resolving MathUtils
+# Names each namespace defines (functions and constants), without importing their implementations
 _NAMESPACE_KEYS: Dict[str, FrozenSet[str]] = {
     FUNCTIONS_ALL: frozenset(ef.BY_NAME) | frozenset(ef.CONSTANTS),
     FUNCTIONS_CURVE: frozenset(ef.CURVE_NAMES) | frozenset(ef.CONSTANTS),

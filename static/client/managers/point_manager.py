@@ -38,7 +38,8 @@ from typing import TYPE_CHECKING, Dict, List, Optional, cast
 
 from drawables.point import Point
 from drawables.segment import Segment
-from utils.math_utils import MathUtils
+from utils.geometry.points import point_matches_coordinates
+from utils.geometry.segments import segment_has_end_point
 from managers.base_drawable_manager import BaseDrawableManager
 from managers.edit_policy import EditRule, translate_point_hint
 from managers.dependency_removal import get_polygon_segments, remove_drawable_with_dependencies
@@ -105,7 +106,7 @@ class PointManager(BaseDrawableManager):
             Point: The matching point object, or None if no match is found
         """
         for point in self.drawables.Points:
-            if MathUtils.point_matches_coordinates(point, x, y):
+            if point_matches_coordinates(point, x, y):
                 return point
         return None
 
@@ -277,7 +278,7 @@ class PointManager(BaseDrawableManager):
         # Delete all polygons that contain the point
         for polygon in list(self.drawables.iter_polygons()):
             polygon_segments = get_polygon_segments(polygon)
-            if any(MathUtils.segment_has_end_point(seg, x, y) for seg in polygon_segments if seg is not None):
+            if any(segment_has_end_point(seg, x, y) for seg in polygon_segments if seg is not None):
                 polygon_name = getattr(polygon, "name", "")
                 if polygon_name and hasattr(
                     self.drawable_manager, "delete_region_expression_colored_areas_referencing_name"
@@ -295,7 +296,7 @@ class PointManager(BaseDrawableManager):
         segments_to_delete: List[Segment] = []
         segments = self.drawables.Segments
         for segment in segments.copy():
-            if MathUtils.segment_has_end_point(segment, x, y):
+            if segment_has_end_point(segment, x, y):
                 segments_to_delete.append(segment)
 
         # Create a set of all parent segments that should be preserved
@@ -304,7 +305,7 @@ class PointManager(BaseDrawableManager):
             # Get all parents of this segment using the manager's public method
             parents = self.dependency_manager.get_parents(segment)
             for parent in parents:
-                if isinstance(parent, Segment) and not MathUtils.segment_has_end_point(parent, x, y):
+                if isinstance(parent, Segment) and not segment_has_end_point(parent, x, y):
                     segments_to_preserve.add(parent)
 
         # Delete segments that contain the point, but not if they're in the preserve list
@@ -320,7 +321,7 @@ class PointManager(BaseDrawableManager):
         # Delete the vectors that contain the point
         vectors = self.drawables.Vectors
         for vector in vectors.copy():
-            if MathUtils.segment_has_end_point(vector.segment, x, y):
+            if segment_has_end_point(vector.segment, x, y):
                 origin_x = vector.segment.point1.x
                 origin_y = vector.segment.point1.y
                 tip_x = vector.segment.point2.x
@@ -331,14 +332,14 @@ class PointManager(BaseDrawableManager):
         # Delete the circles that contain the point
         circles = self.drawables.Circles
         for circle in circles.copy():
-            if MathUtils.point_matches_coordinates(circle.center, x, y):
+            if point_matches_coordinates(circle.center, x, y):
                 # Use the proxy to call delete_circle
                 self.drawable_manager.delete_circle(circle.name)
 
         # Delete the ellipses that contain the point
         ellipses = self.drawables.Ellipses
         for ellipse in ellipses.copy():
-            if MathUtils.point_matches_coordinates(ellipse.center, x, y):
+            if point_matches_coordinates(ellipse.center, x, y):
                 # Use the proxy to call delete_ellipse
                 self.drawable_manager.delete_ellipse(ellipse.name)
 

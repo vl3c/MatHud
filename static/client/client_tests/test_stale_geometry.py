@@ -18,7 +18,9 @@ from typing import Any, List, Tuple
 from view.canvas import Canvas
 from tools.function_registry import FunctionRegistry
 from tools.process_function_calls import ProcessFunctionCalls
-from utils.math_utils import MathUtils
+from utils.geometry.angles import calculate_angle_degrees
+from utils.geometry.circles import get_circle_formula
+from utils.geometry.ellipses import get_ellipse_formula
 from workspace.workspace_manager import WorkspaceManager
 
 Coord = Tuple[float, float]
@@ -108,7 +110,7 @@ class TestStaleGeometry(unittest.TestCase):
 
         self._call("translate_object", name="ABC", x_offset=10, y_offset=0)
 
-        expected = MathUtils.get_circle_formula(10.0, 0.0, 5)
+        expected = get_circle_formula(10.0, 0.0, 5)
         self.assertEqual(circle.circle_formula, expected)
         self.assertEqual(self._state_of(circle)["args"]["circle_formula"], expected)
 
@@ -118,7 +120,7 @@ class TestStaleGeometry(unittest.TestCase):
 
         self._call("translate_object", name=circle.center.name, x_offset=-4, y_offset=5)
 
-        self.assertEqual(circle.circle_formula, MathUtils.get_circle_formula(-3.0, 7.0, 3))
+        self.assertEqual(circle.circle_formula, get_circle_formula(-3.0, 7.0, 3))
 
     def test_ellipse_formula_follows_translated_triangle_vertex(self) -> None:
         self._polygon([(0, 0), (4, 0), (0, 3)], "triangle", "ABC")
@@ -127,7 +129,7 @@ class TestStaleGeometry(unittest.TestCase):
 
         self._call("translate_object", name="ABC", x_offset=2, y_offset=-1)
 
-        expected = MathUtils.get_ellipse_formula(2.0, -1.0, 3, 2, 30)
+        expected = get_ellipse_formula(2.0, -1.0, 3, 2, 30)
         self.assertEqual(ellipse.ellipse_formula, expected)
         self.assertEqual(self._state_of(ellipse)["args"]["ellipse_formula"], expected)
 
@@ -207,7 +209,7 @@ class TestStaleGeometry(unittest.TestCase):
         self._call("shear_object", name="ABC", axis="horizontal", factor=1, cx=0, cy=0)
 
         vertex, arm1, arm2 = angle.vertex_point, angle.arm1_point, angle.arm2_point
-        expected_raw = MathUtils.calculate_angle_degrees(self._coords(vertex), self._coords(arm1), self._coords(arm2))
+        expected_raw = calculate_angle_degrees(self._coords(vertex), self._coords(arm1), self._coords(arm2))
         expected = expected_raw if expected_raw <= 180 else 360 - expected_raw
         self.assertAlmostEqual(angle.angle_degrees, expected, places=9)
         self.assertAlmostEqual(angle.angle_degrees, 112.91133691901508, places=6)

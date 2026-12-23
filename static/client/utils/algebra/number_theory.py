@@ -1,4 +1,4 @@
-"""Pure-Python number theory and series helpers used by MathUtils.
+"""Pure-Python number theory and series helpers behind ``integer_functions`` and ``utils.calculus.series``.
 
 No browser imports, so the algorithms run under pytest as well as Brython.
 

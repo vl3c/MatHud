@@ -311,11 +311,11 @@ class RelationInspector:
         if len(objects) < 4 or not all(t == "point" for t in object_types):
             return {"error": "Error: 'concyclic' requires 4 or more points"}
 
-        from utils.math_utils import MathUtils
+        from utils.geometry.polygons import circumcenter
 
         p0, p1, p2 = objects[0], objects[1], objects[2]
         try:
-            cx, cy, r = MathUtils.circumcenter(
+            cx, cy, r = circumcenter(
                 float(p0.x),
                 float(p0.y),
                 float(p1.x),
@@ -499,7 +499,7 @@ class RelationInspector:
 
     @staticmethod
     def _tangent_segment_circle(seg_obj: Any, seg_type: str, circle: Any) -> Dict[str, Any]:
-        from utils.math_utils import MathUtils
+        from utils.geometry.points import perpendicular_foot
 
         seg = RelationInspector._as_segment(seg_obj, seg_type)
         x1, y1 = float(seg.point1.x), float(seg.point1.y)
@@ -511,7 +511,7 @@ class RelationInspector:
         r = float(circle.radius)
 
         try:
-            fx, fy = MathUtils.perpendicular_foot(cx, cy, x1, y1, x2, y2)
+            fx, fy = perpendicular_foot(cx, cy, x1, y1, x2, y2)
         except ValueError as exc:
             return {"error": f"Error: {exc}"}
 

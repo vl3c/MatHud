@@ -30,7 +30,6 @@ Coordinate Transformations:
 Dependencies:
     - geometry: Drawable base class and Position utilities
     - constants: Default styling and configuration values
-    - utils.math_utils: Mathematical calculations and number formatting
 """
 
 from __future__ import annotations

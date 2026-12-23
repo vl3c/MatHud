@@ -390,7 +390,7 @@ For features that extend existing managers (e.g., `fit_regression` in `Statistic
 
 ## Adding a Function Expressions May Call
 
-Add one row to `FUNCTIONS` in `static/client/expressions/expression_functions.py` (callable or `MathUtils` attribute name, arity, math.js name, aliases, flags); the validator's whitelist, aliases and namespaces and MathUtils' routing derive from it. A row with `described=True` must also be named in the hand-written `evaluate_expression` description in `server/tool_definitions/evaluation.py`, and a curve-safe one-argument row needs sample points in `client_tests/test_expression_functions.py`; the tests fail until both are done.
+Add one row to `FUNCTIONS` in `static/client/expressions/expression_functions.py` (callable, or its name in `expressions/function_implementations.py` when it needs the browser, arity, math.js name, aliases, flags); the validator's whitelist, aliases and namespaces and MathUtils' routing derive from it. A row with `described=True` must also be named in the hand-written `evaluate_expression` description in `server/tool_definitions/evaluation.py`, and a curve-safe one-argument row needs sample points in `client_tests/test_expression_functions.py`; the tests fail until both are done.
 
 ---
 

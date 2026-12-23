@@ -20,7 +20,7 @@ Dependencies:
     - constants: Default styling values
     - drawables.drawable: Base class interface
     - drawables.position: Coordinate calculations
-    - utils.math_utils: Line equation and intersection calculations
+    - utils.geometry.segments: Line equation calculations
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ from constants import default_color, point_label_font_size
 from drawables.attached_label import AttachedLabel
 from drawables.drawable import Drawable
 from drawables.point import Point
-from utils.math_utils import MathUtils
+from utils.geometry.segments import get_line_formula
 
 
 class Segment(Drawable):
@@ -86,7 +86,7 @@ class Segment(Drawable):
     def _calculate_line_algebraic_formula(self) -> Dict[str, float]:
         p1: Point = self.point1
         p2: Point = self.point2
-        line_formula: Dict[str, float] = MathUtils.get_line_formula(p1.x, p1.y, p2.x, p2.y)
+        line_formula: Dict[str, float] = get_line_formula(p1.x, p1.y, p2.x, p2.y)
         return line_formula
 
     def get_state(self) -> Dict[str, Any]:

@@ -16,7 +16,8 @@ from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple
 from constants import DEFAULT_CIRCLE_ARC_COLOR
 from drawables.drawable import Drawable
 from drawables.point import Point
-from utils.math_utils import MathUtils
+from utils.geometry.circles import point_on_circle
+from utils.geometry.points import EPSILON
 
 if TYPE_CHECKING:
     from drawables.circle import Circle
@@ -163,14 +164,14 @@ class CircleArc(Drawable):
         self._refresh_angles()
 
     def _validate_points_on_circle(self, *, strict: bool = True) -> bool:
-        first_valid = MathUtils.point_on_circle(
+        first_valid = point_on_circle(
             self.point1,
             center_x=self.center_x,
             center_y=self.center_y,
             radius=self.radius,
             strict=strict,
         )
-        second_valid = MathUtils.point_on_circle(
+        second_valid = point_on_circle(
             self.point2,
             center_x=self.center_x,
             center_y=self.center_y,
@@ -178,7 +179,7 @@ class CircleArc(Drawable):
             strict=strict,
         )
 
-        tolerance = max(MathUtils.EPSILON * max(1.0, abs(self.radius)), 1e-6)
+        tolerance = max(EPSILON * max(1.0, abs(self.radius)), 1e-6)
         points_overlap = math.isclose(self.point1.x, self.point2.x, abs_tol=tolerance) and math.isclose(
             self.point1.y, self.point2.y, abs_tol=tolerance
         )

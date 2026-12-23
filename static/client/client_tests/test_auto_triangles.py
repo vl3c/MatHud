@@ -7,7 +7,7 @@ from itertools import combinations
 from typing import List, Tuple
 
 from view.canvas import Canvas
-from utils.math_utils import MathUtils
+from utils.geometry.points import points_orientation
 
 
 def _brute_force_triangles(segments: List) -> List[List[str]]:
@@ -55,9 +55,7 @@ class TestAutoTriangles(unittest.TestCase):
             self._segment(points[i], points[j])
         segments = list(self.canvas.drawable_manager.drawables.Segments)
         expected = [
-            names
-            for names in _brute_force_triangles(segments)
-            if MathUtils.points_orientation(*self._coords(names)) != 0
+            names for names in _brute_force_triangles(segments) if points_orientation(*self._coords(names)) != 0
         ]
         self.assertGreater(len(expected), 3)
         self.assertEqual(self._connect(), expected)

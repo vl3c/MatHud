@@ -2,8 +2,8 @@
 
 This module has no browser/Brython dependencies so it can be validated by the
 server-side pytest suites as well as the Brython test runner. (The intersection code in
-``utils.geometry.geometry_utils`` serves region and area work and imports ``MathUtils``, which needs
-the browser; it also reports neither tangency, overlaps nor the objects' parameters.)
+``utils.geometry.geometry_utils`` serves region and area work and reports neither tangency, overlaps nor the objects'
+parameters.)
 
 Shapes:
     LineShape        a segment or vector, or its whole line (``bounded=False``)

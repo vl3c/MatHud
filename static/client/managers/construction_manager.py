@@ -15,7 +15,8 @@ import math
 from typing import TYPE_CHECKING, Dict, Optional, Tuple, Union
 
 from constants import default_color
-from utils.math_utils import MathUtils
+from utils.geometry.points import EPSILON, get_2D_midpoint, perpendicular_foot
+from utils.geometry.polygons import circumcenter, incenter_and_inradius
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
@@ -153,7 +154,7 @@ class ConstructionManager:
             math.hypot(seg.point2.x - seg.point1.x, seg.point2.y - seg.point1.y),
             math.hypot(pt.x - seg.point1.x, pt.y - seg.point1.y),
         )
-        if distance <= MathUtils.EPSILON * scale:
+        if distance <= EPSILON * scale:
             raise ValueError(
                 f"Point '{pt.name}' lies on the line through segment '{seg.name}', so the perpendicular "
                 "from it would have zero length; use a point off that line."
@@ -181,7 +182,7 @@ class ConstructionManager:
         u2x, u2y = a2x / len2, a2y / len2
         cross = u1x * u2y - u1y * u2x
         dot = u1x * u2x + u1y * u2y
-        if dot < 0 and abs(cross) <= MathUtils.EPSILON:
+        if dot < 0 and abs(cross) <= EPSILON:
             return -u1y, u1x, True
         bx, by = u1x + u2x, u1y + u2y
         blen = math.hypot(bx, by)
@@ -224,7 +225,7 @@ class ConstructionManager:
         else:
             raise ValueError("Provide either 'segment_name' or both 'p1_name' and 'p2_name'")
 
-        mx, my = MathUtils.get_2D_midpoint(p1, p2)
+        mx, my = get_2D_midpoint(p1, p2)
 
         point = self.point_manager.create_point(
             mx,
@@ -265,7 +266,7 @@ class ConstructionManager:
         if color is None:
             color = getattr(seg, "color", default_color)
 
-        midpoint = MathUtils.get_2D_midpoint(seg.point1, seg.point2)
+        midpoint = get_2D_midpoint(seg.point1, seg.point2)
         ux, uy = self._segment_direction(seg)
         (x1, y1), (x2, y2) = self._centered_endpoints(midpoint, (-uy, ux), length)
 
@@ -312,7 +313,7 @@ class ConstructionManager:
         if color is None:
             color = default_color
 
-        foot_x, foot_y = MathUtils.perpendicular_foot(
+        foot_x, foot_y = perpendicular_foot(
             pt.x,
             pt.y,
             seg.point1.x,
@@ -398,12 +399,12 @@ class ConstructionManager:
             vx, vy = vertex.x, vertex.y
 
             # Determine which endpoint of each segment is NOT the vertex
-            if abs(seg1.point1.x - vx) < MathUtils.EPSILON and abs(seg1.point1.y - vy) < MathUtils.EPSILON:
+            if abs(seg1.point1.x - vx) < EPSILON and abs(seg1.point1.y - vy) < EPSILON:
                 p1x, p1y = seg1.point2.x, seg1.point2.y
             else:
                 p1x, p1y = seg1.point1.x, seg1.point1.y
 
-            if abs(seg2.point1.x - vx) < MathUtils.EPSILON and abs(seg2.point1.y - vy) < MathUtils.EPSILON:
+            if abs(seg2.point1.x - vx) < EPSILON and abs(seg2.point1.y - vy) < EPSILON:
                 p2x, p2y = seg2.point2.x, seg2.point2.y
             else:
                 p2x, p2y = seg2.point1.x, seg2.point1.y
@@ -551,7 +552,7 @@ class ConstructionManager:
         if color is None:
             color = default_color
 
-        cx, cy, radius = MathUtils.circumcenter(x1, y1, x2, y2, x3, y3)
+        cx, cy, radius = circumcenter(x1, y1, x2, y2, x3, y3)
 
         # Use suspend_archiving since create_circle internally archives
         undo_manager = self.canvas.undo_redo_manager
@@ -607,7 +608,7 @@ class ConstructionManager:
         if color is None:
             color = default_color
 
-        cx, cy, radius = MathUtils.incenter_and_inradius(
+        cx, cy, radius = incenter_and_inradius(
             verts[0].x,
             verts[0].y,
             verts[1].x,

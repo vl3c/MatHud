@@ -39,7 +39,7 @@ State Management:
     - Error Recovery: Graceful handling of missing or invalid dependencies
 
 Mathematical Integration:
-    - Coordinate Matching: Uses MathUtils for floating-point coordinate comparisons
+    - Coordinate Matching: Uses utils.geometry for floating-point coordinate comparisons
     - Geometric Validation: Ensures relationships match geometric reality
     - Tolerance Handling: Robust matching with mathematical precision considerations
 """

@@ -6,7 +6,7 @@ from typing import List
 from .simple_mock import SimpleMock
 from drawables.point import Point
 from drawables.segment import Segment
-from utils.math_utils import MathUtils
+from utils.geometry.points import point_matches_coordinates
 from workspace.workspace_manager import WorkspaceManager
 
 
@@ -33,7 +33,7 @@ class TestWorkspaceSegmentPersistence(unittest.TestCase):
 
         def get_point(x: float, y: float) -> Point | None:
             for point in points.values():
-                if MathUtils.point_matches_coordinates(point, x, y):
+                if point_matches_coordinates(point, x, y):
                     return point
             return None
 
@@ -128,7 +128,7 @@ class TestWorkspaceLabelRestore(unittest.TestCase):
 
         def get_point(x: float, y: float) -> Point | None:
             for point in points.values():
-                if MathUtils.point_matches_coordinates(point, x, y):
+                if point_matches_coordinates(point, x, y):
                     return point
             return None
 

@@ -148,13 +148,13 @@ class TestRowIntegrity(unittest.TestCase):
         self.assertLessEqual(set(ef.build_curve_namespace()), set(ef.build_python_namespace()))
         self.assertLessEqual(ef.CURVE_NAMES, set(ef.BY_NAME))
 
-    def test_math_utils_names_resolve_to_callables(self) -> None:
-        from utils.math_utils import MathUtils
+    def test_names_resolve_to_callables(self) -> None:
+        from expressions import function_implementations
 
         for row in ef.FUNCTIONS:
             if isinstance(row.python, str):
                 with self.subTest(name=row.name):
-                    self.assertTrue(callable(getattr(MathUtils, row.python)))
+                    self.assertTrue(callable(getattr(function_implementations, row.python)))
 
     def test_arity_fits_the_signature(self) -> None:
         namespace = ef.build_python_namespace()
@@ -367,20 +367,20 @@ class TestPopulationSpread(unittest.TestCase):
     DATA = [2, 4, 4, 4, 5, 5, 7, 9]
 
     def test_values(self) -> None:
-        from utils.math_utils import MathUtils
+        from utils.statistics.list_statistics import pstdev, pvariance, stdev
 
-        self.assertEqual(MathUtils.pstdev(self.DATA), 2.0)
-        self.assertEqual(MathUtils.pvariance(self.DATA), 4.0)
-        self.assertEqual(MathUtils.pstdev([5]), 0.0)
+        self.assertEqual(pstdev(self.DATA), 2.0)
+        self.assertEqual(pvariance(self.DATA), 4.0)
+        self.assertEqual(pstdev([5]), 0.0)
         # The fsum mean of [0.1] * 3 misses 0.1 by an ulp; a constant list still has no spread
-        self.assertEqual(MathUtils.pstdev([0.1, 0.1, 0.1]), 0.0)
-        self.assertEqual(MathUtils.pvariance([0.1, 0.1, 0.1]), 0.0)
-        self.assertAlmostEqual(MathUtils.stdev(self.DATA) - MathUtils.pstdev(self.DATA), 0.13808993529939517)
+        self.assertEqual(pstdev([0.1, 0.1, 0.1]), 0.0)
+        self.assertEqual(pvariance([0.1, 0.1, 0.1]), 0.0)
+        self.assertAlmostEqual(stdev(self.DATA) - pstdev(self.DATA), 0.13808993529939517)
 
     def test_bit_identical_to_the_tool(self) -> None:
         import random
 
-        from utils.math_utils import MathUtils
+        from utils.statistics.list_statistics import pstdev, pvariance
         from utils.statistics.descriptive import compute_descriptive_statistics
 
         rng = random.Random(5)
@@ -389,18 +389,18 @@ class TestPopulationSpread(unittest.TestCase):
             tool = compute_descriptive_statistics(data)
             rng.shuffle(data)  # the tool sorts its copy; the figures must not depend on order
             with self.subTest(trial=trial):
-                self.assertEqual(MathUtils.pstdev(data), tool["population_standard_deviation"])
-                self.assertEqual(MathUtils.pvariance(data), tool["population_variance"])
+                self.assertEqual(pstdev(data), tool["population_standard_deviation"])
+                self.assertEqual(pvariance(data), tool["population_variance"])
 
     def test_errors_name_the_function(self) -> None:
-        from utils.math_utils import MathUtils
+        from utils.statistics.list_statistics import pstdev, pvariance
 
         with self.assertRaisesRegex(ValueError, "pstdev's list must not be empty"):
-            MathUtils.pstdev([])
+            pstdev([])
         with self.assertRaisesRegex(TypeError, "pvariance's list must be a list"):
-            MathUtils.pvariance(5)  # type: ignore[arg-type]
+            pvariance(5)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
-            MathUtils.pstdev([1, 2], [3])  # type: ignore[call-arg]
+            pstdev([1, 2], [3])  # type: ignore[call-arg]
 
     def test_python_path_evaluates_them(self) -> None:
         from expressions.expression_validator import ExpressionValidator
@@ -504,7 +504,7 @@ class TestBrowserFreeImport(unittest.TestCase):
     def test_module_imports_without_browser(self) -> None:
         code = (
             "import sys; sys.path.insert(0, sys.argv[1]); from expressions import expression_functions as ef; "
-            "assert 'browser' not in sys.modules; assert 'utils.math_utils' not in sys.modules; "
+            "assert 'browser' not in sys.modules; assert 'expressions.function_implementations' not in sys.modules; "
             "print(len(ef.FUNCTIONS))"
         )
         result = subprocess.run(

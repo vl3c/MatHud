@@ -8,7 +8,9 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from rendering.primitives import ClosedArea
 from utils.geometry.geometry_utils import GeometryUtils
-from utils.math_utils import MathUtils
+from utils.geometry.arcs import sample_circle_arc, sample_ellipse_arc
+from utils.geometry.circles import circle_segment_intersections
+from utils.geometry.ellipses import ellipse_segment_intersections
 
 
 class ClosedShapeAreaRenderable:
@@ -70,7 +72,7 @@ class ClosedShapeAreaRenderable:
         circle = spec.get("circle")
         if not circle or not hasattr(circle, "center"):
             return None
-        points = MathUtils.sample_circle_arc(
+        points = sample_circle_arc(
             circle.center.x,
             circle.center.y,
             circle.radius,
@@ -88,7 +90,7 @@ class ClosedShapeAreaRenderable:
         ellipse = spec.get("ellipse")
         if not ellipse or not hasattr(ellipse, "center"):
             return None
-        points = MathUtils.sample_ellipse_arc(
+        points = sample_ellipse_arc(
             ellipse.center.x,
             ellipse.center.y,
             ellipse.radius_x,
@@ -109,7 +111,7 @@ class ClosedShapeAreaRenderable:
         chord_segment = spec.get("chord_segment")
         if not circle or not chord_segment:
             return None
-        intersections = MathUtils.circle_segment_intersections(
+        intersections = circle_segment_intersections(
             circle.center.x,
             circle.center.y,
             circle.radius,
@@ -119,7 +121,7 @@ class ClosedShapeAreaRenderable:
             return None
         start = intersections[0]
         end = intersections[1]
-        points = MathUtils.sample_circle_arc(
+        points = sample_circle_arc(
             circle.center.x,
             circle.center.y,
             circle.radius,
@@ -142,7 +144,7 @@ class ClosedShapeAreaRenderable:
         chord_segment = spec.get("chord_segment")
         if not ellipse or not chord_segment:
             return None
-        intersections = MathUtils.ellipse_segment_intersections(
+        intersections = ellipse_segment_intersections(
             ellipse.center.x,
             ellipse.center.y,
             ellipse.radius_x,
@@ -154,7 +156,7 @@ class ClosedShapeAreaRenderable:
             return None
         start = intersections[0]
         end = intersections[1]
-        points = MathUtils.sample_ellipse_arc(
+        points = sample_ellipse_arc(
             ellipse.center.x,
             ellipse.center.y,
             ellipse.radius_x,

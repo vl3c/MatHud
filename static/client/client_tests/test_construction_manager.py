@@ -9,7 +9,8 @@ from typing import List
 from view.canvas import Canvas
 from drawables.point import Point
 from drawables.segment import Segment
-from utils.math_utils import MathUtils
+from utils.geometry.points import perpendicular_foot
+from utils.geometry.polygons import circumcenter, incenter_and_inradius
 
 
 class TestConstructionManager(unittest.TestCase):
@@ -467,18 +468,18 @@ class TestMathUtilsConstructionFunctions(TestConstructionManager):
 
     def test_perpendicular_foot_point_on_line(self) -> None:
         """When point is already on the line, foot should be the point itself."""
-        fx, fy = MathUtils.perpendicular_foot(2, 0, 0, 0, 4, 0)
+        fx, fy = perpendicular_foot(2, 0, 0, 0, 4, 0)
         self.assertAlmostEqual(fx, 2.0, places=5)
         self.assertAlmostEqual(fy, 0.0, places=5)
 
     def test_perpendicular_foot_degenerate_raises(self) -> None:
         """Degenerate segment (same endpoints) should raise ValueError."""
         with self.assertRaises(ValueError):
-            MathUtils.perpendicular_foot(1, 1, 3, 3, 3, 3)
+            perpendicular_foot(1, 1, 3, 3, 3, 3)
 
     def test_circumcenter_right_triangle(self) -> None:
         """Circumcenter of right triangle at origin should be midpoint of hypotenuse."""
-        cx, cy, r = MathUtils.circumcenter(0, 0, 4, 0, 0, 3)
+        cx, cy, r = circumcenter(0, 0, 4, 0, 0, 3)
         self.assertAlmostEqual(cx, 2.0, places=5)
         self.assertAlmostEqual(cy, 1.5, places=5)
         self.assertAlmostEqual(r, 2.5, places=5)
@@ -489,7 +490,7 @@ class TestMathUtilsConstructionFunctions(TestConstructionManager):
         x1, y1 = 0.0, 0.0
         x2, y2 = s, 0.0
         x3, y3 = s / 2, s * math.sqrt(3) / 2
-        cx, cy, r = MathUtils.circumcenter(x1, y1, x2, y2, x3, y3)
+        cx, cy, r = circumcenter(x1, y1, x2, y2, x3, y3)
         # Centroid
         self.assertAlmostEqual(cx, s / 2, places=5)
         self.assertAlmostEqual(cy, s * math.sqrt(3) / 6, places=4)
@@ -499,7 +500,7 @@ class TestMathUtilsConstructionFunctions(TestConstructionManager):
     def test_circumcenter_collinear_raises(self) -> None:
         """Collinear points should raise ValueError."""
         with self.assertRaises(ValueError):
-            MathUtils.circumcenter(0, 0, 1, 0, 2, 0)
+            circumcenter(0, 0, 1, 0, 2, 0)
 
     def test_incenter_equilateral(self) -> None:
         """Incircle of equilateral triangle: inradius = s*sqrt(3)/6."""
@@ -507,7 +508,7 @@ class TestMathUtilsConstructionFunctions(TestConstructionManager):
         x1, y1 = 0.0, 0.0
         x2, y2 = s, 0.0
         x3, y3 = s / 2, s * math.sqrt(3) / 2
-        cx, cy, r = MathUtils.incenter_and_inradius(x1, y1, x2, y2, x3, y3)
+        cx, cy, r = incenter_and_inradius(x1, y1, x2, y2, x3, y3)
         expected_r = s * math.sqrt(3) / 6
         self.assertAlmostEqual(r, expected_r, places=4)
         # Incenter at centroid for equilateral
@@ -517,7 +518,7 @@ class TestMathUtilsConstructionFunctions(TestConstructionManager):
     def test_incenter_degenerate_raises(self) -> None:
         """Degenerate triangle (collinear) should raise ValueError."""
         with self.assertRaises(ValueError):
-            MathUtils.incenter_and_inradius(0, 0, 1, 0, 2, 0)
+            incenter_and_inradius(0, 0, 1, 0, 2, 0)
 
 
 class TestConstructCircumcircle(TestConstructionManager):
