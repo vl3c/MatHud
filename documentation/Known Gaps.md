@@ -124,19 +124,25 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - The roots of a polynomial system of degree 3 or more are decimals, and a system with exact roots of a cubic factor shows the other unknown exact and x in decimals (`x^2 + y^2 = 25`, `x^2 + y = 7`).
 - The first `derive`, `expand` or `factor` call after the app starts waits for SymPy to load in the worker.
 
+## Constructions that follow their points
+
+- Intersection points, tangents and normals are placed once and do not follow (Roadmap, A2 item 11).
+- Constructions in a workspace saved before they followed stay where they are; construct them again to make them follow.
+- A constructed object is an ordinary object: moved by itself it stops following (the tool's result says so), and only undo or constructing it again brings that back.
+- The bisector of an angle keeps its side: when the points move so that the angle passes 180 degrees, it jumps to the smaller angle's side.
+- An arc's end that was not on its circle does not move with it.
+
 ## Parameters and sliders
 
 - Parameters are not read in bounds and ranges (`left_bound`, `t_min`, θ ranges, shading), ellipses, segments or polygons given by coordinates, vectors, distributions, data plots, sequences or regression.
 - No renaming of a parameter, and no tool edits a radius definition (recreate the circle).
 - Symbolic tools (solve, derive, integrate) treat parameter names as symbols.
-- Constructions computed once from a defined point (midpoint, perpendicular, intersection point) and arcs on a defined circle do not follow (dynamic geometry, item 11).
 - A circle's centre follows parameters only through a defined point.
 - A slider drag during an open chat turn is folded into that turn's undo step.
 - Between two live analyses a moving pole may be joined for one frame.
 - The slider panel is HTML over the canvas, so it is not in the vision snapshot.
 - Tool search ranks `animate_parameter` first for animation requests it cannot do ("animate drawing the graph", "sweep the line across the circle").
 - A workspace segment or circle is rebuilt at its points' coordinates, so a point following parameters that sits exactly on a plain point when saved can hand its segment or circle to the plain point on load (the same happens to `create_segment` at such coordinates).
-- The endpoints of an arc on a circle whose radius follows a parameter stay put and leave the circle.
 - Clicking a slider without moving it leaves an undo step that changes nothing.
 - Loading a workspace redraws once per parameter.
 - Quoted expressions are unquoted only in coordinates and radii, not in function strings.
