@@ -130,6 +130,7 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - The intersections of a graph, an ellipse or a polygon are matched with their last places, all together. After a large jump (a move by most of the distance between two of them, or `set_parameter` far away) a point can end up on a neighbouring one, as nothing tells which was meant.
 - A function without bounds is searched for a followed intersection within three widths of the view it was placed in; farther out the point is hidden.
 - While a slider moves, two intersections closer together than the sampling can appear or vanish late; they are right when it rests. With dozens of followed intersections on one graph the frames of a slider take 0.1 s and more.
+- Of two closed figures (circle, ellipse, polygon) a point whose intersection vanishes goes over to one without a point, if there is one, so after moves there and back two points can have changed places. On a graph it stays hidden until its own intersection returns, also when a new one comes up elsewhere.
 - Reflecting two circles one after the other swaps the names of the two points where they meet.
 - Constructions in a workspace saved before they followed stay where they are; construct them again to make them follow.
 - A constructed object is an ordinary object: moved by itself it stops following (the tool's result says so), and only undo or constructing it again brings that back.
