@@ -1496,10 +1496,6 @@ class MathUtils:
         scale = 10.0**ndigits
         return math.copysign(math.floor(abs(value) * scale + 0.5) / scale, value)
 
-    # ========== Number Theory Functions ==========
-
-    # ========== Sequence and Series Functions ==========
-
     @staticmethod
     def calculate_vertical_asymptotes(
         function_string: str,
@@ -2514,5 +2510,3 @@ class MathUtils:
             return float(derivative)
         except Exception:
             return None
-
-    # ------------------- Construction Geometry Utilities -------------------

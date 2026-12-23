@@ -1,4 +1,4 @@
-"""Regression tests for numeric robustness of shape helpers in MathUtils."""
+"""Regression tests for numeric robustness of shape helpers."""
 
 from __future__ import annotations
 

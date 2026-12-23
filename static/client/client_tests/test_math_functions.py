@@ -1805,7 +1805,7 @@ class TestMathFunctions(unittest.TestCase):
 
 
 class TestNumberTheory(unittest.TestCase):
-    """Tests for number theory functions in MathUtils."""
+    """Tests for the number theory functions."""
 
     # ========== is_prime tests ==========
     def test_is_prime_basic_primes(self) -> None:
@@ -2144,7 +2144,7 @@ class TestNumberTheory(unittest.TestCase):
 
 
 class TestSequencesAndSeries(unittest.TestCase):
-    """Tests for sequence and series functions in MathUtils."""
+    """Tests for the sequence and series functions."""
 
     # ========== summation tests ==========
     def test_summation_basic(self) -> None:
