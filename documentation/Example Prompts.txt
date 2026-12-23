@@ -151,6 +151,7 @@ Construct the perpendicular bisector of segment s1 with length 10 in blue.
 Create a triangle with vertices A(0,0), B(4,0), C(0,3) and construct its circumcircle.
 Construct the incircle of triangle ABC.
 Create points P(0,0), Q(6,0), R(3,5) and draw the circle passing through all three.
+Move A to (1, 2). (Midpoints, bisectors, perpendiculars, parallels and circumscribed or inscribed circles follow the points they were built on.)
 
 # Relation Inspection
 Create segments s1 from (0,0) to (4,0) and s2 from (0,2) to (4,2), then check if they are parallel.

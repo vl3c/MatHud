@@ -87,8 +87,10 @@ class _Reference(NamedTuple):
 class CanvasNames:
     """The plotted functions and points that expressions may name."""
 
-    def __init__(self, functions: Mapping[str, PlottedFunction], points: Mapping[str, Tuple[str, str]]) -> None:
-        """functions by name, and each point's coordinates by name, as expression texts."""
+    def __init__(
+        self, functions: Mapping[str, PlottedFunction], points: Mapping[str, Optional[Tuple[str, str]]]
+    ) -> None:
+        """functions by name, and each point's coordinates by name, as expression texts (None: it has none now)."""
         self._functions = {name: plotted for name, plotted in functions.items() if name not in _BUILT_IN_NAMES}
         # Plotted under the name of a built-in that is something else (sum = x + 3, but not sin = 2*sin(x)
         # nor log = log10(x))
@@ -363,6 +365,10 @@ class CanvasNames:
 
     def _coordinate(self, text: str, item: _Reference) -> str:
         coordinates = self._points.get(item.name)
+        if coordinates is None and item.name in self._points:
+            raise ValueError(
+                f"'{text}': {item.name} is not defined at the moment, so it is hidden and has no position."
+            )
         if coordinates is None:
             names = ", ".join(sorted(self._points))
             known = f"points on the canvas: {names}" if names else "the canvas has no points"

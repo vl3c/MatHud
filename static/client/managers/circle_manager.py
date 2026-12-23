@@ -183,7 +183,7 @@ class CircleManager(BaseDrawableManager):
         if not math.isfinite(float(radius)) or float(radius) <= 0:
             raise ValueError(f"Circle radius must be a positive number, got {radius}.")
         requested_name = str(name or "").strip()
-        custom_name = self._custom_name_from_request(requested_name)
+        custom_name = self.custom_name_from_request(requested_name)
 
         # Archive before creation
         self.canvas.undo_redo_manager.archive()
@@ -228,7 +228,7 @@ class CircleManager(BaseDrawableManager):
 
         return new_circle
 
-    def _custom_name_from_request(self, requested_name: str) -> str:
+    def custom_name_from_request(self, requested_name: str) -> str:
         """The requested name when it names the circle itself; "" when it only hints at the centre.
 
         Raises:
@@ -416,6 +416,7 @@ class CircleManager(BaseDrawableManager):
         if "center" in pending_fields and new_center_x is not None and new_center_y is not None:
             dx = float(new_center_x) - circle.center.x
             dy = float(new_center_y) - circle.center.y
+            self.drawable_manager.construction_follower.note_given(circle.center, new_center_x, new_center_y)
             circle.update_center_position(float(new_center_x), float(new_center_y))
             self._move_arcs_with_center(circle, dx, dy)
 

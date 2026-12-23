@@ -26,6 +26,7 @@ from typing import Any, Callable, Dict, Optional, Set, Tuple
 
 from browser import document, html, window
 
+from drawables.undefined import is_undefined
 from rendering.base_telemetry import BaseRendererTelemetry
 from rendering.style_manager import get_renderer_style
 from rendering.interfaces import RendererProtocol
@@ -39,7 +40,7 @@ from rendering.cached_render_plan import (
     has_plan_helper,
     view_mode_for,
 )
-from rendering.signature_state import is_undefined, signature_state
+from rendering.signature_state import signature_state
 
 # Fraction of the viewport that function plots also sample beyond each edge.
 # Function plans are then only rebuilt when a pan leaves its half-screen bucket;

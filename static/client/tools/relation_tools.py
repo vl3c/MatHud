@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, cast
 
+from drawables.undefined import refuse_undefined
 from utils.geometry.relation_inspector import RelationInspector
 
 if TYPE_CHECKING:
@@ -23,6 +24,9 @@ def inspect_relation_tool(canvas: "Canvas") -> Callable[..., Any]:
 
         Returns:
             Result dict from :class:`RelationInspector`.
+
+        Raises:
+            ValueError: If one of them is hidden because it is undefined at the moment
         """
         if len(objects) != len(object_types):
             return {"error": "Error: objects and object_types must have the same length"}
@@ -32,6 +36,7 @@ def inspect_relation_tool(canvas: "Canvas") -> Callable[..., Any]:
             drawable = _drawable_by_type(canvas, name, object_type)
             if drawable is None:
                 return {"error": f"Error: {object_type} '{name}' not found on canvas"}
+            refuse_undefined(drawable)
             resolved.append(drawable)
 
         return cast(Dict[str, Any], RelationInspector.inspect(operation, resolved, object_types))

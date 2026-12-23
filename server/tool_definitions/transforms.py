@@ -9,7 +9,7 @@ TRANSFORM_TOOLS: List[Dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "translate_object",
-            "description": "Moves/shifts/translates an existing drawable object or function by x and y offsets (dx, dy). A plot (bar chart or distribution) cannot be moved as a whole: plot it again at the new position.",
+            "description": "Moves/shifts/translates an existing drawable object or function by x and y offsets (dx, dy). A plot (bar chart or distribution) cannot be moved as a whole: plot it again at the new position. Objects constructed from the points it moves follow by themselves.",
             "strict": True,
             "parameters": {
                 "type": "object",

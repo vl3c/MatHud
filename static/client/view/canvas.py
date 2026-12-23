@@ -620,11 +620,17 @@ class Canvas:
                 name = item.get("name")
                 if not isinstance(name, str):
                     continue
-                if name in exact_names or name.lower() in lower_names:
+                if name in exact_names or name.lower() in lower_names or self._places_any(item, exact_names):
                     matched_items.append(item)
             if matched_items:
                 filtered[key] = matched_items
         return filtered
+
+    @staticmethod
+    def _places_any(item: Dict[str, Any], names: Set[str]) -> bool:
+        """Whether a saved construction record says how one of the named objects was constructed."""
+        outputs = item.get("args", {}).get("outputs") if "op" in item.get("args", {}) else None
+        return any(reference is not None and reference[1] in names for reference in outputs or [])
 
     def _prune_plot_derived_bars_from_state(self, state: Dict[str, Any]) -> None:
         """

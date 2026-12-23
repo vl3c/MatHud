@@ -24,6 +24,7 @@ from typing import Any, Callable, Dict, Optional, Set, Tuple
 
 from browser import document, svg, window
 
+from drawables.undefined import is_undefined
 from rendering.cached_render_plan import (
     OptimizedPrimitivePlan,
     ViewMode,
@@ -37,7 +38,7 @@ from rendering.interfaces import RendererProtocol
 from rendering.style_manager import get_renderer_style
 from rendering.base_telemetry import BaseRendererTelemetry
 from rendering.svg_primitive_adapter import SvgPrimitiveAdapter
-from rendering.signature_state import is_undefined, signature_state
+from rendering.signature_state import signature_state
 
 
 class SvgTelemetry(BaseRendererTelemetry):
