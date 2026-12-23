@@ -99,6 +99,7 @@ UNDECIDED: List[Tuple[Steps, Given, str]] = [
     (["a*x > b", "x > b/a"], None, "pass ['a > 0'] in given"),
     (["a*x > b", "x < b/a"], None, "such as 'a > 0' or 'a < 0'"),
     (["a^x > b", "x > ln(b)/ln(a)"], None, "pass 'a > 1' or 'a < 1'"),
+    (["a*q^n < b", "q^n < b/a", "n > ln(b/a)/ln(q)"], ["a > 0", "b > 0"], "pass 'q > 1' or 'q < 1'"),
     (["a*x - b < c*x + d", "x < (b+d)/(a-c)"], None, "such as 'a-c > 0' or 'a-c < 0'"),
     (["q*v*B = m*v^2/r", "q*B = m*v/r", "v = q*B*r/m"], None, "pass ['v > 0'] in given"),
     (["y = A*sin(w*t)", "t = asin(y/A)/w"], None, "such as '-pi/2 <= w*t <= pi/2'"),
