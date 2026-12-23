@@ -18,6 +18,7 @@ import math
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union
 
 from constants import default_color
+from drawables.undefined import refuse_undefined
 from managers.implicit_refusals import implicit_refusal
 from utils.geometry.circles import circle_tangent_slope_at_angle
 from utils.geometry.ellipses import ellipse_tangent_slope_at_angle
@@ -484,6 +485,7 @@ class TangentManager:
                 implicit_refusal(self.drawables, curve_name, "the tangent and normal tools")
                 or f"Curve '{curve_name}' not found"
             )
+        refuse_undefined(curve)
 
         # Set defaults
         length = self._resolve_length(length)
@@ -545,6 +547,7 @@ class TangentManager:
                 implicit_refusal(self.drawables, curve_name, "the tangent and normal tools")
                 or f"Curve '{curve_name}' not found"
             )
+        refuse_undefined(curve)
 
         # Set defaults
         length = self._resolve_length(length)

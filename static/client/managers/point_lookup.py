@@ -9,6 +9,8 @@ coordinates is matched against, in this order:
 3. a point that the requested name spells and whose coordinates, rounded, are the given ones
    (0.33 for 1/3),
 4. a point whose coordinates, as the canvas text prints them, are exactly the given ones.
+
+A point that is hidden, because it is undefined now, is never meant by coordinates.
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ import math
 import re
 from typing import TYPE_CHECKING, Any, Iterable, List, NamedTuple, Optional, Sequence, Tuple
 
+from drawables.undefined import is_undefined
 from utils.geometry.points import EPSILON, point_matches_coordinates
 
 if TYPE_CHECKING:
@@ -68,7 +71,7 @@ def find_points(
         coordinates: Where the figure's points are to be.
         requested_name: The name asked for, which can spell the points.
     """
-    candidates = list(points)
+    candidates = [point for point in points if not is_undefined(point)]
     names = names_spelled_in(requested_name)
     found: List[FoundPoint] = []
     for index, (x, y) in enumerate(coordinates):
@@ -95,7 +98,7 @@ def _find_point(candidates: List[Any], x: float, y: float, names: List[str]) -> 
     if here:
         return FoundPoint(here[0], False)
     for point in named:
-        if _is_rounded_to(point.x, x) and _is_rounded_to(point.y, y):
+        if is_rounded_to(point.x, x) and is_rounded_to(point.y, y):
             return FoundPoint(point, True)
     return FoundPoint(_nearest([point for point in candidates if is_printed_at(point, x, y)], x, y), False)
 
@@ -124,7 +127,7 @@ def _is_printed_as(value: float, given: float) -> bool:
     return float(f"{float(value):.{PRINTED_DIGITS}g}") == float(given)
 
 
-def _is_rounded_to(value: float, given: float) -> bool:
+def is_rounded_to(value: float, given: float) -> bool:
     """Whether ``given`` is the coordinate rounded to two decimals or more: 0.33 for 1/3, but not 0.3."""
     if _is_printed_as(value, given):
         return True

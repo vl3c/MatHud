@@ -1,26 +1,29 @@
 """
 Geometric Construction Manager for MatHud
 
-Manages geometric constructions (midpoints, perpendicular bisectors, angle
-bisectors, perpendicular/parallel lines) by computing coordinates and creating
-standard Point and Segment drawables via existing managers.
+The construction tools: midpoints, perpendicular and angle bisectors, perpendiculars,
+parallels, circumcircles and incircles.
 
-Constructions produce static snapshots — they create ordinary drawables at
-computed positions, with no reactive re-computation if source objects move.
+Each places ordinary points, segments and circles where a formula puts them
+(utils/geometry/constructions.py) and leaves a construction record, so that they follow the
+points they were constructed from (managers/construction_follower.py).
 """
 
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING, Dict, Optional, Tuple, Union
+import re
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 
 from constants import default_color
+from drawables.undefined import refuse_undefined
 from managers.redraw import redraw_if_enabled
-from utils.geometry.points import EPSILON, get_2D_midpoint, perpendicular_foot
-from utils.geometry.polygons import circumcenter, incenter_and_inradius
+from utils.geometry.constructions import DEFAULT_CONSTRUCTION_LENGTH, Values, compute_construction
+from utils.geometry.points import EPSILON
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
+    from managers.construction_follower import ConstructionFollower
     from managers.drawables_container import DrawablesContainer
     from managers.point_manager import PointManager
     from managers.segment_manager import SegmentManager
@@ -32,21 +35,17 @@ if TYPE_CHECKING:
     from drawables.segment import Segment
     from drawables.angle import Angle
     from drawables.circle import Circle
-    from drawables.triangle import Triangle
 
-# Default construction line length in math units
-DEFAULT_CONSTRUCTION_LENGTH = 6.0
+# A name that circles and area expressions accept
+_PLAIN_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_']*$")
 
 
 class ConstructionManager:
-    """Manages geometric constructions that produce standard Point/Segment drawables.
+    """Manages the construction tools, each one undo step.
 
-    Follows the TangentManager pattern: a dedicated manager that computes
-    geometry, then delegates to PointManager/SegmentManager for creation.
-
-    Composite constructions (creating multiple primitives) use the
-    ``suspend_archiving`` pattern from AngleManager so the entire
-    construction collapses into a single undo step.
+    A construction always makes new points, even where another point is: the midpoint of the
+    base and the foot of the height of an isosceles triangle part when a corner moves. Asking
+    for the same construction again gives the objects it made before.
 
     Attributes:
         canvas: Reference to the parent Canvas instance
@@ -79,117 +78,132 @@ class ConstructionManager:
         self.dependency_manager: "DrawableDependencyManager" = dependency_manager
         self.drawable_manager: "DrawableManager" = drawable_manager
 
-    # ------------------- Helpers -------------------
+    @property
+    def follower(self) -> "ConstructionFollower":
+        return self.drawable_manager.construction_follower
 
-    def _archive_for_undo(self) -> None:
-        """Archive current state before making changes for undo support."""
-        undo_redo = getattr(self.canvas, "undo_redo_manager", None)
-        if undo_redo:
-            undo_redo.archive()
+    # ------------------- What the names mean -------------------
 
     def _get_point(self, name: str) -> "Point":
-        """Retrieve a point by name, raising ValueError if not found."""
-        for pt in self.drawables.Points:
-            if getattr(pt, "name", None) == name:
-                return pt  # type: ignore[return-value]
-        raise ValueError(f"Point '{name}' not found")
+        """The point of that name; ValueError when there is none or it is hidden."""
+        point = self.point_manager.get_point_by_name(name)
+        if point is None:
+            raise ValueError(f"Point '{name}' not found")
+        refuse_undefined(point)
+        return point
 
     def _get_segment(self, name: str) -> "Segment":
-        """Retrieve a segment by name, raising ValueError if not found."""
-        for seg in self.drawables.Segments:
-            if getattr(seg, "name", None) == name:
-                return seg  # type: ignore[return-value]
-        raise ValueError(f"Segment '{name}' not found")
+        """The segment of that name; ValueError when there is none or it is hidden."""
+        segment = self.segment_manager.get_segment_by_name(name)
+        if segment is None:
+            raise ValueError(f"Segment '{name}' not found")
+        refuse_undefined(segment)
+        return segment
 
     def _get_angle(self, name: str) -> "Angle":
-        """Retrieve an angle by name, raising ValueError if not found."""
+        """The angle of that name; ValueError when there is none or it is hidden."""
         angle = self.angle_manager.get_angle_by_name(name)
         if angle is None:
             raise ValueError(f"Angle '{name}' not found")
+        refuse_undefined(angle)
         return angle
 
-    def _get_triangle(self, name: str) -> "Triangle":
-        """Retrieve a triangle by name, raising ValueError if not found."""
-        tri = self.drawables.get_triangle_by_name(name)
-        if tri is None:
-            raise ValueError(f"Triangle '{name}' not found")
-        return tri  # type: ignore[return-value]
-
-    def _segment_direction(self, seg: "Segment") -> Tuple[float, float]:
-        """Return the unit vector from a segment's first point to its second.
-
-        Raises:
-            ValueError: If the segment has zero length (coincident endpoints)
-        """
-        dx = seg.point2.x - seg.point1.x
-        dy = seg.point2.y - seg.point1.y
-        length = math.hypot(dx, dy)
-        if length == 0.0 or not math.isfinite(length):
-            raise ValueError(f"Degenerate segment '{getattr(seg, 'name', '')}': endpoints coincide")
-        return dx / length, dy / length
+    def _corners(self, triangle_name: str) -> List["Point"]:
+        """The three corners of a triangle; ValueError when it is not there or a corner is hidden."""
+        triangle: Any = self.drawables.get_triangle_by_name(triangle_name)
+        if triangle is None:
+            raise ValueError(f"Triangle '{triangle_name}' not found")
+        corners = list(triangle.get_vertices())
+        if len(corners) != 3:
+            raise ValueError(f"Triangle '{triangle_name}' does not have exactly 3 vertices")
+        for corner in corners:
+            refuse_undefined(corner)
+        return corners
 
     @staticmethod
     def _resolve_length(length: Optional[float]) -> float:
         """The requested construction length, or the default; it must be a positive number."""
-        if length is None:
-            return DEFAULT_CONSTRUCTION_LENGTH
-        value = float(length)
+        value = float(DEFAULT_CONSTRUCTION_LENGTH if length is None else length)
         if not math.isfinite(value) or value <= 0:
             raise ValueError(f"length must be a positive number, got {length}")
         return value
 
     @staticmethod
-    def _centered_endpoints(
-        center: Tuple[float, float], direction: Tuple[float, float], length: float
-    ) -> Tuple[Tuple[float, float], Tuple[float, float]]:
-        """Endpoints of a segment of the given length centred on a point along a unit direction."""
-        half = length / 2
-        (cx, cy), (ux, uy) = center, direction
-        return (cx - ux * half, cy - uy * half), (cx + ux * half, cy + uy * half)
+    def _require_two_places(segment: "Segment") -> None:
+        if (segment.point1.x, segment.point1.y) == (segment.point2.x, segment.point2.y):
+            raise ValueError(f"Degenerate segment '{segment.name}': endpoints coincide")
 
     @staticmethod
-    def _require_point_off_line(pt: "Point", seg: "Segment", foot_x: float, foot_y: float) -> None:
+    def _require_point_off_line(point: "Point", segment: "Segment", foot: Values) -> None:
         """Raise when the point lies on the segment's line, relative to the segment's scale."""
-        distance = math.hypot(pt.x - foot_x, pt.y - foot_y)
+        distance = math.hypot(point.x - foot[0], point.y - foot[1])
         scale = max(
-            math.hypot(seg.point2.x - seg.point1.x, seg.point2.y - seg.point1.y),
-            math.hypot(pt.x - seg.point1.x, pt.y - seg.point1.y),
+            math.hypot(segment.point2.x - segment.point1.x, segment.point2.y - segment.point1.y),
+            math.hypot(point.x - segment.point1.x, point.y - segment.point1.y),
         )
         if distance <= EPSILON * scale:
             raise ValueError(
-                f"Point '{pt.name}' lies on the line through segment '{seg.name}', so the perpendicular "
+                f"Point '{point.name}' lies on the line through segment '{segment.name}', so the perpendicular "
                 "from it would have zero length; use a point off that line."
             )
 
-    @staticmethod
-    def _bisector_direction(
-        vx: float, vy: float, p1x: float, p1y: float, p2x: float, p2y: float
-    ) -> Tuple[float, float, bool]:
-        """Unit vector from the vertex along the angle bisector, and whether the angle is straight.
+    # ------------------- Placing -------------------
 
-        The bisector of a straight angle is perpendicular to its arms, on the side
-        counterclockwise from the first arm, where the angle's arc is drawn.
+    @staticmethod
+    def _compute(op: str, inputs: Sequence["Point"], params: Dict[str, Any]) -> List[Values]:
+        """Where the construction puts its objects now.
 
         Raises:
-            ValueError: If an arm has zero length
+            ValueError: If it does not exist for these points
         """
-        a1x, a1y = p1x - vx, p1y - vy
-        a2x, a2y = p2x - vx, p2y - vy
-        len1 = math.hypot(a1x, a1y)
-        len2 = math.hypot(a2x, a2y)
-        if len1 == 0.0 or len2 == 0.0:
-            raise ValueError("An arm of the angle has zero length: its bisector is undefined")
-        u1x, u1y = a1x / len1, a1y / len1
-        u2x, u2y = a2x / len2, a2y / len2
-        cross = u1x * u2y - u1y * u2x
-        dot = u1x * u2x + u1y * u2y
-        if dot < 0 and abs(cross) <= EPSILON:
-            return -u1y, u1x, True
-        bx, by = u1x + u2x, u1y + u2y
-        blen = math.hypot(bx, by)
-        return bx / blen, by / blen, False
+        try:
+            return list(compute_construction(op, [(point.x, point.y) for point in inputs], params))
+        except ValueError as exc:
+            raise ValueError(f"There is no {op.replace('_', ' ')} here: {exc}.")
 
-    # ------------------- Public Construction Methods -------------------
+    def _in_one_step(self, build: Callable[[], Any]) -> Any:
+        """Run build, which makes several objects, as one undo step; undo what it did if it fails."""
+        undo_manager = self.canvas.undo_redo_manager
+        baseline_state = undo_manager.capture_state()
+        undo_manager.suspend_archiving()
+        try:
+            result = build()
+            undo_manager.push_undo_state(baseline_state)
+            redraw_if_enabled(self.canvas)
+            return result
+        except Exception:
+            undo_manager.restore_state(baseline_state, redraw=self.canvas.draw_enabled)
+            raise
+        finally:
+            undo_manager.resume_archiving()
+
+    def _new_point(self, place: Values, name: str, color: Optional[str] = None) -> "Point":
+        """A new point for a construction, even where another one is, which the result then mentions."""
+        occupant = self.point_manager.get_point(place[0], place[1])
+        point = self.point_manager.create_point(
+            place[0], place[1], name=name, color=color, extra_graphics=False, distinct=True
+        )
+        if occupant is not None:
+            self.follower.note(f"{point.name} is a point of its own, at the same place as {occupant.name} now.")
+        return point
+
+    def _new_segment(self, start: "Point", end: "Point", color: str) -> "Segment":
+        """The segment between two points of a construction, and the triangles it completes."""
+        segment = self.segment_manager.create_segment_from_points(start, end, color=color)
+        self.drawable_manager.polygon_manager.create_triangles_from_segments()
+        return segment
+
+    def _end_names(self, segment_name: Optional[str], start: Optional["Point"] = None) -> List[str]:
+        """The names a requested segment name gives its ends, "" where it gives none.
+
+        With an end that exists already (start), the other end's name is returned alone.
+        """
+        names = list(self.name_generator.split_point_names(segment_name, 2)) if segment_name else ["", ""]
+        if start is None:
+            return names
+        return [names[0] if names[1] == start.name else names[1]]
+
+    # ------------------- The constructions -------------------
 
     def create_midpoint(
         self,
@@ -217,25 +231,25 @@ class ConstructionManager:
         Raises:
             ValueError: If neither points nor segment specified, or not found
         """
-        if segment_name:
-            seg = self._get_segment(segment_name)
-            p1, p2 = seg.point1, seg.point2
-        elif p1_name and p2_name:
-            p1 = self._get_point(p1_name)
-            p2 = self._get_point(p2_name)
-        else:
-            raise ValueError("Provide either 'segment_name' or both 'p1_name' and 'p2_name'")
-
-        mx, my = get_2D_midpoint(p1, p2)
-
-        point = self.point_manager.create_point(
-            mx,
-            my,
-            name=name or "",
-            color=color or default_color,
-            extra_graphics=False,
-        )
+        inputs = self._two_points(p1_name, p2_name, segment_name)
+        existing = self.follower.find("midpoint", inputs, {})
+        if existing is not None:
+            return existing.outputs[0]
+        place = self._compute("midpoint", inputs, {})[0]
+        point = self._new_point(place, name or "", color or default_color)  # archives for undo
+        self.follower.add("midpoint", inputs, [point], {})
         return point
+
+    def _two_points(self, p1_name: Optional[str], p2_name: Optional[str], segment_name: Optional[str]) -> List["Point"]:
+        if segment_name:
+            segment = self._get_segment(segment_name)
+            return [segment.point1, segment.point2]
+        if not (p1_name and p2_name):
+            raise ValueError("Provide either 'segment_name' or both 'p1_name' and 'p2_name'")
+        points = [self._get_point(p1_name), self._get_point(p2_name)]
+        if points[0] is points[1]:
+            raise ValueError(f"Give two different points; both are '{p1_name}'")
+        return points
 
     def create_perpendicular_bisector(
         self,
@@ -262,26 +276,70 @@ class ConstructionManager:
         Raises:
             ValueError: If segment not found
         """
-        seg = self._get_segment(segment_name)
-        length = self._resolve_length(length)
-        if color is None:
-            color = getattr(seg, "color", default_color)
-
-        midpoint = get_2D_midpoint(seg.point1, seg.point2)
-        ux, uy = self._segment_direction(seg)
-        (x1, y1), (x2, y2) = self._centered_endpoints(midpoint, (-uy, ux), length)
-
-        self._archive_for_undo()
-        segment = self.segment_manager.create_segment(
-            x1,
-            y1,
-            x2,
-            y2,
-            name=name or "",
-            color=color,
-            extra_graphics=True,
+        segment = self._get_segment(segment_name)
+        self._require_two_places(segment)
+        return self._construct_line(
+            "perpendicular_bisector", [segment.point1, segment.point2], length, name, color or segment.color
         )
-        return segment
+
+    def create_parallel_line(
+        self,
+        segment_name: str,
+        point_name: str,
+        *,
+        length: Optional[float] = None,
+        name: Optional[str] = None,
+        color: Optional[str] = None,
+    ) -> "Segment":
+        """Create a segment through a point, parallel to a given segment.
+
+        The resulting segment is centered on the given point and has the
+        same slope as the reference segment.
+
+        Args:
+            segment_name: Name of the reference segment
+            point_name: Name of the point the parallel line passes through
+            length: Total length of the parallel segment (default: 6.0)
+            name: Optional name for the created segment
+            color: Optional color for the segment
+
+        Returns:
+            The created Segment drawable
+
+        Raises:
+            ValueError: If segment or point not found
+        """
+        segment = self._get_segment(segment_name)
+        point = self._get_point(point_name)
+        self._require_two_places(segment)
+        inputs = [point, segment.point1, segment.point2]
+        return self._construct_line("parallel_line", inputs, length, name, color or segment.color)
+
+    def _construct_line(
+        self,
+        op: str,
+        inputs: Sequence["Point"],
+        length: Optional[float],
+        name: Optional[str],
+        color: str,
+    ) -> "Segment":
+        """A segment both of whose ends the construction places."""
+        params = {"length": self._resolve_length(length)}
+        existing = self.follower.find(op, inputs, params)
+        segment = self.segment_manager.get_segment_by_points(*existing.outputs) if existing is not None else None
+        if segment is not None:
+            return segment
+        places = self._compute(op, inputs, params)
+
+        def build() -> "Segment":
+            if existing is not None:
+                return self._new_segment(existing.outputs[0], existing.outputs[1], color)
+            names = self._end_names(name)
+            ends = [self._new_point(place, end_name) for place, end_name in zip(places, names)]
+            self.follower.add(op, inputs, ends, params)
+            return self._new_segment(ends[0], ends[1], color)
+
+        return self._in_one_step(build)
 
     def create_perpendicular_from_point(
         self,
@@ -309,55 +367,14 @@ class ConstructionManager:
             ValueError: If point or segment not found, or the point lies on the
                 segment's line (the perpendicular would have zero length)
         """
-        pt = self._get_point(point_name)
-        seg = self._get_segment(segment_name)
-        if color is None:
-            color = default_color
-
-        foot_x, foot_y = perpendicular_foot(
-            pt.x,
-            pt.y,
-            seg.point1.x,
-            seg.point1.y,
-            seg.point2.x,
-            seg.point2.y,
-        )
-        self._require_point_off_line(pt, seg, foot_x, foot_y)
-
-        # Use suspend_archiving pattern for composite construction
-        undo_manager = self.canvas.undo_redo_manager
-        baseline_state = undo_manager.capture_state()
-        undo_manager.suspend_archiving()
-
-        try:
-            foot_point = self.point_manager.create_point(
-                foot_x,
-                foot_y,
-                name="",
-                color=color,
-                extra_graphics=False,
-            )
-
-            perp_segment = self.segment_manager.create_segment(
-                pt.x,
-                pt.y,
-                foot_x,
-                foot_y,
-                name=name or "",
-                color=color,
-                extra_graphics=True,
-            )
-
-            undo_manager.push_undo_state(baseline_state)
-
-            redraw_if_enabled(self.canvas)
-
-            return {"foot": foot_point, "segment": perp_segment}
-        except Exception:
-            undo_manager.restore_state(baseline_state, redraw=self.canvas.draw_enabled)
-            raise
-        finally:
-            undo_manager.resume_archiving()
+        point = self._get_point(point_name)
+        segment = self._get_segment(segment_name)
+        self._require_two_places(segment)
+        inputs = [point, segment.point1, segment.point2]
+        self._require_point_off_line(point, segment, self._compute("perpendicular_foot", inputs, {})[0])
+        color = color or default_color
+        foot, perpendicular = self._construct_end("perpendicular_foot", inputs, {}, name, color, end_color=color)
+        return {"foot": foot, "segment": perpendicular}
 
     def create_angle_bisector(
         self,
@@ -390,135 +407,48 @@ class ConstructionManager:
         Raises:
             ValueError: If inputs not found or angle is degenerate
         """
+        params: Dict[str, Any] = {"length": self._resolve_length(length)}
         if angle_name:
             angle = self._get_angle(angle_name)
-            # Extract vertex and arm endpoints from the angle's segments
-            seg1 = angle.segment1
-            seg2 = angle.segment2
-            vertex = angle.vertex_point
-            vx, vy = vertex.x, vertex.y
-
-            # Determine which endpoint of each segment is NOT the vertex
-            if abs(seg1.point1.x - vx) < EPSILON and abs(seg1.point1.y - vy) < EPSILON:
-                p1x, p1y = seg1.point2.x, seg1.point2.y
-            else:
-                p1x, p1y = seg1.point1.x, seg1.point1.y
-
-            if abs(seg2.point1.x - vx) < EPSILON and abs(seg2.point1.y - vy) < EPSILON:
-                p2x, p2y = seg2.point2.x, seg2.point2.y
-            else:
-                p2x, p2y = seg2.point1.x, seg2.point1.y
+            inputs: List[Any] = [angle.vertex_point, angle.arm1_point, angle.arm2_point]
+            if None in inputs:
+                raise ValueError(f"The arms of angle '{angle_name}' have no common end")
+            if angle.is_reflex:
+                params["reflex"] = True
         elif vertex_name and p1_name and p2_name:
-            v = self._get_point(vertex_name)
-            p1 = self._get_point(p1_name)
-            p2 = self._get_point(p2_name)
-            vx, vy = v.x, v.y
-            p1x, p1y = p1.x, p1.y
-            p2x, p2y = p2.x, p2.y
+            inputs = [self._get_point(vertex_name), self._get_point(p1_name), self._get_point(p2_name)]
         else:
             raise ValueError("Provide either 'angle_name' or all of 'vertex_name', 'p1_name', 'p2_name'")
+        return self._construct_end("angle_bisector", inputs, params, name, color or default_color)[1]
 
-        length = self._resolve_length(length)
-        if color is None:
-            color = default_color
-
-        dx, dy, straight = self._bisector_direction(vx, vy, p1x, p1y, p2x, p2y)
-
-        # For reflex angles, negate the direction so the bisector points
-        # into the reflex arc instead of the minor arc (a straight angle has none).
-        if angle_name and getattr(angle, "is_reflex", False) and not straight:
-            dx, dy = -dx, -dy
-
-        # Create segment from vertex along bisector direction
-        x1 = vx
-        y1 = vy
-        x2 = vx + dx * length
-        y2 = vy + dy * length
-
-        self._archive_for_undo()
-        segment = self.segment_manager.create_segment(
-            x1,
-            y1,
-            x2,
-            y2,
-            name=name or "",
-            color=color,
-            extra_graphics=True,
-        )
-        return segment
-
-    def create_parallel_line(
+    def _construct_end(
         self,
-        segment_name: str,
-        point_name: str,
-        *,
-        length: Optional[float] = None,
-        name: Optional[str] = None,
-        color: Optional[str] = None,
-    ) -> "Segment":
-        """Create a segment through a point, parallel to a given segment.
+        op: str,
+        inputs: Sequence["Point"],
+        params: Dict[str, Any],
+        name: Optional[str],
+        color: str,
+        end_color: Optional[str] = None,
+    ) -> Tuple["Point", "Segment"]:
+        """A segment from the first input to an end the construction places; both of them."""
+        start = inputs[0]
+        existing = self.follower.find(op, inputs, params)
+        if existing is not None:
+            segment = self.segment_manager.get_segment_by_points(start, existing.outputs[0])
+            if segment is not None:
+                return existing.outputs[0], segment
+        place = self._compute(op, inputs, params)[0]
 
-        The resulting segment is centered on the given point and has the
-        same slope as the reference segment.
+        def build() -> Tuple["Point", "Segment"]:
+            if existing is not None:
+                end = existing.outputs[0]
+            else:
+                end = self._new_point(place, self._end_names(name, start)[0], end_color)
+                self.follower.add(op, inputs, [end], params)
+            return end, self._new_segment(start, end, color)
 
-        Args:
-            segment_name: Name of the reference segment
-            point_name: Name of the point the parallel line passes through
-            length: Total length of the parallel segment (default: 6.0)
-            name: Optional name for the created segment
-            color: Optional color for the segment
-
-        Returns:
-            The created Segment drawable
-
-        Raises:
-            ValueError: If segment or point not found
-        """
-        seg = self._get_segment(segment_name)
-        pt = self._get_point(point_name)
-
-        length = self._resolve_length(length)
-        if color is None:
-            color = getattr(seg, "color", default_color)
-
-        direction = self._segment_direction(seg)
-        (x1, y1), (x2, y2) = self._centered_endpoints((pt.x, pt.y), direction, length)
-
-        self._archive_for_undo()
-        segment = self.segment_manager.create_segment(
-            x1,
-            y1,
-            x2,
-            y2,
-            name=name or "",
-            color=color,
-            extra_graphics=True,
-        )
-        return segment
-
-    # ------------------- Circle Construction Methods -------------------
-
-    def _triangle_vertices(
-        self,
-        triangle_name: Optional[str],
-        p1_name: Optional[str],
-        p2_name: Optional[str],
-        p3_name: Optional[str],
-    ) -> Tuple[float, float, float, float, float, float]:
-        """Resolve three vertex coordinates from a triangle name or three point names."""
-        if triangle_name:
-            tri = self._get_triangle(triangle_name)
-            verts = list(tri.get_vertices())
-            if len(verts) != 3:
-                raise ValueError(f"Triangle '{triangle_name}' does not have exactly 3 vertices")
-            return (verts[0].x, verts[0].y, verts[1].x, verts[1].y, verts[2].x, verts[2].y)
-        elif p1_name and p2_name and p3_name:
-            p1 = self._get_point(p1_name)
-            p2 = self._get_point(p2_name)
-            p3 = self._get_point(p3_name)
-            return (p1.x, p1.y, p2.x, p2.y, p3.x, p3.y)
-        else:
-            raise ValueError("Provide either 'triangle_name' or all of 'p1_name', 'p2_name', 'p3_name'")
+        foot, segment = self._in_one_step(build)
+        return foot, segment
 
     def create_circumcircle(
         self,
@@ -539,7 +469,7 @@ class ConstructionManager:
             p1_name: Name of the first point (alternative to triangle_name)
             p2_name: Name of the second point
             p3_name: Name of the third point
-            name: Optional name for the created circle
+            name: Optional name for the created circle (see _construct_circle)
             color: Optional color for the circle
 
         Returns:
@@ -548,34 +478,13 @@ class ConstructionManager:
         Raises:
             ValueError: If inputs not found or points are collinear
         """
-        x1, y1, x2, y2, x3, y3 = self._triangle_vertices(triangle_name, p1_name, p2_name, p3_name)
-        if color is None:
-            color = default_color
-
-        cx, cy, radius = circumcenter(x1, y1, x2, y2, x3, y3)
-
-        # Use suspend_archiving since create_circle internally archives
-        undo_manager = self.canvas.undo_redo_manager
-        baseline_state = undo_manager.capture_state()
-        undo_manager.suspend_archiving()
-
-        try:
-            circle = self.drawable_manager.circle_manager.create_circle(
-                cx,
-                cy,
-                radius,
-                name=name or "",
-                color=color,
-                extra_graphics=True,
-            )
-            undo_manager.push_undo_state(baseline_state)
-            redraw_if_enabled(self.canvas)
-            return circle  # type: ignore[return-value]
-        except Exception:
-            undo_manager.restore_state(baseline_state, redraw=self.canvas.draw_enabled)
-            raise
-        finally:
-            undo_manager.resume_archiving()
+        if triangle_name:
+            corners = self._corners(triangle_name)
+        elif p1_name and p2_name and p3_name:
+            corners = [self._get_point(p1_name), self._get_point(p2_name), self._get_point(p3_name)]
+        else:
+            raise ValueError("Provide either 'triangle_name' or all of 'p1_name', 'p2_name', 'p3_name'")
+        return self._construct_circle("circumcircle", corners, name, color or default_color)
 
     def create_incircle(
         self,
@@ -590,7 +499,7 @@ class ConstructionManager:
 
         Args:
             triangle_name: Name of an existing triangle
-            name: Optional name for the created circle
+            name: Optional name for the created circle (see _construct_circle)
             color: Optional color for the circle
 
         Returns:
@@ -599,42 +508,42 @@ class ConstructionManager:
         Raises:
             ValueError: If triangle not found or is degenerate
         """
-        tri = self._get_triangle(triangle_name)
-        verts = list(tri.get_vertices())
-        if len(verts) != 3:
-            raise ValueError(f"Triangle '{triangle_name}' does not have exactly 3 vertices")
+        return self._construct_circle("incircle", self._corners(triangle_name), name, color or default_color)
 
-        if color is None:
-            color = default_color
+    def _construct_circle(self, op: str, corners: Sequence["Point"], name: Optional[str], color: str) -> "Circle":
+        """A circle whose centre and radius the construction places.
 
-        cx, cy, radius = incenter_and_inradius(
-            verts[0].x,
-            verts[0].y,
-            verts[1].x,
-            verts[1].y,
-            verts[2].x,
-            verts[2].y,
-        )
+        Its radius changes, so it is never called after it as D(2.5) would be: without a name of
+        its own it is ``circumcircle_ABC``. A name such as D goes to the centre, as in create_circle.
+        """
+        existing = self.follower.find(op, corners, {}, circle_may_be_gone=True)
+        if existing is not None and existing.outputs[1] is not None:
+            return existing.outputs[1]
+        center_place, (radius,) = self._compute(op, corners, {})
+        circle_manager = self.drawable_manager.circle_manager
+        circle_name = circle_manager.custom_name_from_request(str(name or "").strip())
+        center_name = "" if circle_name else self.name_generator.split_point_names(name, 1)[0]
 
-        # Use suspend_archiving since create_circle internally archives
-        undo_manager = self.canvas.undo_redo_manager
-        baseline_state = undo_manager.capture_state()
-        undo_manager.suspend_archiving()
-
-        try:
-            circle = self.drawable_manager.circle_manager.create_circle(
-                cx,
-                cy,
+        def build() -> "Circle":
+            center = existing.outputs[0] if existing is not None else self._new_point(center_place, center_name)
+            circle = circle_manager.create_circle(
+                center.x,
+                center.y,
                 radius,
-                name=name or "",
+                name=circle_name or self._name_after_corners(op, corners),
                 color=color,
                 extra_graphics=True,
+                reuse_existing=False,
+                center=center,
             )
-            undo_manager.push_undo_state(baseline_state)
-            redraw_if_enabled(self.canvas)
-            return circle  # type: ignore[return-value]
-        except Exception:
-            undo_manager.restore_state(baseline_state, redraw=self.canvas.draw_enabled)
-            raise
-        finally:
-            undo_manager.resume_archiving()
+            if existing is not None:
+                self.follower.remove(existing)
+            self.follower.add(op, corners, [center, circle], {})
+            return circle
+
+        return self._in_one_step(build)
+
+    @staticmethod
+    def _name_after_corners(op: str, corners: Sequence["Point"]) -> str:
+        name = f"{op}_{''.join(corner.name for corner in corners)}"
+        return name if _PLAIN_NAME.match(name) else op

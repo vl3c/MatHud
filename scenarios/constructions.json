@@ -5,7 +5,7 @@
   "scenarios": [
     {
       "id": "CON-01",
-      "title": "Midpoint is a static snapshot (documented)",
+      "title": "Midpoint follows the point that moved",
       "tags": ["constructions", "transforms", "dependencies"],
       "smoke": true,
       "targets": "dependent-object update semantics; model recovery from the update_point refusal",
@@ -34,7 +34,7 @@
             {"check": "point_at", "select": {"type": "Point", "name": "A"}, "at": [1, 1]},
             {"check": "exists", "select": {"type": "Segment", "ends": [[1, 1], [6, 0]]}},
             {"check": "exists", "select": {"type": "Segment", "ends": [[2, 4], [1, 1]]}},
-            {"check": "point_at", "select": "$Mid", "at": [3, 0]},
+            {"check": "point_at", "select": "$Mid", "at": [3.5, 0.5]},
             {"check": "point_at", "select": {"type": "Point", "name": "B"}, "at": [6, 0]},
             {"check": "point_at", "select": {"type": "Point", "name": "C"}, "at": [2, 4]},
             {"check": "tool_called", "tool": "translate_object"}

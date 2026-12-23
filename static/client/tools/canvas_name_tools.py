@@ -111,14 +111,19 @@ def canvas_names(canvas: "Canvas", values_of: Sequence[str] = ()) -> CanvasNames
             getattr(function, "function"),
             getattr(function, "undefined_at", None) or (),
         )
-    points = {
-        point.name: (
-            _coordinate(getattr(point, "x"), getattr(point, "x_expression", None), text),
-            _coordinate(getattr(point, "y"), getattr(point, "y_expression", None), text),
-        )
-        for point in canvas.get_drawables_by_class_name("Point")
-    }
+    points = {point.name: _coordinates(point, text) for point in canvas.get_drawables_by_class_name("Point")}
     return CanvasNames(functions, points)
+
+
+def _coordinates(point: Any, text: Callable[[str], str]) -> Optional[Tuple[str, str]]:
+    """The point's coordinates as texts; None for one its construction does not place now.
+
+    A point defined by parameters gives its definition, which says itself where it has no value.
+    """
+    x_definition, y_definition = getattr(point, "x_expression", None), getattr(point, "y_expression", None)
+    if getattr(point, "undefined", False) and not x_definition and not y_definition:
+        return None
+    return _coordinate(point.x, x_definition, text), _coordinate(point.y, y_definition, text)
 
 
 def _coordinate(value: float, definition: Optional[str], text: Callable[[str], str]) -> str:

@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Sequence,
 
 from expressions import compiled_expression
 from drawables.parameter import ANIMATION_REPEATS, Parameter, check_parameter_name, resolve_range
-from managers.redraw import redraw_if_enabled
+from managers.redraw import redraw_if_enabled, settle_constructions
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
@@ -373,6 +373,7 @@ class ParameterManager:
         for user in users:
             if user.get_class_name() == "Circle":
                 user.refresh_definition()
+        settle_constructions(self.canvas, live=live)
         for user in users:
             if hasattr(user, "reanalyze"):
                 self._refresh_analysis(user, live)
