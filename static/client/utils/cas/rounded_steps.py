@@ -91,8 +91,8 @@ def rounding_between(
 
 class _Earlier(NamedTuple):
     """What the numbers of a step can stand for: the constant parts of each step before, the
-    last one first, then of all of them, then with their roots and logarithms. whole: those steps have whole numbers only, and
-    neither divide nor call a function."""
+    last one first, then of all of them, then with their roots and logarithms. whole: those
+    steps have whole numbers only, and neither divide nor call a function."""
 
     parts: List[Set[float]]
     whole: bool
@@ -105,8 +105,7 @@ class _Earlier(NamedTuple):
             everything |= one
         texts = [part for statement in statements for relation in relations_of(statement) for part in relation.parts]
         whole = not any("/" in text or "." in text or _CALL.search(text) or "pi" in text for text in texts)
-        together = [everything] if len(parts) > 1 else []
-        return _Earlier(parts + together + [everything | roots_and_logs(everything)], whole)
+        return _Earlier(parts + [everything, everything | roots_and_logs(everything)], whole)
 
 
 def _constant_parts(statement: Statement, variable: str) -> Set[float]:
@@ -126,6 +125,8 @@ def _constant_parts(statement: Statement, variable: str) -> Set[float]:
             found |= constant_parts(polynomial_roots._math_tree(text, variable))
         except Exception:
             continue  # a call of two arguments, or text math.js cannot read alone
+        if _DEGREES.search(text) and "180" not in _DEGREES.sub("", text):
+            found.discard(180.0)
     return found
 
 
@@ -186,23 +187,28 @@ class _Pair:
     def explained(self, point: float) -> Optional[str]:
         """How rounding explains that lhs = rhs should hold at point."""
         numbers = self._numbers(self._rounded)
-        distance, left = None, 0
+        distance: Optional[float] = None
+        left = 0
         for parts in self._before.parts:
             distance, left = self._distance(point, numbers, parts)
             if distance is not None and distance <= _HALF and (left < 2 or self._rounded):
                 return ROUNDED
-        if distance is not None and distance < 2.0 - 1e-6 and left < 2:
-            return CUT_OFF
-        if distance is not None and distance <= _HALF and not (self._before.whole and self._all_whole(numbers)):
+        cut_off = CUT_OFF if distance is not None and distance < 2.0 - 1e-6 and left < 2 else None
+        if (
+            distance is not None
+            and distance <= _HALF
+            and left > 1
+            and not (self._before.whole and self._all_whole(numbers))
+        ):
             return LIKELY
         if self._rounded:
-            return None
+            return cut_off
         numbers = self._numbers(True)
         for parts in self._before.parts:
             distance, left = self._distance(point, numbers, parts)
             if distance is not None and distance <= _HALF and left < 2:
                 return LIKELY
-        return None
+        return cut_off
 
     def _distance(self, point: float, numbers: Sequence[_Number], parts: Set[float]) -> Tuple[Optional[float], int]:
         """(how far lhs - rhs is from 0 at point, in units of what moving the numbers left over
@@ -227,6 +233,10 @@ class _Pair:
             # they stand for other numbers than the ones found
             left = [number for number in numbers if number.start in stands_for]
             stands_for, centre = {}, before
+        if len(left) > 1:
+            # what a step before has is copied, not rounded: the 3 of 3 ± 2.42
+            everything = self._before.parts[-2]
+            left = [number for number in left if number.value not in everything] or left
         total = 0.0
         rounded_down = False
         for number in left:

@@ -359,7 +359,8 @@ class RelationChecker:
     def _close_reason(self, rounding: Rounding) -> str:
         exact, written = rounding.ends[0]
         if rounding.kind == LIKELY:
-            return f"{self._point(written)} looks like {value_text(six_digits(exact))} rounded; if it is, write ≈"
+            exact_text, written_text = distinct_value_texts(exact, written)
+            return f"{written_text} looks like {exact_text} rounded; if it is, write ≈"
         return (
             f"{self._point(written)} is close to the solution {value_text(six_digits(exact))} but not rounded from it; "
             "round to the nearest digit"

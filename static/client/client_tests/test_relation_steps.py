@@ -59,6 +59,7 @@ class TestRelationSteps(unittest.TestCase):
             (["x + 1.5 = 3.2", "x + 2.5 = 4.3"], None, 2, "not_equivalent"),
             (["tan(A) = 3/4", "A = 36.78°"], ["0 < A < 90°"], 2, "not_equivalent"),
             (["1/f = 1/20 + 1/30", "1/f = 0.05 + 0.037"], None, 2, "not_equivalent"),
+            (["x^2 - 6x + 4 = 0", "x = 3 ± sqrt(5)", "x ≈ 3 ± 2.42"], None, 3, "not_equivalent"),
         ):
             result = _check(steps, given)
             self.assertEqual(result["first_wrong_step"], number, f"{steps}: {result['summary']}")

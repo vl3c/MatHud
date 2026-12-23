@@ -106,6 +106,8 @@ RIGHT: List[Case] = [
     Case(["c^2=10^2+14^2-2*10*14*cos(65°)", "c^2=296-118", "c^2=178", "c=13.3"], ["c>0"]),
     Case(["1.05^t=2", "t=0.6931/0.04879", "t=14.2"]),
     Case(["f=3*10^8/(550*10^(-9))", "f=5.5*10^14"]),
+    Case(["8.53*(x-4.50)=3.51*(x+8.74)", "8.53*x-38.39=3.51*x+30.68"]),
+    Case(["x=sqrt(11.5^2+6.9^2-2*11.5*6.9*cos(69°))", "x=sqrt(180-56.9)", "x=11.1"]),
     # an answer from the number kept in the calculator two rounded steps ago
     Case(["2=2*pi*sqrt(L/9.81)", "0.318=sqrt(L/9.81)", "0.101=L/9.81", "L=0.992"]),
     # angles in degrees
@@ -160,6 +162,9 @@ WRONG = [
     (["1/f=1/20+1/30", "1/f=0.05+0.037"], None, 2, "not_equivalent"),
     (["x=1/2*sqrt(3)", "x=0.5*1.632"], None, 2, "not_equivalent"),
     (["x=144/7+13/3", "x=20.6+4.4"], None, 2, "not_equivalent"),
+    # after ≈ too, a number copied from a step before is not rounded
+    (["x^2-6x+4=0", "x=3±sqrt(5)", "x≈3±2.42"], None, 3, "not_equivalent"),
+    (["pi*5^2*x=500", "75.8*x≈500"], None, 2, "not_equivalent"),
     (["tan(A)=3/4", "A=36.78°"], ["0<A<90°"], 2, "not_equivalent"),
     (["tan(A)=3/4", "A≈38°"], ["0<A<90°"], 2, "not_equivalent"),
     (["x=6.8*1.6+3.4/2", "x=10.87+1.7"], None, 2, "not_equivalent"),
@@ -185,6 +190,7 @@ UNDECIDED = [
     (["x=6170", "x=6200"], None, "6200 looks like 6170 rounded; if it is, write ≈"),
     (["x=250/7", "x=36"], None, "if it is, write ≈"),
     (["sin(A)=0.6", "A=37°"], ["0<A<90°"], "if it is, write ≈"),
+    (["3x=357.6", "x=119.2", "x=120"], None, "120 looks like 119.2 rounded; if it is, write ≈"),
     (["x/7=-5.1", "x=-36"], None, "if it is, write ≈"),
     (["F=3.5*9.81+5.2*6.1", "F=34+32"], None, "if it is, write ≈"),
     (["3^n=24", "n*ln(3)=ln(24)", "1.098*n=3.178"], None, "if it is, write ≈"),

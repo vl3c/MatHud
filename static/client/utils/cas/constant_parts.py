@@ -76,13 +76,26 @@ def _flat(tree: Any, names: Tuple[str, str], inverse: str) -> List[Tuple[Any, in
     return _flat(first, names, inverse) + [(part, side * turned) for part, side in _flat(second, names, inverse)]
 
 
+def _coefficient(tree: Any) -> float:
+    """The product of the constant factors of a term: 4 for 4*x, 63 for 63."""
+    result = 1.0
+    for factor, side in _flat(tree, _PRODUCT, "divide"):
+        value = _collect(factor, set())
+        if value:
+            result = result * value if side > 0 else result / value
+    return result
+
+
 def _combined(parts: List[Tuple[Any, int]], found: Set[float], product: bool) -> Optional[float]:
     """The value of a sum or product, None when a part is no constant; its constant parts'
     combinations go to found."""
     values: List[float] = []
+    spread: List[float] = []
     for part, side in parts:
         value = _collect(part, found)
         if value is None or (product and value == 0):
+            if value is None and product and side > 0:
+                spread += [_coefficient(term) for term, _ in _flat(part, _SUM, "subtract")]
             continue
         values.append((value if side > 0 else 1 / value) if product else side * value)
     combinations = [1.0 if product else 0.0]
@@ -94,4 +107,6 @@ def _combined(parts: List[Tuple[Any, int]], found: Set[float], product: bool) ->
             combinations.append(combinations[-1] * value if product else combinations[-1] + value)
         found.update(values)
     found.update(combinations[1:])
+    # 25.2*63 and 25.2*4 for 25.2*(63 - 4*x)
+    found.update([one * term for one in combinations[1:] for term in spread])
     return combinations[-1] if len(values) == len(parts) else None
