@@ -65,9 +65,10 @@ ZERO_RUN = 3
 # A run next to a definite value within FADE_FACTOR times that value's noise is one the
 # function fades into (cosh(x) - sinh(x)): it stays unknown too.
 FADE_FACTOR = 16.0
-# An end undefined only by rounding (sqrt(2 - x^2) at the float nearest sqrt(2)) is read from
-# its values these many ulps away.
-END_NUDGES = (-1, 1, -2, 2, -4, 4, -8, 8, -16, 16)
+# The end of a domain is read from three values inside it, EDGE_STEP (relative) from it and
+# each EDGE_RATIO times nearer: with a limit there, the last two are closer to each other.
+EDGE_STEP = 1e-10
+EDGE_RATIO = 30.0
 # A boundary moves to the nearest nice number or seed within LOOSE_TOLERANCE (relative to
 # max(1, |x|)) when lhs - rhs is within SNAP_FACTOR times its rounding noise of 0 at all
 # SNAP_SAMPLES points between them; a touching point does when the state changes there too.
@@ -460,35 +461,42 @@ def holds_at_end(relations: Sequence[Relation], point: float) -> Optional[bool]:
 def _end_reading(relation: Relation, point: float) -> Optional[Tuple[float, float]]:
     """(lhs - rhs at point, how close to 0 is a root there), or None where it is undefined or a pole.
 
-    Where it is undefined only by rounding at the edge of its domain (sqrt(2 - x^2) at the
-    float nearest sqrt(2), whose square is just above 2), its values a few ulps away on the
-    side where it is defined decide: within their spread of 0 the end is a root (sqrt(2 -
-    x^2) = 0 there); otherwise it stays undefined. A hole, defined on both sides, stays
+    At the end of its domain what it tends to decides, since rounding may put the float on
+    either side (sqrt(3x - 0.15) is 5e-9 at 0.05, ln(3x - 0.6) is -36 at 0.2, and sqrt(2 -
+    x^2) is undefined at the float nearest sqrt(2)). A hole, defined on both sides, stays
     undefined.
     """
     value = _value(relation.difference, point)
     if value is not None and value != value:
         return None  # unknown (overflow): no reading
-    if value is not None:
-        if _is_pole(relation.difference, point, value):
-            return None
-        if not math.isfinite(value):
-            return value, 0.0  # an overflow (e^1000)
-        return value, max(_root_tolerance(relation, point, value), _noise(relation, point, value))
+    at_edge, limit = _limit_at_edge(relation.difference, point)
+    if at_edge:
+        return limit
+    if value is None or _is_pole(relation.difference, point, value):
+        return None
+    if not math.isfinite(value):
+        return value, 0.0  # an overflow (e^1000)
+    return value, max(_root_tolerance(relation, point, value), _noise(relation, point, value))
+
+
+def _limit_at_edge(function: RealFunction, point: float) -> Tuple[bool, Optional[Tuple[float, float]]]:
+    """(whether the domain of function ends at point, what function tends to there with its
+    uncertainty, or None when it goes on as ln(x) and 1/x do)."""
     if point == 0 or not math.isfinite(point):
-        return None
-    sides: Dict[bool, List[float]] = {True: [], False: []}  # the defined values above and below
-    for nudge in END_NUDGES:
-        nudged = point * (1 + nudge * EPSILON)
-        other = _value(relation.difference, nudged)
-        if other is not None and math.isfinite(other) and not _is_pole(relation.difference, nudged, other):
-            sides[nudge > 0].append(other)
-    if bool(sides[True]) == bool(sides[False]):
-        return None  # a hole ((x^2 - 1)/(x - 1) at 1, defined on both sides), or undefined around it
-    nearby = sides[True] or sides[False]
-    if abs(nearby[0]) > NOISE_FACTOR * (max(nearby) - min(nearby)):
-        return None
-    return 0.0, 0.0
+        return False, None
+    step = EDGE_STEP * abs(point)
+    below, above = _value(function, point - step), _value(function, point + step)
+    if (below is None) == (above is None):
+        return False, None
+    far = above if below is None else below
+    inward = step if below is None else -step
+    middle = _value(function, point + inward / EDGE_RATIO)
+    near = _value(function, point + inward / EDGE_RATIO**2)
+    if far is None or middle is None or near is None or not all(map(math.isfinite, (far, middle, near))):
+        return True, None
+    if abs(middle - near) > max(abs(far - middle) / 2, 1e-12 * (1 + abs(far))):
+        return True, None
+    return True, (near, abs(far - near) / 10)
 
 
 def _is_pole(function: RealFunction, point: float, value: float) -> bool:

@@ -270,7 +270,7 @@ class SignReading:
         if self.constant is not None:
             return 1 if (value > self.constant) == (self._sign_of_variable() > 0) else -1
         if own:
-            readings = [self._sign_beside_gap(point, self._sign_at(point)) for point in own]
+            readings = [self._sign_at(point) for point in own]
             for wanted in (0, None):
                 if wanted in readings:
                     return wanted
@@ -278,23 +278,6 @@ class SignReading:
         sign = self._sign_at(value)
         if sign != 0 and not self.exact and not self._has_breakpoint_beside(value) and self._changes_sign_at(value):
             return 0
-        return sign
-
-    def _sign_beside_gap(self, point: float, sign: Sign) -> Sign:
-        """sign, or the one that lhs - rhs tends to when point is the end of its domain but for
-        rounding: sqrt(3x - 0.7) is 0 at 0.7/3, and undefined or 1e-8 at the float beside it."""
-        if self.exact or point == 0 or sign == 0:
-            return sign
-        step = 1e-12 * abs(point)
-        for side in (-1, 1):
-            if _value(self.difference, point - side * step) is not None:
-                continue
-            far, near = (_value(self.difference, point + side * step * size) for size in (1.0, 1e-3))
-            if far is None or near is None or not abs(far - near) < 1e-3 * (1 + abs(far)):  # ln(x) and 1/x go on
-                return sign
-            if abs(near) < 1e-6 and abs(near) < abs(far) / 10:
-                return 0
-            return 1 if near > 0 else -1
         return sign
 
     def _has_breakpoint_beside(self, value: float) -> bool:
