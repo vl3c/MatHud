@@ -129,10 +129,10 @@ class TestSetParameter(_ParameterTestCase):
     def test_delete_is_refused_while_used(self) -> None:
         self.set("a", value=2)
         self.assert_ok(self.draw_function("a*x", name="f"))
-        _, traced = self.run_batch(("delete_parameter", {"name": "a"}))
+        _, traced = self.run_batch(("delete_object", {"name": "a", "object_type": "parameter"}))
         self.assert_error(traced[0], "used by f")
-        self.run_batch(("delete_function", {"name": "f"}))
-        _, traced = self.run_batch(("delete_parameter", {"name": "a"}))
+        self.run_batch(("delete_object", {"name": "f", "object_type": "function"}))
+        _, traced = self.run_batch(("delete_object", {"name": "a", "object_type": "parameter"}))
         self.assert_ok(traced[0])
         self.assertIsNone(compiled_expression.parameter_value("a"))
 
