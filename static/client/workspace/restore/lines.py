@@ -18,15 +18,10 @@ def restore_segment(canvas: "Canvas", item: SavedItem) -> None:
     args = item_args(item)
     p1, p2 = _segment_end_points(canvas, item)
     label_args = _label_args(args)
-    segment = canvas.create_segment(
-        p1.x,
-        p1.y,
-        p2.x,
-        p2.y,
-        name=item_name(item),
+    segment = canvas.drawable_manager.segment_manager.create_segment_from_points(
+        p1,
+        p2,
         color=item_color(item),
-        # Restore exactly what was saved: no implicit triangles (also avoids O(n^4) scans).
-        extra_graphics=False,
         label_text=str(label_args.get("text", "") or ""),
         label_visible=bool(label_args.get("visible", False)),
     )
@@ -53,8 +48,7 @@ def _segment_end_points(canvas: "Canvas", item: SavedItem) -> Tuple["Point", "Po
     """The end points, in the direction the saved coordinates give.
 
     Older saves can name them in the wrong order, or name a point that is no longer at the
-    saved coordinates. Two saved points on the same spot come back as one, so the segment of
-    the other finds its end by coordinates.
+    saved coordinates; the end is then found by its coordinates.
     """
     args = item_args(item)
     p1_coords, p2_coords = args.get("p1_coords"), args.get("p2_coords")
@@ -104,15 +98,7 @@ def _restore_segment_label_style(segment: Any, label_args: Dict[str, Any]) -> No
 def restore_vector(canvas: "Canvas", item: SavedItem) -> None:
     args = item_args(item)
     origin, tip = named_point(canvas, args.get("origin")), named_point(canvas, args.get("tip"))
-    vector = canvas.create_vector(
-        origin.x,
-        origin.y,
-        tip.x,
-        tip.y,
-        name=item_name(item),
-        color=item_color(item),
-        extra_graphics=False,
-    )
+    vector = canvas.drawable_manager.vector_manager.create_vector_from_points(origin, tip, color=item_color(item))
     # Vector labels carry directed graph edge weights; older saves have no label.
     label_args = _label_args(args)
     label_text = str(label_args.get("text", "") or "")

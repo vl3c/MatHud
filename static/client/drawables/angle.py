@@ -65,6 +65,7 @@ class Angle(Drawable):
         color: str = DEFAULT_ANGLE_COLOR,
         is_reflex: bool = False,
         name: Optional[str] = None,
+        arms_may_meet: bool = False,
     ) -> None:
         """Initialize an angle from two intersecting line segments.
 
@@ -75,6 +76,8 @@ class Angle(Drawable):
             segment2 (Segment): Second segment forming the angle
             color (str): CSS color value for angle visualization
             is_reflex (bool): False for inner/standard angle, True for outer/reflex angle
+            arms_may_meet (bool): Accept arms whose points lie on one spot or on the vertex at
+                the moment (a saved angle); the angle then has no size until they part
 
         Raises:
             ValueError: If segments do not form a valid angle (must share exactly one vertex)
@@ -91,7 +94,10 @@ class Angle(Drawable):
                 "Angle requires either two segment-like objects or three Point instances (arm1, vertex, arm2)."
             )
 
-        if not self._segments_form_angle(segment1, segment2):
+        if not (
+            self._segments_form_angle(segment1, segment2)
+            or (arms_may_meet and self._get_common_vertex(segment1, segment2) is not None)
+        ):
             raise ValueError(
                 "The segments do not form a valid angle (must share exactly one vertex and have distinct arms)."
             )
@@ -352,17 +358,18 @@ class Angle(Drawable):
         Re-evaluates vertex and arm points if segments might have changed.
         The angle values follow the new points. Returns True if valid, False otherwise.
         """
-        if not self._segments_form_angle(self.segment1, self.segment2):
+        if self._get_common_vertex(self.segment1, self.segment2) is None:
             self.vertex_point = None
             self.arm1_point = None
             self.arm2_point = None
             return False
 
-        # Re-extract defining points as segments might have changed their internal point references
+        # Re-extract defining points as segments might have changed their internal point references.
+        # Arms that meet only for the moment keep their points, so the angle comes back with them.
         self.vertex_point, self.arm1_point, self.arm2_point = self._extract_defining_points(
             self.segment1, self.segment2
         )
-        return True
+        return self._segments_form_angle(self.segment1, self.segment2)
 
     def reset(self) -> None:
         """Resets the angle to its initial state based on its segments."""

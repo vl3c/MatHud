@@ -250,26 +250,3 @@ class Segment(Drawable):
 
         # Return tuple (should_proceed, message) to match interface
         return True, None
-
-    def __eq__(self, other: object) -> Any:
-        """Checks if two segments are equal based on their endpoints."""
-        if not isinstance(other, Segment):
-            return NotImplemented
-        # Use sets to ignore endpoint order
-        # Assumes self.point1 and self.point2 are not None
-        # Requires Point class to have proper __eq__ and __hash__
-        if self.point1 is None or self.point2 is None or other.point1 is None or other.point2 is None:
-            return False  # Or handle appropriately if None points are possible during comparison
-        points_self: set[Point] = {self.point1, self.point2}
-        points_other: set[Point] = {other.point1, other.point2}
-        return points_self == points_other
-
-    def __hash__(self) -> int:
-        """Computes hash based on a frozenset of the hashes of its endpoint Points."""
-        # Hash is based on the IDs of the point objects, order-independent
-        if self.point1 is None or self.point2 is None:
-            # Consistent with __eq__ if points can be None
-            return hash((None, None))
-        # Use frozenset of point hashes to ensure hash is consistent regardless of point1/point2 order
-        # and relies on Point.__hash__ which is value-based.
-        return hash(frozenset([hash(self.point1), hash(self.point2)]))

@@ -91,6 +91,10 @@ The rest of `static/` is what the page loads beside Brython: `style.css`, `canva
 11. Renderers expose `begin_frame`, `end_frame`, `peek_telemetry`, and `drain_telemetry` hooks so automated tests and performance harnesses can capture plan build/apply timings, skip counts, adapter events, and maximum batch depth. Shared telemetry infrastructure lives in `base_telemetry.py`.
 12. Panning is coalesced into one redraw per animation frame. On Canvas2D, function plans are sampled half a screen beyond each edge and reprojected (not resampled) while the pan stays within that margin, parametric plans are reprojected on every pan, and pure pans shift cached plan bounds instead of rescanning them.
 
+## Which point a tool call means
+
+Points and segments are compared as objects, never by coordinates: two points on the same spot stay two points for undo, deletes and saved workspaces, and a figure whose corners meet for a moment keeps them all. Tools give coordinates, so `managers/point_lookup.py` decides which existing point is meant: one the requested name spells at the coordinates (also when they are rounded to two decimals), then any point at them, then one whose printed coordinates they are, since the model reads six digits. The create tools go through `PointManager.find_points`; code that has the point objects uses `create_segment_from_points`, `create_vector_from_points`, `create_polygon_from_points`, `remove_point`, `remove_segment` and `remove_vector`.
+
 ## How the larger math features are built
 - Probability Distributions: normal, uniform, exponential, t, χ², F, binomial, Poisson and geometric; density or P(X = x), tails, interval probabilities, quantiles and moments (`compute_distribution`), and plots with shaded ranges and their probability (`plot_distribution`)
 - Hypothesis Tests and Confidence Intervals: z, t, two-sample z and t (Welch or pooled), paired t, one- and two-proportion tests with p-value, critical values and decision (`hypothesis_test`), the matching intervals (`confidence_interval`), and χ² goodness of fit and independence (`chi_squared_test`); samples as raw data or summary statistics

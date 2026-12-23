@@ -51,8 +51,10 @@ from managers.base_drawable_manager import BaseDrawableManager
 from managers.dependency_removal import is_on_canvas, release_segment
 from managers.edit_policy import EditRule
 from managers.redraw import redraw_if_enabled
+from utils.geometry.points import point_matches_coordinates
 
 if TYPE_CHECKING:
+    from drawables.point import Point
     from drawables.drawable import Drawable
     from view.canvas import Canvas
     from managers.drawables_container import DrawablesContainer
@@ -142,9 +144,11 @@ class AngleManager(BaseDrawableManager):
 
         try:
             # 1. Create/Retrieve defining points
-            vertex_point_obj = self.point_manager.create_point(vx, vy, extra_graphics=False)
-            arm1_defining_point_obj = self.point_manager.create_point(p1x, p1y, extra_graphics=False)
-            arm2_defining_point_obj = self.point_manager.create_point(p2x, p2y, extra_graphics=False)
+            coordinates = [(vx, vy), (p1x, p1y), (p2x, p2y)]
+            vertex_point_obj, arm1_defining_point_obj, arm2_defining_point_obj = [
+                found.point or self.point_manager.create_point(x, y, extra_graphics=False)
+                for found, (x, y) in zip(self.point_manager.find_points(coordinates, angle_name), coordinates)
+            ]
 
             if not all([vertex_point_obj, arm1_defining_point_obj, arm2_defining_point_obj]):
                 print("AngleManager: Failed to create one or more defining points for the angle.")
@@ -152,20 +156,8 @@ class AngleManager(BaseDrawableManager):
                 return None
 
             # 2. Create/Retrieve segments using these points
-            segment1 = self.segment_manager.create_segment(
-                vertex_point_obj.x,
-                vertex_point_obj.y,
-                arm1_defining_point_obj.x,
-                arm1_defining_point_obj.y,
-                extra_graphics=False,
-            )
-            segment2 = self.segment_manager.create_segment(
-                vertex_point_obj.x,
-                vertex_point_obj.y,
-                arm2_defining_point_obj.x,
-                arm2_defining_point_obj.y,
-                extra_graphics=False,
-            )
+            segment1 = self._arm_segment(vertex_point_obj, arm1_defining_point_obj)
+            segment2 = self._arm_segment(vertex_point_obj, arm2_defining_point_obj)
 
             if not segment1 or not segment2:
                 print("AngleManager: Failed to create one or more segments for the angle.")
@@ -218,6 +210,13 @@ class AngleManager(BaseDrawableManager):
             raise
         finally:
             undo_manager.resume_archiving()
+
+    def _arm_segment(self, vertex: "Point", arm: "Point") -> Segment:
+        if point_matches_coordinates(vertex, arm.x, arm.y):
+            raise ValueError(
+                f"An arm of the angle has no length: its point is on the vertex, at ({arm.x:g}, {arm.y:g})."
+            )
+        return self.segment_manager.create_segment_from_points(vertex, arm)
 
     def get_angle_by_name(self, name: str) -> Optional[Angle]:
         """
@@ -465,7 +464,7 @@ class AngleManager(BaseDrawableManager):
         segment1 = self._saved_segment(args.get("segment1_name"))
         segment2 = self._saved_segment(args.get("segment2_name"))
 
-        options: Dict[str, Any] = {"is_reflex": args.get("is_reflex", False)}
+        options: Dict[str, Any] = {"is_reflex": args.get("is_reflex", False), "arms_may_meet": True}
         if "color" in args:
             options["color"] = args["color"]
         saved_name = angle_state.get("name")

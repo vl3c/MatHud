@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 def restore_circle(canvas: "Canvas", item: SavedItem) -> None:
     args = item_args(item)
     center = named_point(canvas, args.get("center"))
-    circle = canvas.create_circle(
+    circle = canvas.drawable_manager.circle_manager.create_circle(
         center.x,
         center.y,
         args["radius"],
@@ -21,6 +21,7 @@ def restore_circle(canvas: "Canvas", item: SavedItem) -> None:
         color=item_color(item),
         extra_graphics=False,
         reuse_existing=False,
+        center=center,
     )
     radius_expression = args.get("radius_expression")
     if isinstance(radius_expression, str) and circle is not None:
@@ -54,7 +55,7 @@ def restore_circle_arc(canvas: "Canvas", item: SavedItem) -> None:
 def restore_ellipse(canvas: "Canvas", item: SavedItem) -> None:
     args = item_args(item)
     center = named_point(canvas, args.get("center"))
-    canvas.create_ellipse(
+    canvas.drawable_manager.ellipse_manager.create_ellipse(
         center.x,
         center.y,
         args["radius_x"],
@@ -64,6 +65,7 @@ def restore_ellipse(canvas: "Canvas", item: SavedItem) -> None:
         color=item_color(item),
         extra_graphics=False,
         reuse_existing=False,
+        center=center,
     )
 
 

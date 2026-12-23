@@ -802,7 +802,6 @@ class Canvas:
         name: str = "",
         color: Optional[str] = None,
         extra_graphics: bool = True,
-        reuse_existing: bool = True,
     ) -> "Drawable":
         """Create a circle with the specified center and radius"""
         return self.drawable_manager.circle_manager.create_circle(
@@ -812,7 +811,6 @@ class Canvas:
             name,
             color=color,
             extra_graphics=extra_graphics,
-            reuse_existing=reuse_existing,
         )
 
     def get_ellipse_by_name(self, name: str) -> Optional["Drawable"]:
@@ -829,12 +827,8 @@ class Canvas:
         name: str = "",
         color: Optional[str] = None,
         extra_graphics: bool = True,
-        reuse_existing: bool = True,
     ) -> "Drawable":
-        """Create an ellipse with the specified center, radii, and rotation.
-
-        reuse_existing=False always creates a new ellipse (workspace restore).
-        """
+        """Create an ellipse with the specified center, radii, and rotation."""
         return self.drawable_manager.ellipse_manager.create_ellipse(
             center_x,
             center_y,
@@ -844,7 +838,6 @@ class Canvas:
             name,
             color=color,
             extra_graphics=extra_graphics,
-            reuse_existing=reuse_existing,
         )
 
     def get_function(self, name: str) -> Optional["Drawable"]:

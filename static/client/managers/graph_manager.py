@@ -480,7 +480,7 @@ class GraphManager:
         if users:
             hand_over_to_graphs(vector, users)
             return
-        self.vector_manager.delete_vector(vector.origin.x, vector.origin.y, vector.tip.x, vector.tip.y)
+        self.vector_manager.remove_vector(vector)
 
     @staticmethod
     def _label_holder(edge: Any) -> Any:

@@ -16,8 +16,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Iterable, List
 
-from utils.geometry.segments import segment_matches_coordinates
-
 if TYPE_CHECKING:
     from drawables.drawable import Drawable
     from managers.drawables_container import DrawablesContainer
@@ -103,15 +101,9 @@ def find_segment_users(
         if not _contains(users, dependent):
             users.append(dependent)
 
-    x1, y1 = segment.point1.x, segment.point1.y
-    x2, y2 = segment.point2.x, segment.point2.y
     for polygon in drawables.iter_polygons():
-        if _contains(users, polygon):
-            continue
-        for edge in get_polygon_segments(polygon):
-            if edge is not None and segment_matches_coordinates(edge, x1, y1, x2, y2):
-                users.append(polygon)
-                break
+        if _contains(get_polygon_segments(polygon), segment) and not _contains(users, polygon):
+            users.append(polygon)
     return users
 
 
@@ -167,5 +159,5 @@ def release_segment(
     if users:
         hand_over_to_graphs(segment, users)
         return False
-    segment_manager.delete_segment(segment.point1.x, segment.point1.y, segment.point2.x, segment.point2.y)
+    segment_manager.remove_segment(segment)
     return True

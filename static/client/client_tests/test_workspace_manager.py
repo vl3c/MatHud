@@ -40,14 +40,16 @@ class TestWorkspaceSegmentPersistence(unittest.TestCase):
                     return point
             return None
 
-        def create_segment(x1: float, y1: float, x2: float, y2: float, name: str = "", **kwargs: object) -> SimpleMock:
-            captured_segments.append((x1, y1, x2, y2, name, kwargs))
+        def create_segment_from_points(p1: Point, p2: Point, **kwargs: object) -> SimpleMock:
+            captured_segments.append((p1, p2, kwargs))
             return SimpleMock()
 
         canvas = SimpleMock(
             get_point_by_name=get_point_by_name,
             get_point=get_point,
-            create_segment=create_segment,
+            drawable_manager=SimpleMock(
+                segment_manager=SimpleMock(create_segment_from_points=create_segment_from_points)
+            ),
         )
 
         legacy_state = {
@@ -67,10 +69,9 @@ class TestWorkspaceSegmentPersistence(unittest.TestCase):
         restore_segment(canvas, legacy_state["Segments"][0])
 
         self.assertEqual(len(captured_segments), 1)
-        x1, y1, x2, y2, name, kwargs = captured_segments[0]
-        self.assertEqual((x1, y1), (-70.0, -200.0))
-        self.assertEqual((x2, y2), (-20.0, -180.0))
-        self.assertEqual(name, "OK")
+        p1, p2, kwargs = captured_segments[0]
+        self.assertIs(p1, point_o)
+        self.assertIs(p2, point_k)
         self.assertEqual(kwargs.get("label_text"), "")
         self.assertFalse(bool(kwargs.get("label_visible", False)))
 
@@ -135,13 +136,15 @@ class TestWorkspaceLabelRestore(unittest.TestCase):
         embedded_label = SimpleMock(update_font_size=SimpleMock(), update_rotation=SimpleMock())
         segment_obj = SimpleMock(label=embedded_label)
 
-        def create_segment(x1: float, y1: float, x2: float, y2: float, name: str = "", **kwargs: object) -> SimpleMock:
+        def create_segment_from_points(p1: Point, p2: Point, **kwargs: object) -> SimpleMock:
             return segment_obj
 
         canvas = SimpleMock(
             get_point_by_name=get_point_by_name,
             get_point=get_point,
-            create_segment=create_segment,
+            drawable_manager=SimpleMock(
+                segment_manager=SimpleMock(create_segment_from_points=create_segment_from_points)
+            ),
         )
 
         state = {

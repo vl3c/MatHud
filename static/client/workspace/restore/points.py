@@ -8,6 +8,7 @@ from drawables.label_render_mode import LabelRenderMode
 from workspace.restore.saved_item import SavedItem, item_args, item_color, item_name
 
 if TYPE_CHECKING:
+    from drawables.point import Point
     from view.canvas import Canvas
 
 
@@ -25,37 +26,35 @@ def restore_parameter(canvas: "Canvas", item: SavedItem) -> None:
 
 def restore_plain_point(canvas: "Canvas", item: SavedItem) -> None:
     """A point at fixed coordinates; points that follow parameters are left to the next step."""
-    if _follows_parameters(item):
-        return
-    position = item["args"]["position"]
-    name = item_name(item)
-    point = canvas.create_point(position["x"], position["y"], name=name, color=item_color(item))
-    if name and point.name != name:
-        raise ValueError(f"it lies on '{point.name}', which takes its place")
+    if not _follows_parameters(item):
+        _add_point(canvas, item)
 
 
 def restore_defined_point(canvas: "Canvas", item: SavedItem) -> None:
-    """A point that follows parameters (saved x_expression / y_expression), at their current values.
-
-    It is always a new point, so one that sits on a plain point at the saved values never
-    takes that point's place.
-    """
+    """A point that follows parameters (saved x_expression / y_expression), at their current values."""
     if not _follows_parameters(item):
         return
     args = item["args"]
-    point = canvas.drawable_manager.point_manager.create_point(
-        args["position"]["x"],
-        args["position"]["y"],
-        item_name(item),
-        color=item_color(item),
-        extra_graphics=False,
-        distinct=True,
-    )
+    point = _add_point(canvas, item)
     x_expression, y_expression = args.get("x_expression"), args.get("y_expression")
     point.set_definition(
         x_expression if isinstance(x_expression, str) else None,
         y_expression if isinstance(y_expression, str) else None,
     )
+
+
+def _add_point(canvas: "Canvas", item: SavedItem) -> "Point":
+    """The saved point under its saved name, always a new one: several points can lie on the same spot."""
+    name = item_name(item)
+    if name and canvas.get_point_by_name(name) is not None:
+        raise ValueError("another point has its name")
+    position = item["args"]["position"]
+    point = canvas.drawable_manager.point_manager.create_point(
+        position["x"], position["y"], name, color=item_color(item), extra_graphics=False, distinct=True
+    )
+    if name and point.name != name:
+        point.update_name(name)
+    return point
 
 
 def _follows_parameters(item: SavedItem) -> bool:

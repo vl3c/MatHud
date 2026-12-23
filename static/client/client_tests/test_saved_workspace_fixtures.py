@@ -260,8 +260,8 @@ class TestSavedWorkspaceFixtures(unittest.TestCase):
                 manager = WorkspaceManager(Canvas(500, 500, draw_enabled=False))
                 self.assertEqual(manager.restore_canvas_state(_load_fixture(name)["state"]), [])
 
-    def test_segment_to_a_point_on_top_of_another_comes_back(self) -> None:
-        """Two points on one spot come back as one; the segment of the other must not be lost."""
+    def test_points_on_the_same_spot_come_back_apart(self) -> None:
+        """Two points on one spot stay two points, and the segment stands on its own one."""
         canvas = Canvas(500, 500, draw_enabled=False)
         canvas.create_point(3, 0, name="A")
         canvas.create_segment(1, -6, 5, 5, name="FG")
@@ -271,8 +271,10 @@ class TestSavedWorkspaceFixtures(unittest.TestCase):
         self.assertEqual([point["name"] for point in saved["Points"]], ["A", "F", "G"])
 
         problems = manager.restore_canvas_state(saved)
-        self.assertEqual(problems, ["'G' in Points (it lies on 'A', which takes its place)"])
+        self.assertEqual(problems, [])
+        self.assertEqual([point.name for point in canvas.get_drawables_by_class_name("Point")], ["A", "F", "G"])
         segment = canvas.get_drawables_by_class_name("Segment")[0]
+        self.assertEqual(segment.name, "FG")
         ends = [(segment.point1.x, segment.point1.y), (segment.point2.x, segment.point2.y)]
         self.assertEqual(ends, [(1, -6), (3, 0)])
 

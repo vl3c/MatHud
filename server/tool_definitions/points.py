@@ -37,15 +37,19 @@ POINT_TOOLS: List[Dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "delete_point",
-            "description": "Deletes the point with the given coordinates",
+            "description": "Deletes the point with the given coordinates and the figures built on it.",
             "strict": True,
             "parameters": {
                 "type": "object",
                 "properties": {
                     "x": {"type": "number", "description": "The X coordinate of the point"},
                     "y": {"type": "number", "description": "The Y coordinate of the point"},
+                    "name": {
+                        "type": ["string", "null"],
+                        "description": "The point's name, e.g. H. Needed when several points are at these coordinates; null otherwise.",
+                    },
                 },
-                "required": ["x", "y"],
+                "required": ["x", "y", "name"],
                 "additionalProperties": False,
             },
         },
@@ -124,8 +128,12 @@ POINT_TOOLS: List[Dict[str, Any]] = [
                     "y1": {"type": "number", "description": "The Y coordinate of the first point"},
                     "x2": {"type": "number", "description": "The X coordinate of the second point"},
                     "y2": {"type": "number", "description": "The Y coordinate of the second point"},
+                    "name": {
+                        "type": ["string", "null"],
+                        "description": "The segment's name, e.g. CH. Needed when several segments are at these coordinates; null otherwise.",
+                    },
                 },
-                "required": ["x1", "y1", "x2", "y2"],
+                "required": ["x1", "y1", "x2", "y2", "name"],
                 "additionalProperties": False,
             },
         },

@@ -30,6 +30,7 @@ from copy import deepcopy
 from typing import Any, Dict, List, Set, cast
 
 from constants import default_color
+from drawables.drawable import Drawable
 from drawables.point import Point
 from drawables.polygon import Polygon
 from drawables.segment import Segment
@@ -112,16 +113,16 @@ class Triangle(Polygon):
         return dict(super().get_type_flags())
 
     def is_equilateral(self) -> bool:
-        return self.get_type_flags()["equilateral"]
+        return self.get_type_flags().get("equilateral", False)
 
     def is_isosceles(self) -> bool:
-        return self.get_type_flags()["isosceles"]
+        return self.get_type_flags().get("isosceles", False)
 
     def is_scalene(self) -> bool:
-        return self.get_type_flags()["scalene"]
+        return self.get_type_flags().get("scalene", False)
 
     def is_right(self) -> bool:
-        return self.get_type_flags()["right"]
+        return self.get_type_flags().get("right", False)
 
     def get_state(self) -> Dict[str, Any]:
         # Collect all point names into a list
@@ -155,18 +156,20 @@ class Triangle(Polygon):
         new_s1: Segment = deepcopy(self.segment1, memo)
         new_s2: Segment = deepcopy(self.segment2, memo)
         new_s3: Segment = deepcopy(self.segment3, memo)
-        new_triangle: Triangle = Triangle(new_s1, new_s2, new_s3, color=self.color)
-        new_triangle.name = self.name
+        # Copy without the constructor's checks: an undo snapshot copies whatever is on the canvas.
+        new_triangle: Triangle = Triangle.__new__(Triangle)
         memo[id(self)] = new_triangle
+        new_triangle.segment1, new_triangle.segment2, new_triangle.segment3 = new_s1, new_s2, new_s3
+        new_triangle._segments = [new_s1, new_s2, new_s3]
+        new_triangle._base_type_labels = list(self._base_type_labels)
+        Drawable.__init__(new_triangle, name=self.name, color=self.color, is_renderable=self.is_renderable)
         return new_triangle
 
-    def get_vertices(self) -> Set[Point]:
-        """Return the set of unique vertices of the triangle"""
-        return {
-            self.segment1.point1,
-            self.segment1.point2,
-            self.segment2.point1,
-            self.segment2.point2,
-            self.segment3.point1,
-            self.segment3.point2,
-        }
+    def get_vertices(self) -> List[Point]:
+        """The three corners, each once; corners that lie on the same spot are still separate points."""
+        vertices: List[Point] = []
+        for segment in self._segments:
+            for point in (segment.point1, segment.point2):
+                if not any(point is vertex for vertex in vertices):
+                    vertices.append(point)
+        return vertices

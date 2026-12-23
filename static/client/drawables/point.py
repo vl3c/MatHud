@@ -28,7 +28,6 @@ from typing import Any, Dict, Optional, Tuple, cast
 from constants import default_color
 from drawables.attached_label import AttachedLabel
 from drawables.drawable import Drawable
-from utils.geometry.points import EPSILON
 from expressions.parameter_expressions import definition_parameters, evaluate_definition
 
 
@@ -241,23 +240,6 @@ class Point(Drawable):
 
     def rotate(self, angle: float) -> None:
         pass
-
-    def __eq__(self, other: object) -> Any:
-        """Checks if two points are equal based on coordinates within tolerance."""
-        if not isinstance(other, Point):
-            return NotImplemented
-        x_match = abs(self.x - other.x) < EPSILON
-        y_match = abs(self.y - other.y) < EPSILON
-        return x_match and y_match
-
-    def __hash__(self) -> int:
-        """Computes hash based on rounded coordinates."""
-        # Hash based on coordinates rounded to a few decimal places
-        # Adjust precision as needed, should be coarser than EPSILON allows differences
-        precision: int = 6  # e.g., 6 decimal places
-        rounded_x: float = round(self.x, precision)
-        rounded_y: float = round(self.y, precision)
-        return hash((rounded_x, rounded_y))
 
     @property
     def x(self) -> float:

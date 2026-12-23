@@ -87,7 +87,8 @@ class TestQuadrilateral(unittest.TestCase):
         self.assertTrue(flags["irregular"])
         self.assertFalse(quad.is_renderable)
 
-    def test_invalid_segments_raise(self) -> None:
+    def test_corners_on_one_line_are_a_quadrilateral(self) -> None:
+        """Moving points can flatten one; create_polygon is what refuses to draw it flat."""
         p1 = _make_point("A", 0.0, 0.0)
         p2 = _make_point("B", 1.0, 0.0)
         p3 = _make_point("C", 2.0, 0.0)
@@ -98,8 +99,7 @@ class TestQuadrilateral(unittest.TestCase):
             Segment(p3, p4),
             Segment(p4, p1),
         ]
-        with self.assertRaises(ValueError):
-            Quadrilateral(*segments)
+        self.assertEqual(Quadrilateral(*segments).name, "ABCD")
 
     def test_get_state(self) -> None:
         points = [

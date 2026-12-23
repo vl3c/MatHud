@@ -594,7 +594,7 @@ class TestCanvas(unittest.TestCase):
         segment = self.canvas.create_segment(10, 10, 30, 30)
         self.assertIsNotNone(segment)
         self.assertIn(segment, self.canvas.get_drawables_by_class_name(segment.get_class_name()))
-        self.canvas.drawable_manager.point_manager._delete_point_dependencies(10, 10)
+        self.canvas.drawable_manager.point_manager._delete_point_dependencies(self.canvas.get_point(10, 10))
         self.assertNotIn(segment, self.canvas.get_drawables_by_class_name(segment.get_class_name()))
 
     def test_remove_segment_from_parents(self) -> None:
@@ -619,7 +619,7 @@ class TestCanvas(unittest.TestCase):
         )
         # Execute: Delete AD segment's children
         self.canvas.drawable_manager.segment_manager._delete_segment_dependencies(
-            0, 0, 30, 0, delete_children=True, delete_parents=False
+            ad, delete_children=True, delete_parents=False
         )
         # Verify: All contained child segments should be deleted
         self.assertEqual(
@@ -682,8 +682,9 @@ class TestCanvas(unittest.TestCase):
             len(self.canvas.get_drawables_by_class_name("Segment")), 7, "There should be 7 segments in total."
         )
         # Delete segment's parents
-        self.canvas.drawable_manager.segment_manager._delete_segment_dependencies(
-            0, 0, 10, 0, delete_children=False, delete_parents=True
+        segment_manager = self.canvas.drawable_manager.segment_manager
+        segment_manager._delete_segment_dependencies(
+            segment_manager.get_segment_by_coordinates(0, 0, 10, 0), delete_children=False, delete_parents=True
         )
         # Verify: Segment parents should be deleted
         self.assertEqual(
@@ -750,7 +751,7 @@ class TestCanvas(unittest.TestCase):
         vector = self.canvas.create_vector(10, 10, 20, 20)
         self.assertIsNotNone(vector)
         self.assertIn(vector, self.canvas.get_drawables_by_class_name(vector.get_class_name()))
-        self.canvas.drawable_manager.point_manager._delete_point_dependencies(10, 10)
+        self.canvas.drawable_manager.point_manager._delete_point_dependencies(self.canvas.get_point(10, 10))
         self.assertNotIn(vector, self.canvas.get_drawables_by_class_name(vector.get_class_name()))
 
     # Triangle tests
@@ -1193,7 +1194,7 @@ class TestCanvas(unittest.TestCase):
         rectangle = self._create_rectangle(10, 10, 30, 30)
         self.assertIsNotNone(rectangle)
         self.assertIn(rectangle, self.canvas.get_drawables_by_class_name(rectangle.get_class_name()))
-        self.canvas.drawable_manager.point_manager._delete_point_dependencies(10, 10)
+        self.canvas.drawable_manager.point_manager._delete_point_dependencies(self.canvas.get_point(10, 10))
         self.assertNotIn(rectangle, self.canvas.get_drawables_by_class_name(rectangle.get_class_name()))
 
     # Circle tests
@@ -1322,7 +1323,9 @@ class TestCanvas(unittest.TestCase):
         circle = self.canvas.create_circle(center_x, center_y, radius)
         self.assertIsNotNone(circle)
         self.assertIn(circle, self.canvas.get_drawables_by_class_name(circle.get_class_name()))
-        self.canvas.drawable_manager.point_manager._delete_point_dependencies(center_x, center_y)  # Keep original args
+        self.canvas.drawable_manager.point_manager._delete_point_dependencies(
+            self.canvas.get_point(center_x, center_y)
+        )  # Keep original args
         self.assertNotIn(circle, self.canvas.get_drawables_by_class_name(circle.get_class_name()))
 
     # Ellipse tests
@@ -1424,7 +1427,7 @@ class TestCanvas(unittest.TestCase):
         ellipse = self.canvas.create_ellipse(center_x, center_y, radius_x, radius_y)
         self.assertIsNotNone(ellipse)
         self.assertIn(ellipse, self.canvas.get_drawables_by_class_name(ellipse.get_class_name()))
-        self.canvas.drawable_manager.point_manager._delete_point_dependencies(center_x, center_y)
+        self.canvas.drawable_manager.point_manager._delete_point_dependencies(self.canvas.get_point(center_x, center_y))
         self.assertNotIn(ellipse, self.canvas.get_drawables_by_class_name(ellipse.get_class_name()))
 
     # Function tests
@@ -1563,7 +1566,7 @@ class TestCanvas(unittest.TestCase):
 
     def test_split_segment(self) -> None:
         segment = self.canvas.create_segment(0, 0, 30, 0)
-        self.canvas.drawable_manager.segment_manager._split_segments_with_point(20, 0)
+        self.canvas.create_point(20, 0)
         self.assertEqual(
             len(self.canvas.drawable_manager.dependency_manager.get_children(segment)),
             2,
@@ -1597,7 +1600,7 @@ class TestCanvas(unittest.TestCase):
         self.assertEqual(segment_ab.point2.y, 154.0)
 
         # Split the segment by adding the point we calculated
-        self.canvas.drawable_manager.segment_manager._split_segments_with_point(point_c_x, point_c_y)
+        self.canvas.create_point(point_c_x, point_c_y)
 
         # Verify that the original segment has two children
         self.assertEqual(
@@ -1649,7 +1652,7 @@ class TestCanvas(unittest.TestCase):
         ab = self.canvas.create_segment(0, 0, 40, 0, name="AB", extra_graphics=False)
 
         # Split the segment by adding point C at one-quarter of the segment
-        self.canvas.drawable_manager.segment_manager._split_segments_with_point(10, 0)
+        self.canvas.create_point(10, 0)
 
         # Original segment AB should have two direct children after splitting
         self.assertEqual(
@@ -1675,7 +1678,7 @@ class TestCanvas(unittest.TestCase):
         self.assertIn(cb_segment, children_ab, "Segment CB should be a child of AB")
 
         # Now split one of the child segments by adding point D
-        self.canvas.drawable_manager.segment_manager._split_segments_with_point(25, 0)
+        self.canvas.create_point(25, 0)
 
         # Check if the segment CB was properly split into CD and DB
         cd_segment = self.canvas.drawable_manager.segment_manager.get_segment_by_coordinates(10, 0, 25, 0)

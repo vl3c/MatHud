@@ -145,32 +145,20 @@ class TestSegmentManager(unittest.TestCase):
         self.assertIs(new_segment.point2, new_p2)
         self.assertEqual(new_segment.name, "XY")
 
-    def test_create_segment_from_points_removes_stale_segment(self) -> None:
-        """Test that stale segment is removed when new one with same coords is created."""
+    def test_create_segment_from_points_keeps_a_segment_on_other_points(self) -> None:
+        """A segment between other points on the same spots is a different segment and stays."""
         old_p1 = Point(0.0, 0.0, name="A")
         old_p2 = Point(1.0, 0.0, name="B")
         old_segment = Segment(old_p1, old_p2)
         self.drawables.add(old_segment)
 
-        # Verify old segment is findable by coordinates
-        found = self.segment_manager.get_segment_by_coordinates(0.0, 0.0, 1.0, 0.0)
-        self.assertIs(found, old_segment, "Old segment should be findable by coordinates")
-
-        initial_count = len(self.drawables.Segments)
-        self.assertEqual(initial_count, 1)
-
         new_p1 = Point(0.0, 0.0, name="X")
         new_p2 = Point(1.0, 0.0, name="Y")
         new_segment = self.segment_manager.create_segment_from_points(new_p1, new_p2)
 
-        # Should have exactly 1 segment
-        final_count = len(self.drawables.Segments)
-        self.assertEqual(final_count, 1, f"Expected 1 segment, got {final_count}")
-
-        # The remaining segment should reference the NEW points (not old points)
-        remaining = self.drawables.Segments[0]
-        self.assertIs(remaining.point1, new_p1, "Remaining segment should reference new_p1")
-        self.assertIs(remaining.point2, new_p2, "Remaining segment should reference new_p2")
+        self.assertEqual([segment.name for segment in self.drawables.Segments], ["AB", "XY"])
+        self.assertIs(new_segment.point1, new_p1)
+        self.assertIs(new_segment.point2, new_p2)
 
 
 if __name__ == "__main__":
