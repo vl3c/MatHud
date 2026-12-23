@@ -193,6 +193,8 @@ class TestOperations(unittest.TestCase):
         self.assertEqual(compute_solve("A*e^(r*t)=B", "t"), {"roots": ["ln(B/A)/r"]})
         self.assertEqual(compute_solve("ln(x)=a", "x"), {"roots": ["exp(a)"]})
         self.assertEqual(compute_solve("log(x)=a", "x"), {"roots": ["10^a"]})
+        self.assertEqual(compute_solve("log(x^4)=y", "x"), {"roots": ["(10^y)^(1/4)", "-(10^y)^(1/4)"]})
+        self.assertEqual(compute_solve("log(x)=a-b/c", "x"), {"roots": ["10^(a-b/c)"]})
         self.assertEqual(compute_solve("x^2=a", "x"), {"roots": ["sqrt(a)", "-sqrt(a)"]})
         self.assertIsNone(compute_solve("sin(x)=a", "x"))  # periodic with a condition: not listed
 

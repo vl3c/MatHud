@@ -259,6 +259,7 @@ class _Builder:
 
 
 def _printer_class() -> Any:
+    import sympy as sp
     from sympy.printing.precedence import precedence
     from sympy.printing.str import StrPrinter
 
@@ -285,6 +286,9 @@ def _printer_class() -> Any:
             if "**" not in text:
                 return text  # sqrt(x), 1/x
             base = self.parenthesize(expr.base, precedence(expr), strict=False)
+            if isinstance(expr.base, sp.exp) and _power_of_a_number(expr.base.args[0]) is not None:
+                # printed as 10^y, though SymPy ranks it as a call
+                base = f"({base})"
             exponent = self._print(expr.exp)
             if not (expr.exp.is_Symbol or (expr.exp.is_Integer and expr.exp >= 0)):
                 exponent = f"({exponent})"
@@ -365,14 +369,16 @@ def _with_base_ten_logs(product: Any) -> Any:
 
 def _power_of_a_number(exponent: Any) -> Any:
     """e^exponent as a power of n when exponent is k*ln(n) for a whole number n: e^(-p*ln(10)) as
-    10^(-p); None otherwise."""
+    10^(-p) and e^(a*ln(10) - b*ln(10)) as 10^(a-b); None otherwise."""
     import sympy as sp
 
-    factors = sp.Mul.make_args(exponent)
-    logs = [factor for factor in factors if isinstance(factor, sp.log) and factor.args[0].is_Integer]
-    if len(logs) != 1 or len(factors) == 1:
+    logs = [one for one in exponent.atoms(sp.log) if one.args[0].is_Integer]
+    if len(logs) != 1 or exponent == logs[0]:
         return None
-    return sp.Pow(logs[0].args[0], exponent / logs[0], evaluate=False)
+    power = exponent / logs[0]
+    if power.has(logs[0]):
+        power = sp.expand(power)
+    return None if power.has(logs[0]) else sp.Pow(logs[0].args[0], power, evaluate=False)
 
 
 _printer: List[Any] = []
