@@ -28,7 +28,7 @@ from utils.cas.step_relations import Relation, Statement, isolated, relations_of
 _SAMPLES = 3
 _DRAWS = 60
 # Time after which no further sample is started, seconds
-_TIME_LIMIT_S = 9.0
+_TIME_LIMIT_S = 6.0
 # Sizes of the sample values; the first ones make a readable example
 _SIZES = (2.0, 3.0, 5.0, 7.0, 11.0, 13.0, 1.5, 0.4, 2.3, 0.7, 4.1, 1.2, 6.3, 0.25, 8.6, 3.4, 1.7)
 # Letters that are unknowns when several of them appear, not constants of a formula
