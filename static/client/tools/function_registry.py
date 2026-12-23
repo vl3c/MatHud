@@ -40,6 +40,7 @@ from utils.cas.rewrites import expand, factor, simplify
 from utils.statistics.distribution_tool import compute_distribution_tool
 from utils.statistics.inference_tool import chi_squared_test_tool, confidence_interval_tool, hypothesis_test_tool
 from utils.statistics.tool import compute_descriptive_statistics_tool
+from utils.style_utils import StyleUtils
 from utils.cas.step_checker import StepChecker
 from utils.cas.taylor import Taylor
 from tools.process_function_calls import ProcessFunctionCalls
@@ -189,7 +190,8 @@ class FunctionRegistry:
 
     @staticmethod
     def _draw_function_tool(canvas: "Canvas") -> Callable[..., Any]:
-        """Build the draw_function tool: FunctionManager.draw_function, but swapped bounds are reported.
+        """Build the draw_function tool: FunctionManager.draw_function, but swapped bounds are reported
+        and an unknown color is refused.
 
         Reversed bounds are swapped by the function manager; the tool then returns a message
         saying so instead of the generic success message.
@@ -203,6 +205,7 @@ class FunctionRegistry:
             color: Optional[str] = None,
             undefined_at: Optional[List[float]] = None,
         ) -> Any:
+            StyleUtils.refuse_unknown_color(color)
             function = canvas.drawable_manager.function_manager.draw_function(
                 function_string, name, left_bound, right_bound, color=color, undefined_at=undefined_at
             )

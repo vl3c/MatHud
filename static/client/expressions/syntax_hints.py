@@ -10,8 +10,8 @@ _COMPARISONS = ("==", "<=", ">=", "!=")
 _OPERATORS = ("+", "-", "*", "/", "%", ",")
 # Two operands with only a space between them
 _SIDE_BY_SIDE = re.compile(r"[\w)\]]\s+[\w(\[]")
-# A word and the word or number after it
-_WORD_PAIR = re.compile(r"([^\W\d]\w*)\s+(\w+)")
+# A word before another word or a number, as in "sin x"
+_WORD_BEFORE_OPERAND = re.compile(r"([^\W\d]\w*)\s+\w")
 
 
 def syntax_hint(expression: str) -> str:
@@ -44,10 +44,9 @@ def _last_operator(text: str) -> str:
 
 
 def _missing_operator_hint(text: str) -> str:
-    for match in _WORD_PAIR.finditer(text):
-        name, argument = match.groups()
-        if name in CALCULATOR_SPELLINGS:
-            return f"Write function arguments in parentheses, as in {name}({argument})."
+    for match in _WORD_BEFORE_OPERAND.finditer(text):
+        if match.group(1) in CALCULATOR_SPELLINGS:
+            return f"Write function arguments in parentheses, as in {match.group(1)}(x)."
     if _SIDE_BY_SIDE.search(text):
         return "Write products with *, as in x*sin(x)."
     return ""

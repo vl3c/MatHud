@@ -125,6 +125,12 @@ class TestCasKnownAnswers(unittest.TestCase):
         self.assertEqual(integral("x", "x", 0, "1/3"), "1/18")
         self.assertIn("(about 1.77245385091)", integral("exp(-x^2)", "x", "-Infinity", "Infinity"))
 
+    def test_infinite_bounds_in_any_spelling(self) -> None:
+        for upper in ("Infinity", "infinity", "INF", "+oo", "∞"):
+            with self.subTest(upper=upper):
+                self.assertEqual(integral("1/x^2", "x", 1, upper), "1")
+        self.assertIn("sqrt(pi)", integral("exp(-x^2)", "x", "- infinity", "infty"))
+
     def test_exact_value_comes_with_its_decimal_value(self) -> None:
         self.assertIn("(about 0.69314718056)", integral("1/x", "x", 1, 2))
         self.assertEqual(integral("x^2", "x", 0, 3), "9")

@@ -24,6 +24,10 @@ from typing import Optional, Tuple
 from chat.protected_spans import ProtectedSpans
 
 
+# The Thai block; the letters before it belong to scripts that put spaces between words
+_FIRST_UNSPACED_LETTER = "\u0e00"
+
+
 def _wrapped(text: str, start: int, end: int, mark: str, tag: str) -> str:
     """``text`` with the marks at ``start`` and ``end`` replaced by a ``tag`` element."""
     size = len(mark)
@@ -36,8 +40,11 @@ def _is_boundary(neighbour: str) -> bool:
 
 
 def _continues_word(neighbour: str, mark: str) -> bool:
-    """Whether the character beside a mark is a letter or digit, or part of a longer run such as "**"."""
-    return neighbour.isalnum() or neighbour == mark
+    """Whether the character beside a mark is a letter or digit, or part of a longer run such as "**".
+
+    A Chinese, Japanese or Thai letter says nothing: those are written without spaces between words.
+    """
+    return neighbour == mark or (neighbour.isalnum() and neighbour < _FIRST_UNSPACED_LETTER)
 
 
 def _find_opening(text: str, mark: str, position: int, whole_words: bool) -> int:
@@ -180,19 +187,15 @@ class MarkdownParser:
         if not line:
             return None
 
-        # "##Title" without a space is read as a heading too, but not "#5 is best"
-        match = re.match(r"^(#{1,6})(?:\s+|(?=[A-Za-z]))(.*)$", line)
-        if not match:
+        content = line.lstrip("#")
+        level = len(line) - len(content)
+        if not 1 <= level <= 6 or not content:
             return None
-
-        hashes, content = match.groups()
-        level = len(hashes)
-
-        content = content.lstrip()
-        if not content:
-            return (level, "")
-
-        return (level, content)
+        # "##Title" and "##1. Title" without a space are read as headings too, but not "#5 is best"
+        first = content[0]
+        if first.isspace() or first.isalpha() or (level > 1 and first.isalnum()):
+            return (level, content.strip())
+        return None
 
     def _process_tables(self, text: str) -> str:
         """Process markdown tables using proper GFM table parsing algorithm."""

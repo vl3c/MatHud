@@ -68,6 +68,7 @@ class StyleUtils:
             "darkcyan",
             "darkgoldenrod",
             "darkgray",
+            "darkgrey",
             "darkgreen",
             "darkkhaki",
             "darkmagenta",
@@ -79,11 +80,13 @@ class StyleUtils:
             "darkseagreen",
             "darkslateblue",
             "darkslategray",
+            "darkslategrey",
             "darkturquoise",
             "darkviolet",
             "deeppink",
             "deepskyblue",
             "dimgray",
+            "dimgrey",
             "dodgerblue",
             "firebrick",
             "floralwhite",
@@ -94,6 +97,7 @@ class StyleUtils:
             "gold",
             "goldenrod",
             "gray",
+            "grey",
             "green",
             "greenyellow",
             "honeydew",
@@ -111,12 +115,14 @@ class StyleUtils:
             "lightcyan",
             "lightgoldenrodyellow",
             "lightgray",
+            "lightgrey",
             "lightgreen",
             "lightpink",
             "lightsalmon",
             "lightseagreen",
             "lightskyblue",
             "lightslategray",
+            "lightslategrey",
             "lightsteelblue",
             "lightyellow",
             "lime",
@@ -170,6 +176,7 @@ class StyleUtils:
             "skyblue",
             "slateblue",
             "slategray",
+            "slategrey",
             "snow",
             "springgreen",
             "steelblue",
@@ -177,6 +184,7 @@ class StyleUtils:
             "teal",
             "thistle",
             "tomato",
+            "transparent",
             "turquoise",
             "violet",
             "wheat",
@@ -200,6 +208,12 @@ class StyleUtils:
             return True
 
         return False
+
+    @staticmethod
+    def refuse_unknown_color(color: Optional[str]) -> None:
+        """Raise ValueError for text that names no CSS color; None and "" mean the default color."""
+        if color and not StyleUtils.is_valid_css_color(color.strip()):
+            raise ValueError(f"Invalid CSS color: {color}")
 
     @staticmethod
     def validate_opacity(opacity: float) -> bool:

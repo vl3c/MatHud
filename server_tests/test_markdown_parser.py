@@ -837,9 +837,14 @@ class TestCodeMathAndStars(unittest.TestCase):
             "(<em>so</em>) the<strong>bold</strong> <em>a</em> <em>b</em>",
         )
 
+    def test_emphasis_in_text_without_spaces(self) -> None:
+        self.assertEqual(self.parser.parse("这是**重要**的*结论*。"), "这是<strong>重要</strong>的<em>结论</em>。")
+
     def test_a_number_sign_is_no_heading(self) -> None:
         self.assertEqual(self.parser.parse("#5 is best"), "#5 is best")
         self.assertEqual(self.parser.parse("##Title"), "<h2>Title</h2>")
+        self.assertEqual(self.parser.parse("##Título"), "<h2>Título</h2>")
+        self.assertEqual(self.parser.parse("###1. Title"), "<h3>1. Title</h3>")
 
 
 if __name__ == "__main__":

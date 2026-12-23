@@ -13,7 +13,7 @@ from expressions.expression_validator import ExpressionValidator
 from utils.calculus.mathjs_probes import compiled_evaluator
 from utils.calculus.numeric_integration import integrate as integrate_numeric
 from utils.cas.symbolic_checks import AGREEMENT, SymbolicChecks
-from utils.cas.tool_input import normalize_symbols, normalize_variable, symbolic_input
+from utils.cas.tool_input import normalize_bound, normalize_symbols, normalize_variable, symbolic_input
 from utils.cas.sympy_answers import (
     error_text,
     missing_answer_reason,
@@ -57,8 +57,8 @@ def integral(
     try:
         expression, variable = symbolic_input(expression), normalize_variable(variable)
         lower_bound, upper_bound = (
-            normalize_symbols(lower_bound),
-            normalize_symbols(upper_bound),
+            normalize_bound(lower_bound),
+            normalize_bound(upper_bound),
         )
     except Exception as e:
         return str(error_text(e))

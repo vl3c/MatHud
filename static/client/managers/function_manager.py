@@ -56,7 +56,6 @@ from utils.calculus.function_features.feature_report import round_report_value
 from utils.calculus.function_features.feature_types import DEFAULT_FEATURES, FeatureReport, FunctionFeature
 from utils.calculus.function_features.find_features import find_function_features, find_intersections
 from utils.calculus.function_features.sampling import sample_count
-from utils.style_utils import StyleUtils
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
@@ -149,15 +148,13 @@ class FunctionManager:
         periodicity) is recomputed; its color is kept unless a new one is given.
         """
         left_bound, right_bound = self.ordered_bounds(left_bound, right_bound)
-        color_value = str(color).strip() if color is not None else ""
-        if color_value and not StyleUtils.is_valid_css_color(color_value):
-            raise ValueError(f"Invalid CSS color: {color_value}")
 
         # Archive before creation or modification
         self.canvas.undo_redo_manager.archive()
 
         # Check if the function already exists
         existing_function = self.get_function(name)
+        color_value = str(color).strip() if color is not None else ""
         if existing_function:
             existing_function.redefine(function_string, left_bound, right_bound, undefined_at)
 

@@ -23,6 +23,7 @@ class TestSyntaxHint(unittest.TestCase):
             ("x**2+", "after the last '+'"),
             ("sin x", "as in sin(x)"),
             ("2*ln x + 1", "as in ln(x)"),
+            ("sin 2*x", "as in sin(x)"),
             ("2*x sin(x)", "Write products with *"),
             ("(x+1) (x+2)", "Write products with *"),
         ):
@@ -59,7 +60,12 @@ class TestRefusedShapes(unittest.TestCase):
     def test_unknown_color_of_a_function(self) -> None:
         message = self._refusal("draw_function", function_string="x", name="f", color="notacolor")
         self.assertEqual(message, "Invalid CSS color: notacolor")
-        self.tools["draw_function"](function_string="x", name="f", color="#ff000080")
+        for color in ("#ff000080", "grey", "DarkGrey", "transparent", "rgb(1, 2, 3)"):
+            self.tools["draw_function"](function_string="x", name="f", color=color)
+
+    def test_saved_function_with_an_unknown_color_loads(self) -> None:
+        function = self.canvas.drawable_manager.function_manager.draw_function("x^2", "f", color="Light Blue")
+        self.assertEqual(function.color, "Light Blue")
 
     def test_vector_without_length(self) -> None:
         self.assertIn("zero-length", self._refusal("create_vector", origin_x=1, origin_y=2, tip_x=1, tip_y=2))
