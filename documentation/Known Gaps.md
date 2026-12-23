@@ -369,7 +369,6 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 
 ## Drawings built on other drawings
 
-- **Wrong answer:** a tangent at a corner is drawn as if the curve were smooth: `abs(x)` at x = 0 gives a horizontal line (`numerical_derivative_at` in `utils/calculus/derivatives.py` takes a central difference).
 - `draw_tangent_line` and `draw_normal_line` do not find piecewise functions ("Curve 'g' not found").
 - Renaming a circle's centre leaves its arcs with the circle's old name, so deleting the circle leaves the arc behind and saving and reloading drops it.
 - Renaming an endpoint of a vector leaves the vector's own name unchanged.
