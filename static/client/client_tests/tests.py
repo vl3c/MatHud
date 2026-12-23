@@ -207,7 +207,11 @@ from .test_workspace_round_trip import TestWorkspaceRoundTrip
 from .test_logarithms import TestEveryEvaluatorAgrees, TestOlderDrawings, TestResultNote
 from .test_saved_workspace_fixtures import TestSavedWorkspaceFixtures
 from .test_auto_triangles import TestAutoTriangles
-from .test_curve_constructions_following import TestIntersectionsFollow, TestTangentsFollow
+from .test_curve_constructions_following import (
+    TestIntersectionsBesidePointsThatStay,
+    TestIntersectionsFollow,
+    TestTangentsFollow,
+)
 from .test_construction_following import (
     TestArcsOnFollowingCircles,
     TestCanvasTextOfConstructions,
@@ -611,6 +615,7 @@ class Tests:
             TestDeletedPartsOfConstructions,
             TestUndefinedConstructions,
             TestIntersectionsFollow,
+            TestIntersectionsBesidePointsThatStay,
             TestTangentsFollow,
             TestArcsOnFollowingCircles,
             TestCanvasTextOfConstructions,

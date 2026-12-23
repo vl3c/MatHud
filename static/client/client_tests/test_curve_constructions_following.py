@@ -20,6 +20,9 @@ class _CurveCase(_FollowingCase):
         names: List[str] = result.get("point_names", [])
         return names
 
+    def places(self, names: List[str]) -> List[Any]:
+        return [None if point.undefined else (round(point.x, 6), round(point.y, 6)) for point in map(self.point, names)]
+
     def assert_hidden(self, *names: str) -> None:
         self.assertEqual([self.point(name).undefined for name in names], [True] * len(names))
 
@@ -214,9 +217,6 @@ class TestIntersectionsFollow(_CurveCase):
         self.assertIn("ABC was deleted", self.ok("delete_object", name="ABC", object_type="polygon"))
         self.assertEqual(self.follower.records, [])
 
-    def places(self, names: List[str]) -> List[Any]:
-        return [None if point.undefined else (round(point.x, 6), round(point.y, 6)) for point in map(self.point, names)]
-
     def test_closed_figures_that_part_and_meet_again(self) -> None:
         self.ok("create_circle", center_x=2, center_y=-3, radius=2, name="c1")
         names = self.meet("c1", "ABC")
@@ -407,6 +407,80 @@ class TestIntersectionsFollow(_CurveCase):
         self.assert_hidden(*names)
         self.move("c1", 0, -5)
         self.assert_at(names[0], 2, 0)
+
+
+class TestIntersectionsBesidePointsThatStay(_CurveCase):
+    """A point that was at one intersection before keeps it, and the new point marks the other."""
+
+    def test_a_line_turned_about_a_point_of_a_parabola(self) -> None:
+        self.canvas.create_point(0, 0, name="O", extra_graphics=False)
+        self.set("m", 1)
+        self.draw("f", "x^2", None, None)
+        self.draw("g", "m*x", None, None)
+        [name] = [name for name in self.meet("f", "g") if self.point(name).x > 0]
+        for value in (-1, 1, 2, 0, 2, -3, 0, -2):
+            self.set("m", value)
+            self.assert_at(name, value, value**2)
+        for value in (2, -1.9, 1.7):  # the steps pass zero, or stop there
+            self.slide("m", value)
+            self.assert_at(name, value, value**2)
+
+    def test_both_points_new(self) -> None:
+        self.set("m", 1)
+        self.draw("f", "x^2", None, None)
+        self.draw("g", "m*x", None, None)
+        [origin, other] = self.meet("f", "g")
+        for value in (-1, 2, 0, -3):
+            self.slide("m", value)
+            self.assert_at(origin, 0, 0)
+            self.assert_at(other, value, value**2)
+
+    def test_a_line_drawn_anew(self) -> None:
+        self.canvas.create_point(0, 0, name="O", extra_graphics=False)
+        self.draw("f", "x^2")
+        self.draw("g", "x")
+        [name] = [name for name in self.meet("f", "g") if self.point(name).x > 0]
+        for slope in (-1, 2, -3):
+            self.draw("g", f"{slope}*x")
+            self.assert_at(name, slope, slope**2)
+
+    def test_a_secant_through_a_point_of_a_circle(self) -> None:
+        self.canvas.create_point(5, 0, name="P", extra_graphics=False)
+        self.canvas.create_point(2, 3, name="Q", extra_graphics=False)
+        self.ok("create_circle", center_x=0, center_y=0, radius=5, name="k")
+        self.canvas.create_segment(5, 0, 2, 3, name="PQ", extra_graphics=False)
+        circle = self.canvas.drawable_manager.drawables.Circles[0].name
+        [name] = [name for name in self.meet(circle, "PQ", extend_lines=True) if name != "P"]
+        self.assert_at(name, 0, 5)
+        self.move("Q", 4, -8)  # Q(6, -5): the other side of the tangent at P
+        q = self.point("Q")
+        dx, dy = q.x - 5, q.y
+        way = -10 * dx / (dx**2 + dy**2)
+        self.assert_at(name, 5 + way * dx, way * dy)
+
+    def test_the_tangent_of_a_cubic_meets_it_again(self) -> None:
+        self.set("a", 1)
+        self.draw("f", "x^3")
+        self.ok("draw_tangent_line", curve_name="f", parameter="a", length=60)
+        tangent = self.follower.records[-1].live_outputs()
+        line = next(s.name for s in self.canvas.drawable_manager.drawables.Segments if s.point1 in tangent)
+        [again, contact] = self.meet("f", line)
+        self.set("a", -1)
+        self.assert_at(contact, -1, -1)
+        self.assert_at(again, 2, 8)
+        self.slide("a", 1)
+        self.assert_at(contact, 1, 1)
+        self.assert_at(again, -2, -8)
+
+    def test_a_wave_that_was_flat_for_a_moment(self) -> None:
+        self.set("a", 3)
+        self.draw("f", "a*x*sin(x)", None, None)
+        self.draw("g", "2", None, None)
+        names = self.meet("f", "g")
+        before = self.places(names)
+        self.slide("a", -3)
+        self.slide("a", 3)
+        self.assertEqual(self.places(names), before)
 
 
 class TestTangentsFollow(_CurveCase):

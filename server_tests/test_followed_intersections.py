@@ -28,6 +28,7 @@ from utils.geometry.followed_intersections import (
 )
 from utils.geometry.intersections.walks import Crossing, Walk
 from utils.geometry.tangents import parameter_of_contact, tangent_at
+from utils.geometry.intersections_that_stay import Others, is_doubled, the_touch
 from utils.geometry.tracked_intersections import (
     Track,
     matched,
@@ -308,6 +309,35 @@ class TestInputs:
         assert not CONSTRUCTIONS["tangent_line"].fits(["Point"])
         assert not CONSTRUCTIONS["tangent_line"].fits(["Circle", "Circle"])
         assert CONSTRUCTIONS["midpoint"].fits(["Point", "Point"])
+
+
+class TestOthers:
+    """Matching the intersections besides the ones that stay."""
+
+    def match(self, before: str, after: str, line: str, staying: float) -> Dict[int, float]:
+        tracks = placed([graph(before), graph(line)])
+        walk, found = crossings([graph(after), graph(line)])
+        pair = [[round(place.x, 6) for place in places].index(staying) for places in (tracks, found)]
+        others = Others(tracks, found, [(pair[0], pair[1])], walk)
+        result = others.with_stayed(matched(others.tracks, others.crossings, walk))
+        assert [track.sign for track in result if track.alive] == [crossing.sign for crossing in found]
+        assert [track.s for track in result] == sorted(track.s for track in result)
+        return shown(result)
+
+    def test_one_passes_over_the_one_that_stays(self) -> None:
+        assert self.match("x*(x - 2)", "x*(x + 1)", "0", 0) == {0: 0, 1: -1}
+
+    def test_the_ones_around_it_vanish_together(self) -> None:
+        assert self.match("x^3 - 4*x", "x^3 + x", "0", 0) == {1: 0}
+
+    def test_two_pass_over_it(self) -> None:
+        assert self.match("(x + 2)*(x + 1)*x", "x*(x - 1)*(x - 2)", "0", 0) == {0: 1, 1: 2, 2: 0}
+
+    def test_one_place_where_they_touch(self) -> None:
+        touching = tracks_of(crossings([graph("x^3"), graph("3*x - 2")])[1])
+        assert the_touch(touching) == 1
+        assert is_doubled(touching, 1) and not is_doubled(touching, 0)
+        assert the_touch(tracks_of(crossings([graph("sin(x)"), graph("1")])[1])) is None
 
 
 class TestTangents:
