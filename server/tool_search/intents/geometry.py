@@ -107,7 +107,7 @@ _COLLINEAR_RE = re.compile(
 
 # -- The path of a point --
 _THE_POINT = (
-    r"(?:(?:the\s+|a\s+|this\s+)?(?:\w+\s+)?(?:point|midpoint|cent(?:er|re)|vertex|corner|foot|intersection|orthocent(?:er|re)"
+    r"(?:(?:the\s+|a\s+|this\s+)?(?:\w+(?:['’]s)?\s+)?(?:point|tip|midpoint|cent(?:er|re)|vertex|corner|foot|intersection|orthocent(?:er|re)"
     rf"|centroid|circumcent(?:er|re)|incent(?:er|re)|end)\b(?:\s+{_POINT_NAME}\b)?|{_POINT_NAME}\b)"
 )
 # "the circumcentre of triangle ABP"
@@ -132,7 +132,8 @@ _LOCUS_RE = re.compile(
             r"\b(?:mov|var(?:y|ie)|run|slid|travel)\w*",
             # "the curve traced by M", "the curve that M describes", "what M traces", "M traces a curve"
             rf"\btraced\s+(?:out\s+)?by\s+{_THE_POINT}",
-            rf"\b{_A_PATH}\s+(?:(?:that\s+)?is\s+)?(?:described|drawn|followed|left|made|taken)\s+by\s+{_THE_POINT}",
+            rf"\b{_A_PATH}\s+(?:(?:that\s+)?is\s+)?(?:described|drawn|followed|left|made|taken)\s+by\s+{_THE_POINT}"
+            r"(?!\s*,|\s+and\b)",  # "the figure made by A, B and C"
             rf"\b{_A_PATH}\s+(?:(?:that|which|does|do|will|would)\s+)?{_THE_POINT_OF_SOMETHING}"
             r"(?:trac|describ|draw|follow|leav|tak|mak|sketch)\w*",
             rf"\b(?:what|which)\s+{_A_PATH}\s+(?:do|will|would)\s+(?:I|we|you)\s+get\s+(?:as|when|while|if)\s+{_THE_POINT}\s+"

@@ -242,7 +242,10 @@ class LocusManager:
         placed = {id(output) for record in records for output in record.live_outputs()}
         figure = figure_of(self.drawable_manager, [locus.point, locus.mover])
         parts: List[Any] = [locus.x_range, self._mover_text(locus)]
-        names = {str(name) for part in figure if hasattr(part, "parameter_names") for name in part.parameter_names()}
+        # The mover's own record may read a slider for its present place, which is no matter here
+        on_curve = self._record_on_curve(locus.mover)
+        readers = [part for part in figure if part is not on_curve and hasattr(part, "parameter_names")]
+        names = {str(name) for part in readers for name in part.parameter_names()}
         for part in figure:
             if part is locus.mover:
                 continue

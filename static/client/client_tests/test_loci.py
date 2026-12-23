@@ -91,6 +91,22 @@ class TestLoci(_FollowingCase):
         self.managers.parameter_manager.settle(["b"])
         self.assertEqual(self.locus().shape, "the line y = 2")
 
+    def test_the_slider_that_places_the_mover_does_not_change_its_path(self) -> None:
+        self.set("a", 1)
+        self.ok("create_circle", center_x=0, center_y=0, radius=4, name="c1")
+        self.ok("create_point_on_curve", curve_name="c1", parameter="a", name="P")
+        self.ok("construct_midpoint", p1_name="P", p2_name="B", name="M")
+        self.trace("M", "P")
+        drawn = self.locus().drawn_state()
+        self.set("a", 2)
+        self.assertEqual(self.locus().drawn_state(), drawn)
+        self.ok("create_point", x="a", y=0, name="Q")
+        self.ok("construct_midpoint", p1_name="P", p2_name="Q", name="N")
+        self.trace("N", "P")
+        self.assertEqual(self.locus("L2").shape, "the circle with centre (1, 0) and radius 2")
+        self.set("a", 4)
+        self.assertEqual(self.locus("L2").shape, "the circle with centre (2, 0) and radius 2")
+
     def test_a_path_that_cannot_be_calculated_is_hidden_with_a_note(self) -> None:
         self.add_midpoint_on_circle()
         self.trace("M", "P")
