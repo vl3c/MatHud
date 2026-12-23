@@ -11,6 +11,7 @@ from typing import Any, List, Optional
 
 from browser import window
 
+from utils.cas.cas_text import top_level_items
 from utils.math_utils import MathUtils
 from utils.cas.sympy_client import SympyClient
 
@@ -39,7 +40,7 @@ def roots_of(result: str) -> List[complex]:
     if not (listed.startswith("[") and listed.endswith("]")):
         raise AssertionError(f"not a root list: {result}")
     roots: List[complex] = []
-    for text in MathUtils._split_top_level_commas(listed[1:-1]):
+    for text in top_level_items(listed[1:-1]):
         if not text:
             continue
         value = MathUtils._complex_value(text)

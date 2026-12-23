@@ -53,6 +53,11 @@ def split_top_level_commas(text: str) -> List[str]:
     return parts
 
 
+def top_level_items(text: str) -> List[str]:
+    """The non-empty parts of split_top_level_commas."""
+    return [part for part in split_top_level_commas(text) if part]
+
+
 def has_inequality(expression: str) -> bool:
     """True when the text holds an inequality sign (<, >, <=, >=, !=, ≤, ≥, ≠)."""
     return bool(_INEQUALITY.search(expression))

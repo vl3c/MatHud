@@ -13,6 +13,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple, Un
 from browser import window
 
 from expressions.expression_functions import calls_python_only, rename_for_mathjs, replace_absolute_bars
+from utils.cas.cas_text import top_level_items
 
 Number = Union[int, float]
 
@@ -204,7 +205,7 @@ class MathUtils:
                     return result  # mode(...) is only part of a larger expression
         if not isinstance(result, str) or not (result.startswith("[") and result.endswith("]")):
             return result
-        values = MathUtils._split_top_level_commas(result[1:-1])
+        values = top_level_items(result[1:-1])
         return values[0] if len(values) == 1 else result
 
     @staticmethod
@@ -921,7 +922,7 @@ class MathUtils:
         if not (raw_solutions.startswith("[") and raw_solutions.endswith("]")):
             return raw_solutions
         roots: List[Tuple[str, Optional[complex]]] = []
-        for text in MathUtils._split_top_level_commas(raw_solutions[1:-1]):
+        for text in top_level_items(raw_solutions[1:-1]):
             value = MathUtils._complex_value(text)
             if value is not None:
                 if MathUtils._root_status(sides, variable, value) in ("fails", "undefined"):
@@ -1137,25 +1138,6 @@ class MathUtils:
             if math.isfinite(slope):
                 scale = max(scale, size * slope)
         return residual <= 1e-6 * scale
-
-    @staticmethod
-    def _split_top_level_commas(text: str) -> List[str]:
-        """Split text on commas that are not nested inside brackets."""
-        parts: List[str] = []
-        current: List[str] = []
-        depth = 0
-        for char in text:
-            if char in "([{":
-                depth += 1
-            elif char in ")]}":
-                depth -= 1
-            if char == "," and depth == 0:
-                parts.append("".join(current).strip())
-                current = []
-            else:
-                current.append(char)
-        parts.append("".join(current).strip())
-        return [part for part in parts if part]
 
     @staticmethod
     def solve_system_of_equations(equations: Sequence[str]) -> str:
@@ -1419,7 +1401,7 @@ class MathUtils:
             return None
         listed, _, note = answer.partition("]")
         solutions: List[Tuple[str, str]] = []
-        for x_text in MathUtils._split_top_level_commas(listed[1:]):
+        for x_text in top_level_items(listed[1:]):
             x_value = MathUtils._complex_value(x_text)
             if x_value is None or abs(x_value.imag) > 1e-12 * max(1.0, abs(x_value.real)):
                 continue
@@ -1532,7 +1514,7 @@ class MathUtils:
         left = left_bound if left_bound is not None else -1000
         right = right_bound if right_bound is not None else 1000
         for log_argument in MathUtils._function_call_arguments(function_string, "log|ln|log10|log2"):
-            arguments = MathUtils._split_top_level_commas(log_argument)
+            arguments = top_level_items(log_argument)
             if arguments:
                 log_zeros.extend(MathUtils._real_zeros_in_x(arguments[0], left, right))
 
