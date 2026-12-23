@@ -91,7 +91,7 @@ class CanvasNames:
         """functions by name, and each point's coordinates by name, as expression texts."""
         self._functions = {name: plotted for name, plotted in functions.items() if name not in _BUILT_IN_NAMES}
         # Plotted under the name of a built-in that is something else (sum = x + 3, but not sin = 2*sin(x)
-        # nor ln = log(x))
+        # nor log = log10(x))
         self._hidden = {
             name for name, plotted in functions.items() if name in _BUILT_IN_NAMES and not _is_built_in(name, plotted)
         }

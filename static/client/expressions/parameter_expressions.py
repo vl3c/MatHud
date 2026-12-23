@@ -116,7 +116,7 @@ def called_name_hint(text: Any) -> Optional[str]:
         before = text[match.start() - 1] if match.start() > 0 else ""
         if name[0].isdigit() or before == "." or before.isalnum() or before == "_":
             continue
-        if name in ef.ALLOWED_FUNCTIONS or name in ef.CALL_ALIASES or name in ef.WORD_ALIASES:
+        if name in ef.ALLOWED_FUNCTIONS or name in ef.CALL_ALIASES:
             continue
         rest = text[match.end() - 1 :]
         argument = _parenthesised(rest)

@@ -268,6 +268,7 @@ Dependencies:
     
     <!-- Brython Python runtime and mathematical libraries, vendored in static/vendor (pinned by scripts/vendor_js_libs.py) -->
     <script src="{{ url_for('static', filename='vendor/mathjs/14.5.2/math.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='mathjs_notation.js') }}"></script>
     <script src="{{ url_for('static', filename='vendor/brython/3.12.5/brython.min.js') }}"></script>
     <script src="{{ url_for('static', filename='vendor/brython/3.12.5/brython_stdlib.min.js') }}"></script>
     <!-- Canvas2D path-tracing helpers used by the Brython renderer -->

@@ -10,7 +10,8 @@ Expressions arrive as text in the client's notation (``^`` for powers, ``e``, ``
 ``i``, ``Infinity``). They are never evaluated: ``parse_expression`` reads them with
 Python's ``ast`` module, accepts only numbers, names, arithmetic and calls to the
 functions in ``_FUNCTIONS``, and builds the SymPy expression from that tree. Results are
-printed back in the same notation, so math.js can read them.
+printed back in the same notation, so the client can read them. ``log`` is the logarithm to
+base 10 there, as on calculators, and ``ln`` the natural one, which SymPy calls ``log``.
 
 This module runs in a worker process (``python -m server.sympy_cas``, managed by
 ``server.sympy_engine``) that is killed when a computation runs too long; it reads one
@@ -25,6 +26,7 @@ import json
 import math
 import re
 import sys
+from functools import lru_cache
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 # Inputs longer than this are refused before parsing.
@@ -57,7 +59,7 @@ def _function_table() -> Dict[str, Tuple[Callable[..., Any], Tuple[int, ...]]]:
     import sympy as sp
 
     def log(*args: Any) -> Any:
-        return sp.log(args[0]) if len(args) == 1 else sp.log(args[0], args[1])
+        return sp.log(args[0], 10) if len(args) == 1 else sp.log(args[0], args[1])
 
     one: Tuple[int, ...] = (1,)
     table: Dict[str, Tuple[Callable[..., Any], Tuple[int, ...]]] = {
@@ -261,7 +263,22 @@ def _printer_class() -> Any:
     from sympy.printing.str import StrPrinter
 
     class ClientPrinter(StrPrinter):
-        """SymPy's str() in the client's notation: ^, e, i, Infinity, abs, ceil, mod, conj."""
+        """SymPy's str() in the client's notation: ^, e, i, Infinity, abs, ceil, mod, conj, ln for
+        SymPy's log and log for the logarithm to base 10."""
+
+        def _print_log(self, expr: Any) -> str:
+            return f"ln({self._print(expr.args[0])})"
+
+        def _print_BaseTenLog(self, expr: Any) -> str:
+            return f"log({self._print(expr.args[0])})"
+
+        def _print_Mul(self, expr: Any) -> str:
+            rewritten = _with_base_ten_logs(expr)
+            return str(super()._print_Mul(expr) if rewritten is expr else self._print(rewritten))
+
+        def _print_exp(self, expr: Any) -> str:
+            power = _power_of_a_number(expr.args[0])
+            return str(self._print(power)) if power is not None else str(super()._print_Function(expr))
 
         def _print_Pow(self, expr: Any, rational: bool = False) -> str:
             text = str(super()._print_Pow(expr, rational))
@@ -308,6 +325,54 @@ def _printer_class() -> Any:
             return repr(int(value)) if value.is_integer() and abs(value) < 1e15 else f"{value:.15g}"
 
     return ClientPrinter
+
+
+@lru_cache(maxsize=None)
+def _base_ten_log() -> Any:
+    """The function that is printed log(...), for output only: SymPy itself has ln(u)/ln(10)."""
+    import sympy as sp
+
+    class BaseTenLog(sp.Function):
+        nargs = 1
+
+    return BaseTenLog
+
+
+def _with_base_ten_logs(product: Any) -> Any:
+    """product with each ln(u)/ln(10) in it as BaseTenLog(u), powers included, and a sum of
+    logarithms over ln(10) term by term: ln(x)^2/ln(10)^2, (ln(x) + ln(y))/ln(10)."""
+    import sympy as sp
+
+    ten = sp.log(10)
+    factors = list(sp.Mul.make_args(product))
+    divided = [factor for factor in factors if factor.is_Pow and factor.base == ten and factor.exp.is_negative]
+    if len(divided) != 1 or not divided[0].exp.is_Integer:
+        return product
+    left = -int(divided[0].exp)
+    factors.remove(divided[0])
+    for index, factor in enumerate(factors):
+        base, power = factor.as_base_exp()
+        if isinstance(base, sp.log) and power.is_Integer and 0 < power <= left:
+            factors[index] = _base_ten_log()(base.args[0]) ** power
+            left -= int(power)
+        elif isinstance(factor, sp.Add) and left == 1:
+            terms = [_with_base_ten_logs(term / ten) for term in factor.args]
+            if not any(term.has(ten) for term in terms):
+                factors[index] = sp.Add(*terms)
+                left = 0
+    return product if left == -int(divided[0].exp) else sp.Mul(*factors, ten**-left)
+
+
+def _power_of_a_number(exponent: Any) -> Any:
+    """e^exponent as a power of n when exponent is k*ln(n) for a whole number n: e^(-p*ln(10)) as
+    10^(-p); None otherwise."""
+    import sympy as sp
+
+    factors = sp.Mul.make_args(exponent)
+    logs = [factor for factor in factors if isinstance(factor, sp.log) and factor.args[0].is_Integer]
+    if len(logs) != 1 or len(factors) == 1:
+        return None
+    return sp.Pow(logs[0].args[0], exponent / logs[0], evaluate=False)
 
 
 _printer: List[Any] = []
@@ -499,6 +564,7 @@ def compute_solve(
         return _roots_in_interval(sides, variable, domain)
     x = _symbol(variable, real=False)
     difference = parse_expression(sides[0]) - (parse_expression(sides[1]) if len(sides) == 2 else 0)
+    difference = _without_log_divisors(difference)
     numerator, denominator = sp.fraction(sp.together(difference))
     rational = numerator.is_polynomial(x) and denominator.is_polynomial(x)
     if not rational:
@@ -533,6 +599,25 @@ def compute_solve(
             return None
         return {"roots": [to_text(root) for root in _sorted_roots(listed)]}
     return _periodic_solution(solutions, variable)
+
+
+def _without_log_divisors(difference: Any) -> Any:
+    """An expression compared with 0, multiplied by the ln(10) (or another positive ln(n)) that its
+    logarithms are divided by: ln(x)/ln(10) - 2 as ln(x) - 2*ln(10). solveset gives up on
+    log(x) + log(x-3) = 1 otherwise. The factor is positive, so an inequality keeps its sign."""
+    import sympy as sp
+
+    if not any(factor.is_positive for factor in difference.atoms(sp.log) if not factor.free_symbols):
+        return difference
+    numerator, denominator = sp.fraction(sp.together(difference))
+    divisors = [
+        factor
+        for factor in sp.Mul.make_args(denominator)
+        if isinstance(factor.as_base_exp()[0], sp.log) and not factor.free_symbols and factor.is_positive
+    ]
+    if not divisors:
+        return difference
+    return sp.expand_mul(numerator) / (denominator / sp.Mul(*divisors))
 
 
 # Values given to the parameters when a formula's roots are checked: positive, as in most formulas
@@ -612,7 +697,7 @@ def _roots_in_interval(sides: Sequence[str], variable: str, domain: Any) -> Opti
     difference = parse_expression(sides[0], real=True) - (
         parse_expression(sides[1], real=True) if len(sides) == 2 else 0
     )
-    solutions = sp.solveset(difference, x, domain=domain)
+    solutions = sp.solveset(_without_log_divisors(difference), x, domain=domain)
     if solutions == domain:
         return {"identity": True, "roots": []}
     if solutions == sp.S.EmptySet:
@@ -887,12 +972,18 @@ def _default_window() -> Any:
 def _solve_relations(relations: Sequence[Any], x: Any, domain: Any) -> Any:
     """The intersection of each relation's solution set in domain, or None when SymPy cannot solve one."""
     solution = domain
-    for relation in relations:
+    for relation in map(_relation_without_log_divisors, relations):
         part = _solve_relation(relation, x, domain)
         if part is None:
             return None
         solution = solution.intersect(part)
     return solution
+
+
+def _relation_without_log_divisors(relation: Any) -> Any:
+    difference = relation.lhs - relation.rhs
+    multiplied = _without_log_divisors(difference)
+    return relation if multiplied == difference else relation.func(multiplied, 0, evaluate=False)
 
 
 def _solve_relation(relation: Any, x: Any, domain: Any) -> Any:
@@ -1592,7 +1683,7 @@ def _equation_difference(text: str) -> Any:
     sides = text.split("=")
     if len(sides) > 2:
         raise ExpressionError("An equation has at most one '='.")
-    return parse_expression(sides[0]) - (parse_expression(sides[1]) if len(sides) == 2 else 0)
+    return _without_log_divisors(parse_expression(sides[0]) - (parse_expression(sides[1]) if len(sides) == 2 else 0))
 
 
 def _is_linear(difference: Any, unknowns: Sequence[Any]) -> bool:

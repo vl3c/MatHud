@@ -45,7 +45,7 @@ def normalize_variable(value: Any) -> Any:
 
 def cas_input(expression: Any) -> Any:
     """An expression for SymPy and math.js: Unicode notation normalized, sin^2(x) read as
-    sin(x)^2 (as the evaluator and plots do). Both engines read ln, sgn, log2 and log(a, b)."""
+    sin(x)^2 (as the evaluator and plots do). Both engines read ln, log (base 10), sgn, log2 and log(a, b)."""
     if not isinstance(expression, str):
         return expression
     normalized = normalize_symbols(expression)

@@ -783,10 +783,10 @@ class ExpressionValidator(ast.NodeVisitor):
 
     @staticmethod
     def _replace_function_names(expression: str) -> str:
-        """Rewrite function aliases as the canonical names (sine( -> sin(, ln -> log).
+        """Rewrite function aliases as the canonical names (sine( -> sin().
 
-        Each alias is matched as a whole token, so names that contain one (kiln, x2ln,
-        artifact) are left alone. π was already spelled out by the Unicode step.
+        Each alias is matched as a whole token, so names that contain one (artifact) are
+        left alone. π was already spelled out by the Unicode step.
         """
         return cast(str, ef.replace_aliases(expression))
 

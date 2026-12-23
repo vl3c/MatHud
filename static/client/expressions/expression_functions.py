@@ -44,10 +44,9 @@ class ExpressionFunction:
             check it against the callable's signature and the SymPy table.
         mathjs: The name math.js knows it by, or None when math.js lacks it.
         aliases: Spellings rewritten to name when "(" follows them (sine( -> sin().
-        word_aliases: Spellings rewritten to name as words (ln -> log).
         curve_safe: Allowed in parametric curves (the curve namespace, FUNCTIONS_CURVE in
             compiled_expression). Function and piecewise plots still use the full namespace.
-        superscript: sin²(x) means sin(x)^2 (the word aliases follow the row).
+        superscript: sin²(x) means sin(x)^2.
         inverse: The function a superscript ⁻¹ names (sin⁻¹ -> asin), if any.
         python_only: Python must compute it (math.js lacks it).
         sympy: The server's SymPy parser (sympy_cas) accepts it.
@@ -60,7 +59,6 @@ class ExpressionFunction:
         "arity",
         "mathjs",
         "aliases",
-        "word_aliases",
         "curve_safe",
         "superscript",
         "inverse",
@@ -77,7 +75,6 @@ class ExpressionFunction:
         *,
         mathjs: Optional[str] = "",
         aliases: Tuple[str, ...] = (),
-        word_aliases: Tuple[str, ...] = (),
         curve_safe: bool = False,
         superscript: bool = False,
         inverse: Optional[str] = None,
@@ -91,7 +88,6 @@ class ExpressionFunction:
         # "" means math.js uses the same name
         self.mathjs: Optional[str] = name if mathjs == "" else mathjs
         self.aliases = aliases
-        self.word_aliases = word_aliases
         self.curve_safe = curve_safe
         self.superscript = superscript
         self.inverse = inverse
@@ -132,6 +128,15 @@ def _acot(x: float) -> float:
 def _randint(a: int, b: int) -> int:
     """A random integer in [a, b] (math.js has no inclusive equivalent)."""
     return random.randint(a, b)
+
+
+def _ln(x: float) -> float:
+    return math.log(x)
+
+
+def _log(x: float, base: Optional[float] = None) -> float:
+    """log(x) to base 10, as on calculators, and log(x, b) to base b."""
+    return math.log10(x) if base is None else math.log(x, base)
 
 
 # Calculator functions, following math.js 14.5.2 so plots and evaluate_expression agree.
@@ -201,7 +206,9 @@ FUNCTIONS: Tuple[ExpressionFunction, ...] = (
     _elementary("cos", math.cos, aliases=("cosine",), inverse="acos"),
     _elementary("tan", math.tan, aliases=("tangent",), inverse="atan"),
     _elementary("sqrt", "sqrt", aliases=("square root",)),
-    _elementary("log", math.log, (1, 2), aliases=("logarithm",), word_aliases=("ln",)),
+    # static/mathjs_notation.js gives math.js these two meanings (its own log is natural)
+    _elementary("ln", _ln),
+    _elementary("log", _log, (1, 2), aliases=("logarithm",)),
     _elementary("log10", math.log10, aliases=("logarithm10",)),
     _elementary("log2", math.log2, aliases=("logarithm2",)),
     _F("factorial", math.factorial, _ONE, aliases=("fact",), curve_safe=True, sympy=True),
@@ -312,26 +319,19 @@ ALLOWED_NODES: Tuple[Type[ast.AST], ...] = (
 ALLOWED_FUNCTIONS: FrozenSet[str] = frozenset(BY_NAME) | frozenset(("pi", "e"))
 
 # Functions whose superscript applies to the result: sin²(x) = sin(x)^2
-SUPERSCRIPT_NAMES: FrozenSet[str] = frozenset(
-    name for row in FUNCTIONS if row.superscript for name in (row.name,) + row.word_aliases
-)
+SUPERSCRIPT_NAMES: FrozenSet[str] = frozenset(row.name for row in FUNCTIONS if row.superscript)
 
-# Every spelling of those functions (names, word and call aliases, "hyperbolic sine" too) and
+# Every spelling of those functions (names and call aliases, "hyperbolic sine" too) and
 # the name it stands for, so sine²(x) is sin(x)^2 rather than sin(e^2)*(x)
 SUPERSCRIPT_SPELLINGS: Dict[str, str] = {
-    spelling: row.name
-    for row in FUNCTIONS
-    if row.superscript
-    for spelling in (row.name,) + row.word_aliases + row.aliases
+    spelling: row.name for row in FUNCTIONS if row.superscript for spelling in (row.name,) + row.aliases
 }
 
 # A superscript ⁻¹ on these names the inverse function: sin⁻¹(x) = asin(x)
 INVERSE_NAMES: Dict[str, str] = {row.name: row.inverse for row in FUNCTIONS if row.inverse is not None}
 
-# Aliases and the names they stand for: call aliases only before "(" (sine -> sin), word
-# aliases anywhere (ln -> log); see replace_aliases
+# Aliases and the names they stand for, only before "(" (sine -> sin); see replace_aliases
 CALL_ALIASES: Dict[str, str] = {alias: row.name for row in FUNCTIONS for alias in row.aliases}
-WORD_ALIASES: Dict[str, str] = {alias: row.name for row in FUNCTIONS for alias in row.word_aliases}
 
 # Functions computed in Python because math.js lacks them
 PYTHON_ONLY_NAMES: FrozenSet[str] = frozenset(row.name for row in FUNCTIONS if row.python_only)
@@ -342,9 +342,9 @@ MATHJS_RENAMES: Dict[str, str] = {
     row.name: row.mathjs for row in FUNCTIONS if row.mathjs is not None and row.mathjs != row.name
 }
 
-# Spellings the tools accept that math.js lacks, as calls (ln(x) -> log(x), sgn(x) -> sign(x)):
-# the CAS tools hand their input to math.js for the numeric checks without rewriting it
-MATHJS_ALIASES: Dict[str, str] = {"ln": "log", "sgn": "sign"}
+# Spellings the tools accept that math.js lacks, as calls (sgn(x) -> sign(x)): the CAS tools
+# hand their input to math.js for the numeric checks without rewriting it
+MATHJS_ALIASES: Dict[str, str] = {"sgn": "sign"}
 
 # Functions allowed in parametric curves
 CURVE_NAMES: FrozenSet[str] = frozenset(row.name for row in FUNCTIONS if row.curve_safe)
@@ -352,13 +352,11 @@ CURVE_NAMES: FrozenSet[str] = frozenset(row.name for row in FUNCTIONS if row.cur
 # The imaginary unit: fix_math_expression writes i as j for Python (2i -> 2j, i alone -> j)
 IMAGINARY_UNITS: FrozenSet[str] = frozenset(("i", "j"))
 
-# Names a variable (or, later, a parameter) may not take: function names, word aliases
-# (ln), constants, the imaginary unit and Python keywords (2in becomes 2*in, a syntax error).
+# Names a variable (or, later, a parameter) may not take: function names, constants, the
+# imaginary unit and Python keywords (2in becomes 2*in, a syntax error).
 # Call-only aliases (power, binary, var, fact, rand, lim, std, sine...) stay free: they
 # name a function only when "(" follows them.
-RESERVED_NAMES: FrozenSet[str] = (
-    frozenset(BY_NAME) | frozenset(WORD_ALIASES) | frozenset(CONSTANTS) | IMAGINARY_UNITS | frozenset(keyword.kwlist)
-)
+RESERVED_NAMES: FrozenSet[str] = frozenset(BY_NAME) | frozenset(CONSTANTS) | IMAGINARY_UNITS | frozenset(keyword.kwlist)
 
 
 def _resolve(row: ExpressionFunction) -> Callable[..., Any]:
@@ -393,11 +391,15 @@ def _real_sqrt(value: float) -> float:
     return math.sqrt(value) if value >= 0 else _NAN
 
 
+def _real_ln(value: float) -> float:
+    return math.log(value) if value > 0 else _NAN
+
+
 def _real_log(value: float, base: Optional[float] = None) -> float:
     if not value > 0:
         return _NAN
     if base is None:
-        return math.log(value)
+        return math.log10(value)
     if not (base > 0 and base != 1):
         return _NAN
     return math.log(value, base)
@@ -431,6 +433,7 @@ def _real_atanh(value: float) -> float:
 # outside their domain instead of an exception (slow in Brython) or a complex value
 _REAL_OVERRIDES: Dict[str, Callable[..., float]] = {
     "sqrt": _real_sqrt,
+    "ln": _real_ln,
     "log": _real_log,
     "log10": _real_log10,
     "log2": _real_log2,
@@ -442,7 +445,7 @@ _REAL_OVERRIDES: Dict[str, Callable[..., float]] = {
 
 
 def build_real_namespace() -> Dict[str, Any]:
-    """The curve namespace with real sqrt, log, asin, acos, acosh and atanh that give NaN
+    """The curve namespace with real sqrt, ln, log, asin, acos, acosh and atanh that give NaN
     outside their domain, for evaluating on a grid (implicit curves and regions), where
     whole areas are undefined. Callers cache it."""
     namespace = build_curve_namespace()
@@ -473,7 +476,7 @@ def _minimal_substrings(texts: List[str]) -> Tuple[str, ...]:
 
 # Text that must occur for replace_aliases to change anything ("sine(" also covers "cosine(")
 _ALIAS_HINTS = _minimal_substrings(
-    sorted([alias + "(" for alias in CALL_ALIASES] + [alias + "|" for alias in CALL_ALIASES] + list(WORD_ALIASES))
+    sorted([alias + "(" for alias in CALL_ALIASES] + [alias + "|" for alias in CALL_ALIASES])
 )
 
 
@@ -495,9 +498,6 @@ def _replace_alias(match: re.Match[str]) -> str:
         if token[-1] == "(" or _calls_with_bars(text, alias, match.end() - 1):
             return CALL_ALIASES[alias] + token[-1]
         return token
-    word_target = WORD_ALIASES.get(token)
-    if word_target is not None:
-        return word_target
     call_target = CALL_ALIASES.get(token)
     following = text[match.end() : match.end() + 1]
     if call_target is not None and (
@@ -510,23 +510,13 @@ def _replace_alias(match: re.Match[str]) -> str:
 def replace_aliases(text: str) -> str:
     """Rewrite aliases as canonical names, each matched as a whole token.
 
-    Call aliases change only when "(" follows, or the bar that opens the argument of a
+    They change only when "(" follows, or the bar that opens the argument of a
     one-argument function: sine(x) -> sin(x), 2sine(x) -> 2sin(x), cosine|x| -> cos|x|.
-    Word aliases change anywhere: ln(x) -> log(x), 2ln -> 2log. Names that merely contain an
-    alias stay: kiln, ln2, x2ln(x), artifact(3), myvar(2).
+    Names that merely contain an alias stay: artifact(3), myvar(2).
     """
     if not any(hint in text for hint in _ALIAS_HINTS):
         return text
     return _ALIAS_PATTERN.sub(_replace_alias, text)
-
-
-def replace_call_aliases(text: str) -> str:
-    """replace_aliases for call aliases only (arctan(x) -> atan(x)); word aliases such as ln stay."""
-    if not any(hint in text for hint in _ALIAS_HINTS):
-        return text
-    return _ALIAS_PATTERN.sub(
-        lambda match: match.group(0) if match.group(0) in WORD_ALIASES else _replace_alias(match), text
-    )
 
 
 # Identifiers and number literals, matched whole (also used for implicit multiplication)
@@ -551,7 +541,7 @@ _ABSOLUTE_BARS = re.compile(r"\|(.*?)\|")
 # Spellings of the functions that take one argument: a bar right after them is the argument
 # (ln|x| is ln(abs(x))), not a product. mod, atan2, nthroot and pow are left out.
 _UNARY_SPELLINGS: FrozenSet[str] = frozenset(
-    spelling for row in FUNCTIONS if row.arity[0] == 1 for spelling in (row.name,) + row.aliases + row.word_aliases
+    spelling for row in FUNCTIONS if row.arity[0] == 1 for spelling in (row.name,) + row.aliases
 )
 
 
@@ -563,20 +553,17 @@ _CALCULATOR_NAMES = (
     _TRIG_NAMES
     + tuple("a" + name for name in _TRIG_NAMES)
     + ("sinh", "cosh", "tanh", "asinh", "acosh", "atanh")
-    + ("log", "log10", "log2", "exp", "sqrt", "cbrt", "abs")
+    + ("ln", "log", "log10", "log2", "exp", "sqrt", "cbrt", "abs")
 )
 # The reciprocal hyperbolic functions: math.js and SymPy know them, the expression table does not
 _RECIPROCAL_HYPERBOLIC = ("sech", "csch", "coth")
 CALCULATOR_SPELLINGS: FrozenSet[str] = frozenset(
-    spelling
-    for name in _CALCULATOR_NAMES
-    for spelling in (name,) + BY_NAME[name].aliases + BY_NAME[name].word_aliases
-    if " " not in spelling
+    spelling for name in _CALCULATOR_NAMES for spelling in (name,) + BY_NAME[name].aliases if " " not in spelling
 ) | frozenset(_RECIPROCAL_HYPERBOLIC)
 # Names either engine knows as a function: never taken for a glued call (sech is not sec(h))
 ENGINE_FUNCTION_NAMES: FrozenSet[str] = (
     frozenset(BY_NAME)
-    | frozenset(alias for row in FUNCTIONS for alias in row.aliases + row.word_aliases)
+    | frozenset(CALL_ALIASES)
     | frozenset(_RECIPROCAL_HYPERBOLIC + ("asech", "acsch", "acoth", "sinc", "sgn", "ceil", "nthroot"))
 )
 # The ones a writer may glue to a one-letter operand, with one letter before them: sinx, lnx,
@@ -610,8 +597,8 @@ def replace_absolute_bars(text: str) -> str:
 
 def rename_for_mathjs(text: str) -> str:
     """Rewrite text for math.js: calls of functions it knows under another name (trunc(x) ->
-    fix(x), ln(x) -> log(x), sgn(x) -> sign(x)), |x| as abs(x) (math.js cannot read bars) and %
-    as its mod operator.
+    fix(x), sgn(x) -> sign(x)), |x| as abs(x) (math.js cannot read bars) and % as its mod
+    operator. ln and log need no rewriting (static/mathjs_notation.js).
 
     Every place that hands expression text to math.js calls this. Names are matched as whole
     tokens followed by "(", like the aliases, so xtrunc(x) stays. % always means the remainder,
@@ -623,6 +610,59 @@ def rename_for_mathjs(text: str) -> str:
     if not any(hint in text for hint in _RENAME_HINTS):
         return text
     return TOKEN_PATTERN.sub(_rename_call, text)
+
+
+# ----- log read as the natural logarithm -----
+# What may stand between log and its argument: spaces and a power (log^2(x), log**(-1)(x), log²(x))
+_LOG_POWER = re.compile(r"\s*(?:(?:\^|\*\*)\s*(?:\d+|-\d+|\(\s*-?\d+\s*\))|[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁽⁾ⁿⁱˣ]+)?\s*")
+_OPENING, _CLOSING = "([", ")]"
+
+
+def _argument_count(text: str, start: int) -> int:
+    """How many arguments the call whose "(" is text[start] has; 0 when it is never closed."""
+    depth, count = 0, 1
+    for char in text[start:]:
+        if char in _OPENING:
+            depth += 1
+        elif char in _CLOSING:
+            depth -= 1
+            if depth == 0:
+                return count
+        elif char == "," and depth == 1:
+            count += 1
+    return 0
+
+
+def with_natural_log(text: str) -> str:
+    """Rewrite the logarithm without a base as the natural one: log(x) -> ln(x).
+
+    log(x, b), log10 and log2 stay. log is matched as a whole token, in every spelling the
+    parser reads: 2log(x), log (x), log|x|, log^2(x), log²(x), log²x, logθ, logarithm(x).
+    """
+    if "log" not in text:
+        return text
+    pieces: List[str] = []
+    copied = 0
+    for match in TOKEN_PATTERN.finditer(text):
+        if match.group(0) not in ("log", "logarithm"):
+            continue
+        power = _LOG_POWER.match(text, match.end())
+        argument = power.end() if power is not None else match.end()
+        following = text[argument : argument + 1]
+        if following == "(":
+            without_base = _argument_count(text, argument) == 1
+        else:  # a bar, a Greek letter or √, or any operand after a raised exponent
+            raised = any(ord(char) > 127 for char in text[match.end() : argument])
+            without_base = following != "" and (following == "|" or ord(following) > 127 or raised)
+        if without_base:
+            pieces.extend((text[copied : match.start()], "ln"))
+            copied = match.end()
+    return "".join(pieces) + text[copied:]
+
+
+def uses_base_ten_log(text: str) -> bool:
+    """True when text holds a logarithm without a base, which is read to base 10."""
+    return with_natural_log(text) != text
 
 
 def calls_python_only(text: str) -> bool:
