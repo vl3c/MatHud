@@ -576,7 +576,10 @@ def _cut_off(now: ViewSummary, new: List[Key]) -> Optional[_Found]:
     """New shapes with only a small part on screen, unless they build on an earlier one like that."""
     fresh = set(new)
     earlier = {
-        name for key, shape in now.shapes.items() if key not in fresh and now.is_cut_off(key) for name in shape.points
+        name
+        for key, shape in now.shapes.items()
+        if key not in fresh and key[0] != "Points" and (now.is_cut_off(key) or now.is_outside(key))
+        for name in shape.points
     }
     cut_off = [key for key in new if now.is_cut_off(key) and not earlier & set(now.shapes[key].points)]
     target = _union(now.shapes[key].box for key in new if not now.shapes[key].clipped)

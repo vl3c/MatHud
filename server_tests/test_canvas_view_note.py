@@ -511,6 +511,14 @@ class TestCutOff(unittest.TestCase):
         after = add(before, point("D", 100, 0), Segments=[segment("C", "D"), segment("A", "D")])
         self.assertNotIn("mostly outside", view_note(before, after) or "")
 
+    def test_building_on_a_shape_around_a_zoomed_in_view(self) -> None:
+        """The user zoomed into a square; its diagonal offers no zoom back out."""
+        view = with_bounds(empty(VIEW_10), 2, 4, 2.25, 3.75)
+        view.pop("Points")
+        corners = [point(n, x, y) for n, x, y in (("A", 0, 0), ("B", 6, 0), ("C", 6, 6), ("D", 0, 6))]
+        before = scene(corners, view, Rectangles=[polygon("ABCD")], Segments=edges("ABCD"))
+        self.assertIsNone(view_note(before, add(before, Segments=[segment("A", "C")])))
+
     def test_an_arc_is_not_judged_by_its_whole_circle(self) -> None:
         arc = {"name": "arc", "args": {"center_x": 100, "center_y": 0, "radius": 100}}
         self.assertIsNone(view_note(empty(VIEW_10), scene([], VIEW_10, CircleArcs=[arc])))

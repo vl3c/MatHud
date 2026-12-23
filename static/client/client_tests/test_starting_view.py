@@ -73,14 +73,19 @@ class TestLabelSizeAcrossTheStartingView(unittest.TestCase):
         self.canvas.zoom(0, 0, half_range, "x")
         return float(_compute_zoom_adjusted_font_size(14.0, label, self.canvas.coordinate_mapper))
 
-    def test_a_label_in_view_shrinks_when_zooming_out(self) -> None:
-        label = self.canvas.create_label(5, -5, "near")
-        self.assertAlmostEqual(label.reference_scale_factor, self.canvas.scale_factor)
-        self.assertAlmostEqual(self._font_after_zoom(label, 20), 7.0)
+    def test_labels_keep_their_size_out_to_one_pixel_per_unit(self) -> None:
+        near = self.canvas.create_label(5, -5, "near")
+        far = self.canvas.create_label(200, 150, "far")
+        for half_range in (20, 250):
+            self.assertAlmostEqual(self._font_after_zoom(near, half_range), 14.0)
+            self.assertAlmostEqual(self._font_after_zoom(far, half_range), 14.0)
 
-    def test_a_label_outside_the_view_is_readable_once_zoomed_out_to(self) -> None:
-        label = self.canvas.create_label(200, 150, "far")
-        self.assertAlmostEqual(self._font_after_zoom(label, 300), 14.0)
+    def test_labels_shrink_further_out(self) -> None:
+        near = self.canvas.create_label(5, -5, "near")
+        self.assertAlmostEqual(self._font_after_zoom(near, 500), 7.0)
+        wide = self.canvas.create_label(5, -5, "made at half a pixel per unit")
+        self.assertAlmostEqual(self._font_after_zoom(wide, 500), 14.0)
+        self.assertAlmostEqual(self._font_after_zoom(wide, 1000), 7.0)
 
     def test_point_labels_keep_their_size(self) -> None:
         point = self.canvas.create_point(200, 150, "A")

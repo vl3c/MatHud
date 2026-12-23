@@ -25,10 +25,6 @@ if TYPE_CHECKING:
     from name_generator.drawable import DrawableNameGenerator
 
 
-# How much further out than just reaching an off-screen label it keeps its full size.
-_ZOOM_OUT_ROOM = 2.0
-
-
 class LabelManager(BaseDrawableManager):
     """Manages label drawables for a Canvas."""
 
@@ -78,30 +74,20 @@ class LabelManager(BaseDrawableManager):
             color=resolved_color,
             font_size=resolved_font_size,
             rotation_degrees=rotation_degrees,
-            reference_scale_factor=self._reference_scale(float(x), float(y)),
+            reference_scale_factor=self._reference_scale(),
         )
         self.drawables.add(label)
         redraw_if_enabled(self.canvas)
         return label
 
-    def _reference_scale(self, x: float, y: float) -> Optional[float]:
-        """The zoom level at which a label at (x, y) has its full size: further out it shrinks.
+    def _reference_scale(self) -> Optional[float]:
+        """The zoom level (pixels per unit) below which a new label shrinks: the current one, at most 1.
 
-        That is the current zoom level. A label outside the view gets the level that zooming
-        out to reach it takes, with room to spare, so that it is readable once it is seen.
+        So labels, like the names of points, keep their size out to one pixel per unit; from the
+        starting view the user often zooms out to see the rest of a drawing.
         """
-        mapper = getattr(self.canvas, "coordinate_mapper", None)
-        scale = getattr(mapper, "scale_factor", None)
-        if mapper is None or not isinstance(scale, (int, float)):
-            return None
-        try:
-            bounds = mapper.get_visible_bounds()
-        except Exception:
-            return float(scale)
-        reach_x = _reach(x, bounds["left"], bounds["right"])
-        reach_y = _reach(y, bounds["bottom"], bounds["top"])
-        reach = max(reach_x, reach_y)
-        return float(scale) if reach <= 1.0 else float(scale) / (reach * _ZOOM_OUT_ROOM)
+        scale = getattr(getattr(self.canvas, "coordinate_mapper", None), "scale_factor", None)
+        return min(float(scale), 1.0) if isinstance(scale, (int, float)) else None
 
     def delete_label(self, name: str) -> bool:
         label = self.get_label_by_name(name)
@@ -259,9 +245,3 @@ class LabelManager(BaseDrawableManager):
         if not math.isfinite(numeric):
             raise ValueError("Label rotation must be a finite number.")
         return numeric
-
-
-def _reach(value: float, low: float, high: float) -> float:
-    """How far ``value`` is from the middle of low..high, in halves of that span (over 1 is outside)."""
-    half = (high - low) / 2.0
-    return abs(value - (low + high) / 2.0) / half if half > 0 else 0.0
