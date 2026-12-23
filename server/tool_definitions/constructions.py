@@ -73,7 +73,7 @@ CONSTRUCTION_TOOLS: List[Dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "create_point_on_curve",
-            "description": "Creates a point that stays on a curve: a function, parametric or polar curve, circle, arc, ellipse, segment or vector. The point follows the curve when it changes. A parameter with a slider in it, such as a, moves the point along the curve with set_parameter or animate_parameter (create the slider first, with the range the point should run through: 0 to 6.283 for a full turn of a circle, 0 to 1 for a segment). With a number, update_point and translate_object slide the point along the curve, to the nearest place, or to the given x on a function. Calling this tool again with the name of a point on the same curve gives that point the new parameter.",
+            "description": "Creates a point that stays on a curve: a function, parametric or polar curve, circle, arc, ellipse, segment or vector. The point follows the curve when it changes. A parameter with a slider in it, such as a, moves the point along the curve with set_parameter or animate_parameter (create the slider first, with the range the point should run through: 0 to 6.283 for a full turn of a circle, 0 to 1 for a segment). With a number, update_point and translate_object slide the point along the curve, to the nearest place, or to the given x on a function. Calling this tool with the name of a point that exists puts that point on the curve, or, if it is on the curve already, gives it the new parameter.",
             "strict": True,
             "parameters": {
                 "type": "object",
@@ -86,7 +86,7 @@ CONSTRUCTION_TOOLS: List[Dict[str, Any]] = [
                         "type": ["number", "string"],
                         "description": "Position on the curve: the x-coordinate for functions, t for parametric curves, θ (radians) for polar curves, the angle in radians from the positive x-axis for circles and arcs, the parametric angle t (radians, in the ellipse's rotated frame) for ellipses, and 0 (first endpoint) to 1 (second endpoint) for segments and vectors, 0.5 being the middle. A number such as 1.5, or an expression in sliders such as a or 2*a.",
                     },
-                    "name": {"type": ["string", "null"], "description": "Optional name for the point, such as P"},
+                    "name": {"type": ["string", "null"], "description": "Optional name for the point, such as P. The name of an existing point puts that point on the curve"},
                     "color": {"type": ["string", "null"], "description": "Optional color for the point"},
                 },
                 "required": ["curve_name", "parameter", "name", "color"],

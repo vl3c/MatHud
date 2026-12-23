@@ -9,59 +9,92 @@ from server.tool_search.scores import Scores
 
 # -- Points that stay on a curve --
 _POINT_CURVE = (
-    r"(?:circles?|curves?|parabolas?|ellipses?|hyperbolas?|cardioids?|spirals?|functions?|segments?|arcs?|semicircles?"
-    r"|vectors?|sides?|edges?|lines?|graph\s+of|graph\s+(?-i:[a-z])\b|circumference|perimeter|diameter|hypotenuse"
-    r"|[cfgh]\d?\b|(?-i:[A-Z]{2})\b|y\s*=)"
+    r"(?:(?:semi|unit\s+)?circles?|curves?|parabolas?|ellipses?|hyperbolas?|cardioids?|spirals?|functions?|segments?"
+    r"|arcs?|vectors?|sides?|edges?|lines?|graph\s+of|graph\s+(?-i:[a-z])\b|circumference|perimeter|diameter"
+    r"|hypotenuse|[cfgh]\d?\b|(?-i:[A-Z]{2})\b|y\s*=)"
 )
+_ARTICLE = r"(?:(?:the|a|an|its|this|that|my|our|one|each)\s+)?"
 # "on the circle", "along its longer side", "around c1"
 _ON_CURVE = (
-    r"\b(?:on|onto|along|around|round|over)\s+(?:(?:the|a|an|its|this|that|my|our|one|each)\s+)?"
-    r"(?:(?!and\b|or\b|at\b|with\b)[\w'-]+\s+){0,2}?" + _POINT_CURVE
+    r"\b(?:on|onto|along|around|round|over)\s+" + _ARTICLE + r"(?:(?!and\b|or\b|at\b|with\b)[\w'-]+\s+){0,2}?"
+) + _POINT_CURVE
+_POINT_NAME = r"(?-i:[A-Z])\d?"
+_A_POINT = rf"\b(?:points?|dots?|gliders?|{_POINT_NAME})\b"
+_POINT_NAMES = rf"(?:\s+{_POINT_NAME}(?:\s*(?:,|and|,\s*and)\s*{_POINT_NAME})*\b)?"
+_MOVING = (
+    r"(?:mov|slid|travel|run|go|walk|rotat|orbit|revolv|circl|trac|glid|roll|driv)"
+    r"(?:e|es|s|ing|ning|ving|ling|ding)?\b(?:\s+(?:freely|slowly|back\s+and\s+forth|once))?"
 )
-_A_POINT = r"\b(?:points?|dots?|(?-i:[A-Z])\d?)\b"
-# "put a point P on the circle", "add a movable point to the parabola"
-_PLACED_ON_CURVE_RE = re.compile(
-    r"\b(?:put|place|add|create|draw|make|mark|show|attach|glue|constrain|fix|keep|pin|stick|bind|snap|take|pick|choose)\b"
-    r"(?:\s+(?!from\b|through\b|with\b|between\b|to\b)[\w'-]+){0,4}?\s+"
-    + _A_POINT
-    + r"[^.;?,()]*?"
-    + _ON_CURVE
-    + r"|^\s*(?:a\s+|the\s+)?"
-    + _A_POINT
-    + r"\s+(?:(?-i:[A-Z])\d?\s+)?"
-    + _ON_CURVE,
+_POINT_ON_CURVE_RE = re.compile(
+    "|".join(
+        (
+            # "put a point P on the circle", "construct points A, B and C on c1"
+            r"\b(?:put|place|position|add|create|draw|plot|make|mark|show|construct|define|have|set|let|attach|glue"
+            r"|constrain|fix|keep|pin|stick|bind|snap|take|pick|choose|need|want|another|new)\b"
+            r"(?:\s+(?!from\b|through\b|with\b|between\b|to\b|at\b|angle\b)[\w'-]+){0,4}?\s+"
+            + _A_POINT
+            + _POINT_NAMES
+            + r"[^.;?,()]*?"
+            + _ON_CURVE,
+            # "a point P on the circle", "P is a point on the circle", "Q lies on c1"
+            r"^\s*"
+            + _ARTICLE
+            + r"(?:\w+\s+)?"
+            + _A_POINT
+            + _POINT_NAMES
+            + r"\s+(?:(?:is|be|lies|lie|sits|stays|should\s+(?:be|lie|stay)|must\s+(?:be|lie|stay)|constrained|fixed)\s+(?:always\s+)?)?"
+            r"(?:(?:a|some|any)\s+(?:\w+\s+)?point\s+)?(?:" + _ON_CURVE + r"|to\s+" + _ARTICLE + _POINT_CURVE + ")",
+            # "a triangle ABP where P is a point on the circle"
+            r"\b" + _POINT_NAME + r"\s+(?:is|be|being)\s+(?:a|some|any)\s+(?:\w+\s+)?point\s+" + _ON_CURVE,
+            # "attach P to the circle", "add a sliding point to the graph of f"
+            r"\b(?:attach|glue|constrain|pin|stick|bind|snap|(?:movable|moveable|moving|sliding|draggable|gliding)\s+point)\b"
+            r"[^.;?]*?\bto\s+" + _ARTICLE + r"(?:\w+\s+)?" + _POINT_CURVE,
+            # "P moves along the parabola", "a point running around the circle"
+            _A_POINT + r"[^.;?]*?\b" + _MOVING + r"\s+" + _ON_CURVE,
+            # "slide P along AB", "animate a point around the circle"
+            r"\b(?:"
+            + _MOVING
+            + r"|animat\w*|drag\w*)\s+"
+            + _ARTICLE
+            + _A_POINT
+            + r"[^.;?]*?\b(?:along|around|round)\s+"
+            + _ARTICLE
+            + r"(?:\w+\s+){0,2}?"
+            + _POINT_CURVE,
+        )
+    ),
     re.IGNORECASE,
 )
-_ATTACHED_TO_CURVE_RE = re.compile(
-    r"\b(?:attach|glue|constrain|pin|stick|bind|snap)\b[^.;?]*?" + _A_POINT + r"[^.;?]*?\bto\s+(?:the\s+)?"
-    r"(?:\w+\s+)?" + _POINT_CURVE,
+# A question about points, not a request for one
+_QUESTION_RE = re.compile(
+    r"^\s*(?:please\s+)?(?:is|are|does|do|which|what|where|when|how|why|find|check|verify|test|calculate|compute"
+    r"|determine|measure|evaluate|take|get|tell)\b(?!\s+(?:a|any|some)\s+(?:random\s+|arbitrary\s+)?point\b)",
     re.IGNORECASE,
 )
-# "P moves along the parabola", "a point running around the circle", "slide P along AB"
-_MOVES_ON_CURVE_RE = re.compile(
-    _A_POINT + r"[^.;?]*?\b(?:mov|slid|travel|run|go|going|walk|rotat|orbit|revolv|circl|trac|glid|roll)\w*\s+"
-    r"(?:(?:freely|slowly|back\s+and\s+forth|once)\s+)?"
-    + _ON_CURVE
-    + r"|\b(?:mov|slid|run|walk|rotat|animat|glid|drag)\w*\s+(?:(?:a|the|my)\s+)?"
-    + _A_POINT
-    + r"[^.;?]*?"
-    r"\b(?:along|around|round)\s+(?:the\s+|a\s+|its\s+)?(?:\w+\s+){0,2}?" + _POINT_CURVE,
-    re.IGNORECASE,
-)
-_MOVABLE_POINT_RE = re.compile(
-    r"\b(?:movable|moveable|moving|sliding|draggable|gliding)\s+points?\b[^.;?]*?(?:"
-    + _ON_CURVE
-    + r"|\bto\s+(?:the\s+)?(?:\w+\s+)?"
-    + _POINT_CURVE
-    + r")",
-    re.IGNORECASE,
-)
-# Points that something else finds, and points at given coordinates
+# Said before the point: something else finds it, or it is only where something else is
 _FOUND_POINT_WORDS = frozenset(
     {"highest", "lowest", "maximum", "minimum", "maxima", "minima", "turning", "inflection", "critical", "stationary"}
-    | {"where", "intersection", "intersections", "intersect", "meet", "tangent", "tangents", "normal", "midpoint"}
-    | {"perpendicular", "closest", "nearest", "is", "does", "which", "find", "label", "features", "roots", "zeros"}
-    | {"delete", "remove", "scatter", "data", "translate", "distance", "length", "velocity", "speed", "area", "work"}
+    | {
+        "intersection",
+        "intersections",
+        "tangent",
+        "tangents",
+        "normal",
+        "midpoint",
+        "middle",
+        "perpendicular",
+        "vertex",
+    }
+    | {"closest", "nearest", "label", "features", "roots", "zeros", "data", "scatter", "best", "translate", "angle"}
+    | {"delete", "remove", "distance", "length", "velocity", "speed", "work", "colour", "color", "rename", "reflect"}
+)
+# "the points on f where it is steepest", but not "the point on f where x = 2"
+_CONDITION_RE = re.compile(
+    r"\bwhere\s+(?!(?:x|t|θ|theta|the\s+angle)\s*(?:=|is\b|equals\b)|(?-i:[A-Z])\s+is\b)", re.IGNORECASE
+)
+# "A, B and C on a line": collinear, on no line that is there
+_COLLINEAR_RE = re.compile(
+    r"\b(?:points|(?-i:[A-Z])(?:,|\s+and)\s.*)\bon\s+(?:a|one|the\s+same)\s+(?:straight\s+)?line\b", re.IGNORECASE
 )
 
 
@@ -70,15 +103,14 @@ def boost_points_on_curves(query: SearchQuery, scores: Scores) -> None:
     and description share their words with every tool for points or curves."""
     if "create_point_on_curve" in query.lower:
         return
-    asked = any(
-        pattern.search(query.raw)
-        for pattern in (_PLACED_ON_CURVE_RE, _ATTACHED_TO_CURVE_RE, _MOVES_ON_CURVE_RE, _MOVABLE_POINT_RE)
-    )
-    words = set(re.findall(r"[a-z]+", query.lower))
-    if not asked or words & _FOUND_POINT_WORDS:
-        scores.pop("create_point_on_curve", None)
-        return
-    scores["create_point_on_curve"] += 14.0
+    asked = _POINT_ON_CURVE_RE.search(query.raw)
+    others = (_QUESTION_RE, _CONDITION_RE, _COLLINEAR_RE)
+    if asked is not None and not any(pattern.search(query.raw) for pattern in others):
+        before = set(re.findall(r"[a-z]+", query.lower[: asked.end()]))
+        if not before & _FOUND_POINT_WORDS:
+            scores["create_point_on_curve"] += 14.0
+            return
+    scores.pop("create_point_on_curve", None)
 
 
 def boost_constructions(query: SearchQuery, scores: Scores) -> None:
