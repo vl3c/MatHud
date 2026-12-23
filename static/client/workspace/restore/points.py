@@ -28,7 +28,10 @@ def restore_plain_point(canvas: "Canvas", item: SavedItem) -> None:
     if _follows_parameters(item):
         return
     position = item["args"]["position"]
-    canvas.create_point(position["x"], position["y"], name=item_name(item), color=item_color(item))
+    name = item_name(item)
+    point = canvas.create_point(position["x"], position["y"], name=name, color=item_color(item))
+    if name and point.name != name:
+        raise ValueError(f"it lies on '{point.name}', which takes its place")
 
 
 def restore_defined_point(canvas: "Canvas", item: SavedItem) -> None:

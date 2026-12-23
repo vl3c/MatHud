@@ -243,6 +243,17 @@ class TestSavedWorkspaceFixtures(unittest.TestCase):
         )
         self.assertEqual(len(canvas.get_drawables_by_class_name("Circle")), 1)
 
+    def test_graph_without_a_saved_edge_comes_back_and_says_so(self) -> None:
+        saved = {
+            "Points": [{"name": n, "args": {"position": {"x": x, "y": 0}}} for n, x in (("A", 0), ("B", 1))],
+            "Segments": [{"name": "AB", "args": {"p1": "A", "p2": "B"}}],
+            "UndirectedGraphs": [{"name": "G1", "args": {"segments": ["AB", "BC"]}}],
+        }
+        canvas = Canvas(500, 500, draw_enabled=False)
+        problems = WorkspaceManager(canvas).restore_canvas_state(saved)
+        self.assertEqual(problems, ["'G1' in UndirectedGraphs (it came back without BC)"])
+        self.assertEqual(len(canvas.get_drawables_by_class_name("UndirectedGraph")), 1)
+
     def test_every_fixture_restores_without_problems(self) -> None:
         for name in FIXTURE_NAMES:
             with self.subTest(workspace=name):
@@ -259,7 +270,8 @@ class TestSavedWorkspaceFixtures(unittest.TestCase):
         saved = json.loads(json.dumps(manager.snapshot_canvas_state()))
         self.assertEqual([point["name"] for point in saved["Points"]], ["A", "F", "G"])
 
-        self.assertEqual(manager.restore_canvas_state(saved), [])
+        problems = manager.restore_canvas_state(saved)
+        self.assertEqual(problems, ["'G' in Points (it lies on 'A', which takes its place)"])
         segment = canvas.get_drawables_by_class_name("Segment")[0]
         ends = [(segment.point1.x, segment.point1.y), (segment.point2.x, segment.point2.y)]
         self.assertEqual(ends, [(1, -6), (3, 0)])

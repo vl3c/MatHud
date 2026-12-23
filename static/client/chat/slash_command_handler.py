@@ -483,7 +483,7 @@ class SlashCommandHandler:
         """Load a workspace with its saved chat, replacing the canvas and the conversation."""
         name = args[0] if args else None
         result = self.workspace_manager.load_workspace_with_chat(name)
-        return CommandResult(success="success" in result.lower(), message=result)
+        return CommandResult(success=not result.startswith("Error"), message=result)
 
     def _cmd_workspaces(self, args: List[str]) -> CommandResult:
         """List all saved workspaces."""

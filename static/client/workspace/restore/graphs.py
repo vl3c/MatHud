@@ -68,18 +68,22 @@ def _add_graph(
     )
     canvas.drawable_manager.drawables.add(graph)
     canvas.drawable_manager.dependency_manager.analyze_drawable_for_dependencies(graph)
+    _report_missing_parts(canvas, args, edge_by_name)
+
+
+def _report_missing_parts(canvas: "Canvas", args: Dict[str, Any], edge_by_name: Callable[[str], Any]) -> None:
+    """Raise when the graph came back without some of its saved edges or points."""
+    edges = [*(args.get("segments") or []), *(args.get("vectors") or [])]
+    missing = [name for name in edges if not name or edge_by_name(name) is None]
+    missing += [name for name in args.get("isolated_points") or [] if canvas.get_point_by_name(name) is None]
+    if missing:
+        raise ValueError(f"it came back without {', '.join(str(name) for name in missing)}")
 
 
 def _named(names: Any, lookup: Callable[[str], Any]) -> List[Any]:
     """The restored drawables with these names; the graph comes back without the missing ones."""
-    found: List[Any] = []
-    for name in names or []:
-        drawable = lookup(name) if name else None
-        if drawable is None:
-            print(f"Warning: Could not find '{name}' while restoring a graph. Skipping it.")
-        else:
-            found.append(drawable)
-    return found
+    drawables = [lookup(name) for name in names or [] if name]
+    return [drawable for drawable in drawables if drawable is not None]
 
 
 def _edge_label_records(records: Any, edges: List[Any]) -> List[EdgeLabelRecord]:

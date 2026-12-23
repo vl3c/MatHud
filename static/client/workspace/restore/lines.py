@@ -57,10 +57,9 @@ def _segment_end_points(canvas: "Canvas", item: SavedItem) -> Tuple["Point", "Po
     the other finds its end by coordinates.
     """
     args = item_args(item)
-    p1_coords = args.get("p1_coords") or item.get("_p1_coords")
-    p2_coords = args.get("p2_coords") or item.get("_p2_coords")
-    p1 = _named_or_located_point(canvas, args.get("p1"), p1_coords)
-    p2 = _named_or_located_point(canvas, args.get("p2"), p2_coords)
+    p1_coords, p2_coords = args.get("p1_coords"), args.get("p2_coords")
+    p1 = _named_or_located_point(canvas, args.get("p1"), p1_coords or item.get("_p1_coords"))
+    p2 = _named_or_located_point(canvas, args.get("p2"), p2_coords or item.get("_p2_coords"))
     if _is_at(p1, p1_coords) and _is_at(p2, p2_coords):
         return p1, p2
     if _is_at(p1, p2_coords) and _is_at(p2, p1_coords):
