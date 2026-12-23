@@ -46,7 +46,7 @@ POINT_TOOLS: List[Dict[str, Any]] = [
                     "new_name": {"type": ["string", "null"], "description": "Optional new name for the point"},
                     "new_x": {
                         "type": ["number", "string", "null"],
-                        "description": "Optional new x-coordinate (requires new_y): a number, which makes the point free, or an expression in parameters such as a, without quote marks",
+                        "description": "Optional new x-coordinate (requires new_y, except for a point on a function): a number, which makes a point defined by parameters free, or an expression in parameters such as a, without quote marks. A point made with create_point_on_curve slides to the place of its curve nearest to the coordinates",
                     },
                     "new_y": {
                         "type": ["number", "string", "null"],

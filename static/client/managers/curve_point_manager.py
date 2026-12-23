@@ -114,7 +114,12 @@ class CurvePointManager:
         if record is None or record.op != POINT_ON_CURVE:
             raise ValueError("Updating a point position requires both x and y coordinates.")
         curve = record.inputs[0]
-        if x is None or curve.get_class_name() not in GRAPHS:
+        is_graph = curve.get_class_name() in GRAPHS
+        if x is None and is_graph:
+            raise ValueError(
+                f"Point '{point.name}' is on the graph of '{curve.name}': give new_x, which decides where it goes."
+            )
+        if x is None or not is_graph:
             raise ValueError(
                 f"Point '{point.name}' is on a curve: give both new_x and new_y, and it goes nearest to them."
             )
