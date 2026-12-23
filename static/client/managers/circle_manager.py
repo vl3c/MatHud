@@ -416,6 +416,7 @@ class CircleManager(BaseDrawableManager):
         if "center" in pending_fields and new_center_x is not None and new_center_y is not None:
             dx = float(new_center_x) - circle.center.x
             dy = float(new_center_y) - circle.center.y
+            self.drawable_manager.construction_follower.note_given(circle.center, new_center_x, new_center_y)
             circle.update_center_position(float(new_center_x), float(new_center_y))
             self._move_arcs_with_center(circle, dx, dy)
 

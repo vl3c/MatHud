@@ -25,7 +25,7 @@ import math
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, Set, Tuple
 
 from drawables.construction import Construction
-from drawables.undefined import is_undefined, note_hidden_by_construction
+from drawables.undefined import is_or_stands_on, is_undefined, note_hidden_by_construction
 from managers.point_lookup import is_rounded_to
 from utils.geometry.constructions import (
     CONSTRUCTIONS,
@@ -149,13 +149,22 @@ class ConstructionFollower:
         """Whether a construction places the drawable from the source, directly or through other objects."""
         return drawable is not source and id(source) in self._sources_of(drawable)
 
+    def places_any_part_of(self, name: str) -> bool:
+        """Whether an object of that name is constructed, or stands on something that is."""
+        constructed = {id(output) for record in self.records for output in record.live_outputs()}
+        return any(
+            drawable.name == name and is_or_stands_on(drawable, lambda part: id(part) in constructed)
+            for drawable in self.drawables.get_all()
+        )
+
     def note_given(self, point: Any, x: float, y: float) -> None:
         """A call gave a constructed point these coordinates, as rounded as the model writes them.
 
         If the construction puts it there anyway (the model worked out where the midpoint has to
         go), it goes on following; otherwise it is free there.
         """
-        self._given[id(point)] = (x, y)
+        if self.record_placing(point) is not None:
+            self._given[id(point)] = (float(x), float(y))
 
     def _free(self, record: Construction, reason: str) -> None:
         """Drop the record; its objects stay where they are, on the canvas and visible."""

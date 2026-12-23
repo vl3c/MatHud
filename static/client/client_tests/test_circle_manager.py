@@ -27,6 +27,7 @@ class TestCircleManager(unittest.TestCase):
         self.drawable_manager = SimpleMock(
             name="DrawableManagerMock",
             polygon_manager=SimpleMock(create_triangles_from_segments=SimpleMock()),
+            construction_follower=SimpleMock(note_given=lambda point, x, y: None),
         )
 
         self.dependency_manager = SimpleMock(

@@ -225,6 +225,8 @@ class PointManager(BaseDrawableManager):
             if point is None and found:
                 names = ", ".join(other.name for other in found)
                 raise ValueError(f"No point is named '{name}'; at ({x:g}, {y:g}) there is {names}.")
+            if point is not None and self.drawable_manager.construction_follower.record_placing(point) is not None:
+                return point  # it may have followed since the call was written
             if point is not None and not any(other is point for other in found):
                 raise ValueError(f"Point '{name}' is at ({point.x:g}, {point.y:g}), not at ({x:g}, {y:g}).")
             return point

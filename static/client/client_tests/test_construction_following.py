@@ -369,6 +369,51 @@ class TestRunsOfMoves(_FollowingCase):
         self.assert_at("M", 2.81, 0.5)
         self.assertIsNotNone(self.follower.record_placing(self.point("M")))
 
+    def test_moved_once_with_other_calls_in_between(self) -> None:
+        def moved(name: str) -> Tuple[str, Dict[str, Any]]:
+            return "translate_object", {"name": name, "x_offset": 2, "y_offset": 1}
+
+        between: List[Tuple[str, Dict[str, Any]]] = [
+            ("create_point", {"x": 9, "y": 9, "name": "Z"}),
+            ("update_polygon", {"polygon_name": "ABC", "new_color": "red"}),
+            ("zoom", {"center_x": 1, "center_y": 1, "range_val": 12, "range_axis": "x"}),
+            ("inspect_relation", {"operation": "collinear", "objects": ["A", "B", "M"], "object_types": None}),
+        ]
+        for call in between:
+            for names in (["ABC", "M", "PQ", "c1"], ["M", "ABC", "c1", "PQ"], ["PQ", "c1", "ABC", "M"]):
+                with self.subTest(call=call[0], names=names):
+                    calls = [moved(name) for name in names]
+                    self.results_of(calls[0], call, *calls[1:3], call, calls[3], call)
+                    self.assert_nothing_moved_twice(lambda x, y: (x + 2, y + 1))
+                    self.run_single("undo")
+                    self.assert_nothing_moved_twice(lambda x, y: (x, y))
+
+    def test_moved_after_a_slider_in_the_same_batch(self) -> None:
+        self.set("a", 0)
+        self.ok("create_point", x="10 + a", y=0, name="E")
+        self.ok("construct_midpoint", p1_name="B", p2_name="E", name="N")
+        self.results_of(
+            ("set_parameter", {**_SET, "name": "a", "value": 2}),
+            ("translate_object", {"name": "N", "x_offset": 1, "y_offset": 0}),
+        )
+        self.assert_at("N", 9, 0)
+        self.assertIsNotNone(self.follower.record_placing(self.point("N")))
+
+    def test_a_circle_given_its_worked_out_centre(self) -> None:
+        self.results_of(
+            ("translate_object", {"name": "C", "x_offset": 1, "y_offset": 3}),
+            ("update_circle", {"name": "c1", "new_center_x": 3, "new_center_y": 2.86}),
+        )
+        self.assertAlmostEqual(self.circle("c1").center.y, 20 / 7)
+        self.assertEqual(len(self.follower.records), 3)
+
+    def test_deleted_by_name_after_it_followed(self) -> None:
+        self.results_of(
+            ("translate_object", {"name": "A", "x_offset": 2, "y_offset": 2}),
+            ("delete_point", {"x": 3, "y": 0, "name": "M"}),
+        )
+        self.assertIsNone(self.canvas.get_point_by_name("M"))
+
     def test_a_run_ends_before_a_call_that_reads_the_drawing(self) -> None:
         self.results_of(
             ("translate_object", {"name": "A", "x_offset": 2, "y_offset": 0}),

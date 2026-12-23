@@ -360,6 +360,24 @@ class TestRenderTextBuckets(unittest.TestCase):
         self.assertEqual(text.count("not defined now, so hidden; these are its last values"), 2)
         self.assertNotIn("area", text)
 
+    def test_no_facts_about_what_stands_on_hidden_objects(self) -> None:
+        center = point("O", 1, 1)
+        center["args"]["undefined"] = True
+        arc = {"point1_name": "A", "point2_name": "B", "center_x": 1, "center_y": 1, "radius": 2, "circle_name": "k"}
+        text = self.render(
+            Points=[point("A", 0, 0), point("B", 4, 0), center],
+            Segments=[segment("A", "O"), segment("B", "O"), segment("A", "B")],
+            Triangles=[{"name": "ABO", "args": {"p1": "A", "p2": "B", "p3": "O"}, "types": ["triangle"]}],
+            Circles=[{"name": "k", "args": {"center": "O", "radius": 2, "undefined": True}}],
+            CircleArcs=[{"name": "arc", "args": arc}],
+            Angles=[{"name": "angle_AOB", "args": {"segment1_name": "AO", "segment2_name": "BO"}}],
+        )
+        self.assertEqual(text.count("(hidden now, since what it is built on is not defined)"), 5)
+        self.assertIn("AB = Segment(A, B)  len 4", text)
+        for fact in ("area", "deg", "sweep"):
+            self.assertNotIn(fact, text)
+        self.assertEqual(text.count("len "), 1)
+
     def test_circle_arc_sweep_and_length(self) -> None:
         arc_args = {
             "point1_name": "P",

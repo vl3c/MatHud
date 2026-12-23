@@ -252,6 +252,11 @@ def _inline_list(values: Sequence[Any]) -> str:
 
 # --------------------------------------------------------------------------- scene index
 
+# The args that name one point, or one segment, an object is built on.
+_POINT_REFERENCES = frozenset({"origin", "tip", "center", "point1_name", "point2_name"})
+_SEGMENT_REFERENCES = frozenset({"segment", "segment1", "segment2", "segment1_name", "segment2_name", "chord_segment"})
+_VERTEX_KEY = re.compile(r"^p(\d+)$")
+
 
 class _Scene:
     """Name lookups over a raw state so renderers can compute facts from coordinates."""
@@ -261,8 +266,12 @@ class _Scene:
         # Facts are never computed from ambiguous (duplicated) point names.
         duplicate_points = _duplicate_names(state).get("Points", set())
         self.points: Dict[str, Point2D] = {}
+        # Objects that are hidden because they are not defined now: no facts are given about them.
+        self.hidden_points = {str(item.get("name")) for item in _items(state, "Points") if _is_hidden(item)}
         for item in _items(state, "Points"):
             name = str(item.get("name", ""))
+            if name in self.hidden_points:
+                continue
             position = _args(item).get("position")
             if name in duplicate_points or not isinstance(position, dict):
                 continue
@@ -276,6 +285,12 @@ class _Scene:
             name = str(item.get("name", ""))
             self.segments[name] = (str(args.get("p1", "")), str(args.get("p2", "")))
             self.segment_items[name] = item
+        self.hidden_segments = {name for name, ends in self.segments.items() if self.hidden_points & set(ends)}
+        self.hidden_circles = {
+            str(item.get("name"))
+            for item in _items(state, "Circles")
+            if _is_hidden(item) or str(_args(item).get("center")) in self.hidden_points
+        }
         self.vector_items: Dict[str, JsonDict] = {str(v.get("name", "")): v for v in _items(state, "Vectors")}
         self.check_points_on_circles = len(self.points) * len(_items(state, "Circles")) <= _MAX_ON_CIRCLE_CHECKS
         self.graph_members: Set[str] = set()
@@ -288,11 +303,26 @@ class _Scene:
     def xy(self, name: Any) -> Optional[Point2D]:
         return self.points.get(str(name)) if name else None
 
+    def stands_on_hidden(self, args: Mapping[str, Any]) -> bool:
+        """Whether an object with these args is built on something hidden, and so is hidden itself."""
+        if not (self.hidden_points or self.hidden_circles):
+            return False
+        points = {str(value) for key, value in args.items() if key in _POINT_REFERENCES or _VERTEX_KEY.match(key)}
+        points.update(str(value) for key in ("points", "vertices") for value in _as_list(args.get(key)))
+        circles = {str(args.get(key)) for key in ("circle", "circle_name")}
+        segments = {str(value) for key, value in args.items() if key in _SEGMENT_REFERENCES}
+        segments.update(str(value) for value in _as_list(args.get("segments")))
+        return bool(points & self.hidden_points or circles & self.hidden_circles or segments & self.hidden_segments)
+
     def distance(self, first: Any, second: Any) -> Optional[float]:
         a, b = self.xy(first), self.xy(second)
         if a is None or b is None:
             return None
         return math.dist(a, b)
+
+
+def _is_hidden(item: Mapping[str, Any]) -> bool:
+    return bool(_args(item).get("undefined"))
 
 
 def _items(state: Mapping[str, Any], bucket: str) -> List[JsonDict]:
@@ -446,9 +476,6 @@ def _render_vector(scene: _Scene, item: JsonDict) -> Optional[str]:
     )
 
 
-_VERTEX_KEY = re.compile(r"^p(\d+)$")
-
-
 def _polygon_vertices(args: Mapping[str, Any]) -> List[str]:
     for list_key in ("points", "vertices"):
         if isinstance(args.get(list_key), list):
@@ -580,6 +607,8 @@ def _render_arc(scene: _Scene, item: JsonDict) -> str:
     parts.append(f"center {_point_text(cx, cy)}, r {format_number(radius)}")
     line = f"{item.get('name', '?')} = Arc({', '.join(parts)}){' major' if major else ''}"
     start, end = scene.xy(p1), scene.xy(p2)
+    if str(args.get("circle_name")) in scene.hidden_circles:
+        start = end = None
     center_x, center_y, r = _as_float(cx), _as_float(cy), _as_float(radius)
     if start is not None and end is not None and center_x is not None and center_y is not None and r is not None:
         a1 = math.atan2(start[1] - center_y, start[0] - center_x)
@@ -1277,6 +1306,8 @@ def _bucket_entries(scene: _Scene, bucket: str, render: Renderer) -> List[_Entry
         occurrence = occurrences.get(name, 0)
         occurrences[name] = occurrence + 1
         text = render(scene, item)
+        if text is not None and not _is_hidden(item) and scene.stands_on_hidden(_args(item)):
+            text += "  (hidden now, since what it is built on is not defined)"
         if text is not None:
             entries.append(_Entry(_entry_key(bucket, name, occurrence), text))
     return entries

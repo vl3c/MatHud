@@ -122,7 +122,7 @@ class ResultProcessor:
         try:
             for seq, call in enumerate(calls):
                 changed_before: bool = batch_is_undoable and canvas.is_undo_batch_changed()
-                ResultProcessor._hold_constructions(canvas, ResultProcessor._is_followed_by_a_move(calls, seq))
+                ResultProcessor._hold_constructions(canvas, ResultProcessor._waits_for_moves(calls, seq, canvas))
                 traced_call, changed_nothing = ResultProcessor._run_traced_call(
                     seq, call, available_functions, non_computation_functions, unformattable_functions, canvas, results
                 )
@@ -139,10 +139,31 @@ class ResultProcessor:
         return results, traced_calls
 
     @staticmethod
-    def _is_followed_by_a_move(calls: List[Dict[str, Any]], index: int) -> bool:
-        """Whether this call and the next one both only move objects."""
-        run = [call.get("function_name", "") for call in calls[index : index + 2]]
-        return len(run) == 2 and all(name in MOVING_TOOLS for name in run)
+    def _waits_for_moves(calls: List[Dict[str, Any]], index: int, canvas: "Canvas") -> bool:
+        """Whether the constructed objects stay where they are until a later call of the batch.
+
+        A batch that moves ABC and its midpoint M, with other calls between or around, was
+        written for the drawing before it: M is where it was when its own move comes, and
+        whether it still is the midpoint shows after the last move. So a batch that moves
+        something constructed waits for its last move; otherwise only a run of moves waits.
+        """
+        follower = ResultProcessor._follower(canvas)
+        if follower is None or not follower.records:
+            return False
+        moves = [call.get("function_name") in MOVING_TOOLS for call in calls]
+        changes = [moved or call.get("function_name") == "set_parameter" for call, moved in zip(calls, moves)]
+        if True not in changes[index + 1 :]:
+            return False
+        if moves[index] and moves[index + 1]:
+            return True
+        return any(
+            follower.places_any_part_of(ResultProcessor._moved_name(call)) for call, moved in zip(calls, moves) if moved
+        )
+
+    @staticmethod
+    def _moved_name(call: Dict[str, Any]) -> str:
+        args = call.get("arguments")
+        return str(args.get("point_name") or args.get("name") or "") if isinstance(args, dict) else ""
 
     @staticmethod
     def _follower(canvas: "Canvas") -> Any:
@@ -221,10 +242,10 @@ class ResultProcessor:
 
     @staticmethod
     def _let_constructions_follow(canvas: "Canvas", call_results: Dict[str, Any]) -> None:
-        """Settle the constructions after a call, or after the last call of a run of moves.
+        """Settle the constructions after a call, unless they wait for a later one.
 
         A tool that redraws has let them follow already, but some draw without asking for it,
-        and a run of moves whose last call failed has not been drawn as it is now.
+        and moves whose last call failed have not been drawn as they are now.
         """
         follower = ResultProcessor._follower(canvas)
         if follower is None or follower.held:

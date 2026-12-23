@@ -8,7 +8,7 @@ come back when they are defined again. Everything built on them is hidden with t
 
 from __future__ import annotations
 
-from typing import Any, Dict, Tuple
+from typing import Any, Callable, Dict, Tuple
 
 from expressions import compiled_expression
 
@@ -41,21 +41,26 @@ def is_undefined(drawable: Any) -> bool:
     """Whether drawable is hidden: it, or something it is built on, is undefined."""
     if not (_construction_hid_something or compiled_expression.has_parameters()):
         return False
-    return _is_or_stands_on_undefined(drawable)
+    return is_or_stands_on(drawable, _has_no_place)
 
 
-def _is_or_stands_on_undefined(drawable: Any) -> bool:
-    if getattr(drawable, "undefined", False) is True:
+def _has_no_place(drawable: Any) -> bool:
+    return getattr(drawable, "undefined", False) is True
+
+
+def is_or_stands_on(drawable: Any, test: Callable[[Any], bool]) -> bool:
+    """Whether the test holds for the drawable or for something it is built on."""
+    if test(drawable):
         return True
     get_class_name = getattr(drawable, "get_class_name", None)
     class_name = get_class_name() if callable(get_class_name) else ""
     for attribute in _BUILT_ON.get(class_name, ()):
         part = getattr(drawable, attribute, None)
-        if part is not None and _is_or_stands_on_undefined(part):
+        if part is not None and is_or_stands_on(part, test):
             return True
     # The sides of a polygon, and of the area shaded inside one
     sides = getattr(drawable, "segments" if class_name == "ClosedShapeColoredArea" else "_segments", None)
-    return isinstance(sides, (list, tuple)) and any(_is_or_stands_on_undefined(side) for side in sides)
+    return isinstance(sides, (list, tuple)) and any(is_or_stands_on(side, test) for side in sides)
 
 
 def refuse_undefined(drawable: Any, name: str = "") -> None:
