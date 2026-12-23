@@ -38,10 +38,10 @@ def _vertical_asymptotes_and_discontinuities(
     """Return (vertical asymptotes, point discontinuities) found from the expression text.
 
     Log asymptotes come from the text. A zero of a denominator, or a pole of a tan() in the
-    expression, is classified by sampling f beside it (_is_asymptote_at_denominator_zero):
+    expression, is classified by sampling f beside it (pole_probes.classify_poles):
     an asymptote if f grows on either side, otherwise a point discontinuity (a hole such as
     (x^2-1)/(x-1) at x = 1 or x/tan(x) at pi/2, a jump, or a bounded oscillation such as
-    sin(1/x) at 0). Candidates closer than _PROBE_SAME_POINT (relative) are one point, and
+    sin(1/x) at 0). Candidates that pole_probes.merge_close_points merges are one point, and
     with bounds only points within them are listed.
     """
     # Standardize the function string; bars become abs() here only (the stored text keeps

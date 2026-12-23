@@ -52,7 +52,8 @@ from utils.geometry.segments import (
     segment_matches_coordinates,
 )
 from expressions.mathjs_evaluation import evaluate
-from expressions.mathjs_functions import convert, det, pow, random, round, sqrt
+import expressions.mathjs_functions as mathjs_functions
+from expressions.mathjs_functions import convert, det, random, sqrt
 from utils.calculus.asymptotes import (
     calculate_asymptotes_and_discontinuities,
     calculate_corner_points,
@@ -733,10 +734,10 @@ class TestMathFunctions(unittest.TestCase):
         self.assertEqual(int(result), 2)
 
     def test_pow(self) -> None:
-        result = pow(2, 3)
+        result = mathjs_functions.pow(2, 3)
         self.assertEqual(int(result), 8)
         matrix = [[-1, 2], [3, 1]]
-        result = pow(matrix, 2)
+        result = mathjs_functions.pow(matrix, 2)
         self.assertEqual(result, "[[7, 0], [0, 7]]")
 
     def test_evaluate_conversion(self) -> None:
@@ -895,16 +896,16 @@ class TestMathFunctions(unittest.TestCase):
         self.assertTrue(0 <= result <= 1)
 
     def test_round(self) -> None:
-        result = round(1.2345, 2)
+        result = mathjs_functions.round(1.2345, 2)
         self.assertEqual(result, 1.23)
 
     def test_round_matches_mathjs_on_halves(self) -> None:
         # Half away from zero, like math.js, not Python's half to even
-        self.assertEqual(round(2.5), 3.0)
-        self.assertEqual(round(-2.5), -3.0)
-        self.assertEqual(round(1234.5, -2), 1200.0)
-        self.assertEqual(round(-1250, -2), -1300.0)
-        self.assertEqual(round(10**20 + 1), 10**20 + 1)
+        self.assertEqual(mathjs_functions.round(2.5), 3.0)
+        self.assertEqual(mathjs_functions.round(-2.5), -3.0)
+        self.assertEqual(mathjs_functions.round(1234.5, -2), 1200.0)
+        self.assertEqual(mathjs_functions.round(-1250, -2), -1300.0)
+        self.assertEqual(mathjs_functions.round(10**20 + 1), 10**20 + 1)
         self.assertEqual(evaluate("round(2.5)"), evaluate("round(2.5) + 0*is_prime(7)"))
 
     def test_python_only_functions_get_every_variable(self) -> None:
