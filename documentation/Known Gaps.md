@@ -131,6 +131,9 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - A constructed object is an ordinary object: moved by itself it stops following (the tool's result says so), and only undo or constructing it again brings that back.
 - The bisector of an angle keeps its side: when the points move so that the angle passes 180 degrees, it jumps to the smaller angle's side.
 - An arc's end that was not on its circle does not move with it.
+- A segment drawn, in the same reply that moves A, to the place its midpoint M had before gets a new point there, even when its name (CM) spells M.
+- Where a midpoint and a height's foot are one spot, an angle drawn there without a name that spells the foot stands on the older of the two.
+- A constructed point moved by an offset rounded to a few decimals stops following (coordinates given with `update_point` may be rounded).
 - Shading made from an expression (`create_region_colored_area` with `circumcircle_ABC - ABC`) stays where it was when its shapes move, constructed or not, until the workspace is loaded again; shading with `circle_name` or `triangle_name` follows.
 - When a batch of tool calls also moves a constructed object itself, constructed objects follow after its last move, so a call before that one reads them where they were before the batch, and a constructed segment scaled in it stops following when its points move too.
 - Many constructions in one turn are slow to place (about 0.6 s each with 20 on the canvas).
@@ -138,6 +141,7 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 ## Parameters and sliders
 
 - Parameters are not read in bounds and ranges (`left_bound`, `t_min`, θ ranges, shading), ellipses, segments or polygons given by coordinates, vectors, distributions, data plots, sequences or regression.
+- A circle whose radius expression has nested parentheses (`abs(a)+1`) is lost when the workspace is loaded.
 - No renaming of a parameter, and no tool edits a radius definition (recreate the circle).
 - Symbolic tools (solve, derive, integrate) treat parameter names as symbols.
 - A circle's centre follows parameters only through a defined point.
