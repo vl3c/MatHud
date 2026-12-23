@@ -202,8 +202,7 @@ UNDECIDED = [
     (["log(x)+log(x-3)=1", "log(x(x-3))=1", "x(x-3)=10", "x=5 or x=-2", "x=5"], None, "write log10(...)"),
     (["sinx=1/2", "x=pi/6"], None, "write sin(x)"),
     (["1/2x=3", "x=1/6"], None, "ambiguous"),
-    (["a*x=b", "x=b/a"], None, "pass the values of the others in given"),
-    (["sin(x)=1/2", "x=pi/6+2*pi*n"], None, "several letters (n, x)"),
+    (["sin(x)=1/2", "x=pi/6+2*pi*n"], None, "n is not in the steps before"),
 ]
 
 # The call is refused: (steps, given, message)

@@ -80,6 +80,23 @@ class TestRelationSteps(unittest.TestCase):
             self.assertEqual(result["verdict"], "undecided", f"{steps}: {result['summary']}")
             self.assertIn(reason, result["summary"])
 
+    def test_formulas(self) -> None:
+        for steps, given, verdict in (
+            (["v = u + a*t", "v - u = a*t", "t = (v - u)/a"], None, "equivalent"),
+            (["v = u + a*t", "t = v - u/a"], None, "not_equivalent"),
+            (["A = pi*r^2", "r = sqrt(A/pi)"], None, "undecided"),
+            (["A = pi*r^2", "r = sqrt(A/pi)"], ["r > 0"], "equivalent"),
+            (["y = e^(k*x)", "ln(y) = k*x", "x = ln(y)/k"], None, "equivalent"),
+            (["a*x^2 + b*x + c = 0", "x = (-b ± sqrt(b^2 - 4*a*c))/(2*a)"], None, "equivalent"),
+            (["1/f = 1/u + 1/v", "f = u + v"], None, "not_equivalent"),
+            (["a*x > b", "x < b/a"], ["a < 0"], "equivalent"),
+            (["x*y = 2*y", "x = 2"], None, "not_equivalent"),
+            (["x + y = 5", "x - y = 1", "2x = 6"], None, "undecided"),
+        ):
+            result = _check(steps, given)
+            self.assertEqual(result["verdict"], verdict, f"{steps}: {result['summary']}")
+            json.dumps(result)
+
     def test_refusals(self) -> None:
         for steps, given, message in (
             (["E = 2*3", "E = 7"], None, "E is read as the number e"),
