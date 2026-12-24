@@ -16,11 +16,17 @@ from types import SimpleNamespace
 from typing import Any, Dict, Iterator, List
 from unittest.mock import MagicMock, patch
 
+import anthropic
 import httpx2
+import openai
 from openai import APITimeoutError
 
 from server.ai_model import AIModel
-from server.replies.stream_events import PROVIDER_TIMEOUT_MESSAGE, stream_error_user_message
+from server.replies.stream_events import (
+    PROVIDER_KEY_REJECTED_MESSAGE,
+    PROVIDER_TIMEOUT_MESSAGE,
+    stream_error_user_message,
+)
 from server.providers.openrouter_api import MAX_RETRIES_ENV, OpenRouterAPI, configured_max_retries
 
 
@@ -137,6 +143,13 @@ class TestStreamErrorUserMessage(unittest.TestCase):
 
     def test_httpx_read_timeout_maps_to_timeout_message(self) -> None:
         self.assertEqual(stream_error_user_message(httpx2.ReadTimeout("slow"), "default"), PROVIDER_TIMEOUT_MESSAGE)
+
+    def test_a_rejected_key_is_named_without_the_providers_text(self) -> None:
+        request = httpx2.Request("POST", "http://mock/v1")
+        response = httpx2.Response(401, request=request)
+        for error in (openai.AuthenticationError, anthropic.AuthenticationError):
+            exc = error("Incorrect API key provided: sk-abc", response=response, body=None)
+            self.assertEqual(stream_error_user_message(exc, "default"), PROVIDER_KEY_REJECTED_MESSAGE)
 
     def test_other_exceptions_map_to_default(self) -> None:
         self.assertEqual(stream_error_user_message(RuntimeError("boom"), "default"), "default")
