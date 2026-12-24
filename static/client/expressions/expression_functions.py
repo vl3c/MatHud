@@ -139,7 +139,7 @@ def _log(x: float, base: Optional[float] = None) -> float:
     return math.log10(x) if base is None else math.log(x, base)
 
 
-# Calculator functions, following math.js 14.5.2 so plots and evaluate_expression agree.
+# Calculator functions, following math.js 15.3.0 so plots and evaluate_expression agree.
 def _mod(x: float, y: float) -> float:
     """The floored remainder (its sign is the divisor's): mod(-7, 3) = 2, mod(7, -3) = -2.
 

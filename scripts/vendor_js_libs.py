@@ -26,7 +26,7 @@ VENDOR_DIR = Path(__file__).resolve().parent.parent / "static" / "vendor"
 ALLOWED_URL_PREFIXES = ("https://cdn.jsdelivr.net/", "https://cdnjs.cloudflare.com/")
 # Hand-maintained files that live in static/vendor/ but are not downloaded.
 # package.json is never installed: it names the versions so that GitHub's Dependabot alerts cover them.
-LOCAL_FILES = (".gitattributes", "LICENSES.md", "package.json", "inter/5.3.0/inter.css")
+LOCAL_FILES = (".gitattributes", "LICENSES.md", "package.json", "inter/5.3.2/inter.css")
 # Files the OS or file manager drops into folders; never reported as unexpected.
 OS_JUNK_FILENAMES = frozenset({".DS_Store", "Thumbs.db", "desktop.ini"})
 DOWNLOAD_TIMEOUT_SECONDS = 60
@@ -59,42 +59,43 @@ def _files(base_url: str, dest_dir: str, hashes: dict[str, str]) -> tuple[Vendor
 _MATHJAX = "https://cdn.jsdelivr.net/npm/mathjax@3.2.2"
 _MATHJAX_TEX_EXT = "es5/input/tex/extensions"
 _MATHJAX_FONTS = "es5/output/chtml/fonts/woff-v2"
-_INTER = "https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.3.0"
+_INTER = "https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.3.2"
 
 LIBRARIES: tuple[VendorLibrary, ...] = (
     VendorLibrary(
         name="Brython",
-        version="3.12.5",
+        # Not 3.15.1: it formats numbers wrongly, f"{1.9999:.2f}" gives "1.10".
+        version="3.15.0",
         license="BSD-3-Clause",
         files=_files(
-            "https://cdnjs.cloudflare.com/ajax/libs/brython/3.12.5",
-            "brython/3.12.5",
+            "https://cdnjs.cloudflare.com/ajax/libs/brython/3.15.0",
+            "brython/3.15.0",
             {
-                "brython.min.js": "623ccd79286272280f0d016e75042a8e5739f83ea36907661a6a0f9cc1c6fed0",
-                "brython_stdlib.min.js": "38e41f56562edae31a320c98d21d911133fa02c2d1af7861a0400c7d99169c51",
+                "brython.min.js": "440e9cf8f2a86a2b3c080c1649fd15c5a21e59e259e2552df5f3f9aa8ad8fce1",
+                "brython_stdlib.min.js": "87c63f98f5c95a28969a263d7346ddbdc31d30a736f544209618a8f636f59c4b",
             },
         )
         + _files(
-            "https://cdn.jsdelivr.net/gh/brython-dev/brython@3.12.5",
-            "brython/3.12.5",
+            "https://cdn.jsdelivr.net/gh/brython-dev/brython@3.15.0",
+            "brython/3.15.0",
             {"LICENCE.txt": "e3f7e1ea7ac06a4ddb92e476bba7a37e467d3c5937082279fcaf4fe6b73d00c8"},
         ),
     ),
     VendorLibrary(
         name="math.js",
-        version="14.5.2",
+        version="15.3.0",
         license="Apache-2.0",
         files=_files(
-            "https://cdnjs.cloudflare.com/ajax/libs/mathjs/14.5.2",
-            "mathjs/14.5.2",
-            {"math.min.js": "8aa663175b2016b2c66645f46d32ef5bcaf221be0a2aa945aaa7907a43be12ab"},
+            "https://cdnjs.cloudflare.com/ajax/libs/mathjs/15.3.0",
+            "mathjs/15.3.0",
+            {"math.min.js": "983ef0d71176051ed834977802df7d863eee3988ae26002c5d818a6f4be1f79c"},
         )
         + _files(
-            "https://cdn.jsdelivr.net/npm/mathjs@14.5.2",
-            "mathjs/14.5.2",
+            "https://cdn.jsdelivr.net/npm/mathjs@15.3.0",
+            "mathjs/15.3.0",
             {
                 "LICENSE": "3b0f65a9308588e12b619b2f05c788b4a5f41220006ce563b826b0feb489fd26",
-                "NOTICE": "4ffe61bf0e3474513ef782fc9678d83325120eab1ddfa0dc375f89dfa38f1b68",
+                "NOTICE": "40e0c8aac7a769ef524e089b8ef75f81325ab7deca50def443b9b20d425e65b5",
             },
         ),
     ),
@@ -187,13 +188,13 @@ LIBRARIES: tuple[VendorLibrary, ...] = (
     ),
     VendorLibrary(
         name="Inter (Fontsource variable)",
-        version="5.3.0",
+        version="5.3.2",
         license="OFL-1.1",
         # Byte-identical to the Inter v20 variable woff2 files Google Fonts serves;
         # inter.css (hand-maintained) declares them as font-family 'Inter'.
         files=_files(
             _INTER,
-            "inter/5.3.0",
+            "inter/5.3.2",
             {
                 "LICENSE": "3b0a5fca3d17942cde889069889dedbbbd075e9b599968c82a95f4d944e9b345",
                 "files/inter-cyrillic-ext-wght-normal.woff2": "ca157063339ac4ad418f214f3abfed119b0798ab4d377386ce5c9e5a7a435ebd",

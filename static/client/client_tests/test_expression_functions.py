@@ -1,4 +1,4 @@
-"""Expression function rows checked in the real runtime (Brython and math.js 14.5.2).
+"""Expression function rows checked in the real runtime (Brython and math.js 15.3.0).
 
 The server tests (server_tests/test_expression_functions.py) check the registry under
 CPython; these checks need the browser: the identity of the browser functions in the

@@ -346,7 +346,7 @@ class TestRemainderOperator(unittest.TestCase):
 
 
 class TestCalculatorFunctions(unittest.TestCase):
-    """The Python callables of the calculator rows follow math.js 14.5.2 (plots use them)."""
+    """The Python callables of the calculator rows follow math.js 15.3.0 (plots use them)."""
 
     @staticmethod
     def _call(name: str, *args: Any) -> Any:

@@ -15,7 +15,7 @@ Key Components:
 Dependencies:
     - Inter font: Modern typography
     - MathJax 3.2.2: Mathematical equation rendering
-    - Brython 3.12.5: Python runtime for browser-side logic
+    - Brython 3.15.0: Python runtime for browser-side logic
     - Flask templates: Dynamic asset URL generation
 -->
 <html>
@@ -25,7 +25,7 @@ Dependencies:
     <title>MatHud - Mathematical Canvas</title>
     
     <!-- Inter font, served locally from static/vendor (see static/vendor/LICENSES.md) -->
-    <link href="{{ url_for('static', filename='vendor/inter/5.3.0/inter.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='vendor/inter/5.3.2/inter.css') }}" rel="stylesheet">
     
     <!-- MathJax configuration for LaTeX mathematical notation rendering.
          Chat math is untrusted (model output, user text, saved workspaces), so it is
@@ -267,11 +267,11 @@ Dependencies:
     <script src="{{ url_for('static', filename='math_output_sanitizer.js') }}"></script>
     
     <!-- Brython Python runtime and mathematical libraries, vendored in static/vendor (pinned by scripts/vendor_js_libs.py) -->
-    <script src="{{ url_for('static', filename='vendor/mathjs/14.5.2/math.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='vendor/mathjs/15.3.0/math.min.js') }}"></script>
     <script src="{{ url_for('static', filename='mathjs_notation.js') }}"></script>
     <script src="{{ url_for('static', filename='mathjs_guard.js') }}"></script>
-    <script src="{{ url_for('static', filename='vendor/brython/3.12.5/brython.min.js') }}"></script>
-    <script src="{{ url_for('static', filename='vendor/brython/3.12.5/brython_stdlib.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='vendor/brython/3.15.0/brython.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='vendor/brython/3.15.0/brython_stdlib.min.js') }}"></script>
     <!-- Canvas2D path-tracing helpers used by the Brython renderer -->
     <script src="{{ url_for('static', filename='canvas2d_paths.js') }}"></script>
 

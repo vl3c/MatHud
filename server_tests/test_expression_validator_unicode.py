@@ -461,7 +461,7 @@ class TestPythonEvaluationNamespace(unittest.TestCase):
         self.assertEqual(ExpressionValidator.parse_parametric_expression(stored_t)(2), 2.0)
 
     def test_reciprocal_and_inverse_hyperbolic_functions_plot(self) -> None:
-        # Values match math.js 14.5.2, which evaluates the same names outside plotting
+        # Values match math.js 15.3.0, which evaluates the same names outside plotting
         cases = {
             "sinh⁻¹(x)": (1, math.asinh(1)),
             "cosh⁻¹(x)": (2, 1.3169578969248166),

@@ -453,4 +453,6 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - With search-first tools, a model often works out a path or a general relation itself and draws it as a fixed circle or curve (once with a wrong centre), instead of searching for `trace_locus` and `inspect_relation`. Asking for the tool helps.
 - The correct access code is accepted even while its address is paused after wrong tries, and the limit over all addresses can lock the owner out for its window.
 - A deployed app runs on Flask's development server, and its page allows inline scripts and `eval` because Brython needs them.
+- MathJax stays at 3.2.2, the last 3.x release. Version 4 has other internals and separate font files, so moving to it means rewriting the chat's TeX limits and filters (`templates/index.html`, `static/math_output_sanitizer.js`) and testing them again.
+- numpy stays at 2.4 while CI runs Python 3.11: 2.5 needs Python 3.12.
 - Sums in a chat such as `2**3 and **then**` can put bold in the wrong place.
