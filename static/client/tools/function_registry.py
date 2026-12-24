@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple, ca
 
 from chat.prompt_canvas_state import with_dataset_summaries
 from tools import canvas_name_tools
+from tools import dataset_tools
 from tools import delete_tool
 from tools import flat_shapes
 from tools import no_op_tools
@@ -279,6 +280,9 @@ class FunctionRegistry:
         def reads_names(tool_name: str, tool: Callable[..., Any]) -> Callable[..., Any]:
             return cast(Callable[..., Any], canvas_name_tools.reading_canvas_names(canvas, tool_name, tool))
 
+        def reads_columns(tool_name: str, tool: Callable[..., Any]) -> Callable[..., Any]:
+            return cast(Callable[..., Any], dataset_tools.reading_datasets(canvas, tool_name, tool))
+
         managers = canvas.drawable_manager
         functions: Dict[str, Any] = {
             # ===== CANVAS OPERATIONS =====
@@ -435,18 +439,20 @@ class FunctionRegistry:
             "find_intersections": managers.intersection_manager.find_intersections,
             # ===== PLOT OPERATIONS =====
             "plot_distribution": managers.statistics_manager.plot_distribution,
-            "plot_bars": managers.statistics_manager.plot_bars,
-            "plot_histogram": managers.data_plot_manager.plot_histogram,
-            "plot_box": managers.data_plot_manager.plot_box,
-            "plot_scatter": managers.data_plot_manager.plot_scatter,
+            "plot_bars": reads_columns("plot_bars", managers.statistics_manager.plot_bars),
+            "plot_histogram": reads_columns("plot_histogram", managers.data_plot_manager.plot_histogram),
+            "plot_box": reads_columns("plot_box", managers.data_plot_manager.plot_box),
+            "plot_scatter": reads_columns("plot_scatter", managers.data_plot_manager.plot_scatter),
             "plot_sequence": managers.sequence_plot_manager.plot_sequence,
             "plot_cobweb": managers.sequence_plot_manager.plot_cobweb,
-            "fit_regression": managers.statistics_manager.fit_regression,
-            "compute_descriptive_statistics": compute_descriptive_statistics_tool,
+            "fit_regression": reads_columns("fit_regression", managers.statistics_manager.fit_regression),
+            "compute_descriptive_statistics": reads_columns(
+                "compute_descriptive_statistics", compute_descriptive_statistics_tool
+            ),
             "compute_distribution": compute_distribution_tool,
-            "hypothesis_test": hypothesis_test_tool,
-            "confidence_interval": confidence_interval_tool,
-            "chi_squared_test": chi_squared_test_tool,
+            "hypothesis_test": reads_columns("hypothesis_test", hypothesis_test_tool),
+            "confidence_interval": reads_columns("confidence_interval", confidence_interval_tool),
+            "chi_squared_test": reads_columns("chi_squared_test", chi_squared_test_tool),
             # ===== ANGLE OPERATIONS =====
             "create_angle": managers.angle_manager.create_angle,
             "update_angle": no_op_tools.update_tool(canvas, "update_angle", managers.angle_manager.update_angle),
