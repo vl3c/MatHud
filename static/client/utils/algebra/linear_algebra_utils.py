@@ -86,6 +86,9 @@ class LinearAlgebraUtils:
     # bind to a neighbouring *, /, ^ or another ×, whose precedence would change its meaning
     _CROSS_PRODUCT_BOUNDARIES: Tuple[str, ...] = ("", "(", ")", ",", "+", "-", "=")
 
+    # math.js reads "20% + 3" as the remainder 20 mod +3, not as a percentage
+    _PERCENT_THEN_SIGN = re.compile(r"%\s*[+\-−]")
+
     @staticmethod
     def evaluate_expression(objects: List[LinearAlgebraObject], expression: str) -> LinearAlgebraResult:
         """Evaluate a linear algebra expression with predefined objects.
@@ -110,6 +113,11 @@ class LinearAlgebraUtils:
     def _validate_expression(expression: str) -> None:
         if not isinstance(expression, str) or not expression.strip():
             raise ValueError("Expression must be a non-empty string")
+        if LinearAlgebraUtils._PERCENT_THEN_SIGN.search(expression):
+            raise ValueError(
+                "% before + or - can be a percentage or a remainder; "
+                "write (20%) + 3 for the percentage or 20 % (-3) for the remainder"
+            )
 
     @staticmethod
     def _normalize_expression(expression: str) -> str:
