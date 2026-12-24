@@ -574,6 +574,98 @@
           ]
         }
       ]
+    },
+    {
+      "id": "ST-16",
+      "title": "Fit and scatter plot from the columns of a dataset, then an edit",
+      "tags": ["statistics", "regression", "datasets"],
+      "smoke": false,
+      "targets": "fit_regression and plot_scatter with dataset.column; the scatter plot is used again; an edit names what is out of date",
+      "steps": [
+        {
+          "user": "Keep this table as a dataset named plants: plant, group, light, height; P1 A 1 12.1; P2 A 2 14.3; P3 A 3 15.8; P4 A 4 18.2; P5 A 5 20.1; P6 B 1 9.8; P7 B 2 11.1; P8 B 3 (height missing); P9 B 4 14.2; P10 B 5 15.9.",
+          "reference": [
+            {"tool": "create_dataset", "args": {"name": "plants", "table": "plant,group,light,height\nP1,A,1,12.1\nP2,A,2,14.3\nP3,A,3,15.8\nP4,A,4,18.2\nP5,A,5,20.1\nP6,B,1,9.8\nP7,B,2,11.1\nP8,B,3,\nP9,B,4,14.2\nP10,B,5,15.9"}}
+          ],
+          "checks": [
+            {"check": "no_tool_errors"},
+            {"check": "tool_result", "tool": "create_dataset", "path": "rows", "eq": 10}
+          ]
+        },
+        {
+          "user": "Fit a line to height against light for group A of plants and show the data.",
+          "reference": [
+            {"tool": "fit_regression", "args": {"name": "growth", "x_data": "plants.light where group = A", "y_data": "plants.height where group = A", "model_type": "linear", "degree": null, "plot_bounds": null, "curve_color": null, "show_points": null, "point_color": null, "model": null, "initial_values": null, "update_parameters": null}}
+          ],
+          "checks": [
+            {"check": "no_tool_errors"},
+            {"check": "tool_result", "tool": "fit_regression", "path": "coefficients.m", "eq": 1.99, "tol": 1e-06},
+            {"check": "count", "select": {"type": "Function"}, "eq": 1},
+            {"check": "count", "select": {"type": "Point"}, "eq": 0},
+            {"check": "count", "select": {"type": "ScatterPlot"}, "eq": 1}
+          ]
+        },
+        {
+          "user": "Plant P1 was really 11.1 high, correct it.",
+          "reference": [
+            {"tool": "update_dataset", "args": {"name": "plants", "new_name": null, "set_cells": [{"row": 1, "column": "height", "value": 11.1}], "add_rows": null, "delete_rows": null, "delete_where": null, "rename_columns": null, "delete_columns": null}}
+          ],
+          "checks": [
+            {"check": "no_tool_errors"},
+            {"check": "answer_mentions", "matches": "fit|line|out of date|again"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ST-17",
+      "title": "Groups of a dataset: averages, a t test and a bar chart of counts",
+      "tags": ["statistics", "plots", "datasets"],
+      "smoke": false,
+      "targets": "group_by; samples with where; count(dataset.column)",
+      "steps": [
+        {
+          "user": "Keep this table as a dataset named plants: plant, group, light, height; P1 A 1 12.1; P2 A 2 14.3; P3 A 3 15.8; P4 A 4 18.2; P5 A 5 20.1; P6 B 1 9.8; P7 B 2 11.1; P8 B 3 (height missing); P9 B 4 14.2; P10 B 5 15.9.",
+          "reference": [
+            {"tool": "create_dataset", "args": {"name": "plants", "table": "plant,group,light,height\nP1,A,1,12.1\nP2,A,2,14.3\nP3,A,3,15.8\nP4,A,4,18.2\nP5,A,5,20.1\nP6,B,1,9.8\nP7,B,2,11.1\nP8,B,3,\nP9,B,4,14.2\nP10,B,5,15.9"}}
+          ],
+          "checks": [
+            {"check": "no_tool_errors"},
+            {"check": "tool_result", "tool": "create_dataset", "path": "rows", "eq": 10}
+          ]
+        },
+        {
+          "user": "What is the average height in each group?",
+          "reference": [
+            {"tool": "compute_descriptive_statistics", "args": {"data": "plants.height", "y_data": null, "group_by": "group"}}
+          ],
+          "checks": [
+            {"check": "no_tool_errors"},
+            {"check": "tool_result", "tool": "compute_descriptive_statistics", "path": "groups.B.mean", "eq": 12.75, "tol": 1e-09},
+            {"check": "answer_mentions", "matches": "16\\.1.*12\\.75|12\\.75.*16\\.1"}
+          ]
+        },
+        {
+          "user": "Is the difference between the groups significant? Use Welch's t test.",
+          "reference": [
+            {"tool": "hypothesis_test", "args": {"test_type": "two_sample_t", "sample1": {"data": "plants.height where group = A"}, "sample2": {"data": "plants.height where group = B"}, "hypothesized_value": null, "alternative": null, "alpha": null, "pooled": null}}
+          ],
+          "checks": [
+            {"check": "no_tool_errors"},
+            {"check": "tool_result", "tool": "hypothesis_test", "path": "reject_null", "eq": false}
+          ]
+        },
+        {
+          "user": "Draw a bar chart of how many plants each group has.",
+          "reference": [
+            {"tool": "plot_bars", "args": {"name": "counts", "values": "count(plants.group)", "labels_below": null, "labels_above": null, "bar_spacing": null, "bar_width": null, "stroke_color": null, "fill_color": null, "fill_opacity": null, "x_start": null, "y_base": null}}
+          ],
+          "checks": [
+            {"check": "no_tool_errors"},
+            {"check": "count", "select": {"type": "BarsPlot"}, "eq": 1}
+          ]
+        }
+      ]
     }
   ]
 }
