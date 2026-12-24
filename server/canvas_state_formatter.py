@@ -456,7 +456,7 @@ def _column_name(column: Mapping[str, Any]) -> str:
 def _column_text(column: Mapping[str, Any]) -> str:
     text = _column_name(column)
     if column.get("kind") == "number":
-        text += f" {format_number(column.get('min'))}..{format_number(column.get('max'))}"
+        text += f" {format_number(column.get('min'), 12)}..{format_number(column.get('max'), 12)}"
         text += f" mean {format_number(column.get('mean'))}"
     elif isinstance(column.get("categories"), dict):
         counts = (f"{_cell_text(category)} {count}" for category, count in column["categories"].items())
@@ -473,7 +473,7 @@ def _cell_text(cell: Any) -> str:
         return "-"
     if not isinstance(cell, str):
         return format_number(cell)
-    return json.dumps(cell, ensure_ascii=False) if any(sign in cell for sign in ',;|"') else cell
+    return json.dumps(cell, ensure_ascii=False) if cell == "-" or any(sign in cell for sign in ',;|"') else cell
 
 
 def _definition_suffix(args: Mapping[str, Any], keys: Sequence[Tuple[str, str]]) -> str:

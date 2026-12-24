@@ -265,7 +265,7 @@ TOOL_CATEGORIES: Dict[str, CategoryEntry] = {
     "datasets": {
         "tools": ["create_dataset", "read_dataset", "update_dataset", "compute_column"],
         # "table", "data", "row" and "column" have other senses, so boost_dataset_tools weighs them
-        "keywords": ["dataset", "datasets", "csv", "spreadsheet", "bmi"],
+        "keywords": ["dataset", "datasets", "csv", "spreadsheet"],
     },
     "sequences": {
         "tools": ["plot_sequence", "plot_cobweb"],

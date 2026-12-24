@@ -40,6 +40,7 @@ _OF_A_LIST = frozenset(_FIGURES) - {"min", "max", "count"}
 _ROW = "row"
 _VARIABLE = "col{}_"
 _NAME = re.compile(r"[^\W\d]\w*")
+_NUMBER = r"(?<![\w.])\d+(?:\.\d*)?(?:[eE][-+]?\d+)?"
 _SIGNS = re.compile(r"[-+*/^%=<>!|&()]")
 
 
@@ -79,7 +80,7 @@ def compute_column(table: Table, expression: str) -> ComputedColumn:
         if len(variables) > len(names):
             arguments[-1] = float(row + 1)
         try:
-            value = evaluate(*arguments)
+            value = _evaluated(evaluate, arguments)
         except (ArithmeticError, ValueError, TypeError) as error:
             value, problem = math.nan, str(error)
         is_defined = math.isfinite(value)
@@ -88,6 +89,16 @@ def compute_column(table: Table, expression: str) -> ComputedColumn:
     if undefined and undefined + without_value == table.row_count:
         raise ValueError(f"'{expression}' has no value in any row{f' ({problem})' if problem else ''}")
     return ComputedColumn(cells, without_value, undefined)
+
+
+def _evaluated(evaluate: Callable[..., float], arguments: Sequence[Optional[float]]) -> float:
+    """The value; factorials and the like take whole numbers only as int."""
+    try:
+        return evaluate(*arguments)
+    except (TypeError, ValueError):
+        if not all(argument is not None and argument.is_integer() for argument in arguments):
+            raise
+        return evaluate(*[int(argument) for argument in arguments if argument is not None])
 
 
 # ----------------------------------------------------------------------
@@ -116,20 +127,22 @@ def _with_variables(expression: str, table: Table) -> Tuple[str, List[int]]:
         if match.group("heading") is not None:
             _check_is_meant(text, headings)
             return variable(headings.index(text))
-        index = None if _is_known(text) else match_name(text, headings)
+        index = None if text[0].isdigit() or _is_known(text) else match_name(text, headings)
         return text if index is None else variable(index)
 
     return _pattern(headings).sub(replaced, expression), used
 
 
 def _pattern(headings: Sequence[str]) -> "re.Pattern[str]":
-    """Quoted names, then the headings as they are, longest first, then any other name."""
+    """Quoted names, then the headings as they are, longest first, then numbers (1E-3), then any other name."""
     whole = []
     for heading in sorted(headings, key=len, reverse=True):
         start = r"(?<![\w.])" if heading[0].isalnum() or heading[0] == "_" else ""
         end = r"(?![\w.]*\w)" if heading[-1].isalnum() or heading[-1] == "_" else ""
         whole.append(start + re.escape(heading) + end)
-    return re.compile(r"(?P<quoted>\"[^\"]*\"|'[^']*'|`[^`]*`)|(?P<heading>" + "|".join(whole) + r")|" + _NAME.pattern)
+    return re.compile(
+        r"(?P<quoted>\"[^\"]*\"|'[^']*'|`[^`]*`)|(?P<heading>" + "|".join(whole) + rf")|{_NUMBER}|{_NAME.pattern}"
+    )
 
 
 def _is_call(match: "re.Match[str]", expression: str) -> bool:
@@ -186,6 +199,8 @@ def _with_figures(text: str, used: Sequence[int], table: Table) -> str:
             number = f"({compiled_expression.plain_number_text(_figure(name, int(column.group(1)), table))})"
             result = result[: call.start()] + number + result[end + 1 :]
             position = call.start() + len(number)
+        elif name in _OF_A_LIST and inside.strip()[:1] == "[" and inside.strip()[-1:] == "]":
+            position = call.end()
         elif _has_several_arguments(inside) and name != "count":
             opening, closing = ("([", "])") if name in _OF_A_LIST else ("(", ")")
             result = f"{result[: call.start()]}{name}{opening}{inside}{closing}{result[end + 1 :]}"

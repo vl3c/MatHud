@@ -54,6 +54,25 @@ class TestDatasets(unittest.TestCase):
         quoted = read_table('a,b\n"x, ""y""",3\n"two\nlines",4').table
         self.assertEqual(quoted.rows(), [['x, "y"', "3"], ["two lines", "4"]])
 
+    def test_reads_texts_that_begin_like_numbers(self) -> None:
+        """Brython's float raises TypeError for them."""
+        created = self.tools["create_dataset"](
+            name="visits", table="day,phone,crp\n2024-01-05,555-1234,5.2\n2024-01-06,1.2.3,-\n2024-01-07,-,7.1"
+        )
+        self.assertEqual([column["kind"] for column in created["columns"]], ["text", "text", "number"])
+        read = self.tools["read_dataset"](
+            name="visits", columns=["crp"], where="day >= 2024-01-06", start_row=None, row_count=None
+        )
+        self.assertEqual(read["rows"], [[2, None], [3, 7.1]])
+
+    def test_long_whole_numbers_keep_their_digits(self) -> None:
+        self.tools["create_dataset"](name="ids", table="id\n1960523123456")
+        self.tools["compute_column"](dataset="ids", column="next", expression="id + 1")
+        table = self.canvas.drawable_manager.dataset_manager.require_dataset("ids").table
+        self.assertEqual(table.rows(), [["1960523123456", "1960523123457"]])
+        self.tools["compute_column"](dataset="ids", column="f", expression="factorial(row + 3)")
+        self.assertEqual(self.canvas.drawable_manager.dataset_manager.require_dataset("ids").table.value(0, 2), 24)
+
     def test_clear_canvas_keeps_the_data_and_the_model_sees_figures(self) -> None:
         self.canvas.create_point(1, 2)
         self.tools["clear_canvas"]()

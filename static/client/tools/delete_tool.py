@@ -208,11 +208,18 @@ def _named(managers: "DrawableManager", name: str, wanted_type: Optional[Wanted]
         if drawable.get_class_name() in DELETABLE_CLASSES and (wanted_type is None or wanted_type.fits(drawable))
     ]
     exact = [drawable for drawable in candidates if drawable.name == name or _is_segment_backwards(drawable, name)]
-    return exact or [drawable for drawable in candidates if _points_spell(drawable, name)]
+    return exact or [
+        drawable for drawable in candidates if _points_spell(drawable, name) or _is_dataset(drawable, name)
+    ]
 
 
 def _is_segment_backwards(drawable: Any, name: str) -> bool:
     return bool(drawable.get_class_name() == "Segment" and drawable.point2.name + drawable.point1.name == name)
+
+
+def _is_dataset(drawable: Any, name: str) -> bool:
+    """The dataset tools ignore case in names."""
+    return bool(drawable.get_class_name() == "Dataset" and drawable.name.casefold() == name.casefold())
 
 
 def _points_spell(drawable: Any, name: str) -> bool:

@@ -1,4 +1,4 @@
-"""Finding a column or a category by the name somebody wrote for it.
+"""Finding a column or a value by the name somebody wrote for it.
 
 The exact name wins. Otherwise case, spaces and signs are ignored (height_cm for "Height (cm)"),
 but only when one candidate fits: the genotypes aa, Aa and AA stay three.
@@ -27,6 +27,15 @@ def match_name(wanted: str, names: Sequence[str]) -> Optional[int]:
         return folded[0]
     reduced = loose(wanted)
     fitting = [index for index, name in enumerate(names) if reduced and loose(name) == reduced]
+    return fitting[0] if len(fitting) == 1 else None
+
+
+def match_value(wanted: str, values: Sequence[str]) -> Optional[int]:
+    """The index of the one value that fits; only case and spaces are ignored, as A+ and A- differ."""
+    if wanted in values:
+        return values.index(wanted)
+    folded = "".join(wanted.casefold().split())
+    fitting = [index for index, value in enumerate(values) if "".join(value.casefold().split()) == folded]
     return fitting[0] if len(fitting) == 1 else None
 
 

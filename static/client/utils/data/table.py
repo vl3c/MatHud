@@ -14,7 +14,7 @@ from __future__ import annotations
 import math
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple, Union
 
-from utils.data.cell_numbers import DECIMAL_MARKS, POINT, is_missing_word, read_number
+from utils.data.cell_numbers import DECIMAL_MARKS, POINT, given_number_text, is_missing_word, read_number
 
 MAX_ROWS = 5000
 MAX_COLUMNS = 50
@@ -140,7 +140,7 @@ class Table:
         if numbers is None:
             return self.columns[column].cells[row] or None
         number = numbers[row]
-        return int(number) if number is not None and number.is_integer() and abs(number) < 1e15 else number
+        return int(number) if number is not None and number.is_integer() and abs(number) <= 2**53 else number
 
     def to_text(self) -> str:
         """The headings and rows, one line each, cells apart by tabs (cells hold neither)."""
@@ -250,9 +250,10 @@ class Table:
             summary["decimal"] = self.decimal
         return summary
 
-    def _shown_values(self, row: int) -> List[Union[int, float, str, None]]:
+    def _shown_values(self, row: int) -> List[Optional[str]]:
+        """The cells of a row as texts, so that no digit is rounded off on the way to the model."""
         values = [self.value(row, column) for column in range(len(self.columns))]
-        return [_shortened(value) if isinstance(value, str) else value for value in values]
+        return [given_number_text(v) if isinstance(v, (int, float)) else v and _shortened(v) for v in values]
 
 
 def table_of(headings: Sequence[str], rows: Sequence[Sequence[str]], decimal: str = POINT) -> Table:

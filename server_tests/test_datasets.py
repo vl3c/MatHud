@@ -305,3 +305,36 @@ def test_other_tables_rows_and_columns_do_not_find_them(query: str) -> None:
 
 def _found(query: str) -> List[str]:
     return [tool["function"]["name"] for tool in ToolSearchService(client=None).search_tools_local(query, 10)]
+
+
+def test_given_numbers_keep_their_digits(canvas: Canvas) -> None:
+    _update(canvas, add_rows=[["Dan", "M", 2850101223344, 1234567890.123]])
+    assert _table(canvas).rows(3) == [["Dan", "M", "2850101223344", "1234567890.123"]]
+
+
+def test_the_rows_of_a_small_table_are_shown_unrounded(canvas: Canvas) -> None:
+    canvas.drawable_manager.dataset_manager.create_dataset("pay", "name,net\nAnn,12345.67\nBob,44.4267674\n-,")
+    text = render_text(_shown(canvas))
+    assert 'rows: Ann, 12345.67 | Bob, 44.4267674 | "-", -' in text
+    assert "net 44.4267674..12345.67" in text
+    assert "12345.67" in render_min_json(_shown(canvas))
+
+
+def test_a_column_may_take_the_name_of_a_deleted_one(canvas: Canvas) -> None:
+    _update(canvas, rename_columns=[{"column": "weight", "new_name": "height"}], delete_columns=["height"])
+    assert _table(canvas).headings == ["name", "sex", "height"]
+    with pytest.raises(ValueError, match="renamed twice"):
+        _update(canvas, rename_columns=[{"column": "sex", "new_name": "a"}, {"column": "Sex", "new_name": "b"}])
+
+
+def test_a_computed_column_may_be_named_in_quotes(canvas: Canvas) -> None:
+    compute = canvas.drawable_manager.dataset_manager.compute_column
+    assert compute("heights", '"h-2"', "height*2")["column"]["name"] == "h-2"
+    result = compute("heights", '"h-2"', "height*3")
+    assert result["replaced"] and result["first_values"][0] == 510
+    assert _table(canvas).headings == ["name", "sex", "height", "weight", "h-2"]
+
+
+def test_a_dataset_is_deleted_regardless_of_case(canvas: Canvas) -> None:
+    assert "heights" in delete_tool.delete_object_tool(canvas)("Heights", "dataset")
+    assert not canvas.drawable_manager.dataset_manager.datasets

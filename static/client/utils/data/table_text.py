@@ -24,8 +24,8 @@ _LINES_LOOKED_AT = 200
 _NOTHING = ' \t;,"'
 _MARKDOWN_RULE = re.compile(r"^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$")
 _SEPARATOR_LINE = re.compile(r"^\"?sep=(.)\"?$", re.IGNORECASE)
-_NUMBER_WITH_COMMA = re.compile(r"^[-+]?\d+,(\d+)$")
-_WHOLE = re.compile(r"^[-+]?\d+$")
+_SIGNS = "%$€£¥"
+_MAX_TITLE_LINES = 5
 _YEARS = (1000, 2999)
 
 Rows = List[List[str]]
@@ -66,7 +66,7 @@ def read_table(text: str, comma_locale: bool = False) -> ReadTable:
         raise ValueError("there are no rows in it")
     title, rows = _without_title(rows)
     default = COMMA if delimiter == ";" else POINT
-    decimal, guessed = decimal_mark_of((cell for row in rows for cell in row), default)
+    decimal, guessed = decimal_mark_of(zip(*rows), default, when_both=POINT if delimiter == "," else COMMA)
     has_headings = _starts_with_headings(rows, decimal)
     if has_headings:
         headings, rows = unique_headings(rows[0]), rows[1:]
@@ -129,39 +129,68 @@ def _markdown_cells(line: str) -> List[str]:
 
 
 def _delimiter_of(lines: List[str], comma_locale: bool) -> str:
-    """The first delimiter that gives most lines the same number of cells, two or more."""
+    """The first delimiter that gives every line the same number of cells, two or more; else most lines."""
     looked_at = [line for line in lines[:_LINES_LOOKED_AT] if line.strip()]
-    for delimiter in _DELIMITERS:
-        widths = [len(row) for row in _cells(looked_at, delimiter) if any(row)]
-        wide = [width for width in widths if width > 1]
-        if not wide or len(wide) * 2 < len(widths):
-            continue
-        usual = max(set(wide), key=wide.count)
-        if wide.count(usual) * 2 < len(widths):
-            continue
-        if delimiter == "," and _are_decimal_commas(looked_at, comma_locale):
-            return ""
-        return delimiter
-    return ""
+    shares = {delimiter: _share_of_usual_width(looked_at, delimiter) for delimiter in _DELIMITERS}
+    delimiter = next((d for d in _DELIMITERS if shares[d] == 1), None)
+    if delimiter is None:
+        delimiter = next((d for d in _DELIMITERS if shares[d] >= 0.5), "")
+    return "" if delimiter == "," and _is_one_column(looked_at, comma_locale) else delimiter
 
 
-def _are_decimal_commas(lines: List[str], comma_locale: bool) -> bool:
-    """Whether the commas are inside numbers, so that the lines are one column.
+def _share_of_usual_width(lines: List[str], delimiter: str) -> float:
+    """The share of the lines that have the most common number of cells, of two or more."""
+    widths = [len(row) for row in _cells(lines, delimiter) if any(row)]
+    wide = [width for width in widths if width > 1]
+    return max(wide.count(width) for width in set(wide)) / len(widths) if wide else 0.0
 
-    Under a heading without a comma they are. Without a heading the lines may be pairs, unless
-    the reader writes decimal commas or the parts look like 12,05 or 1,234.
+
+def _is_one_column(lines: List[str], comma_locale: bool) -> bool:
+    """Whether the commas are inside the cells of a single column: 1,71 or 1,234,567 or Smith, John.
+
+    Under a heading without a comma they are, when every line is one number, or texts with a
+    space after the comma. Without a heading, lines such as 1,5 may be pairs, unless something
+    speaks for numbers.
     """
-    first_is_number = bool(_NUMBER_WITH_COMMA.match(lines[0].strip()) or _WHOLE.match(lines[0].strip()))
-    body = [line.strip() for line in (lines if first_is_number else lines[1:])]
-    matches = [_NUMBER_WITH_COMMA.match(line) for line in body]
-    if not body or any(match is None and not _WHOLE.match(line) for match, line in zip(matches, body)):
+    if any('"' in line for line in lines):
         return False
-    if not first_is_number:
-        return "," not in lines[0]
-    decimals = [match.group(1) for match in matches if match]
-    if comma_locale or len(decimals) < len(body):
+    lines = [line.strip() for line in lines]
+    if _mark_of_numbers(lines[:1]) is not None:
+        mark = _mark_of_numbers(lines)
+        return mark is not None and _are_rather_numbers_than_pairs(lines, comma_locale and mark == COMMA)
+    if "," in lines[0] or len(lines) < 2:
+        return False
+    return _mark_of_numbers(lines[1:]) is not None or _are_texts_with_commas(lines[1:])
+
+
+def _mark_of_numbers(lines: Sequence[str]) -> Optional[str]:
+    """The decimal mark with which every line is one number, or a word for a missing one."""
+    marks: Tuple[str, ...] = (COMMA, POINT)
+    for mark in marks:
+        numbers = [read_number(line, mark) for line in lines]
+        if any(number is not None for number in numbers):
+            if all(n is not None or is_missing_word(line) for n, line in zip(numbers, lines)):
+                return mark
+    return None
+
+
+def _are_rather_numbers_than_pairs(lines: Sequence[str], comma_locale: bool) -> bool:
+    """Whether a line has no comma, a percent or currency sign, or parts such as in 12,05 and 1,234."""
+    if comma_locale or any("," not in line or line[-1] in _SIGNS or line[0] in _SIGNS for line in lines):
         return True
-    return any(len(part) > 1 and part.startswith("0") for part in decimals) or all(len(p) == 3 for p in decimals)
+    parts = [line.split(",") for line in lines]
+    if any(len(line) == 2 and len(line[1]) > 1 and line[1].startswith("0") and line[1].isdigit() for line in parts):
+        return True
+    if any(len(line) == 2 and "." in line[1] for line in parts):  # 1,345.67
+        return False
+    in_threes = all(len(part.split(".")[0]) == 3 for line in parts for part in line[1:])
+    return in_threes and (all(len(line) == 2 for line in parts) or any(len(line[0].lstrip("+-")) < 3 for line in parts))
+
+
+def _are_texts_with_commas(lines: Sequence[str]) -> bool:
+    cells = [cell for line in lines for cell in line.split(",")]
+    spaced = all(cell.startswith(" ") for line in lines for cell in line.split(",")[1:])
+    return spaced and all(read_number(cell, mark) is None for cell in cells for mark in (COMMA, POINT))
 
 
 def _cells(lines: Sequence[str], delimiter: str) -> Rows:
@@ -169,6 +198,8 @@ def _cells(lines: Sequence[str], delimiter: str) -> Rows:
     if not any('"' in line for line in lines):
         if not delimiter:
             return [[clean_cell(line)] for line in lines]
+        if delimiter != "\t":
+            lines = [line.replace("\t", " ") if "\t" in line else line for line in lines]
         return [[cell.strip() for cell in line.split(delimiter)] for line in lines]
     rows = _quoted_cells(lines, delimiter)
     if rows is None:  # a quote that is never closed, as in 5" pipe
@@ -225,12 +256,20 @@ def _trimmed(rows: Rows) -> Rows:
 # Headings
 # ----------------------------------------------------------------------
 def _without_title(rows: Rows) -> Tuple[str, Rows]:
-    """A line above the headings that fills only its first cell, and the rows below it."""
-    if len(rows) < 3 or len(rows[0]) < 2 or any(rows[0][1:]):
+    """The lines above the headings that fill only their first cell, and the rows below them."""
+    count = 0
+    while count < min(len(rows), _MAX_TITLE_LINES) and _is_title(rows[count]):
+        count += 1
+    below = rows[count : count + 2]
+    if not count or len(below) < 2 or any(sum(1 for cell in row if cell) < 2 for row in below):
         return "", rows
-    if sum(1 for cell in rows[1] if cell) < 2 or not all(sum(1 for c in row if c) > 1 for row in rows[1:3]):
-        return "", rows
-    return rows[0][0], rows[1:]
+    return "; ".join([row[0] for row in rows[:count]]), rows[count:]
+
+
+def _is_title(row: Sequence[str]) -> bool:
+    if len(row) < 2 or not row[0] or any(row[1:]):
+        return False
+    return read_number(row[0], POINT) is None and read_number(row[0], COMMA) is None
 
 
 def _starts_with_headings(rows: Rows, decimal: str) -> bool:
@@ -239,21 +278,35 @@ def _starts_with_headings(rows: Rows, decimal: str) -> bool:
     first = rows[0]
     numbers = [read_number(cell, decimal) for cell in first]
     if any(number is not None for number in numbers):
-        return _are_years_after_a_label(first, numbers) or _has_words_over_numbers(rows, numbers, decimal)
+        return _are_years_after_a_label(rows, numbers, decimal) or _has_words_over_numbers(rows, numbers, decimal)
     if any(read_number(cell, decimal) is not None for row in rows[1:] for cell in row):
         return True
     # Only text: a first row whose text comes again below is one of the data
     return not any(cell and cell in [row[index] for row in rows[1:]] for index, cell in enumerate(first))
 
 
-def _are_years_after_a_label(first: Sequence[str], numbers: Sequence[Optional[float]]) -> bool:
-    """2019, 2020, 2021 after an empty cell or a text, as the headings of a table by year."""
+def _are_years_after_a_label(rows: Rows, numbers: Sequence[Optional[float]], decimal: str) -> bool:
+    """2019, 2020, 2021 after an empty cell or a text, as the headings of a table by year.
+
+    Years with gaps or in falling order count when the cells below them are not all years too.
+    """
+    places = [index for index, number in enumerate(numbers) if number is not None]
     years = [number for number in numbers if number is not None]
-    if numbers[0] is not None or len(years) < 2 or not all(_YEARS[0] <= year <= _YEARS[1] for year in years):
+    if places[0] == 0 or len(years) < 2 or not all(_is_year(year) for year in years):
         return False
-    start = numbers.index(years[0])
-    in_a_row = list(numbers[start : start + len(years)]) == years
-    return in_a_row and all(later - earlier == 1 for earlier, later in zip(years, years[1:]))
+    if places != list(range(places[0], places[0] + len(places))):
+        return False
+    steps = [later - earlier for earlier, later in zip(years, years[1:])]
+    if all(step == 1 for step in steps):
+        return True
+    if not (all(step > 0 for step in steps) or all(step < 0 for step in steps)):
+        return False
+    below = [read_number(row[place], decimal) for row in rows[1:] for place in places]
+    return any(number is not None and not _is_year(number) for number in below)
+
+
+def _is_year(number: float) -> bool:
+    return number.is_integer() and _YEARS[0] <= number <= _YEARS[1]
 
 
 def _has_words_over_numbers(rows: Rows, numbers: Sequence[Optional[float]], decimal: str) -> bool:

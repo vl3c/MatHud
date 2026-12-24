@@ -276,3 +276,104 @@ def test_a_bad_cell_is_named() -> None:
     table = read_table("x\n1\n12o\n3\n4").table
     with pytest.raises(ValueError, match="'12o' in row 2"):
         compute_column(table, "x*2")
+
+
+@pytest.mark.parametrize(
+    "text, heading, values",
+    [
+        ("Pret\n1.234,50\n999,00\n12,50", "Pret", [1234.5, 999, 12.5]),
+        ("Rata\n45,5%\n12,3%\n7,1%", "Rata", [45.5, 12.3, 7.1]),
+        ("Pret\n12,50 €\n3,20 €", "Pret", [12.5, 3.2]),
+        ("Inaltime\n1,71\nNA\n1,80\n1,65", "Inaltime", [1.71, None, 1.8, 1.65]),
+        ("Population\n1,234,567\n2,345,678", "Population", [1234567, 2345678]),
+        ("Salary\n12,345.67\n1,200.00", "Salary", [12345.67, 1200]),
+        ("999,00\n12,50\n1.234,50", "values", [999, 12.5, 1234.5]),
+        ("$1,234\n$950", "values", [1234, 950]),
+        ("1,234,567.8\n234,567", "values", [1234567.8, 234567]),
+    ],
+)
+def test_commas_inside_one_column_of_numbers(text: str, heading: str, values: List[Optional[float]]) -> None:
+    table = read_table(text).table
+    assert table.headings == [heading]
+    assert [table.value(row, 0) for row in range(table.row_count)] == values
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("Name\nSmith, John\nDoe, Jane", [["Name"], ["Smith, John"], ["Doe, Jane"]]),
+        ("x, y\n1,2\n3,4", [["x", "y"], ["1", "2"], ["3", "4"]]),
+        ("1,2\n3,4", [["x", "y"], ["1", "2"], ["3", "4"]]),
+        ("name, age\nAnn, 3\nBob, 4", [["name", "age"], ["Ann", "3"], ["Bob", "4"]]),
+        ("1.5,2\n2.5,3", [["x", "y"], ["1.5", "2"], ["2.5", "3"]]),
+        ("1,\n2,3\n4,5", [["x", "y"], ["1", ""], ["2", "3"], ["4", "5"]]),
+        ("Sales\nQ1\na,b\n1,2\n3,4", [["a", "b"], ["1", "2"], ["3", "4"]]),
+        (
+            "Country,2021,2020,2019\nRO,20.1,19.2,18.3",
+            [["Country", "2021", "2020", "2019"], ["RO", "20.1", "19.2", "18.3"]],
+        ),
+        (
+            "Ann,1990,2012\nBob,1985,2007",
+            [["column_1", "column_2", "column_3"], ["Ann", "1990", "2012"], ["Bob", "1985", "2007"]],
+        ),
+        ("name,notes\nAnn,tall\tthin", [["name", "notes"], ["Ann", "tall thin"]]),
+    ],
+)
+def test_tells_cells_titles_and_headings_apart(text: str, expected: List[List[str]]) -> None:
+    table = read_table(text).table
+    assert [table.headings, *table.rows()] == expected
+    assert Table.from_text(table.to_text()).rows() == table.rows()
+
+
+@pytest.mark.parametrize(
+    "text, column, values, guess",
+    [
+        ("Ora\tTemp\n8.30\t21,5\n9.30\t22,1", 1, [21.5, 22.1], None),
+        ("Luna\tValoare\n01.2024\t1.234,50\n02.2024\t999,10", 1, [1234.5, 999.1], None),
+        ("item;price;stock\nA;12.50;1,250\nB;3.75;1,375", 2, [1250, 1375], "1,250"),
+        ("a\tb\n30.5\t1,5\n31.5\t2,5", 1, [1.5, 2.5], "30.5"),
+    ],
+)
+def test_times_and_months_do_not_choose_the_decimal_mark(
+    text: str, column: int, values: List[float], guess: Optional[str]
+) -> None:
+    read = read_table(text)
+    assert [read.table.value(row, column) for row in range(2)] == values
+    assert read.guessed_number == guess
+
+
+@pytest.mark.parametrize(
+    "cells, where, rows",
+    [
+        (["A-", "O+", "B+", "A+"], "blood = A+", [3]),
+        (["A+", "a +"], "blood = A+", [0]),
+        (["Cluj  Napoca", "x"], "blood = cluj napoca", [0]),
+    ],
+)
+def test_values_match_with_their_signs(cells: List[str], where: str, rows: List[int]) -> None:
+    assert rows_where(table_of(["blood"], [[cell] for cell in cells]), where) == rows
+
+
+@pytest.mark.parametrize(
+    "cells, where", [(["A-", "O+"], "g = A+"), (["A", "B+"], "g = B"), ([">18", "0-18"], "g = <18")]
+)
+def test_a_value_that_differs_in_signs_is_refused(cells: List[str], where: str) -> None:
+    with pytest.raises(ValueError, match="its values are"):
+        rows_where(table_of(["g"], [[cell] for cell in cells]), where)
+
+
+def test_numbers_with_exponents_are_not_columns() -> None:
+    table = table_of(["E", "strain", "E5"], [["210000", "2", "3"], ["70000", "3", "4"]])
+    assert _computed(table, "1E-3*strain") == [0.002, 0.003]
+    assert _computed(table, "1e5*strain") == [200000, 300000]
+    assert _computed(table, "E*strain*1E-6") == [0.42, 0.21]
+    assert _computed(table, "2E5") == [200000, 200000]
+    assert _computed(table, "E5*2") == [6, 8]
+    assert _computed(table, "factorial(strain)") == [2, 6]
+    assert _computed(table, "mean([strain, E5])") == [2.5, 3.5]
+
+
+def test_a_comma_in_a_condition_follows_the_table() -> None:
+    table = table_of(["p"], [["1,5"], ["2,5"]], COMMA)
+    assert rows_where(table, "p > 1,600") == [1]
+    assert rows_where(table, "p > 1.6") == [1]

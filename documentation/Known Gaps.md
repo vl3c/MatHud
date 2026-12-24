@@ -165,6 +165,8 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - Dates are texts: they compare only when written 2024-05-31, and `compute_column` cannot use them.
 - Conditions on rows are joined with "and" only; computed columns are numbers and do not follow later edits.
 - A headerless table whose first row is all text under columns of text (Ann, F / Bob, M) loses that row to the column names; the answer says that the first line gave the names.
+- A comma table under a heading such as `Height, m` with decimal commas below it (`1,71`) becomes two columns, since `x, y` over `1,2` looks the same; columns set apart by spaces only stay one column.
+- When one column writes 1,5 and another 1.5, one decimal mark is chosen for the whole table (the answer names a cell of the other column).
 - Tool search puts `evaluate_expression` before `read_dataset` for short requests such as "print the table".
 
 ## Parameters and sliders

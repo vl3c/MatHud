@@ -14,8 +14,8 @@ import operator
 import re
 from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 
-from utils.data.cell_numbers import read_number
-from utils.data.name_match import column_index, listed, match_name
+from utils.data.cell_numbers import POINT, read_number
+from utils.data.name_match import column_index, listed, match_name, match_value
 from utils.data.table import Column, Table, category_counts
 
 SYNTAX = 'conditions are written: column = value, joined with and, such as age >= 18 and city != "Cluj"'
@@ -149,9 +149,10 @@ def _test_of(table: Table, condition: Condition) -> Callable[[int], bool]:
 
 
 def _number_test(numbers: Any, column: Column, condition: Condition, decimal: str) -> Callable[[int], bool]:
-    wanted = read_number(condition.value)
+    marks = (decimal, POINT) if "," in condition.value else (POINT, decimal)
+    wanted = read_number(condition.value, marks[0])
     if wanted is None:
-        wanted = read_number(condition.value, decimal)
+        wanted = read_number(condition.value, marks[1])
     if wanted is None:
         raise ValueError(f"'{column.heading}' holds numbers, and '{condition.value}' is none")
     compare = _OPERATORS[condition.sign]
@@ -160,7 +161,7 @@ def _number_test(numbers: Any, column: Column, condition: Condition, decimal: st
 
 def _text_test(column: Column, condition: Condition) -> Callable[[int], bool]:
     categories = [text for text in category_counts(column.cells) if text]
-    index = match_name(condition.value, categories)
+    index = match_value(condition.value, categories)
     if index is None:
         raise ValueError(f"no cell of '{column.heading}' is '{condition.value}'; its values are {listed(categories)}")
     compare = _OPERATORS[condition.sign]

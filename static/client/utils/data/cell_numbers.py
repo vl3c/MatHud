@@ -10,7 +10,7 @@ Pure Python: no browser imports.
 from __future__ import annotations
 
 import re
-from typing import Iterable, List, Optional, Tuple
+from typing import Dict, Iterable, List, Optional, Sequence, Tuple, Union
 
 POINT = "."
 COMMA = ","
@@ -42,6 +42,10 @@ _ONLY_POINT = re.compile(
 )
 # 1,234 or 1.234: thousands or three decimals
 _EITHER = re.compile(r"^\d{1,3}([.,])\d{3}$")
+# 8.30 and 01.2024 are times and months in countries that write 1,5
+_TIME_OR_MONTH = re.compile(r"^(?:(?:[01]?\d|2[0-3])\.[0-5]\d|(?:0?[1-9]|1[0-2])\.(?:19|20)\d\d)$")
+_WHOLE_UP_TO = 2**53
+_CELLS_THAT_DECIDE = 200
 
 
 def read_number(text: str, decimal: str = POINT) -> Optional[float]:
@@ -61,7 +65,7 @@ def read_number(text: str, decimal: str = POINT) -> Optional[float]:
 def _as_float(text: str) -> Optional[float]:
     try:
         number = float(text)
-    except ValueError:
+    except (ValueError, TypeError):  # Brython raises TypeError for a text such as 2024-01-05
         return None
     return number if abs(number) <= 1.7976931348623157e308 else None
 
@@ -74,28 +78,60 @@ def _bare(text: str) -> str:
     return stripped.strip(_SIGNS_AROUND)
 
 
-def decimal_mark_of(cells: Iterable[str], default: str) -> Tuple[str, Optional[str]]:
-    """The decimal mark a table's cells are written with, and a cell that shows the choice was a guess.
+def decimal_mark_of(columns: Iterable[Sequence[str]], default: str, when_both: str) -> Tuple[str, Optional[str]]:
+    """The decimal mark a table's columns are written with, and a cell that shows the choice was a guess.
 
-    Cells that only one mark explains decide (1,5 or 1.234,56 against 1.5 or 1,234.56). Without
-    one, ``default`` holds, and the first cell that the other mark would read as another number
-    is returned with it.
+    Columns whose cells only one mark explains decide (1,5 or 1.234,56 against 1.5 or 1,234.56).
+    When both kinds are there, clock times and months (8.30, 01.2024) do not count, then the
+    larger number of columns decides, then ``when_both``. Without any, ``default`` holds. The
+    cell is the first one that the other mark would read as another number.
     """
-    commas = points = 0
-    doubtful: List[str] = []
+    examples: Dict[str, List[str]] = {POINT: [], COMMA: []}
+    times: List[str] = []
+    doubtful = None
+    for cells in columns:
+        mark, example, is_time = _mark_of_column(cells)
+        if mark is None:
+            doubtful = doubtful or example
+        elif is_time:
+            times.append(example or "")
+        else:
+            examples[mark].append(example or "")
+    commas, points = len(examples[COMMA]), len(examples[POINT])
+    if not commas and not points:
+        return (POINT if times else default), doubtful
+    if commas == points:
+        decimal = when_both
+    else:
+        decimal = COMMA if commas > points else POINT
+    others = examples[POINT if decimal == COMMA else COMMA]
+    return decimal, (others[0] if others else doubtful)
+
+
+def _mark_of_column(cells: Sequence[str]) -> Tuple[Optional[str], Optional[str], bool]:
+    """The mark that explains a column's cells, one of these cells, and whether they may be times or months.
+
+    Without such a mark, the cell is one that both explain (1,234), if any.
+    """
+    found: Dict[str, List[str]] = {POINT: [], COMMA: []}
+    doubtful = None
     for cell in cells:
         if "," not in cell and "." not in cell:
             continue
         digits = _bare(cell).lstrip("+-")
         if _ONLY_COMMA.match(digits):
-            commas += 1
+            found[COMMA].append(digits)
         elif _ONLY_POINT.match(digits):
-            points += 1
-        elif not doubtful and _EITHER.match(digits):
-            doubtful.append(cell.strip())
-    if commas != points:
-        return (COMMA if commas > points else POINT), None
-    return default, (doubtful[0] if doubtful else None)
+            found[POINT].append(digits)
+        elif doubtful is None and _EITHER.match(digits):
+            doubtful = cell.strip()
+        if len(found[COMMA]) + len(found[POINT]) >= _CELLS_THAT_DECIDE:
+            break
+    if len(found[COMMA]) == len(found[POINT]):
+        return None, doubtful, False
+    mark = COMMA if len(found[COMMA]) > len(found[POINT]) else POINT
+    is_time = mark == POINT and all(_TIME_OR_MONTH.match(digits) for digits in found[POINT])
+    return mark, found[mark][0], is_time
 
 
 def is_missing_word(text: str) -> bool:
@@ -103,8 +139,16 @@ def is_missing_word(text: str) -> bool:
 
 
 def number_text(value: float, decimal: str = POINT) -> str:
-    """A computed number as a cell: 12 significant digits, without trailing zeros or a stray -0."""
-    text = f"{value:.12g}"
-    if text == "-0":
-        return "0"
+    """A computed number as a cell: whole numbers in full, others with 14 digits and without a stray -0."""
+    if value == int(value) and abs(value) <= _WHOLE_UP_TO:
+        return str(int(value))
+    text = f"{value:.14g}"
+    return text if decimal == POINT else text.replace(".", ",")
+
+
+def given_number_text(value: Union[int, float], decimal: str = POINT) -> str:
+    """A number that was given, with all its digits."""
+    if isinstance(value, int) or (value == int(value) and abs(value) <= _WHOLE_UP_TO):
+        return str(int(value))
+    text = repr(value)
     return text if decimal == POINT else text.replace(".", ",")

@@ -45,8 +45,11 @@ class MockCanvas:
         self.redo_called = True
         return True
 
-    def clear(self) -> None:
+    def clear_drawing(self) -> None:
         self.clear_called = True
+
+    def get_drawables_by_class_name(self, class_name: str) -> List[Any]:
+        return []
 
     def reset(self) -> None:
         self.reset_called = True

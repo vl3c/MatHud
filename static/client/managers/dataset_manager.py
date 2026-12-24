@@ -11,9 +11,9 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, Tuple
 
 from drawables.dataset import Dataset, check_dataset_name
 from managers.redraw import redraw_if_enabled
-from utils.data.cell_numbers import number_text, read_number
+from utils.data.cell_numbers import given_number_text, read_number
 from utils.data.column_expression import compute_column
-from utils.data.name_match import column_index, listed, match_name
+from utils.data.name_match import column_index, listed, match_name, unquoted
 from utils.data.row_filter import rows_where, why_no_numbers
 from utils.data.table import Table, clean_cell
 from utils.data.table_text import ReadTable, read_table
@@ -122,8 +122,8 @@ class DatasetManager:
         if "\n" not in text:  # line breaks escaped twice
             text = text.replace("\\n", "\n")
         read = read_table(text)
-        dataset = self.add(name, read.table)
-        return {**self._description(dataset), "read_as": reading_note(read)}
+        answer = {**_description(read.table), "read_as": reading_note(read)}
+        return {"dataset": self.add(name, read.table).name, **answer}
 
     def read_dataset(
         self,
@@ -187,15 +187,20 @@ class DatasetManager:
         edited = table.with_cells(cells) if cells else table
         edited = edited.without_rows(dropped) if dropped else edited
         edited = edited.with_rows_added(added) if added else edited
+        if dropped_columns:
+            edited = edited.without_columns(dropped_columns)
+            renamed = {
+                index - sum(1 for dropped_column in dropped_columns if dropped_column < index): heading
+                for index, heading in renamed.items()
+                if index not in dropped_columns
+            }
         edited = edited.with_headings(renamed) if renamed else edited
-        edited = edited.without_columns(dropped_columns) if dropped_columns else edited
         wanted_name = str(new_name or "").strip()
         if edited.to_text() == table.to_text() and wanted_name in ("", dataset.name):
             raise ValueError(f"nothing was changed: dataset '{dataset.name}' already is like that")
-        result = self.replace(dataset, edited, wanted_name)
-        return self._edit_report(
-            dataset, result, _rows_after(cells, dropped, table.row_count, len(added)), len(dropped)
-        )
+        changed_rows = _rows_after(cells, dropped, table.row_count, len(added))
+        answer = _edit_report(table, edited, changed_rows, len(dropped))
+        return {"dataset": self.replace(dataset, edited, wanted_name).name, **answer}
 
     def compute_column(self, dataset: str, column: str, expression: str) -> Dict[str, Any]:
         """A column worked out from others, added at the end or in place of the one with its name.
@@ -205,50 +210,25 @@ class DatasetManager:
         """
         found = self.require_dataset(dataset)
         table = found.table
+        folded = [existing.casefold() for existing in table.headings]
         heading = clean_cell(column or "")
+        if heading.casefold() not in folded:
+            heading = unquoted(heading).strip()
+        is_new = heading.casefold() not in folded
         computed = compute_column(table, str(expression or ""))
-        is_new = heading.casefold() not in [existing.casefold() for existing in table.headings]
-        edited = self.replace(found, table.with_column(heading, computed.cells))
-        index = column_index(heading, edited.table.headings)
-        result: Dict[str, Any] = {
-            "dataset": edited.name,
-            "column": edited.table.columns[index].figures(table.decimal),
+        edited = table.with_column(heading, computed.cells)
+        index = len(table.columns) if is_new else folded.index(heading.casefold())
+        answer: Dict[str, Any] = {
+            "column": edited.columns[index].figures(edited.decimal),
             "expression": expression,
             "replaced": not is_new,
-            "first_values": [edited.table.value(row, index) for row in range(min(5, table.row_count))],
+            "first_values": [edited.value(row, index) for row in range(min(5, table.row_count))],
         }
         reasons = [(computed.without_value, "a column it uses has no value"), (computed.undefined, "it is undefined")]
         left_empty = [f"{count} where {reason}" for count, reason in reasons if count]
         if left_empty:
-            result["rows_left_empty"] = ", ".join(left_empty)
-        return result
-
-    # ------------------------------------------------------------------
-    # Answers
-    # ------------------------------------------------------------------
-    def _description(self, dataset: Dataset) -> Dict[str, Any]:
-        table = dataset.table
-        return {
-            "dataset": dataset.name,
-            "rows": table.row_count,
-            "columns": [column.figures(table.decimal) for column in table.columns],
-        }
-
-    def _edit_report(
-        self, before: Dataset, after: Dataset, changed_rows: Sequence[int], deleted: int
-    ) -> Dict[str, Any]:
-        table = after.table
-        result = self._description(after)
-        if deleted:
-            result["rows_deleted"] = deleted
-        if changed_rows:
-            shown = changed_rows[:_CHANGED_ROWS_SHOWN]
-            columns = range(len(table.columns))
-            result["changed_rows"] = [[row + 1, *(table.value(row, index) for index in columns)] for row in shown]
-        notes = columns_that_became_text(before.table, table)
-        if notes:
-            result["note"] = " ".join(notes)
-        return result
+            answer["rows_left_empty"] = ", ".join(left_empty)
+        return {"dataset": self.replace(found, edited).name, **answer}
 
     @staticmethod
     def _row(table: Table, row: Any) -> int:
@@ -256,6 +236,27 @@ class DatasetManager:
         if number > table.row_count:
             raise ValueError(f"there is no row {number}; the table has {table.row_count} rows")
         return number - 1
+
+
+# ----------------------------------------------------------------------
+# Answers, worked out before anything is changed
+# ----------------------------------------------------------------------
+def _description(table: Table) -> Dict[str, Any]:
+    return {"rows": table.row_count, "columns": [column.figures(table.decimal) for column in table.columns]}
+
+
+def _edit_report(before: Table, after: Table, changed_rows: Sequence[int], deleted: int) -> Dict[str, Any]:
+    result = _description(after)
+    if deleted:
+        result["rows_deleted"] = deleted
+    if changed_rows:
+        shown = changed_rows[:_CHANGED_ROWS_SHOWN]
+        columns = range(len(after.columns))
+        result["changed_rows"] = [[row + 1, *(after.value(row, index) for index in columns)] for row in shown]
+    notes = columns_that_became_text(before, after)
+    if notes:
+        result["note"] = " ".join(notes)
+    return result
 
 
 def reading_note(read: ReadTable) -> str:
@@ -272,7 +273,8 @@ def reading_note(read: ReadTable) -> str:
 
 
 def _guess(read: ReadTable) -> str:
-    guess: str = number_text(read_number(read.guessed_number or "", read.table.decimal) or 0.0)
+    number = read_number(read.guessed_number or "", read.table.decimal)
+    guess: str = "text" if number is None else given_number_text(number)
     return guess
 
 
@@ -308,7 +310,13 @@ def _added_rows(table: Table, rows: Sequence[Sequence[Any]]) -> List[List[str]]:
 
 
 def _renamed_columns(table: Table, renames: Sequence[Dict[str, Any]]) -> Dict[int, str]:
-    return {column_index(rename.get("column"), table.headings): str(rename.get("new_name") or "") for rename in renames}
+    names: Dict[int, str] = {}
+    for rename in renames:
+        index = column_index(rename.get("column"), table.headings)
+        if index in names:
+            raise ValueError(f"column '{table.headings[index]}' is renamed twice")
+        names[index] = str(rename.get("new_name") or "")
+    return names
 
 
 def _rows_after(cells: Dict[Tuple[int, int], str], dropped: Any, row_count: int, added: int) -> List[int]:
@@ -323,7 +331,7 @@ def _cell(value: Any, table: Table) -> str:
     if value is None:
         return ""
     if isinstance(value, (int, float)) and not isinstance(value, bool):
-        value = number_text(float(value), table.decimal)
+        value = given_number_text(value, table.decimal)
     cell: str = clean_cell(value)
     return cell
 

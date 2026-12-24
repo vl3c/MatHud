@@ -10,8 +10,10 @@ from server.tool_search.scores import Scores
 _TOOLS = ("create_dataset", "read_dataset", "update_dataset", "compute_column")
 _DATASET_WORDS = frozenset({"dataset", "datasets", "csv", "spreadsheet"})
 _TABLE_RE = re.compile(r"\b(?:tables?|data\s*sets?|csv|spreadsheet|worksheet)\b")
-_PLACE_RE = re.compile(r"\b(?:rows?|columns?|cells?|entry|entries)\b")
-_DATA_RE = re.compile(r"\bdata\b|\bbmi\b")
+_PLACE_RE = re.compile(
+    r"\b(?:rows?|columns?|cells?|entry|entries)\b|\bfor\s+(?:each|every)\s+(?:person|student|patient|item|country)\b"
+)
+_DATA_RE = re.compile(r"\bdata\b")
 # "column 3 of the matrix", "a truth table", "a table of values of f", "6 people in a row", "round the table"
 _OTHER_TABLE_RE = re.compile(
     r"\bmatri(?:x|ces)\b|\brref\b|\becheloned?\b|\b(?:row|column)\s+(?:space|reduc\w+|rank|vectors?|operations?)\b"
