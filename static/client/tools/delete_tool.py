@@ -88,6 +88,7 @@ DELETABLE_CLASSES: Dict[str, Deletable] = {
     "Tree": Deletable("graph", "tree"),
     **{class_name: Deletable("plot", "plot") for class_name in PLOT_CLASS_NAMES},
     "Parameter": Deletable("parameter", "parameter"),
+    "Dataset": Deletable("dataset", "dataset"),
 }
 
 OBJECT_TYPES: Tuple[str, ...] = tuple(dict.fromkeys(entry.object_type for entry in DELETABLE_CLASSES.values()))
@@ -118,6 +119,8 @@ _TYPE_WORDS: Dict[str, str] = {
     "chart": "plot",
     "histogram": "plot",
     "slider": "parameter",
+    "table": "dataset",
+    "data": "dataset",
     "text": "label",
 }
 # What may stand between the end points of an edge: "AB", "A-B", "A->B"
@@ -205,11 +208,18 @@ def _named(managers: "DrawableManager", name: str, wanted_type: Optional[Wanted]
         if drawable.get_class_name() in DELETABLE_CLASSES and (wanted_type is None or wanted_type.fits(drawable))
     ]
     exact = [drawable for drawable in candidates if drawable.name == name or _is_segment_backwards(drawable, name)]
-    return exact or [drawable for drawable in candidates if _points_spell(drawable, name)]
+    return exact or [
+        drawable for drawable in candidates if _points_spell(drawable, name) or _is_dataset(drawable, name)
+    ]
 
 
 def _is_segment_backwards(drawable: Any, name: str) -> bool:
     return bool(drawable.get_class_name() == "Segment" and drawable.point2.name + drawable.point1.name == name)
+
+
+def _is_dataset(drawable: Any, name: str) -> bool:
+    """The dataset tools ignore case in names."""
+    return bool(drawable.get_class_name() == "Dataset" and drawable.name.casefold() == name.casefold())
 
 
 def _points_spell(drawable: Any, name: str) -> bool:
@@ -282,6 +292,7 @@ def _deleters(managers: "DrawableManager") -> Dict[str, Callable[[Any], Any]]:
         "graph": lambda graph: managers.graph_manager.delete_graph(graph.name),
         "plot": lambda plot: managers.statistics_manager.delete_plot(plot.name),
         "parameter": lambda parameter: managers.parameter_manager.delete_parameter(parameter.name),
+        "dataset": lambda dataset: managers.dataset_manager.delete_dataset(dataset.name),
     }
 
 

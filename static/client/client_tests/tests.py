@@ -140,6 +140,7 @@ from .test_parameters import (
     TestSetParameter,
     TestSliderPanel,
 )
+from .test_datasets import TestDatasets
 from .test_custom_regression import TestCustomRegression
 from .test_tangent_manager import (
     TestTangentToFunction,
@@ -745,6 +746,7 @@ class Tests:
             TestNamespaceOwner,
             TestAnimation,
             TestSliderPanel,
+            TestDatasets,
             TestCustomRegression,
             TestTangentToFunction,
             TestNormalToFunction,

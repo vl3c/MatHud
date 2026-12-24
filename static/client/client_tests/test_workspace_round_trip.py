@@ -15,6 +15,7 @@ from workspace.workspace_manager import WorkspaceManager
 # Every drawable bucket that a saved workspace can contain. Bars are derived from
 # plot composites and are intentionally not persisted.
 EXPECTED_DRAWABLE_KEYS: Tuple[str, ...] = (
+    "Datasets",
     "Parameters",
     "Points",
     "Segments",
@@ -234,6 +235,12 @@ def _build_parameters(c: Canvas) -> None:
     circle.regenerate_name(c.drawable_manager.drawables.names_in_use(exclude=circle))
 
 
+def _build_datasets(c: Canvas) -> None:
+    datasets = c.drawable_manager.dataset_manager
+    datasets.create_dataset("heights", 'name;height\nAnn;1,71\nBob;\nȘtefan "Ș";1,8')
+    datasets.compute_column("heights", "cm", "height*100")
+
+
 def _build_constructions(c: Canvas) -> None:
     c.create_polygon([(0, 0), (6, 0), (2, 4)], polygon_type="triangle", name="ABC", extra_graphics=False)
     constructions = c.drawable_manager.construction_manager
@@ -264,6 +271,7 @@ SCENES: Tuple[Tuple[str, Callable[[Canvas], None]], ...] = (
     ("plots", _build_plots),
     ("graphs", _build_graphs),
     ("parameters", _build_parameters),
+    ("datasets", _build_datasets),
     ("constructions", _build_constructions),
 )
 

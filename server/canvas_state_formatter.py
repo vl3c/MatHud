@@ -112,6 +112,8 @@ _RENDER_ONLY_FIELDS = frozenset(
         "preexisting_points",
         "preexisting_edges",
         "edge_label_records",
+        # A dataset's rows; its "summary" is shown
+        "table",
     }
 )
 
@@ -416,6 +418,69 @@ def _render_parameter(scene: _Scene, item: JsonDict) -> str:
             f"to {format_number(animation.get('end'))} over {format_number(animation.get('duration'))} s"
         )
     return line + _extras_suffix(args, {"value", "min", "max", "step", "animation", "color"})
+
+
+# A dataset with more columns than this is shown by their names; read_dataset and
+# get_current_canvas_state give the rest.
+_MAX_COLUMNS_WITH_FIGURES = 15
+
+
+def _render_dataset(scene: _Scene, item: JsonDict) -> str:
+    """'heights = Dataset(120 rows; sex text F 60, M 60; weight 45..110 mean 70.2, 2 missing; edit 3)'.
+
+    Only the summary is shown (static/client/chat/prompt_canvas_state.py), never a whole table.
+    """
+    args = _args(item)
+    summary = args.get("summary")
+    if not isinstance(summary, dict):
+        return f"{item.get('name', '?')} = Dataset(read it with read_dataset)"
+    columns = [column for column in summary.get("columns") or [] if isinstance(column, dict)]
+    parts = [f"{summary.get('rows')} row{'' if summary.get('rows') == 1 else 's'}"]
+    if len(columns) > _MAX_COLUMNS_WITH_FIGURES:
+        parts.append(f"{len(columns)} columns: " + ", ".join(_column_name(column) for column in columns))
+    else:
+        parts.extend(_column_text(column) for column in columns)
+    if args.get("revision"):
+        parts.append(f"edit {args['revision']}")
+    text = f"{item.get('name', '?')} = Dataset({'; '.join(parts)})"
+    if isinstance(summary.get("cells"), list):
+        text += "  rows: " + " | ".join(", ".join(_cell_text(cell) for cell in row) for row in summary["cells"])
+    return text
+
+
+def _column_name(column: Mapping[str, Any]) -> str:
+    name = str(column.get("name", "?"))
+    return name if name.replace("_", "a").isalnum() else json.dumps(name, ensure_ascii=False)
+
+
+def _column_text(column: Mapping[str, Any]) -> str:
+    text = _column_name(column)
+    if column.get("kind") == "number":
+        text += f" {_figure(column.get('min'), 12)}..{_figure(column.get('max'), 12)}"
+        text += f" mean {_figure(column.get('mean'))}"
+    elif isinstance(column.get("categories"), dict):
+        counts = (f"{_cell_text(category)} {count}" for category, count in column["categories"].items())
+        text += f" text {', '.join(counts)}"
+    elif column.get("distinct"):
+        text += f" text, {column['distinct']} different"
+    else:
+        text += " empty"
+    return f"{text}, {column['missing']} missing" if column.get("missing") else text
+
+
+def _figure(value: Any, digits: int = SIGNIFICANT_DIGITS) -> str:
+    """A column's figure; unlike a coordinate, 6e-11 is not 0."""
+    if isinstance(value, float) and 0 < abs(value) < 1e-6:
+        return f"{value:.{digits}g}"
+    return format_number(value, digits)
+
+
+def _cell_text(cell: Any) -> str:
+    if cell is None:
+        return "-"
+    if not isinstance(cell, str):
+        return format_number(cell)
+    return json.dumps(cell, ensure_ascii=False) if cell == "-" or any(sign in cell for sign in ',;|"') else cell
 
 
 def _definition_suffix(args: Mapping[str, Any], keys: Sequence[Tuple[str, str]]) -> str:
@@ -1316,6 +1381,7 @@ class _BucketSpec:
 
 # Output order: dependencies before the objects that reference them.
 _BUCKET_SPECS: Tuple[_BucketSpec, ...] = (
+    _BucketSpec("Datasets", "datasets", _render_dataset),
     _BucketSpec("Parameters", "parameters", _render_parameter),
     _BucketSpec("Points", "points", _render_point),
     _BucketSpec("Segments", "segments", _render_segment),
@@ -1370,7 +1436,7 @@ _TRUNCATION_TIERS: Tuple[Tuple[str, ...], ...] = (
     ("text labels", "computations", "other objects"),
     ("points", "segments", "vectors", "angles", "constructions"),
     ("shaded areas", "plots", "circles and arcs"),
-    ("polygons", "functions", "graphs", "parameters"),
+    ("polygons", "functions", "graphs", "parameters", "datasets"),
 )
 # Steps of the kept-fraction search per tier.
 _FRACTION_SEARCH_STEPS = 10

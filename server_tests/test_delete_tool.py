@@ -95,6 +95,7 @@ def _scenes() -> Dict[str, Callable[[Canvas], Any]]:
         "graph": lambda c: _graph(c, "G", ["A", "B"]),
         "plot": lambda c: managers(c).statistics_manager.plot_bars(name="S", values=[1, 2], labels_below=["a", "b"]),
         "parameter": lambda c: managers(c).parameter_manager.set_parameter("k", 2),
+        "dataset": lambda c: managers(c).dataset_manager.create_dataset("d", "x,y\n1,2"),
     }
 
 

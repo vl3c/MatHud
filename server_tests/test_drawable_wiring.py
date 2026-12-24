@@ -51,7 +51,7 @@ DRAWN_BY_PARTS = {
 }
 # Drawables never drawn on the canvas: parameters are shown by the slider panel, and a
 # construction is only the record of how other objects were placed.
-NOT_DRAWN = {"Parameters", "Constructions"}
+NOT_DRAWN = {"Parameters", "Constructions", "Datasets"}
 
 
 def _drawable_buckets() -> Set[str]:
