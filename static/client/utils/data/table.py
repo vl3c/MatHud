@@ -40,7 +40,8 @@ class Column:
         self._figures: Dict[str, Dict[str, Any]] = {}
 
     def renamed(self, heading: str) -> "Column":
-        column = Column(heading, self.cells)
+        column = Column(heading, ())
+        column.cells = self.cells  # the very tuple, by which a renamed column is known
         column._numbers = self._numbers
         return column
 
@@ -121,6 +122,8 @@ class Table:
             raise ValueError("the columns of a table must have the same number of rows")
         check_size(self.row_count, len(self.columns))
         self._text: Optional[str] = None
+        # Whether what was drawn from the table is out of date (column_values.DataSource)
+        self.comparisons: Dict[str, bool] = {}
 
     # ------------------------------------------------------------------
     # As text

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import operator
 import re
-from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
+from typing import Any, Callable, Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 from utils.data.cell_numbers import POINT, is_code, read_number
 from utils.data.name_match import column_index, listed, match_name, match_value
@@ -50,17 +50,25 @@ def rows_where(table: Table, where: str) -> List[int]:
     Raises:
         ValueError: The text is not such conditions, or names a column or category that is not there
     """
-    rows = list(range(table.row_count))
-    if not rows:
+    if not table.row_count:
         return []
-    table = _with_row_numbers(table, where)
-    for condition in read_conditions(where, table.headings):
+    table = with_row_numbers(table, where)
+    return matching_rows(table, read_conditions(where, table.headings))
+
+
+def matching_rows(table: Table, conditions: Sequence[Condition]) -> List[int]:
+    """
+    Raises:
+        ValueError: A condition names a category that is not there, or cannot be compared
+    """
+    rows = list(range(table.row_count))
+    for condition in conditions if rows else ():
         fits = _test_of(table, condition)
         rows = [row for row in rows if fits(row)]
     return rows
 
 
-def _with_row_numbers(table: Table, where: str) -> Table:
+def with_row_numbers(table: Table, where: str) -> Table:
     """The table with a column of row numbers when the text may name it and no column is called so."""
     if (
         "row" not in where.lower()
