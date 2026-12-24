@@ -28,6 +28,9 @@ if TYPE_CHECKING:
 # The most a coordinate of a point named in the call may change by rounding, as a part of it.
 MOST_ROUNDING = 0.02
 
+# The most a coordinate given as 0 may really be, as a part of the point's distance from the origin.
+MOST_ROUNDING_TO_ZERO = 2e-5
+
 # The canvas text gives the model this many significant digits (server/canvas_state_formatter.py).
 PRINTED_DIGITS = 6
 
@@ -98,9 +101,19 @@ def _find_point(candidates: List[Any], x: float, y: float, names: List[str]) -> 
     if here:
         return FoundPoint(here[0], False)
     for point in named:
-        if is_rounded_to(point.x, x) and is_rounded_to(point.y, y):
+        if _is_nearly_at(point, x, y):
             return FoundPoint(point, True)
     return FoundPoint(_nearest([point for point in candidates if is_printed_at(point, x, y)], x, y), False)
+
+
+def _is_nearly_at(point: Any, x: float, y: float) -> bool:
+    """Whether the coordinates are the point's, rounded. A 0 may stand for what is tiny beside its other
+    coordinate: a point at angle 3.1416 of a circle is not quite on the axis."""
+    tiny = MOST_ROUNDING_TO_ZERO * math.hypot(point.x, point.y)
+    return all(
+        is_rounded_to(value, given) or (given == 0 and abs(value) <= tiny)
+        for value, given in ((point.x, x), (point.y, y))
+    )
 
 
 def points_at(points: Iterable[Any], x: float, y: float) -> List[Any]:
