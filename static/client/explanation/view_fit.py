@@ -22,6 +22,8 @@ View = Tuple[float, float, float]  # scale factor and offset of a CoordinateMapp
 
 # Pixels kept free around what a new view shows, for names and marks
 _MARGIN = 40.0
+# ...and on the right, where the names of points are written with their coordinates
+_NAME_ROOM = 90.0
 # What is in focus is too small to see when all of it lies within this many pixels
 _TOO_SMALL = 40.0
 _CURVE_SAMPLES = 64
@@ -67,6 +69,7 @@ def needs_of(drawables: Iterable[Any], parts_of: Callable[[Any], List[Any]], x_r
             needs.curves.append((_path_points(drawable), _TRACED_SHARE))
         else:
             corners = _finite(extent_points_of(drawable, class_name, _CURVE_SAMPLES))
+            corners = corners or _finite(getattr(drawable, "points", None) or [])  # an area given by an expression
             needs.points.extend(corners)
             if not corners:
                 waiting.extend(parts_of(drawable))
@@ -81,7 +84,7 @@ def fitted_view(needs: Needs, mapper: Any, bottom_inset: float = 0.0) -> Optiona
     large or too small.
     """
     width, height = float(mapper.canvas_width), float(mapper.canvas_height) - bottom_inset
-    if width <= 2 * _MARGIN or height <= 2 * _MARGIN:
+    if width <= _MARGIN + _NAME_ROOM or height <= 2 * _MARGIN:
         return None
     sight: Box = (0.0, 0.0, width, height)
     wanted = list(needs.points)
@@ -96,7 +99,7 @@ def fitted_view(needs: Needs, mapper: Any, bottom_inset: float = 0.0) -> Optiona
             is_all_shown = False
     if not wanted or (is_all_shown and not _is_too_small(wanted + in_sight, mapper)):
         return None
-    room: Box = (_MARGIN, _MARGIN, width - _MARGIN, height - _MARGIN)
+    room: Box = (_MARGIN, _MARGIN, width - _NAME_ROOM, height - _MARGIN)
     return _view_of(wanted + in_sight, mapper, room)
 
 

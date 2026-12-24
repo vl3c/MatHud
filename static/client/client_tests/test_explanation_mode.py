@@ -6,9 +6,11 @@ import json
 import unittest
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from browser import document, html
+from browser import document, html, window
 
+from expressions import compiled_expression
 from explanation.explanation import Explanation, Step
+from explanation import stage as stage_module
 from explanation.explanation_mode import DRAWING_CHANGED, ExplanationMode
 from rendering.canvas2d_renderer import Canvas2DRenderer
 from testing.scenario_hooks import explanation_status, run_explanation_command
@@ -122,10 +124,15 @@ class _ExplanationTestCase(unittest.TestCase):
             "view": (mapper.scale_factor, mapper.offset.x, mapper.offset.y),
             "grid": self.canvas.coordinate_system_manager.get_state(),
             "names": json.dumps(names, default=str),
-            "sliders": self.slider_values(),
+            "sliders": (self.slider_values(), compiled_expression.parameter_values()),
+            "dependencies": self._dependencies(),
             "order": [id(drawable) for drawable in self.canvas.get_drawables()],
             "pixels": self.pixels(),
         }
+
+    def _dependencies(self) -> Dict[int, List[int]]:
+        children = self.canvas.drawable_manager.dependency_manager._children
+        return {parent: sorted(those) for parent, those in children.items()}
 
     def assert_same(self, before: Dict[str, Any], when: str) -> None:
         after = self.everything()
@@ -171,20 +178,22 @@ class TestExplanationLeavesTheCanvasAlone(_ExplanationTestCase):
         self.assertIn("D", self.names())
 
     def test_zooming_right_after_closing(self) -> None:
-        self.run_tools(SCENES["implicit curves"])
+        """While the wheel turns, a curve's last plot is stretched: it must be the canvas's, not the stage's."""
+        self.run_tools(SCENES["implicit curves"] + [("create_point", {"x": 300, "y": 0, "name": "D"})])
+        mapper = self.canvas.coordinate_mapper
+        before = mapper.scale_factor
+        curve = next(name for name in self.names() if name != "D")
         zoomed = []
         for is_explained in (False, True):
+            self.canvas.draw(True)
             if is_explained:
-                self.mode.open(Explanation("t", (Step(), Step(focus=(self.names()[0],)))))
-                self.mode.next()
+                self.mode.open(Explanation("t", (Step(focus=(curve, "D")),)))
+                self.assertNotEqual(self.mode._stage.mapper.offset.x, mapper.offset.x)
                 self.mode.close()
-            mapper = self.canvas.coordinate_mapper
-            before = mapper.scale_factor
-            mapper.scale_factor = before * 1.3
+            mapper.scale_factor, mapper.zoom_in_progress = before * 1.3, True
             self.canvas.draw(True)
             zoomed.append(self.pixels())
-            mapper.scale_factor = before
-            self.canvas.draw(True)
+            mapper.scale_factor, mapper.zoom_in_progress = before, False
         self.assertTrue(zoomed[0] == zoomed[1], "the zoomed picture depends on the explanation before it")
 
     def _explain_and_compare(self, scene: str) -> None:
@@ -358,6 +367,28 @@ class TestExplanationMode(_ExplanationTestCase):
         self._assert_in_sight(-4, -2)
         self.assertEqual(self.everything()["view"], canvas_view)
 
+    def test_a_step_looks_the_same_whatever_came_before(self) -> None:
+        self.run_tools([("create_segment", {"x1": 300, "y1": 0, "x2": 900, "y2": 150, "name": "DE"})])
+        self.open(Step(), Step(focus=("DE",)), Step(focus=("ABC",)), Step())
+        stage = self.mode._stage
+        first = (self._view(), self.layer("back").toDataURL(), self.layer("front").toDataURL())
+        self.mode.next()
+        far = self._view()
+        self.assertLess(far[0], first[0][0])
+        pixels_between_lines = stage._cartesian.current_tick_spacing * stage.mapper.scale_factor
+        self.assertTrue(20 < pixels_between_lines < 100, f"grid lines are {pixels_between_lines} pixels apart")
+        self.mode.next()
+        self.assertEqual(self._view(), first[0])
+        self.mode.next()
+        last = (self._view(), self.layer("back").toDataURL(), self.layer("front").toDataURL())
+        self.assertTrue(first == last, "both steps show everything")
+        self.mode.go_to(1)
+        self.assertEqual(self._view(), far)
+
+    def _view(self) -> Tuple[float, float, float]:
+        mapper = self.mode._stage.mapper
+        return mapper.scale_factor, mapper.offset.x, mapper.offset.y
+
     def _assert_in_sight(self, x: float, y: float) -> None:
         px, py = self.mode._stage.mapper.math_to_screen(x, y)
         self.assertTrue(0 < px < SIZE and 0 < py < SIZE, f"({x}, {y}) is at ({px}, {py})")
@@ -374,6 +405,17 @@ class TestExplanationMode(_ExplanationTestCase):
         self.assertIsNone(self.stage())
         self.assertIsNone(self.panel.element.getAttribute("inert"))
 
+    def test_a_stage_that_cannot_be_built_does_not_stay(self) -> None:
+        original = stage_module.PolarGrid
+        stage_module.PolarGrid = _failing
+        try:
+            with self.assertRaises(ValueError):
+                self.open()
+        finally:
+            stage_module.PolarGrid = original
+        self.assertIsNone(self.stage())
+        self.assertFalse(self.mode.is_on)
+
     def test_the_test_hook(self) -> None:
         steps = [{"focus": ["ABC"]}, {"hide": ["f"]}]
         run_explanation_command(self.mode, {"open": {"title": "t", "steps": steps}, "go_to": 1})
@@ -386,6 +428,10 @@ class TestExplanationMode(_ExplanationTestCase):
         self.assertTrue(self.mode.is_on)
         run_explanation_command(self.mode, {"close": True})
         self.assertFalse(explanation_status(self.mode)["open"])
+
+
+def _failing(mapper: Any) -> Any:
+    raise ValueError("no grid")
 
 
 class TestExplanationAndSliders(_ExplanationTestCase):
@@ -409,16 +455,35 @@ class TestExplanationAndSliders(_ExplanationTestCase):
         return None if panel is None else " ".join(str(panel.textContent).split())
 
     def test_a_running_slider_does_not_close_it(self) -> None:
-        self.mode.open(Explanation("t", (Step(), Step())))
-        shown = self.layer("back").toDataURL()
         self.parameters.animator = _RunningAnimator()
+        self.mode.open(Explanation("t", (Step(), Step())))
+        shown = self.layer("front").toDataURL()
         self.parameters.set_parameter("a", value=3)
         self.canvas.draw()
         self.run_due_checks()
         self.assertTrue(self.mode.is_on)
         self.mode.next()
-        self.assertTrue(shown == self.layer("back").toDataURL(), "the explanation keeps the values it opened with")
+        self.assertTrue(shown == self.layer("front").toDataURL(), "the explanation keeps the values it opened with")
+        self.assertEqual(compiled_expression.parameter_values(), {"a": 3.0}, "read by the canvas")
         self.assertEqual(self.slider_values(), {"a": 3.0})
+
+    def test_a_slider_held_while_it_opens_stays_where_it_is(self) -> None:
+        slider = self.panel.element.querySelector(".parameter-slider")
+        self._drag(slider, "2.3")
+        self.mode.open(Explanation("t", (Step(),)))
+        depth = len(self.canvas.undo_redo_manager.undo_stack)
+        self._drag(slider, "3.0")
+        self.assertEqual(self.slider_values(), {"a": 2.3})
+        self.assertEqual(slider.value, "2.3")
+        self.assertEqual(len(self.canvas.undo_redo_manager.undo_stack), depth)
+        self.mode.close()
+        self._drag(slider, "3.0")
+        self.assertEqual(self.slider_values(), {"a": 3.0})
+
+    @staticmethod
+    def _drag(slider: Any, value: str) -> None:
+        slider.value = value
+        slider.dispatchEvent(window.Event.new("input"))
 
     def test_a_moved_slider_closes_it(self) -> None:
         self.mode.open(Explanation("t", (Step(),)))

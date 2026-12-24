@@ -20,7 +20,7 @@ from browser import document, html
 
 from drawables.position import Position
 from explanation.scene_copy import SceneCopy, SplitScene
-from explanation.view_fit import fitted_view, needs_of
+from explanation.view_fit import View, fitted_view, needs_of
 from managers.trial_figure import as_namespace
 from rendering.canvas2d_renderer import Canvas2DRenderer
 from rendering.helpers.shared_label_layout import SharedLabelLayout
@@ -58,13 +58,17 @@ class Stage:
         self.element = html.DIV(id=STAGE_ID, Class="explanation-stage")
         parent = container if container is not None else document["math-container"]
         parent <= self.element
-        for event in _STOPPED_EVENTS:
-            self.element.bind(event, self._stop_event)
-        self._layout = SharedLabelLayout()
-        self._back = self._create_layer("explanation-back")
-        self._front = self._create_layer("explanation-front")
-        self._show_sliders()
-        self._copy_view(canvas)
+        try:
+            for event in _STOPPED_EVENTS:
+                self.element.bind(event, self._stop_event)
+            self._layout = SharedLabelLayout()
+            self._back = self._create_layer("explanation-back")
+            self._front = self._create_layer("explanation-front")
+            self._show_sliders()
+            self._copy_view(canvas)
+        except Exception:
+            self.remove()  # half a stage would cover the canvas for good
+            raise
 
     def show(self, split: SplitScene) -> None:
         """Draw a step, in a view that shows what it is about."""
@@ -116,26 +120,36 @@ class Stage:
         self.mapper.offset = Position(shown.offset.x, shown.offset.y)
         grids = canvas.coordinate_system_manager
         self._is_cartesian = bool(grids.is_cartesian())
+        self._start_view = (shown.scale_factor, shown.offset.x, shown.offset.y)
         self._cartesian = Cartesian2Axis(self.mapper)
         self._cartesian.visible = grids.cartesian_grid.visible
-        self._cartesian.current_tick_spacing = grids.cartesian_grid.current_tick_spacing
         self._polar = PolarGrid(self.mapper)
         self._polar.visible = grids.polar_grid.visible
-        self._polar.current_radial_spacing = grids.polar_grid.current_radial_spacing
+        self._start_spacings = (grids.cartesian_grid.current_tick_spacing, grids.polar_grid.current_radial_spacing)
+        self._set_view(self._start_view)
 
     # ------------------- Drawing -------------------
 
     def _fit_view(self, split: SplitScene) -> None:
+        """Start from the first view, so that a step looks the same whatever was shown before it."""
+        self._set_view(self._start_view)
         bounds = self.mapper.get_visible_bounds()
         with as_namespace(self._scene):
             needs = needs_of(split.named, self._scene.parts_of, (bounds["left"], bounds["right"]))
         view = fitted_view(needs, self.mapper)
-        if view is None:
-            return
+        if view is not None:
+            self._set_view(view)
+
+    def _set_view(self, view: View) -> None:
+        """Zoom and pan, with grid spacings that fit; those of the start view are the canvas's own."""
+        is_zoomed = view[0] != self._start_view[0]
         self.mapper.scale_factor = view[0]
         self.mapper.offset = Position(view[1], view[2])
-        self._cartesian._invalidate_cache_on_zoom()
-        self._polar._invalidate_cache_on_zoom()
+        self._cartesian.current_tick_spacing, self._polar.current_radial_spacing = self._start_spacings
+        if is_zoomed:
+            for grid in (self._cartesian, self._polar):
+                grid.reset()  # one step from the default finds the spacing for a zoom of any size
+                grid._invalidate_cache_on_zoom()
 
     def _draw(self, split: SplitScene) -> None:
         """Draw all layers. The expressions of the copies read the slider values of the copy."""

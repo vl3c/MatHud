@@ -17,10 +17,12 @@ from drawables.parameter import format_value
 from explanation.explanation import Step
 from managers.drawable_dependency_manager import parts_of
 from managers.plot_kinds import parts_of_plot, plot_kind
+from view.content_extent import POLYGON_CLASSES
 
 if TYPE_CHECKING:
     from managers.drawable_manager import DrawableManager
 
+GRAPH_CLASSES = ("Graph", "DirectedGraph", "UndirectedGraph", "Tree")
 # Kept with the drawing, but nothing to see
 _NEVER_DRAWN = ("Construction", "Dataset", "Parameter")
 
@@ -104,15 +106,25 @@ class SceneCopy:
         return list(found.values())
 
     def _hidden_with(self, named: List[Any], bright: Set[int]) -> Set[int]:
-        """The ids of the named objects and of their parts, except parts that something still shown needs."""
-        if not named:
-            return set()
-        always = {id(drawable) for drawable in named}
-        hidden = {id(part) for part in self._with_parts(named) if id(part) not in bright} | always
-        needs = [(id(drawable), {id(part) for part in self.parts_of(drawable)}) for drawable in self.drawables]
-        while True:
-            still_needed = {part for user, parts in needs if user not in hidden for part in parts}
-            fewer = always | (hidden - still_needed)
-            if len(fewer) == len(hidden):
-                return hidden
-            hidden = fewer
+        """The ids of the named objects, and of what a figure or plot among them is made of.
+
+        What something still shown is drawn through stays, and so does what is in focus.
+        """
+        hidden = {id(drawable) for drawable in named}
+        made_of = {id(part): part for owner in named if _is_made_of_parts(owner) for part in self._with_parts([owner])}
+        for angle in self.drawables:
+            if angle.get_class_name() == "Angle" and id(angle.segment1) in made_of and id(angle.segment2) in made_of:
+                made_of[id(angle)] = angle  # a corner of the figure, with nothing left to mark
+        parts = made_of.keys() - hidden - bright
+        shown = [drawable for drawable in self.drawables if id(drawable) not in hidden and id(drawable) not in parts]
+        still_needed = {id(part) for part in self._with_parts(shown)}
+        return hidden | (parts - still_needed)
+
+
+def _is_made_of_parts(drawable: Any) -> bool:
+    """Whether an object is only its parts: without them, nothing of it is left to see.
+
+    A shaded area, an angle or a segment is drawn by itself, and stands on objects that count on their own.
+    """
+    class_name = drawable.get_class_name()
+    return class_name in POLYGON_CLASSES or class_name in GRAPH_CLASSES or plot_kind(class_name) is not None
