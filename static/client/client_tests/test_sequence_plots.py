@@ -19,7 +19,7 @@ from tools.function_registry import FunctionRegistry
 from tools.process_function_calls import ProcessFunctionCalls
 from rendering import shared_drawable_renderers as shared
 from rendering.cached_render_plan import build_plan_for_drawable, has_plan_helper
-from testing.scenario_hooks import content_extent
+from view.content_extent import content_extent
 from utils.calculus.sequences import parse_iteration_function, parse_sequence, sequence_terms
 from workspace.workspace_manager import WorkspaceManager
 
