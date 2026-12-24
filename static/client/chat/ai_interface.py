@@ -46,7 +46,7 @@ from chat.tool_call_log_manager import ToolCallLogManager
 from chat.message_menu_manager import MessageMenuManager
 from chat.image_attachment_manager import ImageAttachmentManager
 from chat.canvas_snapshot import CanvasSnapshotter
-from chat.prompt_canvas_state import with_view_info
+from chat.prompt_canvas_state import with_dataset_summaries, with_view_info
 from chat.slash_command_handler import SlashCommandHandler
 from chat.command_autocomplete import CommandAutocomplete
 from chat.tts_ui_manager import TTSUIManager
@@ -243,7 +243,7 @@ class AIInterface:
     def compare_canvas_state(self) -> None:
         """Send current canvas state to debug endpoint and log full-vs-summary output."""
         try:
-            payload = json.dumps({"canvas_state": self.canvas.get_canvas_state()})
+            payload = json.dumps({"canvas_state": self._canvas_state_for_model()})
             req = ajax.ajax(timeout=20000)
             req.bind("complete", self._on_compare_canvas_state_complete)
             req.bind("error", self._on_compare_canvas_state_error)
@@ -524,7 +524,7 @@ class AIInterface:
         """
         if getattr(self, "is_processing", False):
             self._open_turn_undo_group()
-        state_before = self.canvas.get_canvas_state()
+        state_before = self._canvas_state_for_model()
         t0 = window.performance.now()
         traced_calls: list[Dict[str, Any]] = []
         in_group = getattr(self, "_turn_undo_group_open", False)
@@ -543,13 +543,13 @@ class AIInterface:
             if in_group:
                 self._undo_manager_call("note_batch_view")
             try:
-                self._store_batch_trace(state_before, self.canvas.get_canvas_state(), traced_calls, t0)
+                self._store_batch_trace(state_before, self._canvas_state_for_model(), traced_calls, t0)
             except Exception:
                 pass
             raise
         if in_group:
             self._undo_manager_call("note_batch_view")
-        state_after = self.canvas.get_canvas_state()
+        state_after = self._canvas_state_for_model()
         trace = self._store_batch_trace(state_before, state_after, traced_calls, t0)
         return {
             "call_results": call_results,
@@ -558,6 +558,11 @@ class AIInterface:
             "state_after": state_after,
             "trace": trace,
         }
+
+    def _canvas_state_for_model(self) -> Dict[str, Any]:
+        """The canvas state for prompts and traces: datasets by their figures, not their tables."""
+        state = self.canvas.get_canvas_state()
+        return cast(Dict[str, Any], with_dataset_summaries(state, self.canvas.get_drawables_by_class_name("Dataset")))
 
     def _store_batch_trace(
         self,
@@ -1066,7 +1071,7 @@ class AIInterface:
             return
         self._turn_requests_sent += 1
         if canvas_state is None:
-            canvas_state = self.canvas.get_canvas_state()
+            canvas_state = self._canvas_state_for_model()
         # After a tool batch: the canvas size and the boxes of the curves the batch drew, for the
         # view note; a copy, so traces keep the plain state. Measuring is optional: the prompt
         # goes out without it if anything fails.
