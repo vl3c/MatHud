@@ -15,7 +15,7 @@ from server.collapsing_log import CollapsingLog
 from server.openai_api_base import OpenAIAPIBase
 from server.responses_input import responses_input, responses_tools
 from server.replies.responses_stream_reader import ResponsesStreamReader
-from server.replies.stream_events import StreamEvent, close_stream
+from server.replies.stream_events import StreamEvent, close_stream, provider_error_text
 from server.replies.streamed_reply import ReplyOutcome, StreamedReply
 
 # Use the shared MatHud logger for file logging
@@ -112,7 +112,7 @@ class OpenAIResponsesAPI(OpenAIAPIBase):
                 return self.client.responses.create(**base_kwargs)
             except Exception as exc:
                 last_exc = exc
-                error_text = str(exc).lower()
+                error_text = provider_error_text(exc).lower()
 
                 is_reasoning_param_error = (
                     ("reasoning.summary" in error_text)

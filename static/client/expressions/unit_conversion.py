@@ -60,7 +60,7 @@ def convert(value: Union[int, float], from_unit: str, to_unit: str) -> str:
         result = window.math.evaluate(f"{value} {source} to {target}")
         return str(window.math.format(result, _PRECISION))
     except Exception as e:
-        return f"Error: {e} {getattr(e, 'message', str(e))}"
+        return f"Error: {e}"
 
 
 def _define_new_units() -> None:

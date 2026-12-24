@@ -34,6 +34,15 @@ class ProviderReportedError(RuntimeError):
         self.code = code
 
 
+def provider_error_text(exc: BaseException) -> str:
+    """The error with the body of the provider's answer, which names the rejected parameter and the code.
+
+    Since openai 3.76 the text of an SDK error holds only the message.
+    """
+    body = getattr(exc, "body", None)
+    return f"{exc} {body}" if body else str(exc)
+
+
 def stream_error_user_message(exc: BaseException, default: str) -> str:
     """Return the user-facing message for a streaming failure.
 

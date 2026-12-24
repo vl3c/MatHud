@@ -116,7 +116,8 @@ class LinearAlgebraUtils:
         if LinearAlgebraUtils._PERCENT_THEN_SIGN.search(expression):
             raise ValueError(
                 "% before + or - can be a percentage or a remainder; "
-                "write (20%) + 3 for the percentage or 20 % (-3) for the remainder"
+                "write (20%) + 3 or, for 20% more than 100, (100 + 20%) + 3 for the percentage, "
+                "and 20 % (-3) for the remainder"
             )
 
     @staticmethod

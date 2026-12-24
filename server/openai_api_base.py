@@ -26,7 +26,7 @@ from server.conversation.user_message import UserMessageBuilder
 from server.env_config import get_api_key
 from server.functions_definitions import FunctionDefinition
 from server.response_metrics import ResponseMetrics, ResponseMetricsTracker, tool_call_argument_text
-from server.replies.stream_events import StreamEvent, stream_error_user_message
+from server.replies.stream_events import StreamEvent, provider_error_text, stream_error_user_message
 from server.replies.streamed_reply import ReplyOutcome, StreamedReply
 from server.replies.tool_calls import ToolCall, assistant_message, tool_calls_for_client
 from server.workspace_chat import HistoryTurn
@@ -261,7 +261,7 @@ class OpenAIAPIBase:
             choice = self._choice_of(response)
         except Exception as exc:
             self._log_error(f"Error during API call: {exc}")
-            self._finish_response_metrics(metrics, "error", 0, error=str(exc))
+            self._finish_response_metrics(metrics, "error", 0, error=provider_error_text(exc))
             self._after_failed_request(exc, claimed)
             return self._create_error_response(stream_error_user_message(exc, REQUEST_FAILED_MESSAGE))
 
@@ -389,7 +389,7 @@ class OpenAIAPIBase:
             "ai_message": message,
             "ai_tool_calls": [],
             "finish_reason": "error",
-            "metrics": dict(self._finish_response_metrics(reply.metrics, "error", 0, error=str(exc))),
+            "metrics": dict(self._finish_response_metrics(reply.metrics, "error", 0, error=provider_error_text(exc))),
         }
 
     def _log_error(self, text: str) -> None:
