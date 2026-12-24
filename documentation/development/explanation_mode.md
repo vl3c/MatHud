@@ -1,6 +1,6 @@
 # Explanation mode: design and plan
 
-Status: designed on 2026-12-24 and being built; section 8 is the build plan. The stage (part 1) is built, but nothing opens it yet except a test hook. Revised after a technical and a UX review, and checked by a prototype in the real app. It covers items 4 (highlight) and 8 (walkthrough) of Roadmap A3. Item 7 (lasting style and visibility) stays open: here objects are only faded or hidden on a copy.
+Status: designed on 2026-12-24 and being built; section 8 is the build plan. Parts 1 and 2 are built: ask "show me why", or press Show me under an answer. Checked statements, temporary curves, Explain again and Play with reading aloud are still to come, and what the text says about them is the plan. Revised after a technical and a UX review, and checked by a prototype in the real app. It covers items 4 (highlight) and 8 (walkthrough) of Roadmap A3. Item 7 (lasting style and visibility) stays open: here objects are only faded or hidden on a copy.
 
 ## 1. What it is for
 
@@ -19,7 +19,7 @@ MatHud can build and compute, but it can't show *why* a result is true. In expla
 
 ## 2. How it feels
 
-Example: a circle with diameter AB and a point C on it. The user asks "why is the angle at C 90°?", reads the short answer in the chat and presses Show me, or asks "show me why the angle at C is 90°" straight away. Step 3, from the prototype (whose bar has no Original button yet, and which zoomed in more than the design does):
+Example: a circle with diameter AB and a point C on it. The user asks "why is the angle at C 90°?", reads the short answer in the chat and presses Show me, or asks "show me why the angle at C is 90°" straight away. Step 3:
 
 ![Step 3: the circle is faded, the two smaller triangles are tinted and their equal angles marked, and a bar holds the sentence and the buttons](explanation_mode_step.png)
 
@@ -29,9 +29,9 @@ Example: a circle with diameter AB and a point C on it. The user asks "why is th
 4. *"The angles of the big triangle add up to 180°, so 2α + 2β = 180°."*
 5. *"So α + β, the angle at C, is 90°."* The app measures the angle and draws the square corner.
 
-**The bar:** the sentence, then Back, Next, Play, clickable dots for the steps, Original, Close.
+**The bar:** the sentence, then Back, Next, Play (part 5), clickable dots for the steps, Original, Close.
 - It has one height for all steps of an explanation, at most a third of the canvas, so the view does not shift from step to step. On a narrow canvas the buttons become icons.
-- Opening puts the keyboard focus on the bar if the chat box is empty. Left and right arrows step; **Esc is Original**, the quickest way back. Space has no meaning of its own, since it presses the focused button.
+- Opening puts the keyboard focus on Next if the chat box is empty, so Enter and Space go on. Left and right arrows step; **Esc is Original**, the quickest way back. The keys work wherever the focus is, but not while somebody writes in a field. Space has no meaning of its own, since it presses the focused button.
 - At the last step Next is disabled and Play starts again. Next during Play pauses it.
 - A thin coloured frame around the canvas shows that the mode is on.
 
@@ -57,6 +57,7 @@ Example: a circle with diameter AB and a point C on it. The user asks "why is th
 
     #explanation-stage (opaque white, z-index 22, above the slider panel's 20)
       back    Canvas2DRenderer: grid and faded objects; the element's opacity is about 0.2
+      highlights  thick outlines of the objects that marks point out
       front   Canvas2DRenderer: objects in focus
       marks   arrows, labels, helper lines
       bar     sentence and buttons
@@ -96,7 +97,7 @@ One call, so small models can use it. The description asks for 3 to 5 steps that
 
 | Step field | Meaning |
 |---|---|
-| `say` | One or two sentences, at most 160 characters. Shown and read aloud. No LaTeX. |
+| `say` | One or two sentences. Shown, and later read aloud. No LaTeX; `x^2` and `sqrt(` become x² and √(. The model is told at most 160 characters; more than 220 are refused, since it can't count and a refusal costs seconds. |
 | `formula` | LaTeX shown larger in the bar, or null. Not read aloud. |
 | `focus` | Names of objects that stay bright. Null: everything. |
 | `hide` | Names of objects left out in this step, or null. A figure or a plot takes its sides, corners or bars along, unless something still shown needs them; an area, an angle or a segment leaves what it stands on. |
@@ -107,27 +108,28 @@ A mark is `{type, at, text, color}`, all in one shape:
 
 | `type` | `at` | Draws |
 |---|---|---|
-| `highlight` | object names | a thick coloured outline; a ring around a point |
+| `highlight` | object names or places | a thick coloured outline; a ring around a point or a place |
 | `arrow` | one place, or from and to | an arrow, with `text` at its tail |
-| `label` | one place | `text` |
+| `label` | one place | `text`; beside a dot when a line, a curve or a point is drawn there, so that it does not cover what it is about |
 | `line` | two places | a dashed helper line |
 | `area` | three or more places | a tinted polygon |
 | `length` | two places | the segment and its measured length |
-| `angle` | three places, the corner in the middle | the arc and its measured size, or a square corner at 90° |
+| `angle` | three places, the corner in the middle | the arc and its measured size, or a square corner at 90°, with thin lines along its sides where the drawing has none or a faded one |
 | `curve` | one expression in x | a temporary curve (PR 3) |
 
-- **An object's name** is read as `delete_object` reads it (BA for AB, BCDA for ABCD); the code is shared. When a segment and a vector are both AB, both light up. A focus that would light nothing is refused.
-- **A place** is a point's name (`C`) or coordinates: `(2, 3)`, and from PR 3 also ones that use the drawing, `(2, f(2))` or `(A.x, 0)`. They are read by the same code as the maths tools (`expressions/canvas_names.py`).
+- **An object's name** is read as `delete_object` reads it (BA for AB, BCDA for ABCD); the code is shared (`managers/object_names.py`). When a segment and a vector are both AB, both light up. A focus that would light nothing is refused.
+- **A place** is a point's name (`C`) or coordinates: `(2, 3)`, and from PR 3 also ones that use the drawing, `(2, f(2))` or `(A.x, 0)`. The latter will be read by the same code as the maths tools (`expressions/canvas_names.py`).
 - **Colours** are six names (blue, orange, green, red, purple, grey), picked to be readable on white.
-- `text` on a `length` or `angle` names it (`α`, `r`). The app adds the number unless the text ends in `?`, which is how a step can hold back the answer.
+- `text` on a `length` or `angle` names it (`α`, `r`). The app adds the number unless the text ends in `?`, which is how a step can hold back the answer. A number that the text gives itself has to be the measured one, rounded; otherwise the call is refused.
 - Shading "the area under the curve" needs a coloured area that is already on the canvas; no mark does it.
+- An `x-axis` or `grid` in `focus` or `hide` is left out without a word: they are no objects, but models name them.
 - Marks last for their own step only.
 
 **Numbers come from the app.** Measured marks are computed. From PR 3, `{f(2)}` in `say` and `text` is replaced by its value, and `length(A, B)`, `angle(A, C, B)` in degrees and `area(ABC)` can be used there and in `check`. An angle inside sin, cos or tan is refused, since those take radians.
 
 **`check`** is an equation or inequality such as `length(A, O) = length(O, C)`. It uses the tolerance of `inspect_relation`. If it is false on this drawing, the call is refused with both values, so the AI can't explain something the drawing contradicts. If it holds, the bar shows "✓ true in this drawing". That is a check of this one drawing, not a proof, and the wording says so.
 
-**The result** gives the number of steps, the computed texts and the checks. The reply in the chat can then be one line.
+**The result** gives the number of steps, the measured values and, from PR 3, the checks. It asks for a reply of one short sentence, since the steps are in the chat already. A second refusal in one turn tells the model to answer in words.
 
 **Wiring:** `META_TOOLS` in `tool_kinds.py`, since it neither changes the canvas nor computes a value; `_NON_REPLAYABLE_FUNCTIONS` in the action traces; `DISPLAY_TEXT_ARGUMENTS` for its texts. The result's key repeats every argument today, which would send all steps back to the model, so it is shortened. The server only logs invalid arguments and Anthropic gets no `strict`, so `explanation.py` enforces every limit itself.
 
@@ -136,7 +138,7 @@ A mark is `{type, at, text, color}`, all in one shape:
 ## 5. Starting it: asking and "Show me"
 
 - **Only wording that asks to be shown** opens it: "show me why", "walk me through it", "explain it on the canvas". These lead to the tool through tool search (`tool_search/intents/`). "Show me the graph of x^2" and the like keep leading to the drawing tools. A plain "why is this angle 90°?" is answered in words, with the Show me button below.
-- **Nothing opens unasked.** Once found, a tool stays loaded for the whole conversation, so a model could use it on any later question. The trial in PR 2 includes ten plain requests and ten plain "why" questions that must not open it. If a model fails that, a call nobody asked for shows a link in the chat instead of opening.
+- **Nothing opens unasked.** Once found, a tool stays loaded for the whole conversation, so a model could use it on any later question. The trial in PR 2 includes ten plain requests and ten plain "why" questions that must not open it. Haiku passed it (section 8). If another model fails it, a call nobody asked for should show a link in the chat instead of opening.
 - **Show me** is a small button under the latest AI answer, when the canvas has objects. It sends a visible message, "Show me this on the canvas, step by step". The request carries a flag, and the server loads the tool in `start_turn` (`server/routes/message_turn.py`) for every kind of provider, which saves a search round.
 - **Explain again** uses the same path with the title.
 - **The open step** goes into the `<canvas>` block of the prompt as one line. That needs a new field in `server/conversation/user_message.py`, which drops fields it does not know.
@@ -152,17 +154,22 @@ While the speaker is on, every step is read aloud, also when the user presses Ne
 
 | File | Does | Browser? |
 |---|---|---|
-| `explanation.py` | `Explanation`, `Step`, `Mark`; reads and checks the tool's input | no |
-| `places.py` | names and places to coordinates, measures, `{...}`, `check` | no |
+| `explanation.py` | `Explanation`, `Step`, `Mark`; reads the tool's input and its limits | no |
+| `drawing_check.py` | whether its names and places are on this drawing | no |
+| `places.py` | names and places to coordinates, measured values (PR 3: `{...}`, `check`) | no |
 | `scene_copy.py` | the copies, slider values, parts of what is in focus | no |
 | `view_fit.py` | whether a step's view shows what it is about, and the view that does | no |
 | `drawing_watch.py` | whether the drawing or its view has changed | no |
 | `player.py` | current step, on, off, play; clock injected | no |
-| `mark_shapes.py` | marks to math shapes, and the bounds to fit | no |
+| `mark_shapes.py` | marks to math shapes with their measured texts | no |
+| `mark_layout.py`, `drawn_places.py` | marks in pixels, and where their texts go | no |
 | `stage.py` | the layers, own view, fitting around the bar, resize | yes |
-| `mark_painter.py` | draws marks through the Canvas2D adapter | yes |
+| `mark_painter.py` | draws marks and outlines through the Canvas2D adapter | yes |
+| `stage_pointer.py`, `explanation_keys.py` | wheel, drag and pinch on the stage; the keys | yes |
 | `explanation_mode.py` | opens, steps, switches off and on, closes; gives way to changes of the canvas | yes |
 | `explanation_bar.py` | the bar and the "switch back on" button | yes |
+
+Outside the folder: `managers/object_names.py` finds the object a name means, `tools/explanation_tool.py` handles the calls and opens the explanation at the end of its batch, `chat/explanation_entry.py` builds what stays in the chat, `server/tool_definitions/explanation.py` holds the schema and `server/tool_search/intents/explanation.py` decides which wording finds it.
 
 On the fallback SVG renderer the tool answers that explanations need Canvas2D. `redrawMatHudCanvas` in `main.py` also tells the stage about a new size.
 
@@ -171,12 +178,14 @@ On the fallback SVG renderer the tool answers that explanations need Canvas2D. `
 Each is reviewed by a fresh agent, tested in both suites and merged on its own.
 
 1. **The stage** (built). Copy, layers, focus and hide, own view, on and off, noticing a changed drawing. No tool yet, only a test hook. *Done when* state, undo and redo depth, view, browser backup, next generated name and canvas pixels are the same before opening, while open, switched off and closed. The test scenes are the saved-workspace fixtures plus loci, implicit curves, every data plot, sliders and the polar grid; with a drag in progress, a resize while switched off, and a mouse-wheel zoom right after closing. `resetMatHudSession` closes the stage.
-2. **The tool and the bar.** `show_explanation` with focus, hide and every mark except `curve` (`length` and `angle` already show their measured sizes); places are point names or plain numbers; the bar with Back, Next, the step dots, Original, Close; mouse wheel and drag inside the stage; the title line with the folded sentences and Replay in the chat (until PR 4, Replay and switching back on only say when the drawing has changed, and to ask again); the Show me button; "Preparing the explanation…"; tool search. *Done when* the user can ask "show me why", or press Show me under an answer, on the PC and step through the explanation. Show me belongs here because a plain "why" depends on it. **V tries it here**, before the rest is built.
+2. **The tool and the bar** (built). `show_explanation` with focus, hide and every mark except `curve` (`length` and `angle` already show their measured sizes); places are point names or plain numbers; the bar with Back, Next, the step dots, Original, Close; mouse wheel and drag inside the stage; the title line with the folded sentences and Replay in the chat (until PR 4, Replay and switching back on only say when the drawing has changed, and to ask again); the Show me button; "Preparing the explanation…"; tool search. *Done when* the user can ask "show me why", or press Show me under an answer, on the PC and step through the explanation. Show me belongs here because a plain "why" depends on it. **V tries it here**, before the rest is built.
 3. **Checked numbers.** `check`; `{...}` and the functions `length()`, `angle()` and `area()` in texts; computed places such as `(2, f(2))`; and `curve`, which allows explaining on an empty canvas.
 4. **Chat side.** Explain again by button, and the open step in the prompt. The Data tab changed the same prompt and chat column, so read its code first.
 5. **Play.** Timed steps, reading aloud, marks that draw themselves in.
 
 **Trying it with real models** belongs to PR 2: ten "show me why" requests (geometry, tangent and slope, roots, a shaded area, a fit), and ten plain requests and ten plain "why" questions that must not open it, with a small cloud model (Haiku). Looked at: is the call accepted within two tries, does each step point at the right thing, is the reasoning right. Recorded calls join the scenario suite, which also checks that the canvas state did not change.
+
+**What the trial showed** (Claude Haiku 5.5, 2026-12-24, one run of each): all ten requests to be shown something opened an explanation, with 3 to 5 steps, right reasoning and marks at the right things; none of the other twenty did. It took 5 to 12 seconds. Two of twelve calls were refused and corrected at once: a highlight at coordinates and an axis in `focus`, which are both accepted now. Also changed after it: thin sides for angles, labels beside what they are about, and typed powers. The ten prompts are the scenarios EX-01 to EX-10; the reference calls there were written by hand.
 
 **Tool search** has broken before when tools were added: compare about 1,000 mixed queries with main before each push, above all those with "why", "show" and "explain" that belong to other tools ("run a topological sort and explain the ordering").
 

@@ -58,7 +58,7 @@ Folders and the files to start from; the code names the rest. File and folder na
 | `view/` | `canvas.py`, the coordinate mapper, grids, pointer events |
 | `managers/` | Creating, changing and deleting each kind of drawable; undo, dependencies, transforms |
 | `drawables/` | The math-only models |
-| `explanation/` | Explanation mode: a copy of the drawing on a stage over the canvas |
+| `explanation/` | Explanation mode: steps with marks, drawn on a copy of the drawing on a stage over the canvas |
 | `rendering/` | Renderers, cached plans, drawing helpers (`helpers/`), plotted curves (`renderables/`) |
 | `workspace/` | Save, load and the browser backup; `restore/` rebuilds each kind of saved item |
 | `utils/` | Pure math by topic: `algebra/`, `calculus/`, `cas/`, `geometry/`, `graphs/`, `implicit/`, `statistics/`; `data/` reads and holds tables |
@@ -98,7 +98,7 @@ Points and segments are compared as objects, never by coordinates: two points on
 
 ## Deleting
 
-One tool, `delete_object`, deletes any object by its name (`static/client/tools/delete_tool.py`). `DELETABLE_CLASSES` gives each drawable class its object type, and the type's manager does the delete. When a name fits objects of two types (the segment and the vector AB), the call is refused until it gives the type; so is one that fits two edges (1-12 and 11-2 are both named 112), until it names the end points, or a quadrilateral and a rectangle ABCD, until it gives that type. An edge is also found by its end points and a polygon by its corners in turn. It replaced 18 tools that deleted one kind each in December 2026: `RETIRED_DELETE_TOOLS` in `static/client/constants.py` lists them, so that a call repeated from an old chat is told what to use. `delete_workspace` is a tool of its own.
+One tool, `delete_object`, deletes any object by its name (`static/client/tools/delete_tool.py`). `DELETABLE_CLASSES` gives each drawable class its object type, and the type's manager does the delete. When a name fits objects of two types (the segment and the vector AB), the call is refused until it gives the type; so is one that fits two edges (1-12 and 11-2 are both named 112), until it names the end points, or a quadrilateral and a rectangle ABCD, until it gives that type. An edge is also found by its end points and a polygon by its corners in turn (`managers/object_names.py`, shared with explanations). It replaced 18 tools that deleted one kind each in December 2026: `RETIRED_DELETE_TOOLS` in `static/client/constants.py` lists them, so that a call repeated from an old chat is told what to use. `delete_workspace` is a tool of its own.
 
 ## How the larger math features are built
 - Probability Distributions: normal, uniform, exponential, t, χ², F, binomial, Poisson and geometric; density or P(X = x), tails, interval probabilities, quantiles and moments (`compute_distribution`), and plots with shaded ranges and their probability (`plot_distribution`)
@@ -195,6 +195,13 @@ When the AI executes tool calls during a conversation turn, a collapsible "Tool 
 - `trace_locus` (`managers/locus_manager.py`) draws the path of a point while a slider runs over its range or a point runs along its curve, as a `LocusCurve`. The path is sampled on a `TrialFigure` (`managers/trial_figure.py`): a private copy of only the objects the point depends on, with its own container, sliders and follower, so the same code settles it and the drawing is not touched. `utils/geometry/path_sampling.py` (with `path_samples.py`, `path_ends.py` and `path_shapes.py` beside it) walks the range in even steps away from the present value and halves them at bends, ends, jumps and poles. A path is saved as its point and mover and sampled again when the figure it depends on changed; during a drag it is sampled roughly and only now and then.
 - `inspect_relation` with `in_general` (`managers/general_relation.py`) moves what the objects are built on, on a `TrialFigure`, to a dozen random places (free points, numbers of points on curves, sliders; always the same ones, by a fixed seed) and runs the same check there. A place where something is undefined is drawn again, nearer to the present one, and points nearly on one line or nearly at one place are drawn again too, because rounding would decide. A relation that fails is tried once more with only the sliders and the points on curves moving (`"only while fixed"`): beside a corner (s, s), a typed (0, 0) was meant to stay.
 - Tool results carry a note of what moved along, stopped following, or was hidden or shown (`tools/result_processor.py`).
+
+## Explanation mode
+- `show_explanation` (`tools/explanation_tool.py`) opens an explanation: steps with a sentence, the objects that stay bright, and marks. The design and the files are in `documentation/development/explanation_mode.md`.
+- The rule: it never changes the canvas, its view, undo, the saved state or what the model reads. `explanation/stage.py` draws deep copies of the objects, with a mapper and grids of its own, in a `div` over the canvas. Never draw the real objects there: curves keep their last plot on the object.
+- The whole explanation is checked against the drawing before it opens (`explanation/drawing_check.py`), and a refusal names every problem at once. The numbers at lengths and angles are measured, not taken from the model.
+- `ExplanationMode` listens to the draws of the canvas. When the drawing changes, it closes and says so in the chat; when only the view changes, it switches off.
+- The chat keeps the title and the sentences, also in saved workspaces; Replay lasts as long as the page. The Show me button sends a message with `asks_to_be_shown`, for which the server loads the tool. Tool search finds it only for wording that asks to be shown (`tool_search/intents/explanation.py`).
 
 ## Workspace Management
 - **Client-Side Workspace Interactions (`static/client/workspace/workspace_manager.py`)**:
