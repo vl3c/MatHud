@@ -31,6 +31,7 @@ from server.openai_completions_api import OpenAIChatCompletionsAPI
 from server.openai_responses_api import OpenAIResponsesAPI
 from server.providers import discover_providers
 from server.request_counter import RequestCounter
+from server.request_protection import protect_requests
 from server.workspace_manager import WorkspaceManager
 
 
@@ -51,6 +52,8 @@ class ApiResponseDict(TypedDict, total=False):
     message: Optional[str]
     data: JsonValue
 
+
+MIN_DEPLOYED_ACCESS_CODE_LENGTH = 12
 
 # Set by the desktop launcher: the app is local-only even if a .env file sets PORT.
 LOCAL_MODE_ENV = "MATHUD_LOCAL_MODE"
@@ -147,6 +150,16 @@ class AppManager:
         return os.getenv("AUTH_PIN")
 
     @staticmethod
+    def _warn_about_a_short_access_code() -> None:
+        """A 6-digit code can be guessed in weeks at the rate the login page allows."""
+        if AppManager.is_deployed() and len(AppManager.get_auth_pin() or "") < MIN_DEPLOYED_ACCESS_CODE_LENGTH:
+            _logger.warning(
+                "AUTH_PIN is shorter than %d characters. Anyone can reach a deployed login page and a short "
+                "code can be guessed; use a long passphrase.",
+                MIN_DEPLOYED_ACCESS_CODE_LENGTH,
+            )
+
+    @staticmethod
     def make_response(
         data: JsonValue | None = None,
         message: Optional[str] = None,
@@ -228,6 +241,9 @@ class AppManager:
 
         # Initialize Flask-Session
         FlaskSession(app)
+
+        AppManager._warn_about_a_short_access_code()
+        protect_requests(app, AppManager.requires_auth)
 
         # Discover and register providers
         discover_providers()
