@@ -17,7 +17,7 @@ from unittest.mock import MagicMock, patch
 
 import httpx2
 import pytest
-from openai import BadRequestError, OpenAI
+from openai import APIError, BadRequestError, NotFoundError, OpenAI
 
 from server_tests.test_anthropic_stop_reasons import (
     _AnthropicTransportTest,
@@ -336,6 +336,16 @@ class TestSnapshotsLastTheWholeTurn:
         assert [_has_image(messages) for messages in api.sent] == [True, True, True, False]
 
 
+def _rejection(kind: Any, status: int) -> Exception:
+    request = httpx2.Request("POST", "http://mock/v1")
+    error: Exception = kind("rejected", response=httpx2.Response(status, request=request), body=None)
+    return error
+
+
+# What the SDK raises for an error sent inside an open stream.
+_STREAM_ERROR = APIError("rejected", request=httpx2.Request("POST", "http://mock/v1"), body={"code": 400})
+
+
 class TestAttachedImagesStay:
     """The user's follow-up messages may ask about the images attached last."""
 
@@ -404,25 +414,39 @@ class TestAttachedImagesStay:
         self._say(api, "Now task 3")
         assert [_has_image(messages) for messages in api.sent] == [True, False, True]
 
-    def test_rejected_by_another_model_they_do_not_block_the_chat(self) -> None:
+    def test_attached_twice_they_are_sent_once(self) -> None:
         api = _replying(_openrouter_api(), self.ANSWER, self.ANSWER)
         self._say(api, "Do task 1", attached_images=[IMAGE])
-        answering, rejecting = api.client, MagicMock()
-        response = httpx2.Response(400, request=httpx2.Request("POST", "http://mock/v1"))
-        rejecting.chat.completions.create.side_effect = BadRequestError("no webp", response=response, body=None)
-        api.client = rejecting
-        self._say(api, "Now task 2")
-        api.client = answering
+        self._say(api, "And this one", attached_images=[IMAGE])
+        assert [json.dumps(messages).count(IMAGE) for messages in api.sent] == [1, 1]
+
+    @pytest.mark.parametrize("error", [_rejection(BadRequestError, 400), _rejection(NotFoundError, 404), _STREAM_ERROR])
+    def test_rejected_by_another_model_they_do_not_block_the_chat(self, error: Exception) -> None:
+        api = _replying(_openrouter_api(), self.ANSWER, self.ANSWER)
+        self._say(api, "Do task 1", attached_images=[IMAGE])
+        self._fail(api, error, "Now task 2")
         self._say(api, "Go on")
         assert [_has_image(messages) for messages in api.sent] == [True, False]
 
-    def test_the_failed_messages_own_images_are_sent_again(self) -> None:
+    def test_rejected_at_once_they_are_tried_again_only_once(self) -> None:
+        error = _rejection(BadRequestError, 400)
         api = _replying(_openrouter_api(), self.ANSWER)
-        answering, rejecting = api.client, MagicMock()
-        response = httpx2.Response(400, request=httpx2.Request("POST", "http://mock/v1"))
-        rejecting.chat.completions.create.side_effect = BadRequestError("bad", response=response, body=None)
-        api.client = rejecting
+        self._fail(api, error, "What is this?", attached_images=[IMAGE])
+        assert _has_image(api.messages)
+        self._fail(api, error, "Draw a circle")
+        self._say(api, "Hello?")
+        assert not _has_image(api.sent[0])
+
+    def test_they_stay_when_the_provider_only_failed(self) -> None:
+        api = _replying(_openrouter_api(), self.ANSWER, self.ANSWER)
         self._say(api, "Do task 1", attached_images=[IMAGE])
+        self._fail(api, RuntimeError("connection lost"), "Now task 2")
+        self._say(api, "Go on")
+        assert [_has_image(messages) for messages in api.sent] == [True, True]
+
+    def _fail(self, api: Any, error: Exception, text: str, **extra: Any) -> None:
+        """Send a message whose request ends in ``error``."""
+        answering, api.client = api.client, MagicMock()
+        api.client.chat.completions.create.side_effect = error
+        self._say(api, text, **extra)
         api.client = answering
-        self._say(api, "Try again")
-        assert _has_image(api.sent[0])

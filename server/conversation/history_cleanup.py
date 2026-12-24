@@ -104,19 +104,11 @@ def remove_images_of_earlier_turns(messages: Sequence[MessageDict], kept: Sequen
 
 
 def remove_images_carried_along(messages: Sequence[MessageDict]) -> None:
-    """Remove the images the latest user message did not bring itself: those of earlier turns and those sent again.
-
-    Messages the model never answered count as part of the latest one.
-    """
-    start = len(messages)
-    while start > 0 and messages[start - 1].get("role") != "user":
-        start -= 1
-    end = start
-    while start > 0 and messages[start - 1].get("role") == "user":
-        start -= 1
-    _strip_images(messages, start, ())
-    sent_again = [message for message in messages[start:end] if _carries_images_again(message)]
-    _strip_images(sent_again, len(sent_again), ())
+    """Remove the images the latest user message did not bring itself: those of earlier messages and those sent again."""
+    users = [index for index, message in enumerate(messages) if message.get("role") == "user"]
+    if users:
+        latest = users[-1]
+        _strip_images(messages, latest + 1 if _carries_images_again(messages[latest]) else latest, ())
 
 
 def _carries_images_again(message: MessageDict) -> bool:

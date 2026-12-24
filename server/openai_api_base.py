@@ -39,8 +39,9 @@ _logger = logging.getLogger("mathud")
 # stored, so no placeholder is left waiting for a result that never comes.
 TOOL_CALL_FINISH_REASONS = frozenset({"tool_calls", "function_call"})
 
-# The provider read the request and refused it: malformed, too large, or with content it does not take.
-REJECTED_REQUEST_STATUSES = (400, 413, 415, 422)
+# The provider read the request and refused it: malformed, too large, or with content it does not take
+# (404: OpenRouter found no endpoint of the model that takes it).
+REJECTED_REQUEST_STATUSES = ("400", "404", "413", "415", "422")
 
 REQUEST_FAILED_MESSAGE = "I encountered an error processing your request. Please try again."
 
@@ -366,7 +367,9 @@ class OpenAIAPIBase:
 
     def _after_failed_request(self, exc: Exception, generation: int) -> None:
         """When the provider rejected the request itself, stop sending images from earlier messages with it."""
-        if getattr(exc, "status_code", None) not in REJECTED_REQUEST_STATUSES:
+        # An error sent inside an open stream has no HTTP status, only the code in its body.
+        status = getattr(exc, "status_code", None) or getattr(exc, "code", None)
+        if str(status) not in REJECTED_REQUEST_STATUSES:
             return
         with self.conversation.lock:
             if not self.conversation.is_abandoned(generation):

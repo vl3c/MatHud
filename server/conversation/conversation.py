@@ -238,13 +238,13 @@ class Conversation:
     def attach_images(self, images: Sequence[str]) -> None:
         """Remember the images of the user message being added; they replace the ones attached before."""
         self.attached_images = list(images)
-        remove_images_of_earlier_turns(self.messages, self.attached_images)
+        remove_images_of_earlier_turns(self.messages)
 
     def drop_images_carried_along(self) -> None:
         """The provider rejected a request: send on only the images its user message brought itself.
 
-        A model may not take an image an earlier one took (its size or format), and every
-        later message would carry it again and fail as well.
+        A model may not take an image (its size or format), and every later message would
+        carry it again and fail as well.
         """
         if has_images(self.messages, self.attached_images):
             remove_images_carried_along(self.messages)
