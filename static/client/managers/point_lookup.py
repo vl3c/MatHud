@@ -128,12 +128,16 @@ def _is_printed_as(value: float, given: float) -> bool:
 
 
 def is_rounded_to(value: float, given: float) -> bool:
-    """Whether ``given`` is the coordinate rounded to two decimals or more: 0.33 for 1/3, but not 0.3."""
+    """Whether ``given`` is the coordinate rounded to two decimals or more: 0.33 for 1/3, but not 0.3.
+
+    A number with fewer decimals must be very close: 2 for 1.99999, but not for 1.999.
+    """
     if _is_printed_as(value, given):
         return True
-    if abs(value - given) > MOST_ROUNDING * abs(value) or abs(round(given, 1) - given) < EPSILON:
+    if abs(value - given) > MOST_ROUNDING * abs(value):
         return False
-    return any(abs(round(value, decimals) - given) < EPSILON for decimals in range(2, PRINTED_DIGITS))
+    fewest_decimals = 4 if abs(round(given, 1) - given) < EPSILON else 2
+    return any(abs(round(value, decimals) - given) < EPSILON for decimals in range(fewest_decimals, PRINTED_DIGITS))
 
 
 def _nearest(points: List[Any], x: float, y: float) -> Optional[Any]:
