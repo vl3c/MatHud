@@ -125,7 +125,7 @@ Numbered by topic. The math feature set of October 2026 is complete. Dynamic geo
 17. **Point-set geometry** *(GeoGebra-inspired; parked: scope)* — Delaunay (Bowyer–Watson), Voronoi as its dual, TSP tour (nearest neighbour + 2-opt).
 18. ~~**Scatter plot, histogram with binning and box plot**~~ Done (#133).
 19. ~~**Custom-model regression**~~ Done (#142).
-20. **Named datasets** — attach or paste a CSV once, show it as a table, and let the statistics, regression and plot tools take the dataset's name instead of every number in every call (which costs tokens and invites copying errors). Needs a non-image attachment path, a table view, a saved state bucket shown in the canvas text, and schema changes across those tools, so it comes after the math list and the refactor pass, done once over the finished tool set. Absorbs Part B's tabular data workflow.
+20. **Named datasets** — attach or paste a CSV once, show it as a table, and let the statistics, regression and plot tools take the dataset's name instead of every number in every call (which costs tokens and invites copying errors). Done: the datasets themselves, saved with the workspace and shown in the canvas text by their figures, and the tools that create, read and edit them and compute columns. Next: the Data tab in the chat column (attach, paste, edit), then the dataset's name in the statistics, regression and plot tools. Absorbs Part B's tabular data workflow.
 
 ## A3. Explanation, UI and workflow
 

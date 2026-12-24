@@ -41,14 +41,15 @@ The app may be rewritten in another language or stack along the way. What has to
 6. Plot statistics visualizations (probability distributions, bar charts, histograms, box plots and scatter plots) and compute probabilities, tails and quantiles of normal, uniform, exponential, t, χ², F, binomial, Poisson and geometric distributions; run hypothesis tests (z, t, two-sample, paired, proportion and χ² tests) and confidence intervals.
 7. Fit regression models to data (linear, polynomial, exponential, logarithmic, power, logistic, sinusoidal, or your own model with named constants such as `a*exp(-b*x)*cos(c*x) + d`, whose fitted constants become sliders) and visualize fitted curves with R², RMSE and residuals.
 8. Compute descriptive statistics (mean, median, mode, standard deviation, variance, min, max, quartiles, IQR) for any dataset.
-9. Create and analyze graph theory graphs (graphs, trees, DAGs).
-10. Save, list, load, and delete named workspaces so projects can be resumed or shared later.
-11. Share the current canvas with the assistant using Vision mode to get feedback grounded in your drawing.
-12. Attach images directly to chat messages for the AI to analyze alongside your prompts.
-13. Use slash commands (`/help`, `/vision`, `/model`, `/image`, etc.) for quick local operations without waiting for an AI response.
-14. Type math symbols with the Σ palette, backslash completion (`\alpha` → α) or Alt shortcuts (`Alt+P` → π).
-15. Choose from multiple AI providers — a local `llama-server` (LocalAgent, the default), OpenAI, Anthropic (Claude), and OpenRouter — with the model dropdown automatically filtered by which API keys you have configured and which local server is reachable.
-16. Trigger client-side tests from the UI or chat to verify canvas behavior without leaving the app.
+9. Keep tables of data as named datasets that are saved with the workspace: the AI reads, corrects and filters them and computes columns (`weight/(height/100)^2`).
+10. Create and analyze graph theory graphs (graphs, trees, DAGs).
+11. Save, list, load, and delete named workspaces so projects can be resumed or shared later.
+12. Share the current canvas with the assistant using Vision mode to get feedback grounded in your drawing.
+13. Attach images directly to chat messages for the AI to analyze alongside your prompts.
+14. Use slash commands (`/help`, `/vision`, `/model`, `/image`, etc.) for quick local operations without waiting for an AI response.
+15. Type math symbols with the Σ palette, backslash completion (`\alpha` → α) or Alt shortcuts (`Alt+P` → π).
+16. Choose from multiple AI providers — a local `llama-server` (LocalAgent, the default), OpenAI, Anthropic (Claude), and OpenRouter — with the model dropdown automatically filtered by which API keys you have configured and which local server is reachable.
+17. Trigger client-side tests from the UI or chat to verify canvas behavior without leaving the app.
 
 ## 3. Architecture Overview
 
@@ -240,7 +241,7 @@ Type `/` in the chat input to access local commands that execute instantly witho
 |---------|-------------|
 | `/help [command]` | Show available commands or detailed help for a specific command |
 | `/undo` / `/redo` | Undo or redo the last canvas action |
-| `/clear` / `/reset` | Clear all objects or reset the view (about -10 to 10 on both axes) |
+| `/clear` / `/reset` | Clear all objects (datasets stay) or reset the view (about -10 to 10 on both axes) |
 | `/save [name]` / `/load [name]` | Save or load a named workspace |
 | `/workspaces` | List all saved workspaces |
 | `/fit` | Fit the view to show all objects |

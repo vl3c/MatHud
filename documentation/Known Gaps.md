@@ -160,6 +160,13 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - When a batch of tool calls also moves a constructed object itself, constructed objects follow after its last move, so a call before that one reads them where they were before the batch, and a constructed segment scaled in it stops following when its points move too.
 - Many constructions in one turn are slow to place (about 0.6 s each with 20 on the canvas).
 
+## Datasets
+
+- Dates are texts: they compare only when written 2024-05-31, and `compute_column` cannot use them.
+- Conditions on rows are joined with "and" only; computed columns are numbers and do not follow later edits.
+- A headerless table whose first row is all text under columns of text (Ann, F / Bob, M) loses that row to the column names; the answer says that the first line gave the names.
+- Tool search puts `evaluate_expression` before `read_dataset` for short requests such as "print the table".
+
 ## Parameters and sliders
 
 - Parameters are not read in bounds and ranges (`left_bound`, `t_min`, θ ranges, shading), ellipses, segments or polygons given by coordinates, vectors, distributions, data plots, sequences or regression.
