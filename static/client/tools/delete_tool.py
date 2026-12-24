@@ -88,6 +88,7 @@ DELETABLE_CLASSES: Dict[str, Deletable] = {
     "Tree": Deletable("graph", "tree"),
     **{class_name: Deletable("plot", "plot") for class_name in PLOT_CLASS_NAMES},
     "Parameter": Deletable("parameter", "parameter"),
+    "Dataset": Deletable("dataset", "dataset"),
 }
 
 OBJECT_TYPES: Tuple[str, ...] = tuple(dict.fromkeys(entry.object_type for entry in DELETABLE_CLASSES.values()))
@@ -118,6 +119,8 @@ _TYPE_WORDS: Dict[str, str] = {
     "chart": "plot",
     "histogram": "plot",
     "slider": "parameter",
+    "table": "dataset",
+    "data": "dataset",
     "text": "label",
 }
 # What may stand between the end points of an edge: "AB", "A-B", "A->B"
@@ -282,6 +285,7 @@ def _deleters(managers: "DrawableManager") -> Dict[str, Callable[[Any], Any]]:
         "graph": lambda graph: managers.graph_manager.delete_graph(graph.name),
         "plot": lambda plot: managers.statistics_manager.delete_plot(plot.name),
         "parameter": lambda parameter: managers.parameter_manager.delete_parameter(parameter.name),
+        "dataset": lambda dataset: managers.dataset_manager.delete_dataset(dataset.name),
     }
 
 

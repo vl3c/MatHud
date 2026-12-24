@@ -262,6 +262,11 @@ TOOL_CATEGORIES: Dict[str, CategoryEntry] = {
             "scatterplot",
         ],
     },
+    "datasets": {
+        "tools": ["create_dataset", "read_dataset", "update_dataset", "compute_column"],
+        # "table", "data", "row" and "column" have other senses, so boost_dataset_tools weighs them
+        "keywords": ["dataset", "datasets", "csv", "spreadsheet", "bmi"],
+    },
     "sequences": {
         "tools": ["plot_sequence", "plot_cobweb"],
         # Only the unambiguous words: "sequence", "iterate" and "orbit" also name sequences of
