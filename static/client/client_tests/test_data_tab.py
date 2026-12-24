@@ -12,6 +12,7 @@ from browser import document, html, window
 
 from chat.data_intake import BUSY, DataIntake, decoded
 from chat.image_attachment_manager import ImageAttachmentManager
+from utils.data.column_values import read_columns
 from utils.data.table_text import read_table
 from view.canvas import Canvas
 from view.data_grid import HEAD_HEIGHT, ROW_HEIGHT
@@ -276,6 +277,20 @@ class TestDataPanel(_DataTest):
         self.panel.set_decimal_comma(True)
         self.assertEqual(self._rows()[0], ["Ann", "F", "170"])
         self.assertEqual(len(self.manager.datasets), 1)
+
+    def test_an_edit_says_which_plots_are_out_of_date(self) -> None:
+        self._open()
+        references = {"data": "people.height"}
+        columns = read_columns(references, {"people": self.panel.dataset.table})
+        plots = self.canvas.drawable_manager.data_plot_manager
+        plots.plot_histogram(**columns.values, name="heights", source=columns.source)
+        self.panel.rename_column(2, "size")
+        self.assertNotIn("still", self._note())
+        self.panel.set_cell(0, 2, "177")
+        self.panel.show_place((1, 0))
+        self.panel.delete_row()
+        self.assertIn("Deleted row 2", self._note())
+        self.assertIn("heights still shows the data as they were", self._note())
 
     def test_clearing_the_drawing_leaves_the_tab_as_it_is(self) -> None:
         self._open()

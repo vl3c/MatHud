@@ -13,9 +13,9 @@ from __future__ import annotations
 
 import operator
 import re
-from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
+from typing import Any, Callable, Dict, List, NamedTuple, Optional, Sequence, Tuple
 
-from utils.data.cell_numbers import POINT, is_code, read_number
+from utils.data.cell_numbers import POINT, is_code, is_missing_word, read_number
 from utils.data.name_match import column_index, listed, match_name, match_value
 from utils.data.table import MAX_CELLS, MAX_COLUMNS, Column, Table, category_counts
 
@@ -34,6 +34,7 @@ _OTHER_SIGNS = {"==": "=", "<>": "!=", "≠": "!=", "≤": "<=", "≥": ">="}
 _SIGN = re.compile(r"\s*(<=|>=|!=|<>|==|=|<|>|≤|≥|≠)\s*")
 _JOINED = re.compile(r"\s+(and|or)\s+|\s*(&&|&|\|\||\||,|;)\s*", re.IGNORECASE)
 _BRACKETS = re.compile(r"\)\s+and\s+\(?|\s+and\s+\(", re.IGNORECASE)
+_THOUSANDS = re.compile(r"^-?\d{1,3}\.\d{3}$")
 _YEAR = re.compile(r"^\d{4}$")
 _ISO_DATE = re.compile(r"^\d{4}-\d{2}(-\d{2})?([T ]\d{2}:\d{2}(:\d{2})?)?$")
 
@@ -50,17 +51,25 @@ def rows_where(table: Table, where: str) -> List[int]:
     Raises:
         ValueError: The text is not such conditions, or names a column or category that is not there
     """
-    rows = list(range(table.row_count))
-    if not rows:
+    if not table.row_count:
         return []
-    table = _with_row_numbers(table, where)
-    for condition in read_conditions(where, table.headings):
+    table = with_row_numbers(table, where)
+    return matching_rows(table, read_conditions(where, table.headings))
+
+
+def matching_rows(table: Table, conditions: Sequence[Condition]) -> List[int]:
+    """
+    Raises:
+        ValueError: A condition names a category that is not there, or cannot be compared
+    """
+    rows = list(range(table.row_count))
+    for condition in conditions if rows else ():
         fits = _test_of(table, condition)
         rows = [row for row in rows if fits(row)]
     return rows
 
 
-def _with_row_numbers(table: Table, where: str) -> Table:
+def with_row_numbers(table: Table, where: str) -> Table:
     """The table with a column of row numbers when the text may name it and no column is called so."""
     if (
         "row" not in where.lower()
@@ -164,7 +173,7 @@ def _check_joined_with_and(text: str, joined: "re.Match[str]") -> None:
 def _test_of(table: Table, condition: Condition) -> Callable[[int], bool]:
     column = table.columns[condition.column]
     numbers = column.numbers(table.decimal)
-    if condition.sign in ("=", "!=") and _means_no_value(condition.value, column):
+    if condition.sign in ("=", "!=") and _means_no_value(condition.value, column, numbers is not None):
         wants_missing = condition.sign == "="
         return lambda row: column.is_missing(row, table.decimal) == wants_missing
     if condition.sign in ("=", "!=") and is_code(condition.value) and any(is_code(cell) for cell in column.cells):
@@ -187,12 +196,17 @@ def _check_is_no_column(condition: Condition, column: Column, table: Table) -> N
         )
 
 
-def _means_no_value(value: str, column: Column) -> bool:
-    """null, none, "" and the like, unless the column holds that very text."""
+def _means_no_value(value: str, column: Column, is_numeric: bool) -> bool:
+    """null, none, "" and the like, unless a column of text holds that very word."""
+    if is_numeric and (value.lower() in _NO_VALUE or is_missing_word(value)):
+        return True
     return not value or (value.lower() in _NO_VALUE and not any(cell.lower() == value.lower() for cell in column.cells))
 
 
 def _number_test(numbers: Any, column: Column, condition: Condition, decimal: str) -> Callable[[int], bool]:
+    if decimal != POINT and _THOUSANDS.match(condition.value) and any("." in cell for cell in column.cells):
+        whole, part = condition.value.replace(".", ""), condition.value.replace(".", decimal)
+        raise ValueError(f"'{condition.value}' may be {whole} or {part} in '{column.heading}'; write one of these")
     marks = (decimal, POINT) if "," in condition.value else (POINT, decimal)
     wanted = read_number(condition.value, marks[0])
     if wanted is None:

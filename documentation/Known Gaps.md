@@ -163,7 +163,14 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 ## Datasets
 
 - Dates are texts: they compare only when written 2024-05-31, and `compute_column` cannot use them.
-- Conditions on rows are joined with "and" only; computed columns are numbers and do not follow later edits.
+- Conditions on rows are joined with "and" only; computed columns are numbers and do not follow later edits. Plots and fits do not follow them either: the answer to the edit, the Data tab and the canvas text say which are out of date.
+- From a dataset, a logistic fit takes at most 400 rows, a sinusoidal one 200 and a custom one 1000 (their search takes up to ten seconds in the browser); bar charts take 100 bars and `group_by` 40 groups.
+- A column of numbers given to `chi_squared_test` as `observed` is taken as counts; how often each number comes needs `count(rolls.face)` (the answer says so).
+- `n/a` in a column of text is a category of its own (in `chi_squared_test`, `group_by` and counts); only empty cells are missing there. In a column of numbers it is a missing value.
+- A word in a column of numbers (`absent`) keeps `>` and `<` from being used on it, also when another condition leaves that row out; empty the cell first. A wrong item in a long list given as `data` is refused without its place.
+- Local tool search misses some questions about a table that name neither a tool nor its words ("list the students who failed", "count how many people chose each color", "did the treatment lower blood pressure compared to placebo").
+- A custom fit is still named as fitted to its data after a slider moved one of its constants.
+- When a column is deleted, plots made from it count as out of date.
 - A headerless table whose first row is all text under columns of text (Ann, F / Bob, M), and any headerless table with a word in its first row given to `create_dataset`, loses that row to the column names; the answer says that the first line gave the names.
 - A comma table under a heading such as `Height, m` with decimal commas below it (`1,71`) becomes two columns, since `x, y` over `1,2` looks the same; columns set apart by spaces only stay one column.
 - When one column writes 1,5 and another 1.5, one decimal mark is chosen for the whole table (the answer names a cell of the other column).
@@ -351,7 +358,7 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 
 - MatHud has one scale for both axes, so data whose values and counts differ by orders of magnitude draws flat or thin (independent axis scales, like a calculator's ZoomStat window, would fix it).
 - No frequency lists (TI-84 `Freq`), vertical box plots or xyLine.
-- Data longer than 24 values cannot be read back from the canvas text after a reload (named datasets, item 20, will hold it).
+- Data longer than 24 values given as a list cannot be read back from the canvas text after a reload; a dataset holds them.
 - Bin edges can misbin by one when |x| / bin width exceeds about 10^6.
 - Default bins start at a multiple of the width, so uniform data looks tailed (1..10 counts 1/2/2/2/2/1, scores 0..100 get a lone [100, 120) bin for perfect scores; centering the bins on the data range would fix it).
 - Fixed bins that leave out every value draw nothing instead of refusing with a hint.
@@ -371,7 +378,6 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - A huge constant (1.1e46 for `a*exp(b*x)` at x near 2000) is written out digit by digit in `expression`.
 - t in a model is a constant, not the variable.
 - Models only in x, one predictor, no implicit models.
-- Fitting a named dataset waits for item 20.
 - Constants named `j` or `inf` get a domain-error refusal instead of a naming hint, and the schema does not list θ among the refused names.
 - A constant fitted to nearly 0 is written as a long decimal.
 - A widened parameter range's note prints raw floats.

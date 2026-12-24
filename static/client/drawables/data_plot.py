@@ -19,6 +19,7 @@ from copy import deepcopy
 from typing import Any, Dict, List, Optional, Tuple
 
 from drawables.plot import Plot
+from utils.data.column_values import DataSource
 
 
 class DataPlot(Plot):
@@ -31,6 +32,7 @@ class DataPlot(Plot):
         super().__init__(name, plot_type=plot_type)
         self.is_renderable = True
         self.plot_color: Optional[str] = None if color is None else str(color)
+        self.source: Optional[DataSource] = None  # the columns of a dataset its data came from
         self._signature: Optional[Tuple[Any, ...]] = None
 
     def _plot_args(self) -> Dict[str, Any]:
@@ -42,6 +44,8 @@ class DataPlot(Plot):
         args.update(self._plot_args())
         if self.plot_color is not None:
             args["color"] = self.plot_color
+        if self.source is not None:
+            args["source"] = self.source.to_state()
         return {"name": self.name, "args": args}
 
     def extent_points(self) -> List[Tuple[float, float]]:

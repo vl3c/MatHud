@@ -25,6 +25,7 @@ from drawables.drawable import Drawable
 from expressions.expression_validator import ExpressionValidator
 from utils.calculus.asymptotes import calculate_asymptotes_and_discontinuities, calculate_corner_points
 from utils.calculus.periodicity import detect_function_periodicity
+from utils.data.column_values import DataSource
 
 
 class Function(Drawable):
@@ -70,6 +71,7 @@ class Function(Drawable):
         self.translated_by: Tuple[float, float] = (0.0, 0.0)
         # The definition before it moved, which tells a graph that moved from another one
         self.drawn_as: str = function_string
+        self.source: Optional[DataSource] = None  # the columns of a dataset it was fitted to
         self.is_periodic: bool = False
         self.estimated_period: Optional[float] = None
         self.undefined_at: List[float] = undefined_at or []
@@ -143,6 +145,9 @@ class Function(Drawable):
         if self.undefined_at:
             state["args"]["undefined_at"] = self.undefined_at
 
+        if self.source is not None:
+            state["args"]["source"] = self.source.to_state()
+
         self._add_color_to_state(state)
         return state
 
@@ -172,6 +177,7 @@ class Function(Drawable):
         )
         new_function.translated_by = self.translated_by
         new_function.drawn_as = self.drawn_as
+        new_function.source = self.source
         memo[id(self)] = new_function
         return new_function
 
@@ -206,6 +212,7 @@ class Function(Drawable):
             self._base_function = new_base_function
             self._translate_analysis(x_offset, y_offset)
             self.translated_by = (self.translated_by[0] + x_offset, self.translated_by[1] + y_offset)
+            self.source = None  # a moved curve is no longer the one fitted to the data
 
         except Exception as e:
             # Revert the bounds and holes, then report the failure: swallowing it made
@@ -269,6 +276,7 @@ class Function(Drawable):
         self.function_string = fixed_string
         self._base_function = base_function
         self.drawn_as, self.translated_by = function_string, (0.0, 0.0)
+        self.source = None  # another curve is no longer the one fitted to the data
         self.left_bound = left_bound
         self.right_bound = right_bound
         self.undefined_at = list(undefined_at) if undefined_at else []

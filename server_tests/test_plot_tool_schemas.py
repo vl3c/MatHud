@@ -149,14 +149,12 @@ class TestPlotToolSchemas(unittest.TestCase):
         self.assertEqual(required, expected_required)
 
         values = _require_dict(props.get("values"), "values")
-        self.assertEqual(values.get("type"), "array")
-        values_items = _require_dict(values.get("items"), "values.items")
-        self.assertEqual(values_items.get("type"), "number")
+        self.assertEqual(values["anyOf"], [{"type": "array", "items": {"type": "number"}}, {"type": "string"}])
 
         labels_below = _require_dict(props.get("labels_below"), "labels_below")
-        self.assertEqual(labels_below.get("type"), "array")
-        labels_below_items = _require_dict(labels_below.get("items"), "labels_below.items")
-        self.assertEqual(labels_below_items.get("type"), "string")
+        self.assertEqual(
+            labels_below["anyOf"], [{"type": "array", "items": {"type": "string"}}, {"type": ["string", "null"]}]
+        )
 
         labels_above = _require_dict(props.get("labels_above"), "labels_above")
         self.assertEqual(labels_above.get("type"), ["array", "null"])
@@ -207,18 +205,14 @@ class TestPlotToolSchemas(unittest.TestCase):
             "compute_descriptive_statistics.required",
         )
 
-        self.assertEqual(list(props.keys()), ["data", "y_data"])
-        self.assertEqual(required, ["data", "y_data"])
+        self.assertEqual(list(props.keys()), ["data", "y_data", "group_by"])
+        self.assertEqual(required, ["data", "y_data", "group_by"])
 
+        # A list, or a column of a dataset as text
+        numbers = {"type": "array", "items": {"type": "number"}}
         data = _require_dict(props.get("data"), "data")
-        self.assertEqual(data.get("type"), "array")
-        data_items = _require_dict(data.get("items"), "data.items")
-        self.assertEqual(data_items.get("type"), "number")
-        self.assertEqual(data.get("minItems"), 1)
+        self.assertEqual(data["anyOf"], [{**numbers, "minItems": 1}, {"type": "string"}])
 
         # Nullable for one list; its length is checked in code, which names y_data
         y_data = _require_dict(props.get("y_data"), "y_data")
-        self.assertEqual(y_data.get("type"), ["array", "null"])
-        y_items = _require_dict(y_data.get("items"), "y_data.items")
-        self.assertEqual(y_items.get("type"), "number")
-        self.assertNotIn("minItems", y_data)
+        self.assertEqual(y_data["anyOf"], [numbers, {"type": ["string", "null"]}])

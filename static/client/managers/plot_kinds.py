@@ -48,6 +48,7 @@ from utils.calculus.sequences import (
     parse_iteration_function,
     parse_sequence,
 )
+from utils.data.column_values import DataSource
 from utils.statistics.data_plots import (
     resolve_bins,
     resolve_normalize,
@@ -268,4 +269,7 @@ def build_saved_plot(kind: PlotKind, item_state: Dict[str, Any]) -> Tuple[Plot, 
     raw_args = item_state.get("args", {})
     args = raw_args if isinstance(raw_args, dict) else {}
     name = str(item_state.get("name", "") or "")
-    return kind.build(name, args), name
+    plot = kind.build(name, args)
+    if hasattr(plot, "source"):
+        plot.source = DataSource.from_state(args.get("source"))
+    return plot, name

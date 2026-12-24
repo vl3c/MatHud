@@ -141,7 +141,7 @@ from .test_parameters import (
     TestSliderPanel,
 )
 from .test_data_tab import TestDataIntake, TestDataPanel, TestFilesOfBothKinds
-from .test_datasets import TestDatasets
+from .test_datasets import TestDatasetColumnsInTools, TestDatasets
 from .test_custom_regression import TestCustomRegression
 from .test_tangent_manager import (
     TestTangentToFunction,
@@ -747,6 +747,7 @@ class Tests:
             TestNamespaceOwner,
             TestAnimation,
             TestSliderPanel,
+            TestDatasetColumnsInTools,
             TestDatasets,
             TestDataPanel,
             TestDataIntake,

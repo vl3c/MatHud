@@ -234,6 +234,10 @@ class DataPanel:
         self._note.text = text
         self._note.style.display = "block" if text else "none"
 
+    def _note_first(self, text: str) -> None:
+        """A sentence before those that an edit left, such as the plots that are out of date now."""
+        self.note(f"{text} {self._note.text}".strip())
+
     # ------------------------------------------------------------------
     # Edits of the table
     # ------------------------------------------------------------------
@@ -296,14 +300,14 @@ class DataPanel:
         if self._place is not None:
             row = self._place[0]
             if self._change(lambda table: table.without_rows([row])):
-                self.note(f"Deleted row {row + 1}. Undo brings it back.")
+                self._note_first(f"Deleted row {row + 1}. Undo brings it back.")
 
     def delete_column(self) -> None:
         if self._place is not None and self.dataset is not None:
             column = self._place[1]
             heading = self.dataset.table.headings[column]
             if self._change(lambda table: table.without_columns([column])):
-                self.note(f"Deleted column {heading}. Undo brings it back.")
+                self._note_first(f"Deleted column {heading}. Undo brings it back.")
 
     def swap_first_row(self) -> None:
         """The first row becomes the names of the columns, or the names the first row."""
@@ -324,13 +328,24 @@ class DataPanel:
             edited = edit(dataset.table)
             if edited.to_text() == dataset.table.to_text() and edited.decimal == dataset.table.decimal:
                 return True
-            self.manager.replace(dataset, edited)
+            stay = len(edited.columns) >= len(dataset.table.columns)  # then a new name stands in the old one's place
+            new_headings = dict(zip(dataset.table.headings, edited.headings)) if stay else {}
+            self.manager.replace(dataset, edited, new_headings=new_headings)
         except ValueError as exc:
             self.note(sentence(exc))
             return False
         self.refresh()
-        self.note(" ".join(sentence(text) for text in columns_that_became_text(dataset.table, edited)))
+        notes = [sentence(text) for text in columns_that_became_text(dataset.table, edited)]
+        self.note(" ".join([*notes, *self._out_of_date_note()]))
         return True
+
+    def _out_of_date_note(self) -> List[str]:
+        """Which plots and fits still show the table as it was before a change."""
+        names = self.manager.out_of_date(self.dataset) if self.dataset is not None else []
+        if not names:
+            return []
+        verb = "shows" if len(names) == 1 else "show"
+        return [f"{' and '.join(names)} still {verb} the data as they were; ask in the chat to draw them again."]
 
     def can_edit(self) -> bool:
         self._keep_name(is_leaving=True)

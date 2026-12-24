@@ -210,7 +210,7 @@ class TestValidation(unittest.TestCase):
             validate_plot_data([1, True])
         with self.assertRaisesRegex(ValueError, "not finite"):
             validate_plot_data([1, math.inf])
-        with self.assertRaisesRegex(ValueError, "at most 1000"):
+        with self.assertRaisesRegex(ValueError, "at most 5000"):
             validate_plot_data([1.0] * (MAX_PLOT_DATA_POINTS + 1))
 
 

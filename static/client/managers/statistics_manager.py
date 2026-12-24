@@ -24,8 +24,10 @@ from drawables.continuous_plot import ContinuousPlot
 from drawables.bar import Bar
 from drawables.discrete_plot import DiscretePlot
 from drawables.plot import Plot
+from drawables.scatter_plot import ScatterPlot
 from managers.plot_kinds import PLOT_CLASS_NAMES, derived_bar_name, plot_kind
 from managers.redraw import redraw_if_enabled
+from utils.data.column_values import DataSource
 from utils.statistics.distribution_plot import (
     clip_to_support,
     drawn_range,
@@ -342,6 +344,7 @@ class StatisticsManager:
         fill_opacity: Optional[float] = None,
         x_start: Optional[float] = None,
         y_base: Optional[float] = None,
+        source: Optional[DataSource] = None,
     ) -> Dict[str, Any]:
         values = values or []
         labels_below = labels_below or []
@@ -380,6 +383,7 @@ class StatisticsManager:
                 fill_color=self._normalize_fill_color(fill_color),
                 fill_opacity=self._normalize_fill_opacity(fill_opacity),
             )
+            plot.source = source
             self.drawables.add(plot)
             try:
                 self.materialize_bars_plot(plot)
@@ -432,6 +436,7 @@ class StatisticsManager:
         model: Optional[str] = None,
         initial_values: Optional[List[Dict[str, Any]]] = None,
         update_parameters: Optional[bool] = None,
+        source: Optional[DataSource] = None,
     ) -> Dict[str, Any]:
         """Fit a regression model and plot it as one undo step (see ``_fit_and_plot_regression``).
 
@@ -454,6 +459,7 @@ class StatisticsManager:
                 custom_model=model,
                 initial_values=initial_values,
                 update_parameters=update_parameters,
+                source=source,
             )
         finally:
             undo_manager.end_batch()
@@ -473,6 +479,7 @@ class StatisticsManager:
         custom_model: Optional[str] = None,
         initial_values: Optional[List[Dict[str, Any]]] = None,
         update_parameters: Optional[bool] = None,
+        source: Optional[DataSource] = None,
     ) -> Dict[str, Any]:
         """
         Fit a regression model to data points and plot the resulting curve.
@@ -498,6 +505,8 @@ class StatisticsManager:
                 (managers/custom_regression.py): the model with named constants,
                 starting guesses, and whether existing parameters other objects
                 read may be updated.
+            source: The columns of a dataset the data came from. The data are then shown as
+                one scatter plot, not as a named point for each row.
 
         Returns:
             Dict with function_name, expression, coefficients, r_squared, rmse,
@@ -543,8 +552,15 @@ class StatisticsManager:
                 bounds = self._extend_own_function(plan.own_function, bounds, plot_bounds, curve_color)
             else:
                 function_name = self._draw_fitted_curve(name, model, expression, bounds, curve_color)
+            function = plan.own_function if plan is not None else None
+            if function is None and source is not None:
+                function = self.function_manager.get_function(function_name)
+            if function is not None:
+                function.source = source
             point_fields: Dict[str, Any] = {}
-            if show_points is None or show_points:
+            if source is not None and show_points is not False:
+                point_fields = {"scatter_plot_name": self._show_fitted_data(x_data, y_data, point_color, source)}
+            elif show_points is None or show_points:
                 point_fields = _point_fields(*self._plot_regression_points(x_data, y_data, point_color))
             self._redraw()
 
@@ -672,6 +688,20 @@ class StatisticsManager:
                 except Exception:
                     pass
         return point_names, reused_point_names
+
+    def _show_fitted_data(
+        self, x_data: List[float], y_data: List[float], color: Optional[str], source: DataSource
+    ) -> str:
+        """The scatter plot of the data: the one drawn from the same columns before, or a new one."""
+        pairs = (tuple(float(x) for x in x_data), tuple(float(y) for y in y_data))
+        for plot in self.drawables.get_by_class_name("ScatterPlot"):
+            if (plot.x_data, plot.y_data) == pairs:
+                return str(plot.name)
+        name = self.drawables.unique_name(f"{source.dataset}_data")
+        plot = ScatterPlot(name, x_data=x_data, y_data=y_data, color=color)
+        plot.source = source
+        self.drawables.add(plot)
+        return str(name)
 
     def _get_point_manager(self) -> Optional["PointManager"]:
         """Get the point manager from the canvas."""

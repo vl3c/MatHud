@@ -15,6 +15,7 @@ No browser imports, so server-side pytest can import it.
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Mapping, NamedTuple, Optional, Sequence, Tuple
 
 from expressions import compiled_expression
@@ -254,6 +255,24 @@ def _letters(texts: _Texts, given: Mapping[str, Any]) -> Tuple[str, ...]:
     return tuple(name.strip() for name in names if isinstance(name, str))
 
 
+def _refuse_columns(canvas: "Canvas", expression: str) -> None:
+    """
+    Raises:
+        ValueError: The expression reads a column of a dataset, as mean(heights.weight) does
+    """
+    datasets = canvas.get_drawables_by_class_name("Dataset")
+    points = {point.name for point in canvas.get_drawables_by_class_name("Point")} if datasets else set()
+    for dataset in datasets:
+        column = rf"\b{re.escape(dataset.name)}\.[^\d\s]"
+        if dataset.name in points:  # A.x is the point's then
+            column = rf"\b{re.escape(dataset.name)}\.(?![xy]\b)[^\d\s]"
+        if f"{dataset.name}." in expression and re.search(column, expression):
+            raise ValueError(
+                f"a column of the dataset '{dataset.name}' cannot stand in an expression; for its figures call "
+                f"compute_descriptive_statistics with data {dataset.name}.column, for a value in each row compute_column"
+            )
+
+
 def evaluate_with_canvas_names(canvas: "Canvas", evaluate: Callable[..., Any]) -> Callable[..., Any]:
     """evaluate_expression reading f(3), 2*f(A.x) and A.x from the canvas.
 
@@ -264,6 +283,7 @@ def evaluate_with_canvas_names(canvas: "Canvas", evaluate: Callable[..., Any]) -
     def run(expression: Any, variables: Optional[Dict[str, Any]] = None, **kwargs: Any) -> Any:
         if not isinstance(expression, str):
             return evaluate(expression, variables, **kwargs)
+        _refuse_columns(canvas, expression)
         values = dict(variables) if isinstance(variables, dict) else {}
         sliders = tuple(name for name in compiled_expression.parameter_values() if name not in values)
         (text,) = canvas_names(canvas, sliders).resolve([expression], tuple(values), values, numeric=True)

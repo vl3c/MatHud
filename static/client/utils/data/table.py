@@ -12,7 +12,7 @@ Pure Python: no browser imports.
 from __future__ import annotations
 
 import math
-from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple, TypeVar, Union
 
 from utils.data.cell_numbers import DECIMAL_MARKS, POINT, given_number_text, is_code, is_missing_word, read_number
 
@@ -28,6 +28,7 @@ MAX_LISTED_CELL_CHARACTERS = 40
 MAX_LISTED_CATEGORIES = 8
 
 Numbers = Tuple[Optional[float], ...]
+_Category = TypeVar("_Category")  # constraints on it would stop Brython
 
 
 class Column:
@@ -121,6 +122,8 @@ class Table:
             raise ValueError("the columns of a table must have the same number of rows")
         check_size(self.row_count, len(self.columns))
         self._text: Optional[str] = None
+        # Whether what was drawn from the table is out of date (column_values.DataSource)
+        self.comparisons: Dict[str, bool] = {}
 
     # ------------------------------------------------------------------
     # As text
@@ -315,9 +318,9 @@ def unique_headings(headings: Sequence[str]) -> List[str]:
     return names
 
 
-def category_counts(cells: Iterable[str]) -> Dict[str, int]:
-    """How often each text is there, in the order they come."""
-    counts: Dict[str, int] = {}
+def category_counts(cells: Iterable[_Category]) -> Dict[_Category, int]:
+    """How often each text (or pair of texts) is there."""
+    counts: Dict[_Category, int] = {}
     for cell in cells:
         counts[cell] = counts.get(cell, 0) + 1
     return counts

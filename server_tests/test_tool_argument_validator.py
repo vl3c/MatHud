@@ -1434,13 +1434,13 @@ class TestOmittedNullableArguments(unittest.TestCase):
     def test_omitted_y_data_still_coerces_data(self) -> None:
         result = ToolArgumentValidator.validate("compute_descriptive_statistics", {"data": ["1", "2", "3"]})
         self.assertTrue(result["valid"], result["errors"])
-        self.assertEqual(result["arguments"], {"data": [1.0, 2.0, 3.0], "y_data": None})
+        self.assertEqual(result["arguments"], {"data": [1.0, 2.0, 3.0], "y_data": None, "group_by": None})
 
     def test_processor_sends_coerced_arguments_when_y_data_is_omitted(self) -> None:
         # The non-streaming route: the client received the strings when y_data was left out
         tool_call = _tool_call("compute_descriptive_statistics", '{"data": ["1", "2", "3"]}')
         processed = _canonical(tool_call)
-        self.assertEqual(processed["arguments"], {"data": [1.0, 2.0, 3.0], "y_data": None})
+        self.assertEqual(processed["arguments"], {"data": [1.0, 2.0, 3.0], "y_data": None, "group_by": None})
 
     def test_omitted_optional_arguments_of_create_point(self) -> None:
         result = ToolArgumentValidator.validate("create_point", {"x": 5, "y": 2})
@@ -1463,7 +1463,7 @@ class TestOmittedNullableArguments(unittest.TestCase):
 
     def test_given_values_are_kept(self) -> None:
         result = ToolArgumentValidator.validate("compute_descriptive_statistics", {"data": [1, 2], "y_data": [3, 4]})
-        self.assertEqual(result["arguments"], {"data": [1, 2], "y_data": [3, 4]})
+        self.assertEqual(result["arguments"], {"data": [1, 2], "y_data": [3, 4], "group_by": None})
 
     def test_input_is_not_modified(self) -> None:
         arguments: Dict[str, Any] = {"data": ["1", "2"]}

@@ -17,6 +17,7 @@ from copy import deepcopy
 from typing import Any, Dict, List, Optional
 
 from drawables.plot import Plot
+from utils.data.column_values import DataSource
 
 
 class BarsPlot(Plot):
@@ -64,6 +65,7 @@ class BarsPlot(Plot):
         self.fill_color: Optional[str] = None if fill_color is None else str(fill_color)
         self.fill_opacity: Optional[float] = None if fill_opacity is None else float(fill_opacity)
         self.is_renderable = bool(is_renderable)
+        self.source: Optional[DataSource] = None  # the columns of a dataset its values came from
 
     def get_class_name(self) -> str:
         return "BarsPlot"
@@ -97,6 +99,8 @@ class BarsPlot(Plot):
                 "fill_opacity": self.fill_opacity,
             }
         )
+        if self.source is not None:
+            state["args"]["source"] = self.source.to_state()
         return state
 
     def __deepcopy__(self, memo: Dict[int, Any]) -> "BarsPlot":
@@ -119,5 +123,6 @@ class BarsPlot(Plot):
             metadata=deepcopy(self.metadata, memo),
             is_renderable=self.is_renderable,
         )
+        copied.source = self.source
         memo[id(self)] = copied
         return copied

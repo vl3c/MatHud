@@ -26,7 +26,7 @@ from typing import Any, List, Optional, Tuple, TypedDict
 from utils.statistics.descriptive import _compute_median, _compute_quartiles, _validate_data
 from utils.statistics.two_variable import paired_sums
 
-MAX_PLOT_DATA_POINTS = 1000
+MAX_PLOT_DATA_POINTS = 5000  # as many as a dataset has rows
 MAX_HISTOGRAM_BINS = 200
 NORMALIZE_MODES: Tuple[str, ...] = ("count", "density")
 DEFAULT_NORMALIZE = "count"
@@ -45,7 +45,7 @@ def round_significant(value: float, digits: int = _SIGNIFICANT_DIGITS) -> float:
 
 
 def validate_plot_data(data: Any, name: str = "data") -> List[float]:
-    """Return ``data`` as floats: a non-empty list of finite numbers, at most 1000 of them."""
+    """Return ``data`` as floats: a non-empty list of finite numbers, at most MAX_PLOT_DATA_POINTS."""
     _validate_data(data, name)
     if len(data) > MAX_PLOT_DATA_POINTS:
         raise ValueError(f"{name} has {len(data)} values; a plot takes at most {MAX_PLOT_DATA_POINTS}")
