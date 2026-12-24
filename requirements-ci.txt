@@ -2,7 +2,7 @@
 # transformers and spaCy, several GB).
 # The app starts without kokoro; TTS then reports itself unavailable and its two tests are skipped.
 openai==3.76.1
-anthropic==1.8.0
+anthropic==2.25.0
 httpx2==2.18.2
 flask==3.1.3
 flask-session==0.8.0

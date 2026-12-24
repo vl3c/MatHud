@@ -69,8 +69,8 @@ class AnthropicAPI(OpenAIAPIBase):
 
         Args:
             model: AI model to use. Defaults to Claude Sonnet 5.
-            temperature: Sampling temperature, sent only to models that accept it
-                (Claude Haiku 4.5); see _apply_temperature.
+            temperature: Not sent: the Claude API takes no sampling temperature since
+                its version 2026-10-21 (anthropic SDK 2.0).
             tools: Custom tool definitions.
             max_tokens: Maximum tokens in a non-streaming response. Thinking tokens count
                 toward this limit on adaptive-thinking models. Streaming requests use at
@@ -97,20 +97,6 @@ class AnthropicAPI(OpenAIAPIBase):
     def _system_message(self) -> None:
         """No message: Anthropic takes the system prompt as a request parameter (see _build_system_prompt)."""
         return None
-
-    def _apply_temperature(self, request_kwargs: Dict[str, Any]) -> None:
-        """Add the temperature parameter only for models that accept it.
-
-        Adaptive-thinking Claude models (Claude Fable 5.1, Opus 5.5, Sonnet 5) reject
-        the ``temperature`` sampling parameter with a 400 error. Those models are
-        flagged ``is_reasoning_model`` in the registry, so only send ``temperature`` for
-        non-reasoning models (e.g. Claude Haiku 4.5) that still support it.
-
-        The anthropic SDK (1.0+) no longer takes sampling parameters as keyword
-        arguments, so ``temperature`` goes into the request body via ``extra_body``.
-        """
-        if not self.model.is_reasoning_model:
-            request_kwargs.setdefault("extra_body", {})["temperature"] = self.temperature
 
     def _apply_effort(self, request_kwargs: Dict[str, Any]) -> None:
         """Send the model's configured effort level as ``output_config.effort``.
@@ -145,7 +131,6 @@ class AnthropicAPI(OpenAIAPIBase):
             "system": self._build_system_prompt(),
             "messages": anthropic_messages(self.messages),
         }
-        self._apply_temperature(kwargs)
         self._apply_effort(kwargs)
         tools = anthropic_tools(self.tools)
         if tools:  # the API rejects an empty list

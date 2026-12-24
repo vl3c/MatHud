@@ -112,8 +112,7 @@ class TestAIModel(unittest.TestCase):
             self.assertIn(model.reasoning_effort, ("low", "medium"), f"{model_id} needs an explicit effort")
 
     def test_anthropic_adaptive_thinking_models_flagged_reasoning(self) -> None:
-        """Adaptive-thinking Claude models are flagged is_reasoning_model so the provider
-        omits the temperature parameter (which they reject with a 400)."""
+        """Adaptive-thinking Claude models are flagged is_reasoning_model and get an effort."""
         expected_efforts = {"claude-fable-5-1": "low", "claude-opus-5-5": "medium", "claude-sonnet-5": "medium"}
         for model_id, effort in expected_efforts.items():
             model = AIModel.from_identifier(model_id)
@@ -122,8 +121,8 @@ class TestAIModel(unittest.TestCase):
             self.assertTrue(model.has_vision)
             self.assertEqual(model.reasoning_effort, effort)
 
-    def test_anthropic_haiku_accepts_temperature(self) -> None:
-        """Claude Haiku 4.5 still accepts temperature, so it stays non-reasoning."""
+    def test_anthropic_haiku_has_no_effort(self) -> None:
+        """Claude Haiku 4.5 rejects the effort setting, so it stays non-reasoning."""
         model = AIModel.from_identifier("claude-haiku-4-5")
         self.assertEqual(model.provider, PROVIDER_ANTHROPIC)
         self.assertFalse(model.is_reasoning_model)

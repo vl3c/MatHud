@@ -101,31 +101,18 @@ class TestAnthropicRequestBodies(unittest.TestCase):
         api._anthropic_client = anthropic.Anthropic(api_key="test-key", http_client=http_client, max_retries=0)
         return api
 
-    def test_non_reasoning_model_sends_temperature(self) -> None:
-        api = self._make_api("claude-haiku-4-5")
-        api.create_chat_completion("Hi")
-        self.assertEqual(len(self.request_bodies), 1)
-        self.assertEqual(self.request_bodies[0]["temperature"], 0.3)
-
-    def test_non_reasoning_model_stream_sends_temperature(self) -> None:
-        api = self._make_api("claude-haiku-4-5")
-        events = list(api.create_chat_completion_stream("Hi"))
-        self.assertEqual(len(self.request_bodies), 1)
-        self.assertEqual(self.request_bodies[0]["temperature"], 0.3)
-        tokens = [event.get("text") for event in events if event.get("type") == "token"]
-        self.assertIn("Hello", tokens)
-
-    def test_reasoning_model_omits_temperature(self) -> None:
-        api = self._make_api("claude-sonnet-5")
-        api.create_chat_completion("Hi")
-        self.assertEqual(len(self.request_bodies), 1)
-        self.assertNotIn("temperature", self.request_bodies[0])
-
-    def test_reasoning_model_stream_omits_temperature(self) -> None:
-        api = self._make_api("claude-sonnet-5")
-        list(api.create_chat_completion_stream("Hi"))
-        self.assertEqual(len(self.request_bodies), 1)
-        self.assertNotIn("temperature", self.request_bodies[0])
+    def test_no_model_gets_a_sampling_parameter(self) -> None:
+        """Since API version 2026-10-21 (anthropic 2.0) each of them is a 400 error on every model."""
+        for model_id in ("claude-haiku-4-5", "claude-sonnet-5"):
+            with self.subTest(model=model_id):
+                self.request_bodies.clear()
+                api = self._make_api(model_id)
+                api.create_chat_completion("Hi")
+                events = list(api.create_chat_completion_stream("Hi"))
+                self.assertIn("Hello", [event.get("text") for event in events if event.get("type") == "token"])
+                self.assertEqual(len(self.request_bodies), 2)
+                for body in self.request_bodies:
+                    self.assertFalse({"temperature", "top_p", "top_k"} & body.keys())
 
     def test_reasoning_models_send_configured_effort(self) -> None:
         for model_id, effort in _REASONING_MODELS.items():
@@ -137,16 +124,14 @@ class TestAnthropicRequestBodies(unittest.TestCase):
                 self.assertEqual(len(self.request_bodies), 2)
                 for body in self.request_bodies:
                     self.assertEqual(body["output_config"], {"effort": effort})
-                    self.assertNotIn("temperature", body)
 
-    def test_haiku_sends_temperature_without_effort(self) -> None:
+    def test_haiku_gets_no_effort(self) -> None:
         api = self._make_api_for(_claude_model("claude-haiku-4-5", None))
         api.create_chat_completion("Hi")
         list(api.create_chat_completion_stream("Hi"))
         self.assertEqual(len(self.request_bodies), 2)
         for body in self.request_bodies:
             self.assertNotIn("output_config", body)
-            self.assertEqual(body["temperature"], 0.3)
 
     def test_unknown_effort_is_not_sent(self) -> None:
         api = self._make_api_for(_claude_model("claude-opus-5-5", "extreme"))
