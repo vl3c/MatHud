@@ -41,6 +41,7 @@ import math
 import time
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
+from utils.data.column_values import DataSource
 from utils.data.table import Table
 
 # Mirror server/canvas_state_formatter.CANVAS_SIZE_KEY and CURVE_EXTENTS_KEY.
@@ -87,12 +88,38 @@ def with_dataset_summaries(state: Any, datasets: Iterable[Any]) -> Any:
     """The state with a summary for each dataset's table: sizes, figures, the rows of a small one.
 
     ``datasets`` are those on the canvas now, whose figures are worked out only once. A table
-    that cannot be summed up is left out, never sent.
+    that cannot be summed up is left out, never sent. A plot or fit made from a dataset gets the
+    columns it was made from, and ``out_of_date`` when they hold other values now.
     """
-    if not isinstance(state, dict) or not state.get("Datasets"):
+    if not isinstance(state, dict):
         return state
     live = {dataset.name: dataset.table for dataset in datasets}
-    return {**state, "Datasets": [_summed_up(item, live) for item in _items(state, "Datasets")]}
+    shown = {bucket: [_with_source(item, live) for item in _items(state, bucket)] for bucket in _sourced(state)}
+    if state.get("Datasets"):
+        shown["Datasets"] = [_summed_up(item, live) for item in _items(state, "Datasets")]
+    return {**state, **shown} if shown else state
+
+
+def _sourced(state: Dict[str, Any]) -> List[str]:
+    """The buckets that hold something made from a dataset."""
+    return [
+        bucket
+        for bucket in state
+        if any(isinstance(item.get("args"), dict) and "source" in item["args"] for item in _items(state, bucket))
+    ]
+
+
+def _with_source(item: Dict[str, Any], live: Dict[str, Any]) -> Dict[str, Any]:
+    args = item.get("args")
+    source = DataSource.from_state(args.get("source")) if isinstance(args, dict) else None
+    if source is None:
+        return item
+    shown = {key: value for key, value in args.items() if key != "source"}
+    if source.dataset in live:
+        shown["source"] = source.references
+        if source.is_out_of_date(live):
+            shown["out_of_date"] = True
+    return {**item, "args": shown}
 
 
 def _summed_up(item: Dict[str, Any], live: Dict[str, Any]) -> Dict[str, Any]:

@@ -18,6 +18,7 @@ from drawables.data_plot import DataPlot
 from drawables.histogram_plot import HistogramPlot
 from drawables.scatter_plot import ScatterPlot
 from managers.redraw import redraw_if_enabled
+from utils.data.column_values import DataSource
 from utils.statistics.data_plots import (
     box_summary,
     resolve_bins,
@@ -67,6 +68,7 @@ class DataPlotManager:
         normalize: Optional[str] = None,
         color: Optional[str] = None,
         fill_opacity: Optional[float] = None,
+        source: Optional[DataSource] = None,
     ) -> Dict[str, Any]:
         """Bin ``data`` and draw a histogram; return the bins, counts and any values left out."""
         values = validate_plot_data(data)
@@ -79,6 +81,7 @@ class DataPlotManager:
             color=_optional_text(color),
             fill_opacity=_opacity(fill_opacity),
         )
+        plot.source = source
         self._add(plot)
         return self._histogram_result(plot)
 
@@ -92,6 +95,7 @@ class DataPlotManager:
         show_outliers: Optional[bool] = None,
         color: Optional[str] = None,
         fill_opacity: Optional[float] = None,
+        source: Optional[DataSource] = None,
     ) -> Dict[str, Any]:
         """Draw a horizontal box plot of ``data``; return its five-number summary and outliers."""
         values = validate_plot_data(data)
@@ -107,6 +111,7 @@ class DataPlotManager:
             color=_optional_text(color),
             fill_opacity=_opacity(fill_opacity),
         )
+        plot.source = source
         self._add(plot)
         return self._box_result(plot)
 
@@ -117,10 +122,12 @@ class DataPlotManager:
         y_data: List[float],
         name: Optional[str] = None,
         color: Optional[str] = None,
+        source: Optional[DataSource] = None,
     ) -> Dict[str, Any]:
         """Draw the (x, y) pairs as dots; return their ranges and Pearson's r."""
         xs, ys = validate_scatter_data(x_data, y_data)
         plot = ScatterPlot(self._plot_name(name, "scatter_plot"), x_data=xs, y_data=ys, color=_optional_text(color))
+        plot.source = source
         self._add(plot)
         result: Dict[str, Any] = {"plot_name": plot.name, "plot_type": "scatter"}
         result.update(plot.summary)

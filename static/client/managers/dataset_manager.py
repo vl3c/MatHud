@@ -12,6 +12,7 @@ import re
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, Tuple
 
 from drawables.dataset import Dataset, check_dataset_name
+from managers.drawn_from_data import follow_names, out_of_date
 from managers.redraw import redraw_if_enabled
 from utils.data.cell_numbers import COMMA, given_number_text, read_number
 from utils.data.column_expression import compute_column
@@ -98,6 +99,7 @@ class DatasetManager:
         self._last_revision = edited.revision
         self.canvas.archive()
         self.drawables.replace(dataset, edited)
+        follow_names(self.drawables, dataset, edited)
         redraw_if_enabled(self.canvas)
         return edited
 
@@ -233,7 +235,7 @@ class DatasetManager:
             raise ValueError(f"nothing was changed: dataset '{dataset.name}' already is like that")
         changed_rows = _rows_after(cells, dropped, table.row_count, len(added))
         answer = _edit_report(table, edited, changed_rows, len(dropped))
-        return {"dataset": self.replace(dataset, edited, wanted_name).name, **answer}
+        return self._answer_after(self.replace(dataset, edited, wanted_name), answer)
 
     def compute_column(self, dataset: str, column: str, expression: str) -> Dict[str, Any]:
         """A column worked out from others, added at the end or in place of the one with its name.
@@ -262,7 +264,18 @@ class DatasetManager:
         left_empty = [f"{count} where {reason}" for count, reason in reasons if count]
         if left_empty:
             answer["rows_left_empty"] = ", ".join(left_empty)
-        return {"dataset": self.replace(found, edited).name, **answer}
+        return self._answer_after(self.replace(found, edited), answer)
+
+    def _answer_after(self, dataset: Dataset, answer: Dict[str, Any]) -> Dict[str, Any]:
+        """The answer to an edit, naming the plots and fits that show the data as it was."""
+        names = out_of_date(self.drawables, dataset)
+        behind = {"plots_and_fits_out_of_date": names} if names else {}
+        return {"dataset": dataset.name, **answer, **behind}
+
+    def out_of_date(self, dataset: Dataset) -> List[str]:
+        """The plots and fits made from the dataset before it was changed."""
+        names: List[str] = out_of_date(self.drawables, dataset)
+        return names
 
     @staticmethod
     def _row(table: Table, row: Any) -> int:

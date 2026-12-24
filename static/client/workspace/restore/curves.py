@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from utils.data.column_values import DataSource
 from workspace.restore.saved_item import SavedItem, item_args, item_color, item_name, named_point
 
 if TYPE_CHECKING:
@@ -71,7 +72,7 @@ def restore_ellipse(canvas: "Canvas", item: SavedItem) -> None:
 
 def restore_function(canvas: "Canvas", item: SavedItem) -> None:
     args = item_args(item)
-    canvas.draw_function(
+    function = canvas.draw_function(
         args["function_string"],
         name=item_name(item),
         left_bound=args.get("left_bound"),
@@ -79,6 +80,8 @@ def restore_function(canvas: "Canvas", item: SavedItem) -> None:
         color=item_color(item),
         undefined_at=args.get("undefined_at"),
     )
+    if function is not None:
+        function.source = DataSource.from_state(args.get("source"))
 
 
 def restore_piecewise_function(canvas: "Canvas", item: SavedItem) -> None:

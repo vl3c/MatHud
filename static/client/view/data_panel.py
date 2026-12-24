@@ -329,8 +329,17 @@ class DataPanel:
             self.note(sentence(exc))
             return False
         self.refresh()
-        self.note(" ".join(sentence(text) for text in columns_that_became_text(dataset.table, edited)))
+        notes = [sentence(text) for text in columns_that_became_text(dataset.table, edited)]
+        self.note(" ".join([*notes, *self._out_of_date_note()]))
         return True
+
+    def _out_of_date_note(self) -> List[str]:
+        """Which plots and fits still show the table as it was before a change."""
+        names = self.manager.out_of_date(self.dataset) if self.dataset is not None else []
+        if not names:
+            return []
+        verb = "shows" if len(names) == 1 else "show"
+        return [f"{' and '.join(names)} still {verb} the data as they were; ask in the chat to draw them again."]
 
     def can_edit(self) -> bool:
         self._keep_name(is_leaving=True)
