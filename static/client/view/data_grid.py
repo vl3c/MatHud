@@ -346,7 +346,7 @@ class DataGrid:
 
     def _on_editor_paste(self, event: Any) -> None:
         """Several cells copied from a spreadsheet go into the cells from this one on."""
-        if self._editing is None or self._editing[0] == _HEADING_ROW:
+        if self._editing is None:
             return
         text = str(event.clipboardData.getData("text/plain"))
         block = read_block(text)
@@ -394,7 +394,7 @@ def _column_style(column: int) -> str:
 
 def _attribute(element: Any, name: str) -> Optional[int]:
     """The number an attribute holds, on the element or the nearest one around it inside the grid."""
-    while element is not None and not element.classList.contains("data-sheet"):
+    while not any(element.classList.contains(name) for name in ("data-sheet", "data-grid")):
         value = element.attrs.get(name)
         if value is not None:
             return int(value)

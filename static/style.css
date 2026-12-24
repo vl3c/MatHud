@@ -516,7 +516,7 @@ input, select, textarea, button {
     text-overflow: ellipsis;
 }
 
-.data-name[aria-pressed="true"] {
+.data-button.data-name[aria-pressed="true"] {
     color: #ffffff;
     background: var(--primary-color);
     border-color: var(--primary-color);

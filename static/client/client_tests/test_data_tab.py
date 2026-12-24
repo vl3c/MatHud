@@ -143,6 +143,7 @@ class TestDataPanel(_DataTest):
         self.panel.grid._on_editor_blur(_Event())  # another window came to the front
         self.assertTrue(self.panel.grid.is_editing)
         self.element.select_one(".data-editor").blur()
+        self.panel.grid._on_editor_blur(_Event())  # a page in the background gets no blur event of its own
         self.assertEqual(self._rows()[0][0], "Anna")
         self.assertIsNone(self.element.select_one(".data-editor"))
 
@@ -275,6 +276,26 @@ class TestDataPanel(_DataTest):
         self.panel.set_decimal_comma(True)
         self.assertEqual(self._rows()[0], ["Ann", "F", "170"])
         self.assertEqual(len(self.manager.datasets), 1)
+
+    def test_clearing_the_drawing_leaves_the_tab_as_it_is(self) -> None:
+        self._open()
+        self._add("other", "a,b\n1,2")
+        self.panel.refresh()
+        self.panel.choose("people")
+        self.canvas.draw_enabled = True
+        try:
+            self.canvas.clear_drawing()
+        finally:
+            self.canvas.draw_enabled = False
+        self.assertEqual(self._shown(".data-name"), ["people", "other"])
+        self.assertEqual(self.panel.dataset.name, "people")
+
+    def test_a_table_pasted_on_a_heading_brings_its_names(self) -> None:
+        self._open()
+        self.panel.grid.edit((-1, 1))
+        self.panel.grid._on_editor_paste(_Event(text="a\tb\tc\n1\t2\t3"))
+        self.assertEqual(self._shown(".data-heading-text"), ["name", "a", "b", "c"])
+        self.assertEqual(self._rows()[0], ["Ann", "1", "2", "3"])
 
     def test_undo_shows_the_table_it_changed(self) -> None:
         self._open()

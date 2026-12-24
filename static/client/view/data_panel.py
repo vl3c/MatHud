@@ -63,7 +63,7 @@ class DataPanel:
         self._on_count = on_count or (lambda _count: None)
         self._datasets: List[Dataset] = []
         self.dataset: Optional[Dataset] = None
-        self._had_table = False
+        self._last_name = ""
         self._build()
         self.grid = DataGrid(self._grid_element, self)
 
@@ -158,12 +158,12 @@ class DataPanel:
         now = self._datasets
         if not now:
             return None
+        if self.dataset is None:  # after a workspace was loaded or a deletion undone, the one shown before
+            return next((dataset for dataset in now if dataset.name == self._last_name), now[-1])
         known = [dataset.name for dataset in before]
         new = [dataset for dataset in now if dataset.name not in known]
         if len(now) > len(before) and new:
             return new[-1]
-        if self.dataset is None:
-            return now[-1]
         same = [dataset for dataset in now if dataset.name == self.dataset.name]
         same += [dataset for dataset in now if dataset.table is self.dataset.table]  # under another name now
         if same:
@@ -184,6 +184,8 @@ class DataPanel:
     def _show(self, dataset: Optional[Dataset]) -> None:
         is_other = dataset is None or self.dataset is None or dataset.name != self.dataset.name
         self.dataset = dataset
+        if dataset is not None:
+            self._last_name = dataset.name
         self._name_field.style.display = "none"
         self._show_names()
         self._show_tools()
@@ -199,10 +201,9 @@ class DataPanel:
     def _show_tools(self) -> None:
         """Without a dataset only Undo stays, to bring a deleted one back, and the way out of the large view."""
         has_table = self.dataset is not None
-        self._had_table = self._had_table or has_table
         for tool in self._table_tools:
             tool.style.display = "" if has_table else "none"
-        self._undo.style.display = "" if self._had_table else "none"
+        self._undo.style.display = "" if self._last_name else "none"
         self._enlarge.style.display = "" if has_table or self.is_large else "none"
 
     def _show_names(self) -> None:
@@ -247,6 +248,8 @@ class DataPanel:
     def paste_text(self, row: int, column: int, text: str) -> bool:
         """Write the pasted cells over the table from a place on; a table nobody touched yet becomes the pasted one."""
 
+        if row < 0:
+            return self._paste_names(column, read_block(text))
         table = self.dataset.table if self.dataset is not None else None
         if table is None or table.row_count or column or not are_default_headings(table.headings):
             return self._change(lambda table: table.with_block(row, column, read_block(text)))
@@ -261,6 +264,17 @@ class DataPanel:
         if is_done:
             self.note(f"As it was read: {reading_note(read)}.")
         return is_done
+
+    def _paste_names(self, column: int, block: List[List[str]]) -> bool:
+        """The first line of the pasted cells names the columns from one on, and the others go below."""
+
+        def edit(table: Table) -> Table:
+            below = table.with_block(0, column, block[1:]) if len(block) > 1 else table
+            if column + len(block[0]) > len(below.columns):
+                raise ValueError("there are more names in the pasted line than columns from here on")
+            return below.with_headings({column + index: name for index, name in enumerate(block[0])})
+
+        return self._change(edit)
 
     def rename_column(self, column: int, heading: str) -> bool:
         return self._change(lambda table: table.with_headings({column: heading}))

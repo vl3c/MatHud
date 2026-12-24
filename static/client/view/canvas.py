@@ -286,6 +286,7 @@ class Canvas:
     def clear_drawing(self) -> None:
         """Clear everything drawn and the sliders, and keep the datasets: what clear_canvas and /clear do."""
         datasets = list(self.drawable_manager.drawables.Datasets)
+        was_drawing, self.draw_enabled = self.draw_enabled, False  # never drawn, and shown, without the datasets
         self.begin_undo_batch()
         try:
             self.clear()
@@ -293,6 +294,9 @@ class Canvas:
                 self.drawable_manager.drawables.add(dataset)
         finally:
             self.end_undo_batch()
+            self.draw_enabled = was_drawing
+        if self.draw_enabled:
+            self.draw()
 
     def _clear_drawables_collection(self) -> None:
         self.drawable_manager.drawables.clear()
