@@ -199,6 +199,15 @@ class ParameterPanel:
             print(f"Warning: {exc}")
         self.update_values()
 
+    def set_locked(self, is_locked: bool) -> None:
+        """Lock the sliders while something covers them, so that Tab and the arrow keys can't move them unseen."""
+        if not is_locked:
+            self.element.removeAttribute("inert")
+            return
+        if self._dragging is not None:
+            self._on_change(self._dragging)
+        self.element.setAttribute("inert", "")
+
     def _schedule_draw(self) -> None:
         if self._draw_pending:
             return

@@ -25,6 +25,7 @@ from managers.standing_points import is_same_pair
 
 if TYPE_CHECKING:
     from drawables.construction import Construction
+    from explanation.scene_copy import SceneCopy
     from managers.drawable_manager import DrawableManager
 
 # What a construction, a slider or an arc's circle may change on an object, besides a point's place
@@ -139,13 +140,13 @@ class TrialFigure:
 
 
 class as_namespace:
-    """While it runs, expressions read a trial's sliders; then the values they read before."""
+    """While it runs, expressions read the sliders of a trial or of an explanation's copy; then those from before."""
 
-    def __init__(self, trial: TrialFigure) -> None:
+    def __init__(self, trial: "TrialFigure | SceneCopy") -> None:
         self._trial = trial
         self._before: Dict[str, float] = {}
 
-    def __enter__(self) -> TrialFigure:
+    def __enter__(self) -> "TrialFigure | SceneCopy":
         self._before = dict(compiled_expression.parameter_values())
         compiled_expression.set_parameter_values(self._trial.slider_values())
         return self._trial

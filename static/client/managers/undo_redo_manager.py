@@ -284,6 +284,25 @@ class UndoRedoManager:
         current = self._live_signature()
         return current is None or current != self._batch_signature
 
+    def drawing_signature(self) -> Optional[str]:
+        """What is drawn, and the slider values, as text to compare; None when it cannot be serialized.
+
+        Leaves out what the picture does not show: the view, the computations and the datasets.
+        """
+        drawables = {
+            class_name: items
+            for class_name, items in self._live_state()["drawables"].items()
+            if class_name != "Dataset"
+        }
+        try:
+            return self._serialize_state({"drawables": drawables})
+        except Exception:
+            return None
+
+    def view_signature(self) -> Optional[Dict[str, Any]]:
+        """The zoom, pan, coordinate mode and grid visibility, to compare with those of another moment."""
+        return self._comparable_view(self._capture_view())
+
     def _start_batch_from_current_state(self) -> None:
         """Take the batch baseline (what undo restores) and the live signature (what comparisons use)."""
         self._batch_baseline = self.capture_state()

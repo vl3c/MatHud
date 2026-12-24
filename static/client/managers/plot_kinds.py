@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Any, Callable, Dict, Optional, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 from drawables.bars_plot import BarsPlot
 from drawables.box_plot import BoxPlot
@@ -262,6 +262,25 @@ def plot_kind(class_name: str) -> Optional[PlotKind]:
         if kind.class_name == class_name:
             return kind
     return None
+
+
+def parts_of_plot(plot: Any, drawables: Iterable[Any]) -> List[Any]:
+    """The drawables a distribution or bar plot is drawn with, which it knows only by name."""
+    names = {getattr(plot, "function_name", None), getattr(plot, "fill_area_name", None)}
+    for attribute in ("rectangle_names", "fill_area_names"):
+        names.update(getattr(plot, attribute, None) or [])
+    kind = plot_kind(plot.get_class_name())
+    prefix = derived_bar_prefix(plot.name) if kind is not None and kind.derived_bars else ""
+    return [
+        drawable
+        for drawable in drawables
+        if drawable is not plot
+        and drawable.name
+        and (
+            drawable.name in names
+            or (prefix and drawable.get_class_name() == "Bar" and drawable.name.startswith(prefix))
+        )
+    ]
 
 
 def build_saved_plot(kind: PlotKind, item_state: Dict[str, Any]) -> Tuple[Plot, str]:
