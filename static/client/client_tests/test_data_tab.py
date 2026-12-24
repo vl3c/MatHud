@@ -287,6 +287,9 @@ class TestDataPanel(_DataTest):
         self.panel.rename_column(2, "size")
         self.assertNotIn("still", self._note())
         self.panel.set_cell(0, 2, "177")
+        self.panel.show_place((1, 0))
+        self.panel.delete_row()
+        self.assertIn("Deleted row 2", self._note())
         self.assertIn("heights still shows the data as they were", self._note())
 
     def test_clearing_the_drawing_leaves_the_tab_as_it_is(self) -> None:

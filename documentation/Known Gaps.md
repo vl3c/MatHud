@@ -167,6 +167,7 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - From a dataset, a logistic fit takes at most 400 rows, a sinusoidal one 200 and a custom one 1000 (their search takes seconds in the browser); bar charts take 100 bars and `group_by` 40 groups.
 - A column of numbers given to `chi_squared_test` as `observed` is taken as counts; how often each number comes needs `count(rolls.face)` (the answer says so).
 - `n/a` in a column of text is a category of its own (in `chi_squared_test`, `group_by` and counts); only empty cells are missing there. In a column of numbers it is a missing value.
+- A custom fit is still named as fitted to its data after a slider moved one of its constants.
 - When a column is deleted, plots made from it count as out of date.
 - A headerless table whose first row is all text under columns of text (Ann, F / Bob, M), and any headerless table with a word in its first row given to `create_dataset`, loses that row to the column names; the answer says that the first line gave the names.
 - A comma table under a heading such as `Height, m` with decimal commas below it (`1,71`) becomes two columns, since `x, y` over `1,2` looks the same; columns set apart by spaces only stay one column.

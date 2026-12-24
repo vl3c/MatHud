@@ -349,7 +349,7 @@ def test_arithmetic_is_no_column_name(canvas: Canvas, call: Callable[..., Any], 
 def test_two_measured_columns_are_pointed_to_correlation(canvas: Canvas, call: Callable[..., Any]) -> None:
     _add(canvas, "line", "x,y\n" + "\n".join(f"{x},{2 * x}" for x in range(8)))
     answer = call("chi_squared_test", test_type="independence", table="line.x by line.y")
-    assert "fit_regression" in answer["note"]
+    assert "fit_regression" in answer["how_read"]
 
 
 def test_a_rename_with_another_edit_keeps_the_source(canvas: Canvas, call: Callable[..., Any]) -> None:
@@ -411,3 +411,38 @@ def test_missing_words_in_conditions_on_numbers(canvas: Canvas, call: Callable[.
     _add(canvas, "dump", "x,y\n1,2\nnull,3\n5,7")
     for sign, word, rows in (("!=", "null", 2), ("=", "null", 1), ("!=", "n/a", 2)):
         assert call("read_dataset", name="dump", where=f"x {sign} {word}")["rows_that_fit"] == rows
+
+
+def test_equal_shares_name_the_values_that_came(canvas: Canvas, call: Callable[..., Any]) -> None:
+    _add(canvas, "loaded", "face\n" + "\n".join(str(face) for face in (1, 2, 3, 4, 5) for _ in range(12)))
+    answer = call("chi_squared_test", test_type="goodness_of_fit", observed="count(loaded.face)")
+    assert "5 values that came" in answer["how_read"]
+    expected = [{"category": face, "value": 10} for face in range(1, 7)]
+    answer = call("chi_squared_test", test_type="goodness_of_fit", observed="count(loaded.face)", expected=expected)
+    assert answer["statistic"] == pytest.approx(12)
+    assert "how_read" not in answer
+
+
+def test_a_table_that_holds_counts_already_is_noticed(canvas: Canvas, call: Callable[..., Any]) -> None:
+    _add(canvas, "long", "sex,vote,people\nF,yes,10\nF,no,20\nM,yes,30\nM,no,5")
+    _add(canvas, "wide", "group,yes,no\nA,10,20\nB,30,5\nC,12,14")
+    for table in ("long.sex by long.vote", "wide.yes by wide.no"):
+        answer = call("chi_squared_test", test_type="independence", table=table)
+        assert "holds the counts" in answer["how_read"]
+    answer = call("chi_squared_test", test_type="goodness_of_fit", observed="wide.group")
+    assert "holds the counts" in answer["how_read"]
+
+
+def test_a_rename_is_followed_while_no_row_fits(canvas: Canvas, call: Callable[..., Any]) -> None:
+    call("plot_histogram", data="people.weight where name = Ann", name="h")
+    call("update_dataset", name="people", set_cells=[{"row": 1, "column": "name", "value": "Anna"}])
+    call("update_dataset", name="people", new_name="crew")
+    answer = call("update_dataset", name="crew", set_cells=[{"row": 1, "column": "name", "value": "Ann"}])
+    assert "plots_and_fits_out_of_date" not in answer
+
+
+def test_a_point_that_may_group_thousands_is_asked_about(canvas: Canvas, call: Callable[..., Any]) -> None:
+    _add(canvas, "cities", "city;people;area\nA;286.598;1,5\nB;50.123;2,5\nC;9.500;3,25\nD;271.692;4,75")
+    with pytest.raises(ValueError, match="50000 or 50,000"):
+        call("compute_descriptive_statistics", data="cities.people where people > 50.000")
+    assert call("compute_descriptive_statistics", data="cities.people where people > 50000")["count"] == 3
