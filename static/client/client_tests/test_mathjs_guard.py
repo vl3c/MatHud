@@ -73,9 +73,13 @@ class TestMathjsGuard(unittest.TestCase):
         self._assert_refused(lambda text: math.rationalize(text, {}, True), PROPERTY)
 
     def test_the_message_says_what_is_not_allowed(self) -> None:
-        with self.assertRaises(Exception) as caught:
+        # Not assertRaises: Brython 3.15 hands a JavaScript error to a `with` block unconverted
+        try:
             window.math.evaluate("a = 1")
-        self.assertIn("An assignment (=) is not allowed in an expression", str(caught.exception))
+        except Exception as error:
+            self.assertIn("An assignment (=) is not allowed in an expression", str(error))
+            return
+        self.fail("an assignment was accepted")
 
     def test_mathematics_still_works(self) -> None:
         for text, expected in ALLOWED:

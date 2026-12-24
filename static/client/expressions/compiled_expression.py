@@ -228,7 +228,7 @@ def _lambda_tree(tree: ast.Expression, variables: Tuple[str, ...]) -> ast.Expres
     }
     arguments = ast.arguments(
         posonlyargs=[],
-        args=[ast.arg(arg=name, annotation=None, type_comment=None, **location) for name in variables],
+        args=[_lambda_argument(name, location) for name in variables],
         vararg=None,
         kwonlyargs=[],
         kw_defaults=[],
@@ -237,6 +237,13 @@ def _lambda_tree(tree: ast.Expression, variables: Tuple[str, ...]) -> ast.Expres
     )
     call = ast.Call(func=ast.Name(id=_FLOAT, ctx=ast.Load(), **location), args=[body], keywords=[], **location)
     return ast.Expression(body=ast.Lambda(args=arguments, body=call, **location))
+
+
+def _lambda_argument(name: str, location: Dict[str, Any]) -> ast.arg:
+    argument = ast.arg(arg=name, annotation=None, type_comment=None)
+    for attribute, value in location.items():  # Brython 3.15 does not take them as arguments here
+        setattr(argument, attribute, value)
+    return argument
 
 
 def _lambda_globals(functions: str) -> Dict[str, Any]:

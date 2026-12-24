@@ -79,10 +79,9 @@ class AIModel:
         # ===================
         # Anthropic Models
         # ===================
-        # Adaptive-thinking Claude models (Fable 5.1, Opus 5.5, Sonnet 5) reject the
-        # temperature sampling parameter, so they are flagged is_reasoning_model=True and
-        # AnthropicAPI omits temperature for them. Their reasoning_effort is sent as
-        # output_config.effort. Haiku 4.5 takes temperature and has no effort setting.
+        # Adaptive-thinking Claude models (Fable 5.1, Opus 5.5, Sonnet 5) are flagged
+        # is_reasoning_model=True. Their reasoning_effort is sent as output_config.effort;
+        # Haiku 4.5 has no effort setting. No Claude model gets a temperature.
         "claude-fable-5-1": {
             "has_vision": True,
             "is_reasoning_model": True,

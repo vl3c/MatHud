@@ -34,14 +34,25 @@ class ProviderReportedError(RuntimeError):
         self.code = code
 
 
+def provider_error_text(exc: BaseException) -> str:
+    """The error with the body of the provider's answer, which names the rejected parameter and the code.
+
+    Since openai 3.76 the text of an SDK error holds only the message.
+    """
+    body = getattr(exc, "body", None)
+    return f"{exc} {body}" if body else str(exc)
+
+
 def stream_error_user_message(exc: BaseException, default: str) -> str:
     """Return the user-facing message for a streaming failure.
 
     The OpenAI SDK reports timeouts as APITimeoutError. Older SDK versions let a
     stall after streaming had begun escape as a raw transport TimeoutException,
-    so httpx2.TimeoutException is still matched as a fallback.
+    so httpx2.TimeoutException is still matched as a fallback. The Anthropic SDK
+    has an APITimeoutError of its own, raised from the transport's exception.
     """
-    if isinstance(exc, (APITimeoutError, httpx2.TimeoutException)):
+    timeouts = (APITimeoutError, httpx2.TimeoutException)
+    if isinstance(exc, timeouts) or isinstance(exc.__cause__, timeouts):
         return PROVIDER_TIMEOUT_MESSAGE
     if getattr(exc, "status_code", None) == 401:  # AuthenticationError of the OpenAI and the Anthropic SDK
         return PROVIDER_KEY_REJECTED_MESSAGE

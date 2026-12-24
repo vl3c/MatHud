@@ -144,6 +144,16 @@ class TestStreamErrorUserMessage(unittest.TestCase):
     def test_httpx_read_timeout_maps_to_timeout_message(self) -> None:
         self.assertEqual(stream_error_user_message(httpx2.ReadTimeout("slow"), "default"), PROVIDER_TIMEOUT_MESSAGE)
 
+    def test_a_timeout_of_the_anthropic_sdk_maps_to_timeout_message(self) -> None:
+        def stall(request: httpx2.Request) -> httpx2.Response:
+            raise httpx2.ReadTimeout("read timed out")
+
+        http_client = httpx2.Client(transport=httpx2.MockTransport(stall))
+        client = anthropic.Anthropic(api_key="test-key", http_client=http_client, max_retries=0)
+        with self.assertRaises(anthropic.APITimeoutError) as caught:
+            client.models.list()
+        self.assertEqual(stream_error_user_message(caught.exception, "default"), PROVIDER_TIMEOUT_MESSAGE)
+
     def test_a_rejected_key_is_named_without_the_providers_text(self) -> None:
         request = httpx2.Request("POST", "http://mock/v1")
         response = httpx2.Response(401, request=request)

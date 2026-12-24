@@ -1,4 +1,4 @@
-"""Expression function rows checked in the real runtime (Brython and math.js 14.5.2).
+"""Expression function rows checked in the real runtime (Brython and math.js 15.3.0).
 
 The server tests (server_tests/test_expression_functions.py) check the registry under
 CPython; these checks need the browser: the identity of the browser functions in the
@@ -56,7 +56,7 @@ CURVE_UNARY_SAMPLES: Dict[str, Sequence[float]] = {
     "trunc": (2.7, -2.7),
     "cbrt": (2.5, -3.3),
     "sign": (0.7, -2.0),
-    "gamma": (0.7, 4.3),
+    "gamma": (0.7, 4.3, -1.5, -3.6),
     "erf": (0.3, -1.2),
 }
 # Argument pairs of the two-argument calculator rows, compared between Python and math.js

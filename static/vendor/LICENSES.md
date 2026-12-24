@@ -7,10 +7,10 @@ Each library's own license file is kept next to it.
 
 | Library | Version | License | Upstream | License file |
 |---|---|---|---|---|
-| Brython | 3.12.5 | BSD-3-Clause (bundled CPython stdlib: PSF-2.0, see below) | https://brython.info (cdnjs `brython/3.12.5`) | `brython/3.12.5/LICENCE.txt` |
-| math.js | 14.5.2 | Apache-2.0 | https://mathjs.org (cdnjs `mathjs/14.5.2`) | `mathjs/14.5.2/LICENSE`, `mathjs/14.5.2/NOTICE` |
+| Brython | 3.15.0 | BSD-3-Clause (bundled CPython stdlib: PSF-2.0, see below) | https://brython.info (cdnjs `brython/3.15.0`) | `brython/3.15.0/LICENCE.txt` |
+| math.js | 15.3.0 | Apache-2.0 | https://mathjs.org (cdnjs `mathjs/15.3.0`) | `mathjs/15.3.0/LICENSE`, `mathjs/15.3.0/NOTICE` |
 | MathJax | 3.2.2 | Apache-2.0 | https://www.mathjax.org (npm `mathjax@3.2.2`) | `mathjax/3.2.2/LICENSE` |
-| Inter font | 4.x (Fontsource 5.3.0) | SIL OFL 1.1 | https://rsms.me/inter (npm `@fontsource-variable/inter@5.3.0`) | `inter/5.3.0/LICENSE` |
+| Inter font | 4.x (Fontsource 5.3.2) | SIL OFL 1.1 | https://rsms.me/inter (npm `@fontsource-variable/inter@5.3.2`) | `inter/5.3.2/LICENSE` |
 
 ## What is included
 
@@ -30,6 +30,6 @@ Each library's own license file is kept next to it.
   Components that only the MathJax context menu can switch on (SVG output,
   accessibility explorer and speech rules) are not vendored; `templates/index.html`
   hides those menu entries and drops their stored settings.
-- **Inter**: the variable `woff2` subsets. `inter/5.3.0/inter.css` is a small
+- **Inter**: the variable `woff2` subsets. `inter/5.3.2/inter.css` is a small
   hand-written stylesheet (part of MatHud) that declares them as font family
   `Inter`, mirroring the Google Fonts stylesheet the app used before.

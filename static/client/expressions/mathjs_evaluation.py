@@ -99,7 +99,7 @@ def evaluate(expression: str, variables: Optional[Dict[str, Number]] = None) -> 
     except OverflowError:
         return "Error: Overflow - the result is too large to represent"
     except Exception as e:
-        return f"Error: {e} {getattr(e, 'message', str(e))}"
+        return f"Error: {e}"
 
 
 def _unquote_formatted_string(result: Any) -> Optional[str]:

@@ -5,8 +5,13 @@
 //
 // math.js's own derivative() and simplify() write log for the natural logarithm, so their
 // results would be read wrongly: use the server's SymPy instead.
+//
+// It also keeps a matrix's row A[1,:] and column A[:,1] matrices, as in linear algebra:
+// since version 15 math.js makes both flat vectors, so A[:,1]*A[1,:] would be a number.
 (function () {
     'use strict';
+
+    math.config({ legacySubset: true });
 
     const naturalLog = math.log;
     const baseTenLog = math.log10;

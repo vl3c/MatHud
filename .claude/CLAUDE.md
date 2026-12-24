@@ -129,7 +129,7 @@ Then navigate to `http://127.0.0.1:5004/` in the browser.
 1. `from browser import document, window, html, svg` pulls Brython DOM helpers.
 2. Client-side Python lives in `static/client/` and executes in the browser.
 3. Brython-only modules are unavailable to plain CPython tests.
-4. A bare annotation (no value) whose type runs over several lines breaks Brython: the module fails with "Invalid string length" and the app does not load. Name the type with an alias instead. Brython also keeps bound methods on the instance: a method assigned over one that was already read is never called.
+4. A bare annotation (no value) whose type runs over several lines breaks Brython: the module fails with "Invalid string length" and the app does not load. Name the type with an alias instead. A `nonlocal` name used in a block nested in another block (an `if` inside a `try`) stops Brython 3.15 with "Cannot read properties of undefined (reading 'Symbol(ID)')": keep such state in a dict or an object. In 3.15, `x // 0.0` gives 0.0 instead of raising, a `with` block (so also `assertRaises`) gets a JavaScript error unconverted, and a `for` loop refuses MathJax's own list type (copy it with `Array.from`); `math.gamma` fails for some negative numbers.
 5. Brython transpiles Python to JavaScript at runtime. It is served from `static/vendor/` (with math.js, MathJax and the Inter font), not from a CDN, so the app works offline; versions and SHA-256 hashes are pinned in `scripts/vendor_js_libs.py` (`--check` verifies the files, `server_tests/test_vendored_libs.py` enforces no external URLs in `templates/`).
 
 ---

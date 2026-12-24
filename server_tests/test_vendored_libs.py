@@ -93,11 +93,11 @@ class TestTemplatesUseLocalAssets(unittest.TestCase):
     def test_index_loads_every_library_from_vendor(self) -> None:
         referenced = set(STATIC_URL_FOR.findall((TEMPLATES_DIR / "index.html").read_text(encoding="utf-8")))
         for path in (
-            "vendor/inter/5.3.0/inter.css",
+            "vendor/inter/5.3.2/inter.css",
             "vendor/mathjax/3.2.2/es5/tex-mml-chtml.js",
-            "vendor/mathjs/14.5.2/math.min.js",
-            "vendor/brython/3.12.5/brython.min.js",
-            "vendor/brython/3.12.5/brython_stdlib.min.js",
+            "vendor/mathjs/15.3.0/math.min.js",
+            "vendor/brython/3.15.0/brython.min.js",
+            "vendor/brython/3.15.0/brython_stdlib.min.js",
         ):
             with self.subTest(path=path):
                 self.assertIn(path, referenced)
@@ -118,13 +118,13 @@ class TestTemplatesUseLocalAssets(unittest.TestCase):
                         self.assertIn(filename.removeprefix("vendor/"), pinned)
 
     def test_inter_css_references_only_pinned_font_files(self) -> None:
-        css_path = STATIC_DIR / "vendor" / "inter" / "5.3.0" / "inter.css"
+        css_path = STATIC_DIR / "vendor" / "inter" / "5.3.2" / "inter.css"
         urls = re.findall(r"url\(([^)]+)\)", css_path.read_text(encoding="utf-8"))
         self.assertEqual(len(urls), 7)
         pinned = {f.dest for f in vendor_js_libs.iter_files()}
         for url in urls:
             with self.subTest(url=url):
-                self.assertIn("inter/5.3.0/" + url.strip("'\"").removeprefix("./"), pinned)
+                self.assertIn("inter/5.3.2/" + url.strip("'\"").removeprefix("./"), pinned)
 
 
 class TestVendorManifest(unittest.TestCase):
@@ -177,12 +177,12 @@ class TestVendorManifest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             vendor_copy = Path(tmp) / "vendor"
             shutil.copytree(vendor_js_libs.VENDOR_DIR, vendor_copy)
-            (vendor_copy / "mathjs" / "14.5.2" / "LICENSE").write_bytes(b"tampered")
+            (vendor_copy / "mathjs" / "15.3.0" / "LICENSE").write_bytes(b"tampered")
             (vendor_copy / "stray.js").write_text("// not pinned", encoding="utf-8")
             problems = vendor_js_libs.check(vendor_copy)
         self.assertEqual(
             problems,
-            ["hash mismatch: mathjs/14.5.2/LICENSE", "unexpected file: stray.js"],
+            ["hash mismatch: mathjs/15.3.0/LICENSE", "unexpected file: stray.js"],
         )
 
     def test_check_ignores_os_junk_files(self) -> None:
@@ -191,7 +191,7 @@ class TestVendorManifest(unittest.TestCase):
             shutil.copytree(vendor_js_libs.VENDOR_DIR, vendor_copy)
             (vendor_copy / ".DS_Store").write_bytes(b"\x00")
             (vendor_copy / "mathjax" / "Thumbs.db").write_bytes(b"\x00")
-            (vendor_copy / "brython" / "3.12.5" / "desktop.ini").write_text("[.ShellClassInfo]", encoding="utf-8")
+            (vendor_copy / "brython" / "3.15.0" / "desktop.ini").write_text("[.ShellClassInfo]", encoding="utf-8")
             problems = vendor_js_libs.check(vendor_copy)
         self.assertEqual(problems, [])
 
@@ -213,7 +213,7 @@ class TestVendorCaching(unittest.TestCase):
             response.close()
 
     def test_vendor_files_get_a_long_max_age(self) -> None:
-        cache_control = self._cache_control("/static/vendor/brython/3.12.5/brython.min.js")
+        cache_control = self._cache_control("/static/vendor/brython/3.15.0/brython.min.js")
 
         match = re.search(r"max-age=(\d+)", cache_control)
         self.assertIsNotNone(match, cache_control)

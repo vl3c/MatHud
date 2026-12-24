@@ -139,7 +139,7 @@ def _log(x: float, base: Optional[float] = None) -> float:
     return math.log10(x) if base is None else math.log(x, base)
 
 
-# Calculator functions, following math.js 14.5.2 so plots and evaluate_expression agree.
+# Calculator functions, following math.js 15.3.0 so plots and evaluate_expression agree.
 def _mod(x: float, y: float) -> float:
     """The floored remainder (its sign is the divisor's): mod(-7, 3) = 2, mod(7, -3) = -2.
 
@@ -161,6 +161,18 @@ def _nthroot(x: float, n: float) -> float:
             raise ValueError("nthroot: the root must be odd when the value is negative")
         return -float((-x) ** (1 / n))
     return float(x ** (1 / n))
+
+
+def _gamma(x: float) -> float:
+    """Γ(x), by the reflection formula below 0, where Brython 3.15's math.gamma fails for some x."""
+    if x >= 0 or x == math.floor(x) or math.isinf(x):
+        return math.gamma(x)
+    nearest = round(x)
+    sine = math.sin(math.pi * (x - nearest)) * (-1 if nearest % 2 else 1)
+    try:
+        return math.pi / (sine * math.gamma(1 - x))
+    except OverflowError:  # Γ(1 - x) is too large, so Γ(x) is nearly 0
+        return 0.0
 
 
 def _sign(x: Any) -> Any:
@@ -274,7 +286,7 @@ FUNCTIONS: Tuple[ExpressionFunction, ...] = (
     _F("cbrt", math.cbrt, _ONE, curve_safe=True, sympy=True),
     _F("atan2", math.atan2, (2, 2), curve_safe=True, sympy=True),
     _F("sign", _sign, _ONE, aliases=("sgn",), curve_safe=True, sympy=True),
-    _F("gamma", math.gamma, _ONE, curve_safe=True, sympy=True),
+    _F("gamma", _gamma, _ONE, curve_safe=True, sympy=True),
     _F("erf", math.erf, _ONE, curve_safe=True, sympy=True),
     _F("re", _re, _ONE, aliases=("real",), sympy=True),
     _F("im", _im, _ONE, aliases=("imag",), sympy=True),

@@ -14,6 +14,9 @@ from types import SimpleNamespace
 from typing import Any
 from unittest.mock import Mock, patch, MagicMock
 
+import httpx2
+import openai
+
 from server.openai_responses_api import OpenAIResponsesAPI
 
 
@@ -309,6 +312,35 @@ class TestOpenAIResponsesAPI(unittest.TestCase):
         self.assertEqual(len(final_events), 1)
         self.assertEqual(final_events[0]["ai_message"], "Hello")
         self.assertNotEqual(final_events[0]["finish_reason"], "error")
+
+    def test_a_rejected_reasoning_parameter_is_dropped_whatever_the_message_says(self) -> None:
+        """The SDK's own error: its text is only the message, the parameter's name is in the body."""
+        sent: list[Any] = []
+
+        def answer(request: httpx2.Request) -> httpx2.Response:
+            sent.append(json.loads(request.content).get("reasoning"))
+            if "summary" in (sent[-1] or {}):
+                error = {
+                    "message": "Your organization must be verified to generate summaries.",
+                    "type": "invalid_request_error",
+                    "param": "reasoning.summary",
+                    "code": "unsupported_value",
+                }
+                return httpx2.Response(400, json={"error": error})
+            event = {"type": "response.output_text.delta", "delta": "Hello"}
+            return httpx2.Response(
+                200, headers={"content-type": "text/event-stream"}, text=f"data: {json.dumps(event)}\n\n"
+            )
+
+        api = OpenAIResponsesAPI()
+        transport = httpx2.Client(transport=httpx2.MockTransport(answer))
+        api.client = openai.OpenAI(api_key="test-key", http_client=transport, max_retries=0)
+
+        events = list(api.create_response_stream(json.dumps({"user_message": "Test", "use_vision": False})))
+
+        self.assertEqual(events[-1]["ai_message"], "Hello")
+        self.assertIn("summary", sent[0])
+        self.assertNotIn("summary", sent[-1] or {})
 
     @patch("server.openai_api_base.OpenAI")
     def test_create_response_stream_yields_reasoning_summaries(self, mock_openai: Mock) -> None:

@@ -41,6 +41,7 @@ import math
 import time
 from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple, TypedDict
 
+from server.replies.stream_events import provider_error_text
 from server.token_estimation import estimate_tokens_from_text
 
 _logger = logging.getLogger("mathud")
@@ -209,7 +210,7 @@ def rejects_stream_usage_option(exc: BaseException) -> bool:
     """True when a request error says the server does not accept ``stream_options``."""
     if getattr(exc, "status_code", None) not in (400, 422):
         return False
-    text = f"{exc} {getattr(exc, 'body', '')}"
+    text = provider_error_text(exc)
     return "stream_options" in text or "include_usage" in text
 
 

@@ -23,7 +23,7 @@ def sqrt(x: Number) -> Any:
         result = window.math.format(window.math.sqrt(x))
         return try_convert_to_number(result)
     except Exception as e:
-        return f"Error: {e} {getattr(e, 'message', str(e))}"
+        return f"Error: {e}"
 
 
 def pow(x: Number, exp: Number) -> Any:
@@ -31,7 +31,7 @@ def pow(x: Number, exp: Number) -> Any:
         result = window.math.format(window.math.pow(x, exp))
         return try_convert_to_number(result)
     except Exception as e:
-        return f"Error: {e} {getattr(e, 'message', str(e))}"
+        return f"Error: {e}"
 
 
 def det(matrix: Sequence[Sequence[Number]]) -> Any:
@@ -39,7 +39,7 @@ def det(matrix: Sequence[Sequence[Number]]) -> Any:
         result = window.math.format(window.math.det(matrix))
         return try_convert_to_number(result)
     except Exception as e:
-        return f"Error: {e} {getattr(e, 'message', str(e))}"
+        return f"Error: {e}"
 
 
 def random(min_value: Number = 0, max_value: Number = 1) -> float:

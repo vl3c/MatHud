@@ -396,7 +396,9 @@ class TestMathJaxHrefDisabled(unittest.TestCase):
     def test_sanitizer_is_a_render_action_and_survives_rerender(self) -> None:
         mathjax = self._mathjax()
         document_ = mathjax.startup.document
-        action_ids = [str(action.item.id) for action in document_.renderActions]
+        # MathJax's own list type: Brython 3.15 does not loop over it, only over plain arrays
+        render_actions = getattr(window.Array, "from")(document_.renderActions)
+        action_ids = [str(action.item.id) for action in render_actions]
         self.assertIn("mathudSanitize", action_ids)
         holder = document.createElement("div")
         holder.innerHTML = "\\(\\raise{50em}{R}\\)"

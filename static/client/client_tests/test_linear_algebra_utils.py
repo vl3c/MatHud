@@ -265,6 +265,32 @@ class TestLinearAlgebraUtils(unittest.TestCase):
         self.assertIn("pi", scope)
         self.assertIn("e", scope)
 
+    def test_rows_and_columns_of_a_matrix_stay_matrices(self) -> None:
+        """In math.js itself; since version 15 it makes them flat vectors unless told otherwise."""
+        objects = [{"name": "A", "value": [[1, 2], [3, 4]]}, {"name": "B", "value": [[2, 0], [1, 3]]}]
+        for expression, expected in (
+            ("A[:,1]*A[1,:]", [[1, 2], [3, 6]]),
+            ("A[1,:]'*A[1,:]", [[1, 2], [2, 4]]),
+            ("concat(A[:,1], B[:,2])", [[1, 0], [3, 3]]),
+            ("det(concat(A[:,1], B[:,1]))", -5),
+            ("A[1,2]", 2),
+        ):
+            with self.subTest(expression=expression):
+                self.assertEqual(LinearAlgebraUtils.evaluate_expression(objects, expression)["value"], expected)
+
+    def test_percent_before_a_sign_is_refused(self) -> None:
+        """math.js 15 reads 20% + 3 as a remainder, earlier versions as 3.2."""
+        objects = [{"name": "k", "value": 7}]
+        for expression in ("20% + 3", "k*20%-1", "20 % − 3"):
+            with self.subTest(expression=expression):
+                with self.assertRaises(ValueError) as caught:
+                    LinearAlgebraUtils.evaluate_expression(objects, expression)
+                self.assertIn("percentage", str(caught.exception))
+        for expression, expected in (("(20%) + 3", 3.2), ("20 % (-3)", -1), ("k % 4", 3)):
+            with self.subTest(expression=expression):
+                value = LinearAlgebraUtils.evaluate_expression(objects, expression)["value"]
+                self.assertAlmostEqual(value, expected)
+
     def test_empty_expression_raises_value_error(self) -> None:
         fake_math = FakeMath()
         self._set_math(fake_math)

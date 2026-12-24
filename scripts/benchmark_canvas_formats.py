@@ -1208,15 +1208,18 @@ def build_conversation(api: Provider, scene: Scene, question: Question, model_id
     assistant's tool calls, their results, plus ``[canvas changes]`` in the
     non-json formats).
     """
+    messages: List[JsonDict]
     api.reset_conversation()
     if scene.after is None:
         api.add_prompt_to_history(user_prompt_json(question_user_text(question, False), scene.state, model_id))
-        return copy.deepcopy(api.messages)
+        messages = copy.deepcopy(api.messages)
+        return messages
     api.add_prompt_to_history(user_prompt_json(question_user_text(question, True), scene.state, model_id))
     calls = change_tool_calls(scene.state, scene.after)
     api.store_reply("", calls)
     api.add_prompt_to_history(tool_results_prompt(calls, scene.after, model_id))
-    return copy.deepcopy(api.messages)
+    messages = copy.deepcopy(api.messages)
+    return messages
 
 
 def estimate_prompt_tokens(messages: Sequence[Mapping[str, Any]]) -> int:
@@ -1254,7 +1257,8 @@ def request_kwargs(api: Provider) -> JsonDict:
     reasoning effort in ``chat_template_kwargs``). OpenRouter: max_tokens only.
     """
     if isinstance(api, LocalAgentAPI):
-        return copy.deepcopy(api._completion_options())
+        options: JsonDict = copy.deepcopy(api._completion_options())
+        return options
     return {"max_tokens": api.max_tokens}
 
 
