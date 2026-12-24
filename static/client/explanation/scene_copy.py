@@ -1,0 +1,118 @@
+"""The copy of the drawing that an explanation shows, and which part of it a step lights up.
+
+The stage draws copies, not the objects themselves: a curve keeps its last plot on itself, so a
+second view of the same curve would replace the plot of the canvas. A copy also stays as it was when
+the explanation opened, slider values included.
+
+No browser imports.
+"""
+
+from __future__ import annotations
+
+from copy import deepcopy
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, Dict, Iterable, List, Set, Tuple
+
+from drawables.parameter import format_value
+from explanation.explanation import Step
+from managers.drawable_dependency_manager import parts_of
+from managers.plot_kinds import parts_of_plot, plot_kind
+
+if TYPE_CHECKING:
+    from managers.drawable_manager import DrawableManager
+
+# Kept with the drawing, but nothing to see
+_NEVER_DRAWN = ("Construction", "Dataset", "Parameter")
+
+
+@dataclass(frozen=True)
+class SplitScene:
+    """A step's objects in drawing order, each with whether it is bright.
+
+    Attributes:
+        objects: The objects to draw, and whether each belongs on the bright layer
+        has_focus: Whether the rest of the drawing fades
+        named: The objects the step names as its focus, without what they are drawn through
+    """
+
+    objects: Tuple[Tuple[Any, bool], ...]
+    has_focus: bool
+    named: Tuple[Any, ...]
+
+
+class SceneCopy:
+    """Copies of everything on the canvas.
+
+    Attributes:
+        drawables: The copies, also of objects that are drawn through their parts, such as polygons
+        slider_texts: The sliders' names and values as the slider panel shows them
+    """
+
+    def __init__(self, managers: "DrawableManager") -> None:
+        originals = [
+            drawable for drawable in managers.drawables.get_all() if drawable.get_class_name() not in _NEVER_DRAWN
+        ]
+        self.drawables: List[Any] = deepcopy(originals, {})
+        copies = {id(original): copy for original, copy in zip(originals, self.drawables)}
+        in_order = managers.drawables.get_renderables_with_layering()
+        self._drawn: List[Any] = [copies[id(original)] for original in in_order if id(original) in copies]
+        sliders: List[Any] = list(managers.drawables.Parameters)
+        self._slider_values: Dict[str, float] = {slider.name: float(slider.value) for slider in sliders}
+        self.slider_texts: Tuple[Tuple[str, str], ...] = tuple(
+            (slider.name, format_value(slider.value, slider.step)) for slider in sliders
+        )
+
+    def slider_values(self) -> Dict[str, float]:
+        return dict(self._slider_values)
+
+    def named(self, names: Iterable[str]) -> List[Any]:
+        """The objects with these names; a segment and a vector can share one, and then both count."""
+        wanted = set(names)
+        return [drawable for drawable in self.drawables if drawable.name in wanted]
+
+    def split(self, step: Step) -> SplitScene:
+        """What a step shows, and what of it is bright."""
+        named = [] if step.focus is None else self.named(step.focus)
+        bright = {id(drawable) for drawable in self._with_parts(named)}
+        hidden = self._hidden_with(self.named(step.hide), bright)
+        has_focus = step.focus is not None
+        return SplitScene(
+            tuple(
+                (drawable, not has_focus or id(drawable) in bright)
+                for drawable in self._drawn
+                if id(drawable) not in hidden
+            ),
+            has_focus,
+            tuple(drawable for drawable in named if id(drawable) not in hidden),
+        )
+
+    def parts_of(self, drawable: Any) -> List[Any]:
+        """What an object is drawn through, one level down: sides, ends, a center, the bars of a plot."""
+        if plot_kind(drawable.get_class_name()) is not None:
+            return list(parts_of_plot(drawable, self.drawables))
+        return list(parts_of(drawable))
+
+    def _with_parts(self, drawables: Iterable[Any]) -> List[Any]:
+        """The objects and everything they are drawn through."""
+        found: Dict[int, Any] = {}
+        waiting = list(drawables)
+        while waiting:
+            drawable = waiting.pop()
+            if id(drawable) not in found:
+                found[id(drawable)] = drawable
+                waiting.extend(self.parts_of(drawable))
+        return list(found.values())
+
+    def _hidden_with(self, named: List[Any], bright: Set[int]) -> Set[int]:
+        """The ids of the named objects and of their parts, except parts that something still shown needs."""
+        if not named:
+            return set()
+        always = {id(drawable) for drawable in named}
+        hidden = {id(part) for part in self._with_parts(named) if id(part) not in bright} | always
+        needs = [(id(drawable), {id(part) for part in self.parts_of(drawable)}) for drawable in self.drawables]
+        while True:
+            still_needed = {part for user, parts in needs if user not in hidden for part in parts}
+            fewer = always | (hidden - still_needed)
+            if len(fewer) == len(hidden):
+                return hidden
+            hidden = fewer
