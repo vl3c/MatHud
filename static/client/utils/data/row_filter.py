@@ -5,7 +5,7 @@ Column names are found by the table's own headings, the longest first, so they m
 and signs. A value runs to the next "and" that starts another condition, so it may hold "and"
 itself (country = Bosnia and Herzegovina), or stands in quotes.
 
-A cell without a value never fits, not even with !=. Pure Python: no browser imports.
+``row`` is the row's number, unless a column is called so. A cell without a value never fits, not even with !=. Pure Python: no browser imports.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 
 from utils.data.cell_numbers import POINT, read_number
 from utils.data.name_match import column_index, listed, match_name, match_value
-from utils.data.table import Column, Table, category_counts
+from utils.data.table import MAX_COLUMNS, Column, Table, category_counts
 
 SYNTAX = 'conditions are written: column = value, joined with and, such as age >= 18 and city != "Cluj"'
 
@@ -47,10 +47,24 @@ def rows_where(table: Table, where: str) -> List[int]:
         ValueError: The text is not such conditions, or names a column or category that is not there
     """
     rows = list(range(table.row_count))
+    if not rows:
+        return []
+    table = _with_row_numbers(table, where)
     for condition in read_conditions(where, table.headings):
         fits = _test_of(table, condition)
         rows = [row for row in rows if fits(row)]
     return rows
+
+
+def _with_row_numbers(table: Table, where: str) -> Table:
+    """The table with a column of row numbers when the text may name it and no column is called so."""
+    if (
+        "row" not in where.lower()
+        or "row" in [h.casefold() for h in table.headings]
+        or len(table.columns) >= MAX_COLUMNS
+    ):
+        return table
+    return table.with_column("row", [str(row + 1) for row in range(table.row_count)])
 
 
 def read_conditions(where: str, headings: List[str]) -> List[Condition]:

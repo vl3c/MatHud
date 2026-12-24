@@ -377,3 +377,64 @@ def test_a_comma_in_a_condition_follows_the_table() -> None:
     table = table_of(["p"], [["1,5"], ["2,5"]], COMMA)
     assert rows_where(table, "p > 1,600") == [1]
     assert rows_where(table, "p > 1.6") == [1]
+
+
+@pytest.mark.parametrize(
+    "text, column, values",
+    [
+        ("n\tpret\tkg\n1\t12 500,00\t1,250\n2\t8 250,50\t2,500", 1, [12500, 8250.5]),
+        ("n\tpret\tkg\n1\t12 500,00\t1,250\n2\t8 250,50\t2,500", 2, [1.25, 2.5]),
+        ("n\tc\n1\t1,23E+05\n2\t6,02E+23", 1, [123000, 6.02e23]),
+        ("n;v\n1;12'500.50\n2;8'250.00", 1, [12500.5, 8250]),
+        ("n;c\n1;1.5E-3\n2;2.5E-3", 1, [0.0015, 0.0025]),
+        ("Start;End;Pret\n30.12;31.12;1,5\n28.12;30.12;2,5", 2, [1.5, 2.5]),
+        ("item;pret\na;12,50 lei\nb;3 lei", 1, [12.5, 3]),
+    ],
+)
+def test_grouped_numbers_and_exponents_show_the_decimal_mark(text: str, column: int, values: List[float]) -> None:
+    table = read_table(text).table
+    assert [table.value(row, column) for row in range(2)] == values
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Country,2020\nRO,19.2\nDE,83.2",
+        "Country,Code,2020\nRO,A1,19.2",
+        "Luna;2024\nian;1200",
+        "Student,1,2,3\nAnn,5,6,7",
+        "Dose,0,10,20\nControl,1.1,1.2,1.3",
+        "Name;01.2024;02.2024\nAna;5;6",
+    ],
+)
+def test_years_months_and_steps_name_columns(text: str) -> None:
+    read = read_table(text)
+    assert read.has_headings
+    assert read.table.headings == text.split("\n")[0].replace(";", ",").split(",")
+
+
+def test_numbers_in_the_first_row_of_data_are_no_headings() -> None:
+    for text in ("Ann,5\nBob,6", "Ann,1990\nBob,1985", "Ann,5,6,7\nBob,7,8,9", "A,1200\nB,900", "Ann,\nBob,5\nCid,6"):
+        read = read_table(text)
+        assert read.table.row_count == len(text.split("\n")) - read.has_headings, text
+        assert not read.title
+        assert not read.has_headings or text.startswith("Ann,\n"), text
+
+
+def test_the_first_line_is_trusted_where_the_names_were_asked_for() -> None:
+    assert read_table("Dose,5,10\nA,1,2", headings_first=True).table.headings == ["Dose", "5", "10"]
+    assert not read_table("1,2\n3,4", headings_first=True).has_headings
+
+
+def test_a_name_after_a_digit_is_the_column() -> None:
+    table = table_of(["k", "h", "pi"], [["10", "1", "2"], ["20", "2", "3"]])
+    assert _computed(table, "2k + h") == [21, 42]
+    assert _computed(table, "3pi") == [6, 9]
+    assert _computed(table, "k - avg(k)") == [-5, 5]
+
+
+def test_codes_are_shown_as_written() -> None:
+    table = table_of(["postcode", "id"], [["010011", "9007199254740993"], ["400001", "12"]])
+    assert [table.value(0, 0), table.value(1, 0), table.value(0, 1)] == ["010011", 400001, "9007199254740993"]
+    assert rows_where(table, "postcode = 10011") == [0]
+    assert rows_where(table, "row > 1 and postcode > 5") == [1]

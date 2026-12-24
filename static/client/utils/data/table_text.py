@@ -16,7 +16,7 @@ from __future__ import annotations
 import re
 from typing import List, NamedTuple, Optional, Sequence, Tuple
 
-from utils.data.cell_numbers import COMMA, POINT, decimal_mark_of, is_missing_word, read_number
+from utils.data.cell_numbers import COMMA, POINT, decimal_mark_of, is_missing_word, is_month_of_year, read_number
 from utils.data.table import MAX_CHARACTERS, Column, Table, clean_cell, table_of, unique_headings
 
 _DELIMITERS = ("\t", ";", ",")
@@ -26,7 +26,7 @@ _MARKDOWN_RULE = re.compile(r"^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$"
 _SEPARATOR_LINE = re.compile(r"^\"?sep=(.)\"?$", re.IGNORECASE)
 _SIGNS = "%$€£¥"
 _MAX_TITLE_LINES = 5
-_YEARS = (1000, 2999)
+_YEARS = (1800, 2100)
 
 Rows = List[List[str]]
 
@@ -47,13 +47,15 @@ class ReadTable(NamedTuple):
     title: str
 
 
-def read_table(text: str, comma_locale: bool = False) -> ReadTable:
+def read_table(text: str, comma_locale: bool = False, headings_first: bool = False) -> ReadTable:
     """The table in a text.
 
     Args:
         text: Lines of cells.
         comma_locale: The reader's language writes 1,5 for one and a half; settles whether the
             lines 1,2 and 3,4 without a heading are pairs or decimals.
+        headings_first: The writer was asked for the column names on the first line, so it holds
+            them if it has a word (Dose,5,10,20).
 
     Raises:
         ValueError: No cells, or more than a table may hold
@@ -67,7 +69,8 @@ def read_table(text: str, comma_locale: bool = False) -> ReadTable:
     title, rows = _without_title(rows)
     default = COMMA if delimiter == ";" else POINT
     decimal, guessed = decimal_mark_of(zip(*rows), default, when_both=POINT if delimiter == "," else COMMA)
-    has_headings = _starts_with_headings(rows, decimal)
+    has_word = any(cell[:1].isalpha() and not is_missing_word(cell) for cell in rows[0])
+    has_headings = (headings_first and has_word) or _starts_with_headings(rows, decimal)
     if has_headings:
         headings, rows = unique_headings(rows[0]), rows[1:]
     else:
@@ -263,6 +266,8 @@ def _without_title(rows: Rows) -> Tuple[str, Rows]:
     below = rows[count : count + 2]
     if not count or len(below) < 2 or any(sum(1 for cell in row if cell) < 2 for row in below):
         return "", rows
+    if not (_starts_with_headings(rows[count:], POINT) or _starts_with_headings(rows[count:], COMMA)):
+        return "", rows  # Name, over Ann,5 and Bob,6: a heading beside an empty one
     return "; ".join([row[0] for row in rows[:count]]), rows[count:]
 
 
@@ -278,31 +283,36 @@ def _starts_with_headings(rows: Rows, decimal: str) -> bool:
     first = rows[0]
     numbers = [read_number(cell, decimal) for cell in first]
     if any(number is not None for number in numbers):
-        return _are_years_after_a_label(rows, numbers, decimal) or _has_words_over_numbers(rows, numbers, decimal)
+        return _are_counted_after_a_label(rows, numbers, decimal) or _has_words_over_numbers(rows, numbers, decimal)
     if any(read_number(cell, decimal) is not None for row in rows[1:] for cell in row):
         return True
     # Only text: a first row whose text comes again below is one of the data
     return not any(cell and cell in [row[index] for row in rows[1:]] for index, cell in enumerate(first))
 
 
-def _are_years_after_a_label(rows: Rows, numbers: Sequence[Optional[float]], decimal: str) -> bool:
-    """2019, 2020, 2021 after an empty cell or a text, as the headings of a table by year.
+def _are_counted_after_a_label(rows: Rows, numbers: Sequence[Optional[float]], decimal: str) -> bool:
+    """Years, months or steps after a text, as the headings of a table by year, month or dose.
 
-    Years with gaps or in falling order count when the cells below them are not all years too.
+    2019, 2020, 2021 are headings; other years (2020 alone, 2010 and 2020, falling ones) are when
+    the cells below them are not all years too, 01.2024 and 02.2024 when those are no months, and
+    1, 2, 3 or 0, 10, 20 always.
     """
     places = [index for index, number in enumerate(numbers) if number is not None]
-    years = [number for number in numbers if number is not None]
-    if places[0] == 0 or len(years) < 2 or not all(_is_year(year) for year in years):
+    values = [number for number in numbers if number is not None]
+    if places[0] == 0 or places != list(range(places[0], places[0] + len(places))):
         return False
-    if places != list(range(places[0], places[0] + len(places))):
-        return False
-    steps = [later - earlier for earlier, later in zip(years, years[1:])]
-    if all(step == 1 for step in steps):
-        return True
-    if not (all(step > 0 for step in steps) or all(step < 0 for step in steps)):
-        return False
-    below = [read_number(row[place], decimal) for row in rows[1:] for place in places]
-    return any(number is not None and not _is_year(number) for number in below)
+    below = [row[place] for row in rows[1:] for place in places]
+    if all(is_month_of_year(rows[0][place]) for place in places):
+        return not any(is_month_of_year(cell) for cell in below)
+    steps = [later - earlier for earlier, later in zip(values, values[1:])]
+    if all(_is_year(value) for value in values):
+        if steps and all(step == 1 for step in steps):
+            return True
+        if not (all(step > 0 for step in steps) or all(step < 0 for step in steps)):
+            return False
+        numbers_below = [read_number(cell, decimal) for cell in below]
+        return any(number is not None and not _is_year(number) for number in numbers_below)
+    return len(steps) > 1 and values[0] in (0, 1) and steps[0] > 0 and all(step == steps[0] for step in steps)
 
 
 def _is_year(number: float) -> bool:

@@ -137,7 +137,7 @@ def _pattern(headings: Sequence[str]) -> "re.Pattern[str]":
     """Quoted names, then the headings as they are, longest first, then numbers (1E-3), then any other name."""
     whole = []
     for heading in sorted(headings, key=len, reverse=True):
-        start = r"(?<![\w.])" if heading[0].isalnum() or heading[0] == "_" else ""
+        start = r"(?<![\w.])" if heading[0].isdigit() else ""  # after a digit, as in 2k, a name begins
         end = r"(?![\w.]*\w)" if heading[-1].isalnum() or heading[-1] == "_" else ""
         whole.append(start + re.escape(heading) + end)
     return re.compile(
@@ -174,7 +174,9 @@ def _check_is_meant(heading: str, headings: Sequence[str]) -> None:
 # ----------------------------------------------------------------------
 # Figures of a column
 # ----------------------------------------------------------------------
-_FIGURE_NAMES = [*_FIGURES, *(alias for alias, name in ef.CALL_ALIASES.items() if name in _FIGURES)]
+_FIGURE_ALIASES = {alias: name for alias, name in ef.CALL_ALIASES.items() if name in _FIGURES}
+_FIGURE_ALIASES.update(avg="mean", average="mean")
+_FIGURE_NAMES = [*_FIGURES, *_FIGURE_ALIASES]
 _FIGURE_CALL = re.compile(r"(?<![\w.])(" + "|".join(_FIGURE_NAMES) + r")\s*\(")
 _ONE_COLUMN = re.compile(r"^\s*col(\d+)_\s*$")
 
@@ -191,7 +193,7 @@ def _with_figures(text: str, used: Sequence[int], table: Table) -> str:
         call = _FIGURE_CALL.search(result, position)
         if call is None:
             return result
-        name = ef.CALL_ALIASES.get(call.group(1), call.group(1))
+        name = str(_FIGURE_ALIASES.get(call.group(1), call.group(1)))
         end = _closing(result, call.end())
         inside = result[call.end() : end]
         column = _ONE_COLUMN.match(inside)

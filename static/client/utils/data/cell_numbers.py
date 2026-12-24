@@ -24,6 +24,7 @@ MISSING_WORDS = frozenset(
 _PLAIN_CHARACTERS = frozenset("0123456789.-")
 _DIGITS = frozenset("0123456789")
 _SIGNS_AROUND = "%$€£¥ \u00a0\u202f"
+_CURRENCY_WORDS = frozenset(("lei", "ron", "eur", "euro", "usd", "gbp", "chf"))
 _NUMBER = {
     mark: re.compile(
         r"^[-+]?(?:\d+|\d{1,3}(?:" + group + r"\d{3})+|\d{1,3}(?:[ '\u2019\u00a0\u202f]\d{3})+)?"
@@ -31,6 +32,7 @@ _NUMBER = {
     )
     for mark, group in ((POINT, ","), (COMMA, r"\."))
 }
+_EXPONENT = re.compile(r"[eE][-+]?\d+$")
 _GROUP_MARKS = re.compile(r"[ '\u2019\u00a0\u202f]")
 
 # What only one of the two decimal marks explains
@@ -42,8 +44,10 @@ _ONLY_POINT = re.compile(
 )
 # 1,234 or 1.234: thousands or three decimals
 _EITHER = re.compile(r"^\d{1,3}([.,])\d{3}$")
-# 8.30 and 01.2024 are times and months in countries that write 1,5
-_TIME_OR_MONTH = re.compile(r"^(?:(?:[01]?\d|2[0-3])\.[0-5]\d|(?:0?[1-9]|1[0-2])\.(?:19|20)\d\d)$")
+# 8.30, 31.12 and 01.2024 are times, days and months in countries that write 1,5
+_MONTH = r"(?:0?[1-9]|1[0-2])\.(?:19|20)\d\d"
+_TIME_OR_MONTH = re.compile(rf"^(?:(?:[01]?\d|2[0-3])\.[0-5]\d|(?:0?[1-9]|[12]\d|3[01])\.(?:0[1-9]|1[0-2])|{_MONTH})$")
+_MONTH_OF_YEAR = re.compile(rf"^{_MONTH}$")
 _WHOLE_UP_TO = 2**53
 _CELLS_THAT_DECIDE = 200
 
@@ -73,6 +77,9 @@ def _as_float(text: str) -> Optional[float]:
 def _bare(text: str) -> str:
     """The cell without its percent or currency sign, and with a plain minus sign."""
     stripped = text.replace("\u2212", "-").strip()
+    if stripped[-1:].isalpha():  # 12,50 lei
+        number, _, word = stripped.rpartition(" ")
+        stripped = number if word.lower() in _CURRENCY_WORDS else stripped
     if stripped.startswith("-") and len(stripped) > 1 and stripped[1] in _SIGNS_AROUND:
         stripped = "-" + stripped[1:].strip(_SIGNS_AROUND)
     return stripped.strip(_SIGNS_AROUND)
@@ -82,7 +89,7 @@ def decimal_mark_of(columns: Iterable[Sequence[str]], default: str, when_both: s
     """The decimal mark a table's columns are written with, and a cell that shows the choice was a guess.
 
     Columns whose cells only one mark explains decide (1,5 or 1.234,56 against 1.5 or 1,234.56).
-    When both kinds are there, clock times and months (8.30, 01.2024) do not count, then the
+    When both kinds are there, clock times, days and months (8.30, 31.12, 01.2024) do not count, then the
     larger number of columns decides, then ``when_both``. Without any, ``default`` holds. The
     cell is the first one that the other mark would read as another number.
     """
@@ -118,7 +125,7 @@ def _mark_of_column(cells: Sequence[str]) -> Tuple[Optional[str], Optional[str],
     for cell in cells:
         if "," not in cell and "." not in cell:
             continue
-        digits = _bare(cell).lstrip("+-")
+        digits = _EXPONENT.sub("", _GROUP_MARKS.sub("", _bare(cell).lstrip("+-")))
         if _ONLY_COMMA.match(digits):
             found[COMMA].append(digits)
         elif _ONLY_POINT.match(digits):
@@ -132,6 +139,16 @@ def _mark_of_column(cells: Sequence[str]) -> Tuple[Optional[str], Optional[str],
     mark = COMMA if len(found[COMMA]) > len(found[POINT]) else POINT
     is_time = mark == POINT and all(_TIME_OR_MONTH.match(digits) for digits in found[POINT])
     return mark, found[mark][0], is_time
+
+
+def is_month_of_year(text: str) -> bool:
+    """01.2024"""
+    return _MONTH_OF_YEAR.match(text) is not None
+
+
+def is_code(text: str) -> bool:
+    """Digits that say more than their number: a postcode such as 010011, or an identifier of 16 or more."""
+    return text.isdigit() and (len(text) > 15 or (len(text) > 1 and text[0] == "0"))
 
 
 def is_missing_word(text: str) -> bool:

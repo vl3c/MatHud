@@ -14,7 +14,7 @@ from __future__ import annotations
 import math
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple, Union
 
-from utils.data.cell_numbers import DECIMAL_MARKS, POINT, given_number_text, is_missing_word, read_number
+from utils.data.cell_numbers import DECIMAL_MARKS, POINT, given_number_text, is_code, is_missing_word, read_number
 
 MAX_ROWS = 5000
 MAX_COLUMNS = 50
@@ -135,10 +135,15 @@ class Table:
         return [[column.cells[row] for column in self.columns] for row in range(max(0, start), stop)]
 
     def value(self, row: int, column: int) -> Union[int, float, str, None]:
-        """What a cell means: its number in a column of numbers, else its text; None when it is missing."""
+        """What a cell means: its number in a column of numbers, else its text; None when it is missing.
+
+        Codes (010011) stay as written, so that no digit is lost where they are shown.
+        """
         numbers = self.columns[column].numbers(self.decimal)
         if numbers is None:
             return self.columns[column].cells[row] or None
+        if is_code(self.columns[column].cells[row]):
+            return self.columns[column].cells[row]
         number = numbers[row]
         return int(number) if number is not None and number.is_integer() and abs(number) <= 2**53 else number
 

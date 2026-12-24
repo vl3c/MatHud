@@ -121,7 +121,7 @@ class DatasetManager:
         text = str(table or "")
         if "\n" not in text:  # line breaks escaped twice
             text = text.replace("\\n", "\n")
-        read = read_table(text)
+        read = read_table(text, headings_first=True)
         answer = {**_description(read.table), "read_as": reading_note(read)}
         return {"dataset": self.add(name, read.table).name, **answer}
 
@@ -140,7 +140,8 @@ class DatasetManager:
         """
         dataset = self.require_dataset(name)
         table = dataset.table
-        indexes = [column_index(column, table.headings) for column in columns or []] or list(range(len(table.columns)))
+        named = [name for name in columns or [] if name != "row" or "row" in table.headings]  # row is always there
+        indexes = [column_index(name, table.headings) for name in named] or list(range(len(table.columns)))
         fitting = rows_where(table, where) if where and where.strip() else list(range(table.row_count))
         first = _whole(start_row, "start_row") if start_row is not None else 1
         rest = [row for row in fitting if row + 1 >= first]
@@ -154,6 +155,8 @@ class DatasetManager:
         }
         if where and where.strip():
             result["rows_that_fit"] = len(fitting)
+        if fitting and not rest:
+            result["note"] = f"no row from {first} on; the last one that fits is {fitting[-1] + 1}"
         if len(shown) < len(rest):
             result["more"] = f"{len(rest) - len(shown)} more rows; go on with start_row {rest[len(shown)] + 1}"
         return result

@@ -20,7 +20,7 @@ _OTHER_TABLE_RE = re.compile(
     r"|\b(?:truth|multiplication|times|sign|contingency|distribution|frequency|two-way|periodic|anova|t|z)[- ]tables?\b"
     r"|\bdeterminant\b|\btables?\s+of\s+(?:values|signs)\b|\blinear\s+system\b|\bpascal\b"
     r"|\bin\s+a\s+row\b|\brow\s+of\b|\b(?:round|rectangular|circular|square|pool)\s+table\b|\baround\s+a\b"
-    r"|\brow\s+\d+\s+by\b|\bto\s+row\s+\d+\b"
+    r"|\bvolume\b|\bcylind\w*|\brow\s+\d+\s+by\b|\bto\s+row\s+\d+\b"
 )
 _STORE_RE = re.compile(
     r"\b(?:store|save|keep|put|enter|create|make|record|type|turn|import|add|name|call)\b[^.;]*?"
@@ -40,7 +40,7 @@ _COMPUTE_RE = re.compile(
 # "the average of the weight column" is a figure, "add a column with the average" a column
 _FIGURE_OF_COLUMN_RE = re.compile(
     r"\b(?:mean|average|median|variance|sum|total|min(?:imum)?|max(?:imum)?|largest|smallest|range|stdev|std|deviation"
-    r"|statistics|stats|quartiles?|percentile)\b[^.;]*\bcolumns?\b"
+    r"|statistics|stats|summary|summari[sz]e|quartiles?|percentile)\b[^.;]*\bcolumns?\b"
 )
 _MAKES_COLUMN_RE = re.compile(r"\b(?:add|new|create|make)\b[^.;]*\bcolumns?\b|\bas\s+a\s+(?:new\s+)?column\b")
 _PICTURE_RE = re.compile(r"\b(?:plots?|histograms?|charts?|boxplots?|scatter\w*|graph|fit|regression|trend)\b")
@@ -59,6 +59,11 @@ def boost_dataset_tools(query: SearchQuery, scores: Scores) -> None:
         for name in _TOOLS:
             scores[name] = 0.0
         return
+    if not names_place:
+        scores["compute_column"] *= 0.5
+    if _PICTURE_RE.search(lower) and not _EDIT_RE.search(lower):
+        for name in _TOOLS:
+            scores[name] *= 0.5
     if _CONDITION_RE.search(lower):
         scores["read_dataset"] += 6.0
     if names_place:
