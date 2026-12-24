@@ -7,11 +7,12 @@ step, and answers with what the table holds now, so that the model need not read
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, Tuple
 
 from drawables.dataset import Dataset, check_dataset_name
 from managers.redraw import redraw_if_enabled
-from utils.data.cell_numbers import given_number_text, read_number
+from utils.data.cell_numbers import COMMA, given_number_text, read_number
 from utils.data.column_expression import compute_column
 from utils.data.name_match import column_index, listed, match_name, unquoted
 from utils.data.row_filter import rows_where, why_no_numbers
@@ -26,6 +27,7 @@ MAX_TOTAL_CHARACTERS = 2_000_000
 MAX_ROWS_READ = 200
 MAX_CELLS_READ = 2000
 _CHANGED_ROWS_SHOWN = 10
+_POINT_DECIMAL = re.compile(r"^-?\d+\.\d+$")
 
 
 class DatasetManager:
@@ -34,6 +36,7 @@ class DatasetManager:
     def __init__(self, canvas: "Canvas", drawables: "DrawablesContainer") -> None:
         self.canvas = canvas
         self.drawables = drawables
+        self._last_revision = 0  # of any dataset, so that an edit after an undo has a number of its own
 
     # ------------------------------------------------------------------
     # Lookup
@@ -86,7 +89,8 @@ class DatasetManager:
         if new_name and new_name != dataset.name:
             new_name = check_dataset_name(new_name, [other.name for other in self.datasets if other is not dataset])
         self._check_total_size(table, replaced=dataset)
-        edited = dataset.edited(table, new_name)
+        edited = dataset.edited(table, new_name, self._last_revision + 1)
+        self._last_revision = edited.revision
         self.canvas.archive()
         self.drawables.replace(dataset, edited)
         redraw_if_enabled(self.canvas)
@@ -140,7 +144,7 @@ class DatasetManager:
         """
         dataset = self.require_dataset(name)
         table = dataset.table
-        named = [name for name in columns or [] if name != "row" or "row" in table.headings]  # row is always there
+        named = [name for name in _as_list(columns) if name != "row" or "row" in table.headings]  # row is always there
         indexes = [column_index(name, table.headings) for name in named] or list(range(len(table.columns)))
         fitting = rows_where(table, where) if where and where.strip() else list(range(table.row_count))
         first = _whole(start_row, "start_row") if start_row is not None else 1
@@ -179,12 +183,18 @@ class DatasetManager:
         """
         dataset = self.require_dataset(name)
         table = dataset.table
-        cells = _cell_changes(table, set_cells or [])
-        dropped = {self._row(table, row) for row in delete_rows or []}
+        cells = _cell_changes(table, _as_list(set_cells))
+        dropped = {self._row(table, row) for row in _as_list(delete_rows)}
         if delete_where and delete_where.strip():
-            dropped.update(rows_where(table, delete_where))
-        renamed = _renamed_columns(table, rename_columns or [])
-        dropped_columns = {column_index(column, table.headings) for column in delete_columns or []}
+            fitting = rows_where(table, delete_where)
+            if not fitting:
+                raise ValueError(f"no row fits '{delete_where}', so nothing was changed")
+            dropped.update(fitting)
+        lost = sorted(row + 1 for row, _ in cells if row in dropped)
+        if lost:
+            raise ValueError(f"row {lost[0]} is both changed and deleted; nothing was done")
+        renamed = _renamed_columns(table, _as_list(rename_columns))
+        dropped_columns = {column_index(column, table.headings) for column in _as_list(delete_columns)}
         added = _added_rows(table, add_rows or [])
 
         edited = table.with_cells(cells) if cells else table
@@ -292,8 +302,15 @@ def columns_that_became_text(before: Table, after: Table) -> List[str]:
 
 
 # ----------------------------------------------------------------------
-# Reading the arguments of update_dataset
+# Reading the arguments of the tools
 # ----------------------------------------------------------------------
+def _as_list(given: Any) -> List[Any]:
+    """The items given; a single one may come without its list."""
+    if given is None:
+        return []
+    return list(given) if isinstance(given, (list, tuple)) else [given]
+
+
 def _cell_changes(table: Table, changes: Sequence[Dict[str, Any]]) -> Dict[Tuple[int, int], str]:
     cells: Dict[Tuple[int, int], str] = {}
     for change in changes:
@@ -333,7 +350,9 @@ def _cell(value: Any, table: Table) -> str:
     """A value from a tool call as a cell: numbers with the table's decimal mark, null as an empty cell."""
     if value is None:
         return ""
-    if isinstance(value, (int, float)) and not isinstance(value, bool):
+    if isinstance(value, str) and table.decimal == COMMA and _POINT_DECIMAL.match(value.strip()):
+        value = value.strip().replace(".", COMMA)  # the model is shown, and writes, decimal points
+    elif isinstance(value, (int, float)) and not isinstance(value, bool):
         value = given_number_text(value, table.decimal)
     cell: str = clean_cell(value)
     return cell

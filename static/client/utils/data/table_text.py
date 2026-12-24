@@ -114,6 +114,7 @@ def default_headings(rows: Sequence[Sequence[str]], decimal: str) -> List[str]:
 def _split(text: str, comma_locale: bool) -> Tuple[Rows, str]:
     """The rows of cells, and what set them apart ("" for a single column)."""
     lines = text.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    lines = [line for line in lines if not line.startswith("```")]
     while lines and not lines[0].strip(_NOTHING):
         lines = lines[1:]
     if not lines:
@@ -121,8 +122,11 @@ def _split(text: str, comma_locale: bool) -> Tuple[Rows, str]:
     given = _SEPARATOR_LINE.match(lines[0].strip())
     if given:
         return _cells(lines[1:], given.group(1)), given.group(1)
-    if len(lines) > 1 and "|" in lines[0] and _MARKDOWN_RULE.match(lines[1]):
-        return [_markdown_cells(line) for line in [lines[0], *lines[2:]] if line.strip()], "|"
+    for index in range(1, min(len(lines), _MAX_TITLE_LINES + 2)):
+        if "|" in lines[index - 1] and _MARKDOWN_RULE.match(lines[index]):
+            titles = [[clean_cell(line)] for line in lines[: index - 1] if line.strip()]
+            body = [lines[index - 1], *lines[index + 1 :]]
+            return titles + [_markdown_cells(line) for line in body if line.strip()], "|"
     delimiter = _delimiter_of(lines, comma_locale)
     return _cells(lines, delimiter), delimiter
 
@@ -132,12 +136,14 @@ def _markdown_cells(line: str) -> List[str]:
 
 
 def _delimiter_of(lines: List[str], comma_locale: bool) -> str:
-    """The first delimiter that gives every line the same number of cells, two or more; else most lines."""
+    """The first delimiter that gives more than half of the lines the same number of cells, two or more."""
     looked_at = [line for line in lines[:_LINES_LOOKED_AT] if line.strip()]
     shares = {delimiter: _share_of_usual_width(looked_at, delimiter) for delimiter in _DELIMITERS}
-    delimiter = next((d for d in _DELIMITERS if shares[d] == 1), None)
-    if delimiter is None:
-        delimiter = next((d for d in _DELIMITERS if shares[d] >= 0.5), "")
+    delimiter = next((d for d in _DELIMITERS if shares[d] > 0.5), "")
+    if not delimiter:  # two lines, of which one has a tab in a text
+        delimiter = max(_DELIMITERS, key=lambda d: shares[d])
+        if not shares[delimiter]:
+            return ""
     return "" if delimiter == "," and _is_one_column(looked_at, comma_locale) else delimiter
 
 
@@ -186,8 +192,10 @@ def _are_rather_numbers_than_pairs(lines: Sequence[str], comma_locale: bool) -> 
         return True
     if any(len(line) == 2 and "." in line[1] for line in parts):  # 1,345.67
         return False
-    in_threes = all(len(part.split(".")[0]) == 3 for line in parts for part in line[1:])
-    return in_threes and (all(len(line) == 2 for line in parts) or any(len(line[0].lstrip("+-")) < 3 for line in parts))
+    if not all(len(part.split(".")[0]) == 3 for line in parts for part in line[1:]):
+        return False
+    # 1,234,567 beside 890,123 or 2,345.6 is a number; 1,120,130 over 2,125,135 are three columns
+    return len({len(line) for line in parts}) > 1 or len(parts[0]) == 2 or any("." in line[-1] for line in parts)
 
 
 def _are_texts_with_commas(lines: Sequence[str]) -> bool:

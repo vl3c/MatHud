@@ -338,3 +338,30 @@ def test_a_computed_column_may_be_named_in_quotes(canvas: Canvas) -> None:
 def test_a_dataset_is_deleted_regardless_of_case(canvas: Canvas) -> None:
     assert "heights" in delete_tool.delete_object_tool(canvas)("Heights", "dataset")
     assert not canvas.drawable_manager.dataset_manager.datasets
+
+
+def test_very_small_figures_are_shown(canvas: Canvas) -> None:
+    canvas.drawable_manager.dataset_manager.create_dataset("atoms", "r\n6e-11\n4.5e-10")
+    assert "r 6e-11..4.5e-10 mean 2.55e-10" in render_text(_shown(canvas))
+
+
+def test_an_edit_that_does_nothing_or_contradicts_itself_is_refused(canvas: Canvas) -> None:
+    with pytest.raises(ValueError, match="no row fits"):
+        _update(canvas, delete_where="height > 500")
+    with pytest.raises(ValueError, match="both changed and deleted"):
+        _update(canvas, set_cells=[{"row": 1, "column": "weight", "value": 1}], delete_rows=[1])
+
+
+def test_an_edit_after_an_undo_has_a_number_of_its_own(canvas: Canvas) -> None:
+    _update(canvas, set_cells=[{"row": 1, "column": "name", "value": "Ana"}])
+    first = canvas.drawable_manager.dataset_manager.require_dataset("heights").revision
+    canvas.undo()
+    _update(canvas, set_cells=[{"row": 2, "column": "name", "value": "Bo"}])
+    assert canvas.drawable_manager.dataset_manager.require_dataset("heights").revision != first
+
+
+def test_point_decimals_from_the_model_in_a_comma_table(canvas: Canvas) -> None:
+    manager = canvas.drawable_manager.dataset_manager
+    manager.create_dataset("eu", "a;x\nAnn;1,5\nBob;2,5")
+    manager.update_dataset("eu", set_cells=[{"row": 1, "column": "x", "value": "1.755"}])
+    assert _table(canvas, "eu").value(0, 1) == 1.755

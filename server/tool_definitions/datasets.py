@@ -105,7 +105,7 @@ DATASET_TOOLS: List[Dict[str, Any]] = [
                     },
                     "delete_where": {
                         "type": ["string", "null"],
-                        "description": "Deletes the rows that fit a condition, such as weight > 300: column = value, with =, !=, <, <=, > or >=, joined with and (not or)",
+                        "description": "Deletes the rows that fit a condition, such as weight > 300: column = value, with =, !=, <, <=, > or >=, joined with and (not or); column = null for rows without a value",
                     },
                     "rename_columns": {
                         "type": ["array", "null"],

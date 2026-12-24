@@ -19,7 +19,7 @@ _OTHER_TABLE_RE = re.compile(
     r"\bmatri(?:x|ces)\b|\brref\b|\becheloned?\b|\b(?:row|column)\s+(?:space|reduc\w+|rank|vectors?|operations?)\b"
     r"|\b(?:truth|multiplication|times|sign|contingency|distribution|frequency|two-way|periodic|anova|t|z)[- ]tables?\b"
     r"|\bdeterminant\b|\btables?\s+of\s+(?:values|signs)\b|\blinear\s+system\b|\bpascal\b"
-    r"|\bin\s+a\s+row\b|\brow\s+of\b|\b(?:round|rectangular|circular|square|pool)\s+table\b|\baround\s+a\b"
+    r"|\bin\s+(?:a|each|every)\s+row\b|\brow\s+of\b|\bsequences?\b|\bseries\b|\b(?:round|rectangular|circular|square|pool)\s+table\b|\baround\s+a\b"
     r"|\bvolume\b|\bcylind\w*|\brow\s+\d+\s+by\b|\bto\s+row\s+\d+\b"
 )
 _STORE_RE = re.compile(
@@ -34,7 +34,7 @@ _EDIT_RE = re.compile(
     r"\b(?:change|correct|fix|edit|update|modify|rename|replace|delete|remove|drop|add|append|insert|set|wrong|typo)\b"
 )
 _COMPUTE_RE = re.compile(
-    r"\b(?:comput\w+|calculat\w+|deriv\w+|new|add|create|make|convert\w*|normali[sz]e\w*|standardi[sz]e\w*|z-?scores?)\b"
+    r"\b(?:comput\w+|calculat\w+|deriv\w+|new|add|create|make|convert\w*|multipl\w+|divid\w+|subtract\w*|transform\w*|round|normali[sz]e\w*|standardi[sz]e\w*|z-?scores?)\b"
     r"[^.;]*\b(?:columns?|for\s+(?:each|every)\s+(?:row|person|student|patient|item|country|entry))\b"
 )
 # "the average of the weight column" is a figure, "add a column with the average" a column

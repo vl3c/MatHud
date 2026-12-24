@@ -25,6 +25,7 @@ _PLAIN_CHARACTERS = frozenset("0123456789.-")
 _DIGITS = frozenset("0123456789")
 _SIGNS_AROUND = "%$€£¥ \u00a0\u202f"
 _CURRENCY_WORDS = frozenset(("lei", "ron", "eur", "euro", "usd", "gbp", "chf"))
+_CURRENCY_ENDS = frozenset([word[-1] for word in _CURRENCY_WORDS])
 _NUMBER = {
     mark: re.compile(
         r"^[-+]?(?:\d+|\d{1,3}(?:" + group + r"\d{3})+|\d{1,3}(?:[ '\u2019\u00a0\u202f]\d{3})+)?"
@@ -77,7 +78,7 @@ def _as_float(text: str) -> Optional[float]:
 def _bare(text: str) -> str:
     """The cell without its percent or currency sign, and with a plain minus sign."""
     stripped = text.replace("\u2212", "-").strip()
-    if stripped[-1:].isalpha():  # 12,50 lei
+    if stripped[-1:].lower() in _CURRENCY_ENDS:  # 12,50 lei; isalpha is slow in Brython
         number, _, word = stripped.rpartition(" ")
         stripped = number if word.lower() in _CURRENCY_WORDS else stripped
     if stripped.startswith("-") and len(stripped) > 1 and stripped[1] in _SIGNS_AROUND:
@@ -148,7 +149,8 @@ def is_month_of_year(text: str) -> bool:
 
 def is_code(text: str) -> bool:
     """Digits that say more than their number: a postcode such as 010011, or an identifier of 16 or more."""
-    return text.isdigit() and (len(text) > 15 or (len(text) > 1 and text[0] == "0"))
+    is_long = len(text) > 15 or (len(text) > 1 and text[0] == "0")
+    return is_long and _DIGITS.issuperset(text)
 
 
 def is_missing_word(text: str) -> bool:

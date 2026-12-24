@@ -205,7 +205,6 @@ def test_conditions_choose_rows(where: str, rows: List[int]) -> None:
         ("age = old", "holds numbers"),
         ("age", "not a condition"),
         ("age >", "compares with nothing"),
-        ('weight = ""', "without a value never fit"),
     ],
 )
 def test_refused_conditions_say_why(where: str, message: str) -> None:
@@ -438,3 +437,33 @@ def test_codes_are_shown_as_written() -> None:
     assert [table.value(0, 0), table.value(1, 0), table.value(0, 1)] == ["010011", 400001, "9007199254740993"]
     assert rows_where(table, "postcode = 10011") == [0]
     assert rows_where(table, "row > 1 and postcode > 5") == [1]
+
+
+@pytest.mark.parametrize(
+    "text, headings, rows",
+    [
+        ("1,120,130\n2,125,135\n3,140,150", ["column_1", "column_2", "column_3"], 3),
+        ("Umsatz, 2024\nMonat;Umsatz, EUR\nJan;1,5\nFeb;2,5", ["Monat", "Umsatz, EUR"], 2),
+        ("```\na,b\n1,2\n```", ["a", "b"], 1),
+        ("Results\n\n| a | b |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |", ["a", "b"], 2),
+    ],
+)
+def test_reads_tables_with_other_things_around(text: str, headings: List[str], rows: int) -> None:
+    table = read_table(text).table
+    assert table.headings == headings
+    assert table.row_count == rows
+
+
+def test_long_numbers_compare_as_written() -> None:
+    table = table_of(["id"], [["202412240000000001"], ["202412240000000002"], ["010011"], ["10011"]])
+    assert rows_where(table, "id = 202412240000000002") == [1]
+    assert rows_where(table, "id = 010011") == [2]
+    assert rows_where(table_of(["month"], [["5"], ["6"]]), "month = 05") == [0]
+
+
+def test_rows_without_a_value() -> None:
+    table = table_of(["name", "x"], [["Ann", "1"], ["", "NA"], ["Cid", ""]])
+    assert rows_where(table, "x = null") == [1, 2]
+    assert rows_where(table, "x != null") == [0]
+    assert rows_where(table, 'name = ""') == [1]
+    assert rows_where(table_of(["a"], [["none"], [""]]), "a = none") == [0]

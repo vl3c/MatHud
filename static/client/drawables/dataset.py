@@ -32,9 +32,9 @@ class Dataset(Drawable):
     def get_class_name(self) -> str:
         return "Dataset"
 
-    def edited(self, table: Table, name: str = "") -> "Dataset":
+    def edited(self, table: Table, name: str = "", revision: int = 0) -> "Dataset":
         """The dataset after an edit."""
-        return Dataset(name or self.name, table, self.revision + 1)
+        return Dataset(name or self.name, table, max(revision, self.revision + 1))
 
     def get_state(self) -> Dict[str, Any]:
         args: Dict[str, Any] = {"table": self.table.to_text(), "decimal": self.table.decimal}

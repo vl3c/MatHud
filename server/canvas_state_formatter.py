@@ -456,8 +456,8 @@ def _column_name(column: Mapping[str, Any]) -> str:
 def _column_text(column: Mapping[str, Any]) -> str:
     text = _column_name(column)
     if column.get("kind") == "number":
-        text += f" {format_number(column.get('min'), 12)}..{format_number(column.get('max'), 12)}"
-        text += f" mean {format_number(column.get('mean'))}"
+        text += f" {_figure(column.get('min'), 12)}..{_figure(column.get('max'), 12)}"
+        text += f" mean {_figure(column.get('mean'))}"
     elif isinstance(column.get("categories"), dict):
         counts = (f"{_cell_text(category)} {count}" for category, count in column["categories"].items())
         text += f" text {', '.join(counts)}"
@@ -466,6 +466,13 @@ def _column_text(column: Mapping[str, Any]) -> str:
     else:
         text += " empty"
     return f"{text}, {column['missing']} missing" if column.get("missing") else text
+
+
+def _figure(value: Any, digits: int = SIGNIFICANT_DIGITS) -> str:
+    """A column's figure; unlike a coordinate, 6e-11 is not 0."""
+    if isinstance(value, float) and 0 < abs(value) < 1e-6:
+        return f"{value:.{digits}g}"
+    return format_number(value, digits)
 
 
 def _cell_text(cell: Any) -> str:

@@ -5,7 +5,8 @@ Column names are found by the table's own headings, the longest first, so they m
 and signs. A value runs to the next "and" that starts another condition, so it may hold "and"
 itself (country = Bosnia and Herzegovina), or stands in quotes.
 
-``row`` is the row's number, unless a column is called so. A cell without a value never fits, not even with !=. Pure Python: no browser imports.
+``row`` is the row's number, unless a column is called so. A cell without a value never fits, not even with !=; column = null finds
+those cells. Pure Python: no browser imports.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ import operator
 import re
 from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 
-from utils.data.cell_numbers import POINT, read_number
+from utils.data.cell_numbers import POINT, is_code, read_number
 from utils.data.name_match import column_index, listed, match_name, match_value
 from utils.data.table import MAX_COLUMNS, Column, Table, category_counts
 
@@ -28,6 +29,7 @@ _OPERATORS: Dict[str, Callable[[Any, Any], bool]] = {
     ">": operator.gt,
     ">=": operator.ge,
 }
+_NO_VALUE = ("null", "none", "empty", "missing", "")
 _OTHER_SIGNS = {"==": "=", "<>": "!=", "≠": "!=", "≤": "<=", "≥": ">="}
 _SIGN = re.compile(r"\s*(<=|>=|!=|<>|==|=|<|>|≤|≥|≠)\s*")
 _JOINED = re.compile(r"\s+(and|or)\s+|\s*(&&|&|\|\||\||,|;)\s*", re.IGNORECASE)
@@ -89,8 +91,8 @@ def _next_condition(text: str, headings: List[str]) -> Tuple[Condition, str]:
         raise ValueError(f"'{text}' is not a condition; {SYNTAX}")
     column, sign_text, position = start
     value, end = _value(text, position, headings)
-    if not value:
-        raise ValueError(f"'{text}' compares with nothing; {SYNTAX}. Rows without a value never fit a condition")
+    if not value and text[position : position + 1] not in ("'", '"'):
+        raise ValueError(f"'{text}' compares with nothing; {SYNTAX}; column = null for the rows without a value")
     return Condition(column, sign_text, value), text[end:]
 
 
@@ -155,11 +157,22 @@ def _check_joined_with_and(text: str, joined: "re.Match[str]") -> None:
 def _test_of(table: Table, condition: Condition) -> Callable[[int], bool]:
     column = table.columns[condition.column]
     numbers = column.numbers(table.decimal)
+    if condition.sign in ("=", "!=") and _means_no_value(condition.value, column):
+        wants_missing = condition.sign == "="
+        return lambda row: column.is_missing(row, table.decimal) == wants_missing
+    if condition.sign in ("=", "!=") and is_code(condition.value) and any(is_code(cell) for cell in column.cells):
+        compare = _OPERATORS[condition.sign]
+        return lambda row: bool(column.cells[row]) and compare(column.cells[row], condition.value)
     if numbers is not None:
         return _number_test(numbers, column, condition, table.decimal)
     if condition.sign in ("=", "!="):
         return _text_test(column, condition)
     return _date_test(column, condition, table.decimal)
+
+
+def _means_no_value(value: str, column: Column) -> bool:
+    """null, none, "" and the like, unless the column holds that very text."""
+    return not value or (value.lower() in _NO_VALUE and value not in column.cells)
 
 
 def _number_test(numbers: Any, column: Column, condition: Condition, decimal: str) -> Callable[[int], bool]:
