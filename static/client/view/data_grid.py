@@ -39,9 +39,11 @@ Place = Tuple[int, int]
 class GridEdits(Protocol):
     """What the grid asks for; each answers whether it was done."""
 
+    def can_edit(self) -> bool: ...
+
     def set_cell(self, row: int, column: int, text: str) -> bool: ...
 
-    def paste_block(self, row: int, column: int, block: List[List[str]]) -> bool: ...
+    def paste_text(self, row: int, column: int, text: str) -> bool: ...
 
     def rename_column(self, column: int, heading: str) -> bool: ...
 
@@ -65,7 +67,11 @@ class _Row:
 
 
 class DataGrid:
-    """Shows a table inside a scrolling element and turns typing into edits."""
+    """Shows a table inside a scrolling element and turns typing into edits.
+
+    A press on a cell or button does not take the focus from the open field (``keep_focus``), so what was typed is
+    kept by the click and not before it: the table never moves away between the press and the click.
+    """
 
     def __init__(self, element: Any, edits: GridEdits) -> None:
         self.element = element
@@ -83,6 +89,9 @@ class DataGrid:
     def attach(self) -> "DataGrid":
         """Follow scrolling, resizing, clicks and keys."""
         self.element.attrs["tabindex"] = "0"
+        self.element.attrs["role"] = "grid"
+        self.element.attrs["aria-label"] = "Table"
+        self.element.bind("mousedown", keep_focus)
         self.element.bind("scroll", lambda _event: self._fill_rows())
         self.element.bind("click", self._on_click)
         self.element.bind("keydown", self._on_key)
@@ -116,11 +125,11 @@ class DataGrid:
         self._rows = []
         self._headings = []
         self._sheet = html.DIV(Class="data-sheet")
-        head = html.DIV(Class="data-row data-head")
+        head = html.DIV(Class="data-row data-head", role="row")
         head <= html.DIV(Class="data-number")
         for column in range(columns):
             heading = html.SPAN(Class="data-heading-text")
-            cell = html.DIV(Class="data-cell data-heading", title="Click to rename")
+            cell = html.DIV(Class="data-cell data-heading", role="columnheader", title="Click to rename")
             cell.attrs["data-column"] = str(column)
             cell.attrs["style"] = _column_style(column)
             cell <= heading
@@ -140,6 +149,7 @@ class DataGrid:
             if self._headings[index].text != column.heading:
                 self._headings[index].text = column.heading
         self._sheet.style.width = f"{NUMBER_WIDTH + sum(self._widths) + _ADD_WIDTH}px"
+        self.element.attrs["aria-rowcount"] = str(table.row_count + 1)
         self._sheet.style.height = f"{HEAD_HEIGHT + (table.row_count + 1) * ROW_HEIGHT}px"
 
     def _width_of(self, index: int, column: Column) -> int:
@@ -169,15 +179,15 @@ class DataGrid:
                 self._fill_row(shown, row, table)
 
     def _new_row(self, columns: int) -> _Row:
-        element = html.DIV(Class="data-row")
+        element = html.DIV(Class="data-row", role="row")
         number_text = html.SPAN()
-        number = html.DIV(Class="data-number")
+        number = html.DIV(Class="data-number", role="rowheader")
         number <= number_text
         number <= _delete_button("Delete this row")
         element <= number
         cells = []
         for column in range(columns):
-            cell = html.DIV(Class="data-cell")
+            cell = html.DIV(Class="data-cell", role="gridcell")
             cell.attrs["data-column"] = str(column)
             cell.attrs["style"] = _column_style(column)
             element <= cell
@@ -196,6 +206,7 @@ class DataGrid:
         shown.element.style.top = f"{HEAD_HEIGHT + row * ROW_HEIGHT}px"
         shown.element.attrs["data-row"] = str(row)
         shown.element.className = "data-row data-new-row" if is_new else "data-row"
+        shown.element.attrs["aria-rowindex"] = str(row + 2)
         shown.number.text = "+" if is_new else str(row + 1)
         for cell, column in zip(shown.cells, table.columns):
             cell.text = "" if is_new else column.cells[row]
@@ -206,6 +217,9 @@ class DataGrid:
     def _on_click(self, event: Any) -> None:
         target = event.target
         if target.classList.contains("data-editor"):
+            return
+        is_button = str(target.tagName) == "BUTTON"
+        if is_button and not self.keep_typed():
             return
         if target.classList.contains("data-add-column"):
             if self._edits.add_column() and self._table is not None:
@@ -237,7 +251,7 @@ class DataGrid:
     def edit(self, place: Place) -> None:
         """Open the field over a cell, or over a heading (row -1)."""
         table = self._table
-        if table is None or not self._keep_typed():
+        if table is None or not self.keep_typed() or not self._edits.can_edit():
             return
         table = self._table or table
         row, column = place
@@ -270,11 +284,20 @@ class DataGrid:
         if editor is not None:
             editor.remove()  # its blur event finds nothing being edited
 
-    def _keep_typed(self) -> bool:
+    def discard_typed(self) -> bool:
+        """Close the field; True when something was typed into it, which is lost."""
+        had_typed = self._editing is not None and self._typed() != self._text_at(self._editing)
+        self.close_editor()
+        return had_typed
+
+    def _typed(self) -> str:
+        return str(self._editor.value).strip()
+
+    def keep_typed(self) -> bool:
         """Hand what was typed to the edits and close the field; False leaves it open to be corrected."""
         if self._editing is None or self._table is None:
             return True
-        (row, column), typed = self._editing, str(self._editor.value).strip()
+        (row, column), typed = self._editing, self._typed()
         if typed != self._text_at(self._editing):
             if row == _HEADING_ROW:
                 done = self._edits.rename_column(column, typed)
@@ -311,7 +334,7 @@ class DataGrid:
 
     def _keep_and_go(self, event: Any, place: Place) -> None:
         event.preventDefault()
-        if self._keep_typed():
+        if self.keep_typed():
             self.edit(place)
             if self._editing is None:
                 self.element.focus({"preventScroll": True})
@@ -325,20 +348,22 @@ class DataGrid:
         return row + step, 0 if step > 0 else width - 1
 
     def _on_editor_blur(self, _event: Any) -> None:
-        if not self._keep_typed():
+        if not self.keep_typed():
             self.close_editor()
 
     def _on_editor_paste(self, event: Any) -> None:
         """Several cells copied from a spreadsheet go into the cells from this one on."""
         if self._editing is None or self._editing[0] == _HEADING_ROW:
             return
-        block = read_block(str(event.clipboardData.getData("text/plain")))
+        text = str(event.clipboardData.getData("text/plain"))
+        block = read_block(text)
         if len(block) == 1 and len(block[0]) == 1:
             return
         event.preventDefault()
         row, column = self._editing
-        if self._edits.paste_block(row, column, block):
+        if self._edits.paste_text(row, column, text):
             self.close_editor()
+            self.element.focus({"preventScroll": True})
 
     def _bring_into_sight(self, row: int, column: int) -> None:
         left = sum(self._widths[:column])
@@ -356,6 +381,18 @@ class DataGrid:
         elif self.element.scrollTop < below:
             self.element.scrollTop = below
         self._fill_rows()
+
+
+def keep_focus(event: Any) -> None:
+    """Leave the focus in an open field when something beside it is pressed; its click decides what happens."""
+    target = event.target
+    is_pressable = str(target.tagName) in ("BUTTON", "LABEL") or _is_part_of_row(target)
+    if is_pressable and str(target.tagName) != "INPUT":
+        event.preventDefault()
+
+
+def _is_part_of_row(element: Any) -> bool:
+    return any(element.classList.contains(name) for name in ("data-cell", "data-number", "data-heading-text"))
 
 
 def _column_style(column: int) -> str:

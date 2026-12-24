@@ -533,6 +533,7 @@ input, select, textarea, button {
 
 .data-comma {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     gap: 5px;
     font-size: 13px;
@@ -2022,7 +2023,7 @@ button#run-tests-button.stop-mode:hover {
 
     .math-container {
         width: 100%;
-        height: 500px;
+        height: min(500px, 55vh); /* leaves the chat some room on low screens */
         min-width: unset;
         flex: none;
     }
@@ -2081,6 +2082,7 @@ button#run-tests-button.stop-mode:hover {
     
     /* Little room for the data panel: one line of buttons, "Enlarge" first */
     .data-panel:not(.large) .data-tools {
+        order: -1;
         flex-wrap: nowrap;
         overflow-x: auto;
     }

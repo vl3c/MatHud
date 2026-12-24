@@ -15,11 +15,17 @@ from typing import TYPE_CHECKING, Any, Callable, List, Optional
 from browser import document, html
 
 from drawables.dataset import Dataset, check_dataset_name, free_dataset_name
-from managers.dataset_manager import columns_that_became_text
+from managers.dataset_manager import columns_that_became_text, reading_note
 from utils.data.cell_numbers import COMMA, POINT
 from utils.data.table import Table, table_of, unique_headings
-from utils.data.table_text import default_headings, with_first_row_as_headings, with_headings_as_first_row
-from view.data_grid import DataGrid
+from utils.data.table_text import (
+    are_default_headings,
+    read_block,
+    read_table,
+    with_first_row_as_headings,
+    with_headings_as_first_row,
+)
+from view.data_grid import DataGrid, keep_focus
 
 if TYPE_CHECKING:
     from managers.dataset_manager import DatasetManager
@@ -46,11 +52,14 @@ class DataPanel:
         is_locked: Callable[[], bool],
         element: Optional[Any] = None,
         on_count: Optional[Callable[[int], None]] = None,
+        comma_locale: bool = False,
     ) -> None:
+        """``comma_locale``: the person's language writes 1,5 for one and a half, so new tables do too."""
         self.manager = manager
         self.canvas = canvas
         self.element: Any = element if element is not None else document[PANEL_ID]
         self._is_locked = is_locked
+        self._comma_locale = comma_locale
         self._on_count = on_count or (lambda _count: None)
         self._datasets: List[Dataset] = []
         self.dataset: Optional[Dataset] = None
@@ -68,21 +77,21 @@ class DataPanel:
         self._name_field.style.display = "none"
         self._name_field.bind("keydown", self._on_name_key)
         self._name_field.bind("blur", lambda _event: self._keep_name(is_leaving=True))
-        self._undo = _button("Undo", "Undo the last change", self.undo)
-        self._first_row = _button(_USE_FIRST_ROW, "", self.swap_first_row)
+        self._undo = self._button("Undo", "Undo the last change", self.undo, keeps_typed=False)
+        self._first_row = self._button(_USE_FIRST_ROW, "", self.swap_first_row)
         self._comma = html.INPUT(type="checkbox")
         self._comma.bind("change", lambda _event: self.set_decimal_comma(bool(self._comma.checked)))
         comma = html.LABEL(Class="data-comma", title="Numbers are written 1,5 for one and a half")
         comma <= self._comma
         comma <= html.SPAN("Decimal comma")
-        self._enlarge = _button(
+        self._enlarge = self._button(
             "Enlarge", "Show the table over the whole app (Esc to leave)", self.toggle_large, "data-enlarge"
         )
         self._tools = html.DIV(Class="data-tools")
-        self._tools <= _button("Rename", "Rename this dataset", self.start_renaming)
+        self._tools <= self._button("Rename", "Rename this dataset", self.start_renaming)
         self._tools <= self._first_row
         self._tools <= comma
-        self._tools <= _button("Delete", "Delete this dataset", self.delete)
+        self._tools <= self._button("Delete", "Delete this dataset", self.delete)
         self._tools <= self._undo
         self._tools <= self._enlarge
         self._note = html.DIV(Class="data-note", role="status")
@@ -91,14 +100,28 @@ class DataPanel:
             self._empty <= html.P(line)
         self._grid_element = html.DIV(Class="data-grid")
         self.element.clear()
-        for part in (self._names, self._name_field, self._tools, self._note, self._empty, self._grid_element):
+        for part in (self._names, self._name_field, self._tools, self._empty, self._grid_element, self._note):
             self.element <= part
+
+    def _button(
+        self, text: str, title: str, on_click: Callable[[], None], extra_class: str = "", keeps_typed: bool = True
+    ) -> Any:
+        """A button that first keeps what is being typed."""
+
+        def click(_event: Any) -> None:
+            if not keeps_typed or self._keep_typed():
+                on_click()
+
+        button = html.BUTTON(text, type="button", Class=f"data-button {extra_class}".strip(), title=title)
+        button.bind("click", click)
+        return button
 
     def attach(self) -> "DataPanel":
         """Follow the canvas, and show what is there."""
         self.grid.attach()
         self.canvas.add_draw_listener(self.refresh)
-        self.element.bind("keydown", self._on_key)
+        self.element.bind("mousedown", keep_focus)
+        document.bind("keydown", self._on_key)
         self._show_datasets()
         return self
 
@@ -110,6 +133,7 @@ class DataPanel:
         datasets = self.manager.datasets
         if len(datasets) == len(self._datasets) and all(a is b for a, b in zip(datasets, self._datasets)):
             return
+        self.note("")
         self._show_datasets()
 
     def _show_datasets(self) -> None:
@@ -130,6 +154,7 @@ class DataPanel:
         if self.dataset is None:
             return now[-1]
         same = [dataset for dataset in now if dataset.name == self.dataset.name]
+        same += [dataset for dataset in now if dataset.table is self.dataset.table]  # under another name now
         if same:
             return same[0]
         index = known.index(self.dataset.name) if self.dataset.name in known else 0
@@ -169,14 +194,13 @@ class DataPanel:
         self._names.attrs["data-shown"] = wanted
         self._names.clear()
         for dataset in self._datasets:
-            button = _button(dataset.name, "", self._chooser(dataset.name), "data-name")
+            button = self._button(dataset.name, "", self._chooser(dataset.name), "data-name")
             button.attrs["aria-pressed"] = "true" if dataset.name == chosen else "false"
             self._names <= button
-        self._names <= _button("+ New table", "An empty table to type or paste into", self.add_empty, "data-new")
+        self._names <= self._button("+ New table", "An empty table to type or paste into", self.add_empty, "data-new")
 
     def _show_first_row_button(self, table: Table) -> None:
-        has_names = table.headings != default_headings(table.rows(0, 1) or [table.headings], table.decimal)
-        text = _NAMES_TO_FIRST_ROW if has_names or not table.row_count else _USE_FIRST_ROW
+        text = _USE_FIRST_ROW if table.row_count and are_default_headings(table.headings) else _NAMES_TO_FIRST_ROW
         self._first_row.text = text
         self._first_row.title = (
             "The names of the columns are data: put them into the first row"
@@ -200,8 +224,21 @@ class DataPanel:
 
         return self._change(edit)
 
-    def paste_block(self, row: int, column: int, block: List[List[str]]) -> bool:
-        return self._change(lambda table: table.with_block(row, column, block))
+    def paste_text(self, row: int, column: int, text: str) -> bool:
+        """Write the pasted cells over the table from a place on; a table nobody touched yet becomes the pasted one."""
+
+        table = self.dataset.table if self.dataset is not None else None
+        if table is None or table.row_count or column or not are_default_headings(table.headings):
+            return self._change(lambda table: table.with_block(row, column, read_block(text)))
+        try:
+            read = read_table(text, self._comma_locale)
+        except ValueError as exc:
+            self.note(sentence(exc))
+            return False
+        is_done = self._change(lambda _table: read.table)
+        if is_done:
+            self.note(f"As it was read: {reading_note(read)}.")
+        return is_done
 
     def rename_column(self, column: int, heading: str) -> bool:
         return self._change(lambda table: table.with_headings({column: heading}))
@@ -224,7 +261,8 @@ class DataPanel:
         self._change(with_first_row_as_headings if use_first_row else with_headings_as_first_row)
 
     def set_decimal_comma(self, comma: bool) -> None:
-        if not self._change(lambda table: table.with_decimal(COMMA if comma else POINT)) and self.dataset is not None:
+        is_done = self._keep_typed() and self._change(lambda table: table.with_decimal(COMMA if comma else POINT))
+        if not is_done and self.dataset is not None:
             self._comma.checked = self.dataset.table.decimal == COMMA
 
     def _change(self, edit: Callable[[Table], Table]) -> bool:
@@ -240,14 +278,20 @@ class DataPanel:
         except ValueError as exc:
             self.note(sentence(exc))
             return False
-        self.note(" ".join(sentence(text) for text in columns_that_became_text(dataset.table, edited)))
         self.refresh()
+        self.note(" ".join(sentence(text) for text in columns_that_became_text(dataset.table, edited)))
         return True
+
+    def can_edit(self) -> bool:
+        self._keep_name(is_leaving=True)
+        return not self._refuses()
 
     def _refuses(self) -> bool:
         if self._is_locked():
             self.note(LOCKED)
             return True
+        if self._note.text == LOCKED:
+            self.note("")
         return False
 
     # ------------------------------------------------------------------
@@ -257,7 +301,7 @@ class DataPanel:
         if self._refuses():
             return
         name = free_dataset_name("data", [dataset.name for dataset in self.manager.datasets])
-        self.manager.add(name, table_of(["x", "y"], []))
+        self.manager.add(name, table_of(["x", "y"], [], COMMA if self._comma_locale else POINT))
         self.refresh()
         self.note("Click a cell to type, or paste cells from a spreadsheet. Click a heading to rename it.")
         self.grid.edit((0, 0))
@@ -271,9 +315,8 @@ class DataPanel:
         self.note(f"Deleted {dataset.name}. Undo brings it back.")
 
     def undo(self) -> None:
-        if self._refuses():
+        if self.grid.discard_typed() or self._refuses():
             return
-        self.grid.close_editor()
         before = self._datasets
         done = self.canvas.undo()
         self.refresh()
@@ -300,14 +343,18 @@ class DataPanel:
             event.preventDefault()
             self._keep_name()
 
-    def _keep_name(self, is_leaving: bool = False) -> None:
+    def _keep_typed(self) -> bool:
+        """Keep what stands in an open field before a button does its work; False when it cannot be kept."""
+        return self.grid.keep_typed() and self._keep_name()
+
+    def _keep_name(self, is_leaving: bool = False) -> bool:
         """Give the dataset the name typed; one that cannot be used stays in the field until it is left."""
         if self._name_field.style.display == "none" or self.dataset is None:
-            return
+            return True
         name = str(self._name_field.value).strip()
         if name != self.dataset.name:
             if self._refuses():
-                return
+                return False
             others = [dataset.name for dataset in self.manager.datasets if dataset is not self.dataset]
             try:
                 renamed = self.manager.replace(self.dataset, self.dataset.table, check_dataset_name(name, others))
@@ -315,11 +362,12 @@ class DataPanel:
                 self.note(sentence(exc))
                 if is_leaving:
                     self._name_field.style.display = "none"
-                return
+                return False
             self.refresh()
             self.choose(renamed.name)
         self.note("")
         self._name_field.style.display = "none"
+        return True
 
     # ------------------------------------------------------------------
     # The table over the whole app
@@ -342,9 +390,3 @@ def sentence(message: Any) -> str:
     text = str(message)
     text = text[:1].upper() + text[1:]
     return text if text.endswith((".", "!", "?")) else f"{text}."
-
-
-def _button(text: str, title: str, on_click: Callable[[], None], extra_class: str = "") -> Any:
-    button = html.BUTTON(text, type="button", Class=f"data-button {extra_class}".strip(), title=title)
-    button.bind("click", lambda _event: on_click())
-    return button

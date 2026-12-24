@@ -20,7 +20,7 @@ from __future__ import annotations
 from typing import Callable, Optional, Sequence, Tuple
 
 from chat.ai_interface import AIInterface
-from chat.data_intake import DataIntake
+from chat.data_intake import DataIntake, writes_decimal_comma
 from browser import aio, document, window
 from view.canvas import Canvas
 from view.chat_tabs import ChatTabs
@@ -246,7 +246,9 @@ def _start_data_tab(canvas: Canvas, ai_interface: AIInterface) -> None:
 
     try:
         tabs = ChatTabs().attach()
-        panel = DataPanel(manager, canvas, is_locked, on_count=tabs.set_count).attach()
+        panel = DataPanel(
+            manager, canvas, is_locked, on_count=tabs.set_count, comma_locale=writes_decimal_comma()
+        ).attach()
         intake = DataIntake(
             manager,
             document["chat-input"],

@@ -3,8 +3,8 @@
 - The paperclip takes CSV, TSV and text files besides images. Their bytes are read as UTF-8,
   else as UTF-16, else with the Windows code page of the browser's language, since that is what
   spreadsheets write.
-- Text pasted into the message box becomes a dataset when it is a table of at least three rows
-  with a column of numbers. Everything else is pasted as before.
+- Text pasted into the message box becomes a dataset when it is clearly a table
+  (utils/data/pasted_table.py). Everything else is pasted as before.
 - A table pasted while the Data tab is open, outside a field, becomes a dataset whatever it holds.
 
 Each says in the chat what was added and how it was read, with buttons to look at the table, to
@@ -19,7 +19,8 @@ from browser import document, window
 
 from drawables.dataset import Dataset, dataset_name_from, free_dataset_name
 from managers.dataset_manager import reading_note
-from utils.data.table_text import ReadTable, has_series_of_numbers, read_block, read_table
+from utils.data.pasted_table import table_in_pasted_text
+from utils.data.table_text import ReadTable, read_block, read_table
 
 if TYPE_CHECKING:
     from managers.dataset_manager import DatasetManager
@@ -27,7 +28,6 @@ if TYPE_CHECKING:
 TABLE_FILES = (".csv", ".tsv", ".txt")
 _SPREADSHEET_FILES = (".xlsx", ".xls", ".xlsm", ".ods", ".numbers")
 _LARGEST_FILE = 4_000_000  # bytes; the text of a table is limited again when it is read
-_ROWS_OF_A_PASTED_TABLE = 3
 _CENTRAL_EUROPEAN = ("ro", "hu", "pl", "cs", "sk", "sl", "hr", "bs", "sq")
 _EDITABLE = ("INPUT", "TEXTAREA", "SELECT")
 BUSY = "The AI is answering. Add the data when it is done."
@@ -62,6 +62,7 @@ class DataIntake:
         self._tell = tell
         self._show_dataset = show_dataset
         self._is_data_shown = is_data_shown
+        self._name_at: Optional[Tuple[int, str]] = None  # where the last pasted table's name went in the message
 
     def attach(self) -> "DataIntake":
         self._chat_input.bind("paste", self._on_chat_paste)
@@ -92,7 +93,11 @@ class DataIntake:
         reader = window.FileReader.new()
 
         def on_load(_event: Any) -> None:
-            self.add_text(decoded(window.Uint8Array.new(reader.result)), name.rsplit(".", 1)[0], source=name)
+            text = decoded(window.Uint8Array.new(reader.result))
+            if _is_binary(text):
+                self._tell(f"{name} was not added: it does not hold text.", [])
+            else:
+                self.add_text(text, name.rsplit(".", 1)[0], source=name)
 
         def on_error(_event: Any) -> None:
             self._tell(f"{name} could not be read.", [])
@@ -106,28 +111,17 @@ class DataIntake:
     # ------------------------------------------------------------------
     def _on_chat_paste(self, event: Any) -> None:
         text = _pasted_text(event)
-        read = self._table_in(text)
+        read = table_in_pasted_text(text, writes_decimal_comma())
         if read is None:
             return
         event.preventDefault()
         if self._is_locked():
             self._tell(BUSY, [])
             return
+        self._name_at = None
         dataset = self._add(read, "data", source="The table you pasted", pasted=text)
         if dataset is not None and str(self._chat_input.value).strip():
             self._insert(dataset.name)
-
-    @staticmethod
-    def _table_in(text: str) -> Optional[ReadTable]:
-        """The table in a pasted text; None when it is rather text."""
-        if text.count("\n") < _ROWS_OF_A_PASTED_TABLE - 1 and text.count("\r") < _ROWS_OF_A_PASTED_TABLE - 1:
-            return None
-        try:
-            read = read_table(text, comma_locale=writes_decimal_comma())
-        except ValueError:
-            return None
-        is_data = read.table.row_count >= _ROWS_OF_A_PASTED_TABLE and has_series_of_numbers(read.table)
-        return read if is_data else None
 
     def _on_page_paste(self, event: Any) -> None:
         target = event.target
@@ -145,10 +139,11 @@ class DataIntake:
         value = str(box.value)
         start, end = int(box.selectionStart), int(box.selectionEnd)
         before, after = value[:start], value[end:]
-        text = f"{'' if not before or before.endswith(' ') else ' '}{text}"
-        text = f"{text}{'' if not after or after.startswith(' ') else ' '}"
-        box.value = f"{before}{text}{after}"
-        box.setSelectionRange(start + len(text), start + len(text))
+        before += "" if not before or before.endswith(" ") else " "
+        self._name_at = (len(before), text)
+        cursor = len(before) + len(text)
+        box.value = f"{before}{text}{'' if not after or after.startswith(' ') else ' '}{after}"
+        box.setSelectionRange(cursor, cursor)
 
     # ------------------------------------------------------------------
     # Adding
@@ -175,7 +170,7 @@ class DataIntake:
             return None
         rows, columns = read.table.row_count, len(read.table.columns)
         size = f"{rows} {'row' if rows == 1 else 'rows'}, {columns} {'column' if columns == 1 else 'columns'}"
-        actions: List[Action] = [("Open table", lambda: self._show_dataset(dataset.name))]
+        actions: List[Action] = [("Open table", lambda: self._open(dataset.name))]
         if pasted:
             actions.append(("Keep as text", lambda: self._keep_as_text(dataset, pasted)))
         taken = self.manager.get_dataset(wanted) if name != wanted and not pasted else None
@@ -184,34 +179,39 @@ class DataIntake:
         self._tell(f"{source} is now the dataset “{name}” ({size}). As it was read: {reading_note(read)}.", actions)
         return dataset
 
+    def _open(self, name: str) -> None:
+        if self.manager.has_dataset(name):
+            self._show_dataset(name)
+        else:
+            self._tell(f"There is no dataset “{name}” any more.", [])
+
     def _keep_as_text(self, dataset: Dataset, text: str) -> None:
         """Take the dataset back and paste the text as the message box would have."""
-        if not self._is_still_there(dataset):
+        if not self._is_unchanged(dataset):
             return
         self.manager.delete_dataset(dataset.name)
         value, line = str(self._chat_input.value), " ".join(text.split("\n")).strip()
-        if dataset.name in value.split():
-            self._chat_input.value = value.replace(dataset.name, line, 1)
+        start, name = self._name_at or (0, "")
+        if name == dataset.name and value[start : start + len(name)] == name:
+            self._chat_input.value = f"{value[:start]}{line}{value[start + len(name) :]}"
         else:
             self._chat_input.value = f"{value} {line}".strip()
+        self._name_at = None
         self._chat_input.focus()
 
     def _replace(self, dataset: Dataset, taken: Dataset) -> None:
         """Put the new table in the place of the one whose name it was to have."""
-        if self._is_still_there(dataset) and self._is_still_there(taken):
-            self.manager.put_in_place_of(self._now(dataset), self._now(taken))
+        if self._is_unchanged(dataset) and self._is_unchanged(taken):
+            self.manager.put_in_place_of(dataset, taken)
             self._tell(f"“{taken.name}” now holds the new table. Undo brings the one before back.", [])
 
-    def _now(self, dataset: Dataset) -> Dataset:
-        found = self.manager.get_dataset(dataset.name)
-        return found if found is not None else dataset
-
-    def _is_still_there(self, dataset: Dataset) -> bool:
+    def _is_unchanged(self, dataset: Dataset) -> bool:
+        """Whether the dataset is still the one the notice is about: a button pressed late must not touch another."""
         if self._is_locked():
             self._tell(BUSY, [])
             return False
-        if not self.manager.has_dataset(dataset.name):
-            self._tell(f"There is no dataset “{dataset.name}” any more.", [])
+        if self.manager.get_dataset(dataset.name) is not dataset:
+            self._tell(f"The dataset “{dataset.name}” was changed or deleted since, so nothing was done.", [])
             return False
         return True
 
@@ -239,6 +239,11 @@ def decoded(contents: Any) -> str:
         return text if "\0" not in text[:200] else _decode(contents, "utf-16le")
     except Exception:
         return _decode(contents, _windows_code_page())
+
+
+def _is_binary(text: str) -> bool:
+    """Whether the beginning holds control characters that no text has."""
+    return any(ord(character) < 32 and character not in "\t\n\r\f\x1a" for character in text[:500])
 
 
 def _decode(contents: Any, encoding: str, is_strict: bool = False) -> str:

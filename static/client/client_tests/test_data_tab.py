@@ -182,6 +182,44 @@ class TestDataPanel(_DataTest):
         self.panel.grid._on_editor_paste(single)
         self.assertFalse(single.was_prevented, "one cell goes into the field")
 
+    def test_a_block_pasted_into_a_new_table_becomes_it(self) -> None:
+        self.panel.add_empty()
+        self.panel.grid._on_editor_paste(_Event(text="name\tage\theight\nAnn\t30\t170\nBob\t40\t180"))
+        self.assertEqual(self._shown(".data-heading-text"), ["name", "age", "height"])
+        self.assertEqual(self._rows("data"), [["Ann", "30", "170"], ["Bob", "40", "180"]])
+        self.assertIn("the first line gave the column names", self._note())
+
+    def test_a_typed_first_row_can_become_the_names(self) -> None:
+        self.panel.add_empty()
+        self._type_on("height", "Tab")
+        self._type_on("weight", "Escape")
+        self._type((0, 1), "weight")
+        self.panel.grid.close_editor()
+        self.panel.swap_first_row()
+        self.assertEqual(self._shown(".data-heading-text"), ["height", "weight"])
+
+    def test_a_new_table_writes_numbers_as_the_language_does(self) -> None:
+        panel = DataPanel(self.manager, self.canvas, lambda: False, html.DIV(), comma_locale=True)
+        panel.add_empty()
+        self.assertTrue(panel.paste_text(0, 0, "1,234\t2,5\n2,345\t3,5"))
+        self.assertEqual(self.manager.require_dataset("data").table.columns[0].numbers(","), (1.234, 2.345))
+
+    def test_a_button_first_keeps_what_was_typed(self) -> None:
+        self._open()
+        self.panel.grid.edit((0, 0))
+        self.element.select_one(".data-editor").value = "Anna"
+        self.panel.set_decimal_comma(True)
+        self.assertEqual(self._rows()[0][0], "Anna")
+        self.panel.start_renaming()
+        self.element.select_one(".data-name-field").value = "crowd"
+        self.panel.grid.edit((1, 0))
+        self.assertTrue(self.panel.grid.is_editing)
+        self.assertEqual(self._shown(".data-name"), ["crowd"])
+        self.element.select_one(".data-editor").value = "Bobby"
+        self.panel.undo()
+        self.assertEqual(self._rows("crowd")[1][0], "Bob", "undo takes back what is being typed")
+        self.assertFalse(self.panel.grid.is_editing)
+
     def test_first_row_and_decimal_comma(self) -> None:
         self._open()
         self.panel.swap_first_row()
@@ -212,10 +250,13 @@ class TestDataPanel(_DataTest):
 
     def test_nothing_changes_while_the_ai_answers(self) -> None:
         self._open()
+        self.panel.grid.edit((0, 0))
         self.is_locked = True
-        self._type((0, 0), "Zed")
+        self._type_on("Zed", "Enter")
         self.assertEqual(self._note(), LOCKED)
         self.panel.grid._on_editor_blur(_Event())
+        self.panel.grid.edit((0, 0))
+        self.assertFalse(self.panel.grid.is_editing)
         for change in (self.panel.undo, self.panel.delete, self.panel.add_empty, self.panel.swap_first_row):
             change()
         self.panel.set_decimal_comma(True)
@@ -293,8 +334,24 @@ class TestDataIntake(_DataTest):
         self.assertEqual(self._names(), ["people", "people_2"])
         self.canvas.undo()
         replace()
-        self.assertIn("no dataset", self.told[-1][0])
+        self.assertIn("changed or deleted", self.told[-1][0])
         self.assertEqual(self._names(), ["people"])
+
+    def test_a_late_button_does_not_touch_another_dataset(self) -> None:
+        self._paste(PEOPLE)
+        self.manager.delete_dataset("data")
+        self._add("data", "a,b\n1,2")
+        self.told[0][1]["Keep as text"]()
+        self.assertEqual(self._rows("data"), [["1", "2"]])
+        self.manager.delete_dataset("data")
+        self.told[0][1]["Open table"]()
+        self.assertEqual(self.opened, [])
+
+    def test_only_the_inserted_name_is_taken_back(self) -> None:
+        self.box.value = "plot the data nicely"
+        self._paste("1,2\n3,4\n5,6")
+        self.told[0][1]["Keep as text"]()
+        self.assertEqual(self.box.value, "plot the data nicely 1,2 3,4 5,6")
 
     def test_nothing_is_added_while_the_ai_answers(self) -> None:
         self.is_locked = True

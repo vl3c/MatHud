@@ -24,6 +24,7 @@ _LINES_LOOKED_AT = 200
 _NOTHING = ' \t;,"'
 _MARKDOWN_RULE = re.compile(r"^(?=.*\|)\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$")
 _SEPARATOR_LINE = re.compile(r"^\"?sep=(.)\"?$", re.IGNORECASE)
+_DEFAULT_HEADING = re.compile(r"^(?:x|y|values|column_\d+)$")
 _SIGNS = "%$€£¥"
 _MAX_TITLE_LINES = 5
 _YEARS = (1800, 2100)
@@ -92,10 +93,9 @@ def read_block(text: str) -> Rows:
     return _cells(lines, "\t")
 
 
-def has_series_of_numbers(table: Table, at_least: int = 3) -> bool:
-    """Whether some column holds that many numbers; tells pasted data from pasted text."""
-    columns = [column.numbers(table.decimal) for column in table.columns]
-    return any(sum(1 for number in numbers if number is not None) >= at_least for numbers in columns if numbers)
+def split_lines(text: str, comma_locale: bool = False) -> Rows:
+    """The cells of every line as they stand, before any is left out or filled up."""
+    return _split(text, comma_locale)[0]
 
 
 def with_first_row_as_headings(table: Table) -> Table:
@@ -114,6 +114,11 @@ def with_headings_as_first_row(table: Table) -> Table:
     """The table with the names of its columns turned into its first row."""
     rows = [table.headings, *table.rows()]
     return table_of(default_headings(rows, table.decimal), rows, table.decimal)
+
+
+def are_default_headings(headings: Sequence[str]) -> bool:
+    """Whether nobody chose these names: x and y, values, column_3."""
+    return all(_DEFAULT_HEADING.match(heading) for heading in headings)
 
 
 def default_headings(rows: Sequence[Sequence[str]], decimal: str) -> List[str]:

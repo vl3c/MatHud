@@ -10,9 +10,9 @@ from server_tests import client_renderer  # noqa: F401  (installs the browser st
 from utils.data.cell_numbers import COMMA, POINT, number_text, read_number
 from utils.data.column_expression import compute_column
 from utils.data.row_filter import rows_where
+from utils.data.pasted_table import table_in_pasted_text
 from utils.data.table import MAX_COLUMNS, MAX_ROWS, Table, table_of, unique_headings
 from utils.data.table_text import (
-    has_series_of_numbers,
     read_block,
     read_table,
     with_first_row_as_headings,
@@ -528,11 +528,47 @@ def test_writes_a_block_over_a_table() -> None:
 
 
 @pytest.mark.parametrize(
-    ("text", "is_data"),
-    [("1\n2\n3", True), ("a,b\nx,1\ny,2\nz,3", True), ("a,b\nx,1\ny,\nz,3", False), ("a,b\nc,d\ne,f", False)],
+    "text",
+    [
+        "1\n2\n3",
+        "height\n170\n180\n175",
+        "a,b\nx,1\ny,2\nz,3",
+        "name\tsex\theight (cm)\nAnn\tF\t170\nBob\tM\t180\nCid\tM\t\nDee\tF\t160",
+        "name\theight\nAnn\t170\nBob\t180\nCid\t175",
+        "Results 2024\t\nx\ty\n1\t2\n2\t4\n3\t9",
+        "1;2,5\n2;3,5\n3;4,5\n",
+        "| x | y |\n|---|---|\n| 1 | 2 |\n| 2 | 4 |\n| 3 | 9 |",
+        "Ann, 23\nBob, 25\nCid, 30",
+        "year,value\n2020,5\n2021,6\n2022,7",
+        "1\t2.5\n2\t3.5\n3\t5.5",
+    ],
 )
-def test_tells_data_from_text(text: str, is_data: bool) -> None:
-    assert has_series_of_numbers(read_table(text).table) is is_data
+def test_takes_a_pasted_table(text: str) -> None:
+    assert table_in_pasted_text(text) is not None
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "a,b\n1,2",
+        "a, b\nc, d\ne, f",
+        "The table shows time and distance.\nt (s)\td (m)\n0\t0\n1\t4.9\n2\t19.6\n3\t44.1\nFind the acceleration.",
+        "t,d\n0,0\n1,4.9\n2,19.6\n3,44.1\nFind the acceleration, and predict d at t = 5.",
+        "Use this:\n\n| x | y |\n|---|---|\n| 1 | 2 |\n| 2 | 4 |\n| 3 | 9 |",
+        "| x | y |\n|---|---|\n| 1 | 2 |\n| 2 | 4 |\n| 3 | 9 |\n\nPlot it.",
+        "1.\tSolve x+2=3\n2.\tFind y\n3.\tSketch f",
+        "1\tdef f(x):\n2\t    return x\n3\tprint(f(2))",
+        "[1, 2, 3]\n[4, 5, 6]\n[7, 8, 9]",
+        "(1, 2, 3)\n(4, 5, 6)\n(7, 8, 9)",
+        "A = 1, 2\nB = 3, 4\nC = 5, 6",
+        "rect(10, 20, 30, 40)\nrect(1, 2, 3, 4)\nrect(5, 6, 7, 8)",
+        "What is 2+2?\n3\n4\n5\n6",
+        "1, solve for x\n2, solve for y\n3, solve for z",
+        "Solve\n1. x+2=3\n2. y=4\n3. z=5",
+    ],
+)
+def test_leaves_pasted_text_alone(text: str) -> None:
+    assert table_in_pasted_text(text) is None
 
 
 def test_conditions_name_what_they_cannot_do() -> None:
