@@ -469,8 +469,8 @@ def _column_text(column: Mapping[str, Any]) -> str:
 
 
 def _figure(value: Any, digits: int = SIGNIFICANT_DIGITS) -> str:
-    """A column's figure; unlike a coordinate, 6e-11 is not 0."""
-    if isinstance(value, float) and 0 < abs(value) < 1e-6:
+    """A column's figure; unlike a coordinate, 6e-11 is not 0, and 6e26 is not written digit by digit."""
+    if isinstance(value, float) and (0 < abs(value) < 1e-6 or abs(value) >= 1e15):
         return f"{value:.{digits}g}"
     return format_number(value, digits)
 
