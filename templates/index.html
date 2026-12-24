@@ -315,18 +315,27 @@ Dependencies:
                 </div>
             </div>
             
-            <!-- Chat History Display -->
-            <div class="chat-history" id="chat-history"></div>
+            <!-- Chat and Data tabs (static/client/view/chat_tabs.py); the data panel lies over the chat history -->
+            <div class="chat-tabs" role="tablist" aria-label="Chat and data">
+                <button type="button" id="chat-tab" class="chat-tab" role="tab" aria-selected="true" aria-controls="chat-history">Chat</button>
+                <button type="button" id="data-tab" class="chat-tab" role="tab" aria-selected="false" aria-controls="data-panel" tabindex="-1">Data</button>
+            </div>
+            <div class="chat-pages">
+                <!-- Chat History Display -->
+                <div class="chat-history" id="chat-history" role="tabpanel" aria-labelledby="chat-tab"></div>
+                <!-- The datasets as tables, built by static/client/view/data_panel.py -->
+                <div class="data-panel" id="data-panel" role="tabpanel" aria-labelledby="data-tab" style="display: none;"></div>
+            </div>
             
             <!-- User Input Area -->
             <div class="chat-input-container">
-                <!-- Hidden file input for image attachment -->
-                <input type="file" id="image-attach-input" accept="image/*" multiple style="display: none;">
+                <!-- Hidden file input for images and tables of data (updateVisionToggle sets what it accepts) -->
+                <input type="file" id="image-attach-input" accept="image/*,.csv,.tsv,.txt" multiple style="display: none;">
                 <!-- Image preview area (shown when images are attached) -->
                 <div id="image-preview-area" class="image-preview-area" style="display: none;"></div>
                 <!-- Input row with attach button -->
                 <div class="chat-input-row">
-                    <button id="attach-button" class="attach-button" title="Attach image">
+                    <button id="attach-button" class="attach-button" title="Attach an image or a table (CSV)">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
                         </svg>
@@ -509,21 +518,22 @@ Dependencies:
         window.VISION_MODELS = VISION_MODELS;
 
         var attachButton = document.getElementById("attach-button");
+        var attachInput = document.getElementById("image-attach-input");
         var visionContainer = visionToggle.parentElement;
 
         /**
-         * Updates vision toggle and attach button visibility based on selected AI model.
-         * Vision features and image attachment are hidden for models without vision support.
+         * Updates the vision toggle and what can be attached for the selected AI model.
+         * Models without vision support take tables of data only.
          */
         function updateVisionToggle() {
             var hasVision = VISION_MODELS.includes(aiModelSelector.value);
+            attachInput.accept = (hasVision ? "image/*," : "") + ".csv,.tsv,.txt";
+            attachButton.title = hasVision ? "Attach an image or a table (CSV)" : "Attach a table (CSV)";
             if (hasVision) {
                 visionContainer.style.display = "";
-                attachButton.style.display = "";
             } else {
                 visionToggle.checked = false;
                 visionContainer.style.display = "none";
-                attachButton.style.display = "none";
             }
         }
 

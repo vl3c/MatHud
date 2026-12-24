@@ -413,6 +413,316 @@ input, select, textarea, button {
     user-select: none;
 }
 
+/* ===== CHAT AND DATA TABS ===== */
+.chat-tabs {
+    display: flex;
+    flex-shrink: 0;
+    gap: 4px;
+    padding: 0 12px;
+    background: var(--surface-color);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.chat-tab {
+    padding: 7px 12px 6px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+}
+
+.chat-tab:hover {
+    color: var(--text-primary);
+}
+
+.chat-tab[aria-selected="true"] {
+    color: var(--primary-color);
+    border-bottom-color: var(--primary-color);
+}
+
+/* The data panel lies over the chat history, which keeps its size and scroll position */
+.chat-pages {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.data-panel {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    font-size: 14px;
+    overflow-y: auto; /* where the chat pane is lower than the buttons and a few rows */
+    background: var(--surface-color);
+}
+
+.data-panel.large {
+    position: fixed;
+    inset: 12px;
+    z-index: 1500;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+}
+
+.data-names,
+.data-tools {
+    display: flex;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 6px;
+}
+
+.data-names {
+    max-height: 96px;
+    overflow-y: auto;
+}
+
+.data-button {
+    padding: 4px 10px;
+    font: inherit;
+    font-size: 13px;
+    color: var(--text-primary);
+    background: var(--surface-color);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.data-button:hover {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+}
+
+.data-name {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.data-name[aria-pressed="true"] {
+    color: #ffffff;
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+}
+
+.data-new {
+    color: var(--text-secondary);
+    border-style: dashed;
+}
+
+.data-name-field {
+    flex-shrink: 0;
+    max-width: 320px;
+    padding: 4px 8px;
+    font: inherit;
+    border: 1px solid var(--primary-color);
+    border-radius: 6px;
+}
+
+.data-comma {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.data-note {
+    display: none;
+    flex-shrink: 0;
+    font-size: 13px;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.data-empty {
+    padding: 24px 12px;
+    line-height: 1.6;
+    text-align: center;
+    color: var(--text-secondary);
+}
+
+.data-empty p {
+    margin: 0 0 10px;
+}
+
+/* The table: rows are placed by data_grid.py, which has their heights and the width of the row numbers */
+.data-grid {
+    flex: 1;
+    min-height: 150px;
+    overflow: auto;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    outline: none;
+    scrollbar-width: thin;
+}
+
+.data-grid:focus-visible {
+    border-color: var(--primary-color);
+}
+
+.data-sheet {
+    position: relative;
+    min-width: 100%;
+    font-variant-numeric: tabular-nums;
+}
+
+.data-row {
+    position: absolute;
+    left: 0;
+    display: flex;
+    height: 27px;
+}
+
+.data-head {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    width: 100%;
+    height: 29px;
+    background: var(--background-color);
+}
+
+.data-cell,
+.data-number {
+    position: relative;
+    box-sizing: border-box;
+    flex-shrink: 0;
+    height: 100%;
+    padding: 0 8px;
+    line-height: 26px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background: var(--surface-color);
+    border-right: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.data-cell {
+    cursor: text;
+}
+
+.data-cell:hover {
+    background: #eff6ff;
+}
+
+.data-heading {
+    font-weight: 600;
+    background: var(--background-color);
+}
+
+.data-number {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    width: 52px;
+    font-size: 12px;
+    text-align: right;
+    color: var(--text-secondary);
+    background: var(--background-color);
+}
+
+.data-new-row .data-number {
+    text-align: center;
+}
+
+.data-delete {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    display: none;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    font-size: 14px;
+    line-height: 18px;
+    color: var(--danger-color);
+    background: var(--surface-color);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.data-number .data-delete {
+    right: auto;
+    left: 3px;
+}
+
+.data-heading:hover .data-delete,
+.data-row:not(.data-new-row) .data-number:hover .data-delete {
+    display: block;
+}
+
+.data-add-column {
+    width: 34px;
+    font-size: 16px;
+    color: var(--text-secondary);
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+.data-add-column:hover {
+    color: var(--primary-color);
+}
+
+.data-editor {
+    position: absolute;
+    z-index: 1;
+    box-sizing: border-box;
+    height: 27px;
+    padding: 0 7px;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    border: 2px solid var(--primary-color);
+    border-radius: 0;
+    outline: none;
+}
+
+.data-heading-editor {
+    top: 0;
+    height: 29px;
+    font-weight: 600;
+}
+
+/* Buttons under a notice in the chat */
+.chat-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.chat-action {
+    padding: 4px 12px;
+    font: inherit;
+    font-size: 13px;
+    color: #6366f1;
+    background: transparent;
+    border: 1px solid #6366f1;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.chat-action:hover {
+    color: white;
+    background: #6366f1;
+}
+
 /* ===== CHAT HISTORY AND MESSAGES ===== */
 /* Scrollable chat message history area */
 .chat-history {
@@ -585,6 +895,10 @@ input, select, textarea, button {
 }
 
 @media (hover: none) {
+    .data-heading .data-delete {
+        display: block;
+    }
+
     .chat-message .chat-message-menu-button {
         opacity: 1;
         pointer-events: auto;
@@ -1765,6 +2079,20 @@ button#run-tests-button.stop-mode:hover {
         padding: 12px; /* Reduced padding */
     }
     
+    /* Little room for the data panel: one line of buttons, "Enlarge" first */
+    .data-panel:not(.large) .data-tools {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+    }
+
+    .data-tools .data-button {
+        flex-shrink: 0;
+    }
+
+    .data-tools .data-enlarge {
+        order: -1;
+    }
+
     /* Chat input mobile layout - keep horizontal layout */
     .chat-input-container {
         padding: 8px 12px; /* Reduced padding */
