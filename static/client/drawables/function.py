@@ -212,6 +212,7 @@ class Function(Drawable):
             self._base_function = new_base_function
             self._translate_analysis(x_offset, y_offset)
             self.translated_by = (self.translated_by[0] + x_offset, self.translated_by[1] + y_offset)
+            self.source = None  # a moved curve is no longer the one fitted to the data
 
         except Exception as e:
             # Revert the bounds and holes, then report the failure: swallowing it made
@@ -275,6 +276,7 @@ class Function(Drawable):
         self.function_string = fixed_string
         self._base_function = base_function
         self.drawn_as, self.translated_by = function_string, (0.0, 0.0)
+        self.source = None  # another curve is no longer the one fitted to the data
         self.left_bound = left_bound
         self.right_bound = right_bound
         self.undefined_at = list(undefined_at) if undefined_at else []

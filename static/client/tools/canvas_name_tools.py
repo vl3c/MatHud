@@ -260,8 +260,13 @@ def _refuse_columns(canvas: "Canvas", expression: str) -> None:
     Raises:
         ValueError: The expression reads a column of a dataset, as mean(heights.weight) does
     """
-    for dataset in canvas.drawable_manager.dataset_manager.datasets:
-        if f"{dataset.name}." in expression and re.search(rf"\b{re.escape(dataset.name)}\.[^\d\s]", expression):
+    datasets = canvas.get_drawables_by_class_name("Dataset")
+    points = {point.name for point in canvas.get_drawables_by_class_name("Point")} if datasets else set()
+    for dataset in datasets:
+        column = rf"\b{re.escape(dataset.name)}\.[^\d\s]"
+        if dataset.name in points:  # A.x is the point's then
+            column = rf"\b{re.escape(dataset.name)}\.(?![xy]\b)[^\d\s]"
+        if f"{dataset.name}." in expression and re.search(column, expression):
             raise ValueError(
                 f"a column of the dataset '{dataset.name}' cannot stand in an expression; for its figures call "
                 f"compute_descriptive_statistics with data {dataset.name}.column, for a value in each row compute_column"

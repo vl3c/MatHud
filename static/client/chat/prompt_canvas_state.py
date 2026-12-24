@@ -91,13 +91,14 @@ def with_dataset_summaries(state: Any, datasets: Iterable[Any]) -> Any:
     that cannot be summed up is left out, never sent. A plot or fit made from a dataset gets the
     columns it was made from, and ``out_of_date`` when they hold other values now.
     """
-    if not isinstance(state, dict):
+    sourced = _sourced(state) if isinstance(state, dict) else []
+    if not sourced and not (isinstance(state, dict) and state.get("Datasets")):
         return state
     live = {dataset.name: dataset.table for dataset in datasets}
-    shown = {bucket: [_with_source(item, live) for item in _items(state, bucket)] for bucket in _sourced(state)}
+    shown = {bucket: [_with_source(item, live) for item in _items(state, bucket)] for bucket in sourced}
     if state.get("Datasets"):
         shown["Datasets"] = [_summed_up(item, live) for item in _items(state, "Datasets")]
-    return {**state, **shown} if shown else state
+    return {**state, **shown}
 
 
 def _sourced(state: Dict[str, Any]) -> List[str]:

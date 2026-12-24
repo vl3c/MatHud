@@ -4,8 +4,9 @@ The dataset stands before the first dot, the column after it and conditions (row
 after "where"; a dataset with one column needs no column name, and ``row`` is the row's number.
 ``count(survey.color)`` is how often each value of a column comes.
 
-``read_reference`` finds the column and its rows, ``numbers_of`` and ``complete_rows`` give what
-the tools compute with, and ``renamed_reference`` keeps a reference true when names change.
+``read_reference`` finds the column and its rows, ``complete`` leaves out the rows that miss a
+value, ``numbers_of``, ``labels_of`` and ``counts_of`` give what the tools compute with, and
+``renamed_reference`` keeps a reference true when names change.
 
 Pure Python: no browser imports.
 """
@@ -13,9 +14,9 @@ Pure Python: no browser imports.
 from __future__ import annotations
 
 import re
-from typing import Dict, List, Mapping, NamedTuple, Optional, Sequence, Set, Tuple, Union
+from typing import List, Mapping, NamedTuple, Optional, Sequence, Set, Tuple, Union
 
-from utils.data.cell_numbers import POINT, is_code, read_number
+from utils.data.cell_numbers import is_code
 from utils.data.name_match import column_index, listed, match_name, unquoted
 from utils.data.row_filter import Condition, matching_rows, read_conditions, why_no_numbers, with_row_numbers
 from utils.data.table import Column, Table, category_counts
@@ -25,6 +26,7 @@ SYNTAX = "a column is written dataset.column, such as heights.weight or heights.
 _WHERE = re.compile(r"\s*\bwhere\s+", re.IGNORECASE)  # Brython finds nothing with (^|\s+) in front
 _COUNT = re.compile(r"^count\s*\(", re.IGNORECASE)
 _NAME_END = re.compile(r"[.\s]")
+_ARITHMETIC = re.compile(r"[+*/^<>=]|\s-\s|-\d")
 _PLAIN_NUMBER = re.compile(r"^-?\d+(\.\d+)?$")
 
 Number = Union[int, float]
@@ -125,15 +127,26 @@ def _column_and_where(name: str, rest: str, table: Table, has_dot: bool) -> Tupl
             raise ValueError(f"'{name}' has several columns: {listed(headings)}; {SYNTAX}")
         start = _WHERE.match(rest)
         return 0, None if start is None else rest[start.end() :]
-    whole = match_name(unquoted(rest), headings)
+    whole = _column_named(rest, headings)
     if whole is not None:
         return whole, None
     splits = list(_WHERE.finditer(rest))
     for split in splits:
-        index = match_name(unquoted(rest[: split.start()].strip()), headings)
+        index = _column_named(rest[: split.start()].strip(), headings)
         if index is not None:
             return index, rest[split.end() :]
-    return column_index(rest[: splits[0].start()] if splits else rest, headings), None
+    column = rest[: splits[0].start()] if splits else rest
+    if match_name(unquoted(column), headings) is not None:
+        raise ValueError(f"'{_shown(column)}' is not the name of a column; work out a new column with compute_column")
+    return column_index(column, headings), None
+
+
+def _column_named(text: str, headings: Sequence[str]) -> Optional[int]:
+    """The column with the name; none for x^2 or score - 1, whose signs would be passed over (x2, score1)."""
+    index: Optional[int] = match_name(unquoted(text), headings)
+    if index is None or set(_ARITHMETIC.findall(text)) - set(_ARITHMETIC.findall(headings[index])):
+        return None
+    return index
 
 
 def _shown(text: str, limit: int = 60) -> str:
@@ -158,76 +171,99 @@ def check_same_rows(references: Sequence[Reference]) -> None:
             raise ValueError(f"'{first.text}' and '{other.text}' name different rows; write the same where in both")
 
 
-def complete_rows(references: Sequence[Reference]) -> List[int]:
-    """The rows in which none of the columns misses a value.
+def complete(references: Sequence[Reference]) -> List[Reference]:
+    """The references with only the rows in which none of their columns misses a value.
 
     Raises:
         ValueError: The references name different rows, or no row has all values
     """
     check_same_rows(references)
-    rows = list(references[0].rows)
-    for reference in references:
-        missing = _missing_rows(reference)
-        rows = [row for row in rows if row not in missing]
+    rows, before = references[0].rows, -1
+    while len(rows) != before:  # n/a is a missing value once the rows with other texts are gone
+        before = len(rows)
+        for reference in references:
+            rows = _filled_rows(reference, rows)
     if not rows:
         texts = " and ".join(reference.text for reference in references)
         raise ValueError(f"there is no row with a value in {texts}")
-    return rows
+    return [reference._replace(rows=rows) for reference in references]
 
 
-def _missing_rows(reference: Reference) -> Set[int]:
+def _filled_rows(reference: Reference, rows: Tuple[int, ...]) -> Tuple[int, ...]:
+    numbers = _numbers(reference, rows)
+    if numbers is not None:
+        return tuple([row for row, number in zip(rows, numbers) if number is not None])
+    cells = reference.table.columns[reference.column].cells
+    return tuple([row for row in rows if cells[row]])
+
+
+def _numbers(reference: Reference, rows: Sequence[int]) -> Optional[Sequence[Optional[float]]]:
+    """The number in each of the rows, None for a missing one; None altogether when they hold other texts."""
     column, decimal = reference.table.columns[reference.column], reference.table.decimal
-    if column.numbers(decimal) is not None:
-        return {row for row in reference.rows if column.is_missing(row, decimal)}
-    # A condition may leave out the cells that are no numbers
-    chosen = Column(column.heading, [column.cells[row] for row in reference.rows])
-    return {row for index, row in enumerate(reference.rows) if chosen.is_missing(index, decimal)}
+    numbers = column.numbers(decimal)
+    if numbers is not None:
+        return [numbers[row] for row in rows]
+    if len(rows) == reference.table.row_count:
+        return None
+    chosen: Optional[Sequence[Optional[float]]] = Column("", [column.cells[row] for row in rows]).numbers(decimal)
+    return chosen
 
 
-def numbers_of(reference: Reference, rows: Sequence[int]) -> List[Number]:
-    """The numbers in some rows of the column.
+def is_numeric(reference: Reference) -> bool:
+    """Whether the rows meant hold numbers; a condition may leave out the cells that are none."""
+    return _numbers(reference, reference.rows) is not None
+
+
+def why_some_text(reference: Reference) -> str:
+    """The cells that keep a column from being numbers when they are few, as mistyped ones are; "" for other text."""
+    reason: str = why_no_numbers(reference.table.columns[reference.column], reference.table.decimal)
+    return reason if " because of " in reason else ""
+
+
+def numbers_of(reference: Reference) -> List[Number]:
+    """The number in each row of a complete reference.
 
     Raises:
         ValueError: The column holds other texts in these rows
     """
-    column, decimal = reference.table.columns[reference.column], reference.table.decimal
-    numbers = column.numbers(decimal)
+    numbers = _numbers(reference, reference.rows)
     if numbers is None:
-        chosen = Column(column.heading, [column.cells[row] for row in rows])
-        numbers_there = chosen.numbers(decimal)
-        if numbers_there is None:
-            raise ValueError(f"{why_no_numbers(column, decimal)}, and numbers are needed here")
-        return [_plain(number) for number in numbers_there if number is not None]
-    return [_plain(number) for number in (numbers[row] for row in rows) if number is not None]
+        column = reference.table.columns[reference.column]
+        raise ValueError(f"{why_no_numbers(column, reference.table.decimal)}, and numbers are needed here")
+    return [_plain(number) for number in numbers if number is not None]
 
 
-def texts_of(reference: Reference, rows: Sequence[int]) -> List[str]:
+def texts_of(reference: Reference) -> List[str]:
     """The cells as written."""
     cells = reference.table.columns[reference.column].cells
-    return [cells[row] for row in rows]
+    return [cells[row] for row in reference.rows]
 
 
-def is_numeric(reference: Reference) -> bool:
-    return reference.table.columns[reference.column].numbers(reference.table.decimal) is not None
-
-
-def labels_of(reference: Reference, rows: Sequence[int]) -> List[str]:
+def labels_of(reference: Reference) -> List[str]:
     """The value in each row as a text; equal numbers (5 and 5.0) give the same one, codes stay as written."""
-    column, decimal = reference.table.columns[reference.column], reference.table.decimal
-    numbers = column.numbers(decimal)
-    if numbers is None or any(is_code(column.cells[row]) for row in rows):
-        return [column.cells[row] for row in rows]
-    return [str(_plain(number)) for number in (numbers[row] for row in rows) if number is not None]
+    numbers, texts = _numbers(reference, reference.rows), texts_of(reference)
+    if numbers is None or any(is_code(text) for text in texts):
+        return texts
+    return [str(_plain(number)) for number in numbers if number is not None]
 
 
-def counts_of(reference: Reference, rows: Sequence[int]) -> Dict[str, int]:
-    """How often each value comes: numbers in their order, texts in the order they come first."""
-    counts: Dict[str, int] = category_counts(labels_of(reference, rows))
-    if not is_numeric(reference):
-        return counts
-    decimal = reference.table.decimal
-    ordered = sorted(counts, key=lambda label: read_number(label, POINT) or read_number(label, decimal) or 0.0)
-    return {label: counts[label] for label in ordered}
+def counts_of(reference: Reference) -> List[Tuple[str, int]]:
+    """How often each value comes: numbers in their order, texts in the order they come first.
+
+    Pairs and no dict: Brython puts keys such as "10" before the others.
+    """
+    labels = labels_of(reference)
+    counts = category_counts(labels)
+    seen: Set[str] = set()
+    firsts: List[int] = []
+    for position, label in enumerate(labels):
+        if label not in seen:
+            seen.add(label)
+            firsts.append(position)
+    numbers = _numbers(reference, reference.rows)
+    if numbers is not None:
+        firsts = [position for _, position in sorted([(numbers[position] or 0.0, position) for position in firsts])]
+    return [(labels[position], counts[labels[position]]) for position in firsts]
 
 
 def _plain(number: float) -> Number:
@@ -237,21 +273,14 @@ def _plain(number: float) -> Number:
 # ----------------------------------------------------------------------
 # Following new names
 # ----------------------------------------------------------------------
-def renamed_reference(text: str, old: Tuple[str, Table], new: Tuple[str, Table]) -> str:
-    """The reference after its dataset or columns got other names; unchanged where a column is gone.
-
-    A column that was only renamed, or left alone, keeps its very tuple of cells (``Column.renamed``).
-    """
-    (old_name, old_table), (new_name, new_table) = old, new
+def renamed_reference(text: str, old: Tuple[str, Table], new_name: str, new_headings: Mapping[str, str]) -> str:
+    """The reference after its dataset, or columns of it ({old heading: new heading}), got other names."""
+    old_name, table = old
     try:
-        reference = read_reference(text, {old_name: old_table})
+        reference = read_reference(text, {old_name: table})
     except ValueError:
         return text
-    headings = list(reference.table.headings)
-    for index, column in enumerate(old_table.columns):
-        now = [other.heading for other in new_table.columns if other.cells is column.cells]
-        if now and column.cells:
-            headings[index] = now[0]
+    headings = [new_headings.get(heading, heading) for heading in reference.table.headings]
     return _written(new_name, headings, reference.column, reference.conditions, reference.is_count)
 
 

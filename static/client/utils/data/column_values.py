@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Mapping, NamedTuple, Optional, Sequence, Tup
 
 from utils.data.column_reference import (
     Reference,
-    complete_rows,
+    complete,
     counts_of,
     numbers_of,
     read_reference,
@@ -42,30 +42,28 @@ def read_columns(references: Mapping[str, str], tables: Mapping[str, Table]) -> 
     """
     read = {key: read_reference(text, tables) for key, text in references.items()}
     counted = [key for key, reference in read.items() if reference.is_count]
-    rows = complete_rows(list(read.values()))
-    left_out = len(next(iter(read.values())).rows) - len(rows)
+    before = next(iter(read.values()))
+    read = dict(zip(read, complete(list(read.values()))))
+    left_out = len(before.rows) - len(next(iter(read.values())).rows)
     if counted:
-        read, values = _counted(read, counted[0], rows)
+        read, values = _counted(read, counted[0])
     else:
         values = {
-            key: texts_of(reference, rows) if key == LABELS else numbers_of(reference, rows)
-            for key, reference in read.items()
+            key: texts_of(reference) if key == LABELS else numbers_of(reference) for key, reference in read.items()
         }
-    dataset = next(iter(read.values())).dataset
+    dataset = before.dataset
     source = DataSource(dataset, {key: reference.text for key, reference in read.items()}, _digest(values))
     return ColumnValues(values, source, left_out)
 
 
-def _counted(
-    read: Dict[str, Reference], key: str, rows: Sequence[int]
-) -> Tuple[Dict[str, Reference], Dict[str, List[Any]]]:
+def _counted(read: Dict[str, Reference], key: str) -> Tuple[Dict[str, Reference], Dict[str, List[Any]]]:
     """How often each value comes, with the values as the labels."""
     reference = read[key]
     others = [other for other in read.values() if other is not reference]
     if key != "values" or any(other.heading != reference.heading for other in others):
         raise ValueError(f"'{reference.text}' counts the values of one column, which are the labels then")
-    counts = counts_of(reference, rows)
-    return {key: reference}, {key: list(counts.values()), LABELS: list(counts)}
+    counts = counts_of(reference)
+    return {key: reference}, {key: [count for _, count in counts], LABELS: [label for label, _ in counts]}
 
 
 class DataSource:
@@ -99,10 +97,11 @@ class DataSource:
             return True
         return _digest(values) != self._digest
 
-    def after_renaming(self, old: Tuple[str, Table], new: Tuple[str, Table]) -> "DataSource":
-        """The source with the new names of the dataset and its columns."""
-        renamed = {key: renamed_reference(text, old, new) for key, text in self.references.items()}
-        return DataSource(new[0], renamed, self._digest)
+    def after_renaming(self, table: Table, new_name: str, new_headings: Mapping[str, str]) -> "DataSource":
+        """The source with the new names of the dataset and of columns of its table before the change."""
+        old = (self.dataset, table)
+        renamed = {key: renamed_reference(text, old, new_name, new_headings) for key, text in self.references.items()}
+        return DataSource(new_name, renamed, self._digest)
 
     # ------------------------------------------------------------------
     # Saved with the drawing
@@ -124,17 +123,25 @@ class DataSource:
 
 
 def _digest(values: Mapping[str, Sequence[Any]]) -> str:
-    """A short text that differs for other values or another order."""
+    """A short text that differs for other values or another order.
+
+    The weights of the last sum are no whole numbers, so that changes such as +1, -2, +1 do not cancel out.
+    """
     parts = []
     for key in sorted(values):
         numbers = [value if isinstance(value, (int, float)) else _text_number(value) for value in values[key]]
         try:
-            sums = (math.fsum(numbers), math.fsum([(index + 1) * number for index, number in enumerate(numbers)]))
+            weighted = math.fsum([math.sqrt(index + 2) * number for index, number in enumerate(numbers)])
+            sums = (math.fsum(numbers), weighted)
         except OverflowError:
             sums = (max(numbers), min(numbers))
-        parts.append(f"{len(numbers)}:{sums[0]:.12g}:{sums[1]:.12g}")
+        parts.append(f"{len(numbers)}:{sums[0]:.17g}:{sums[1]:.17g}")
     return "/".join(parts)
 
 
 def _text_number(text: str) -> int:
-    return sum([(index + 1) * ord(character) for index, character in enumerate(text)])
+    """A number that differs for other texts; small enough that JavaScript keeps all of its digits."""
+    number = 7
+    for character in text:
+        number = (number * 1000003 + ord(character)) % 2147483647
+    return number

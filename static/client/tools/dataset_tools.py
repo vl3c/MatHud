@@ -15,16 +15,17 @@ from utils.data.column_reference import (
     SYNTAX,
     Reference,
     check_same_rows,
-    complete_rows,
+    complete,
     counts_of,
     is_numeric,
     labels_of,
     numbers_of,
     read_reference,
+    why_some_text,
 )
 from utils.data.column_values import LABELS, ColumnValues, read_columns
 from utils.data.name_match import column_index, listed, match_name, match_value, unquoted
-from utils.data.table import Table
+from utils.data.table import Table, category_counts
 
 if TYPE_CHECKING:
     from view.canvas import Canvas
@@ -38,6 +39,8 @@ _SLOW_FITS = {"logistic": (400, "L/(1 + exp(-k*(x - x0)))"), "sinusoidal": (200,
 MAX_GROUPS = 40
 MAX_CATEGORIES = 60
 MAX_LISTED_MODES = 10
+# From so many different numbers on, both columns of a table of pairs look measured and not chosen
+_MANY_NUMBERS = 6
 
 
 def reading_datasets(canvas: "Canvas", tool_name: str, tool: Callable[..., Any]) -> Callable[..., Any]:
@@ -80,7 +83,7 @@ def _drawing(*names: str) -> Callable[..., Any]:
         references = {name: given[name] for name in names if isinstance(given.get(name), str)}
         if not references:
             return tool(**given)
-        lists = [name for name in names if isinstance(given.get(name), list)]
+        lists = [name for name in names if isinstance(given.get(name), list) and given[name]]  # [] is none given
         if lists:
             raise ValueError(
                 f"{' and '.join(references)} names a column, but {' and '.join(lists)} is a list; "
@@ -140,16 +143,21 @@ def _describing(tool: Callable[..., Any], given: Arguments, tables: Tables) -> A
     references = [read_reference(text, tables) for text in (data, y_data) if isinstance(text, str)]
     names = _short({key: reference.text for key, reference in zip(("data", "y_data"), references)})
     if not group_by:
-        rows = complete_rows(references)
-        left_out = _left_out(len(references[0].rows) - len(rows))
-        return {**_figures(tool, references, rows), "source": names, **left_out}
+        read = complete(references)
+        left_out = _left_out(len(references[0].rows) - len(read[0].rows))
+        return {**_figures(tool, read), "source": names, **left_out}
     group = _group_column(str(group_by), references[0], tables)
-    check_same_rows([*references, group])
-    rows = complete_rows([*references, group])
-    groups = {
-        name: _figures(tool, references, members, allow_failure=True) for name, members in _groups(group, rows).items()
-    }
-    left_out = _left_out(len(references[0].rows) - len(rows))
+    *read, group = complete([*references, group])
+    groups: Dict[str, Dict[str, Any]] = {}
+    without_value = len(references[0].rows) - len(group.rows)
+    for name, rows in _groups(group):
+        try:  # n/a is a missing value in a group of numbers, though another group holds a text
+            members = complete([reference._replace(rows=rows) for reference in read])
+            without_value += len(rows) - len(members[0].rows)
+            groups[name] = _figures(tool, members)
+        except ValueError as exc:
+            groups[name] = {"count": len(rows), "note": str(exc)}
+    left_out = _left_out(without_value)
     return {"group_by": group.heading, "groups": groups, "source": names, **left_out}
 
 
@@ -162,44 +170,33 @@ def _group_column(text: str, data: Reference, tables: Tables) -> Reference:
     return named if named.conditions else named._replace(rows=data.rows)
 
 
-def _groups(group: Reference, rows: Sequence[int]) -> Dict[str, List[int]]:
-    """The rows with each value of the column."""
-    members: Dict[str, List[int]] = {name: [] for name in counts_of(group, rows)}
-    if len(members) > MAX_GROUPS:
+def _groups(group: Reference) -> List[Tuple[str, Tuple[int, ...]]]:
+    """Each value of the column with its rows."""
+    names = [name for name, _ in counts_of(group)]
+    if len(names) > MAX_GROUPS:
         raise ValueError(
-            f"'{group.heading}' has {len(members)} different values; at most {MAX_GROUPS} groups are possible"
+            f"'{group.heading}' has {len(names)} different values; at most {MAX_GROUPS} groups are possible"
         )
-    for row, label in zip(rows, labels_of(group, rows)):
+    members: Dict[str, List[int]] = {name: [] for name in names}
+    for row, label in zip(group.rows, labels_of(group)):
         members[label].append(row)
-    return members
+    return [(name, tuple(members[name])) for name in names]
 
 
-def _figures(
-    tool: Callable[..., Any], references: Sequence[Reference], rows: Sequence[int], allow_failure: bool = False
-) -> Dict[str, Any]:
-    """The statistics of some rows, or how often each text comes."""
+def _figures(tool: Callable[..., Any], references: Sequence[Reference]) -> Dict[str, Any]:
+    """The statistics of the rows, or how often each text comes."""
     first = references[0]
-    if len(references) == 1 and (first.is_count or not is_numeric(first) and _holds_text(first, rows)):
-        counts = counts_of(first, rows)
+    if len(references) == 1 and (first.is_count or not is_numeric(first)):
+        counts = counts_of(first)
+        note = "" if first.is_count else why_some_text(first)
         if len(counts) > MAX_CATEGORIES:
-            raise ValueError(f"'{first.heading}' holds text, {len(counts)} different ones; numbers are needed here")
-        return {"count": len(rows), "categories": counts}
-    values = [numbers_of(reference, rows) for reference in references]
-    try:
-        result: Dict[str, Any] = tool(data=values[0], y_data=values[1] if len(values) > 1 else None)
-    except ValueError as exc:
-        if not allow_failure:
-            raise
-        return {"count": len(rows), "note": str(exc)}
+            many = f"'{first.heading}' holds text, {len(counts)} different ones"
+            raise ValueError(f"{note or many}; numbers are needed here")
+        figures = {"count": len(first.rows), "categories": dict(counts)}
+        return {**figures, "note": f"{note}, so its values are counted"} if note else figures
+    values = [numbers_of(reference) for reference in references]
+    result: Dict[str, Any] = tool(data=values[0], y_data=values[1] if len(values) > 1 else None)
     return _with_short_modes(result)
-
-
-def _holds_text(reference: Reference, rows: Sequence[int]) -> bool:
-    try:
-        numbers_of(reference, rows)
-    except ValueError:
-        return True
-    return False
 
 
 def _with_short_modes(figures: Dict[str, Any]) -> Dict[str, Any]:
@@ -259,21 +256,22 @@ def _counting(tool: Callable[..., Any], given: Arguments, tables: Tables) -> Any
     reference = read_reference(observed, tables)
     if is_numeric(reference) and not reference.is_count:
         return _given_counts(tool, given, tables)
-    rows = complete_rows([reference])
-    counts = counts_of(reference, rows)
-    expected = given.get("expected")
+    (read,) = complete([reference])
+    counts = counts_of(read)
+    expected = given.get("expected") or None  # [] is none given
     if expected is not None:
         counts, expected = _with_expected(counts, expected)
     if len(counts) > MAX_CATEGORIES:
         raise ValueError(
             f"'{reference.heading}' has {len(counts)} different values; at most {MAX_CATEGORIES} are tested"
         )
-    result = tool(**{**given, "observed": list(counts.values()), "expected": expected})
-    left_out = _left_out(len(reference.rows) - len(rows))
+    observed_counts = [count for _, count in counts]
+    result = tool(**{**given, "observed": observed_counts, "expected": expected})
+    left_out = _left_out(len(reference.rows) - len(read.rows))
     return {
         **result,
-        "categories": list(counts),
-        "observed": list(counts.values()),
+        "categories": [name for name, _ in counts],
+        "observed": observed_counts,
         "source": reference.text,
         **left_out,
     }
@@ -297,19 +295,19 @@ def _names_categories(expected: Any) -> bool:
     return isinstance(expected, list) and any(isinstance(item, dict) for item in expected)
 
 
-def _with_expected(counts: Dict[str, int], expected: Any) -> Tuple[Dict[str, int], List[Any]]:
-    """The counts and the expected values in one order; a category that never came counts 0.
+def _with_expected(counts: List[Tuple[str, int]], expected: Any) -> Tuple[List[Tuple[str, int]], List[Any]]:
+    """The counts in the order of the expected values, and these; a category that never came counts 0.
 
     Raises:
         ValueError: The expected values do not say which category they are for, or leave one out
     """
-    names = list(counts)
+    names, count_of = [name for name, _ in counts], dict(counts)
     if not isinstance(expected, list) or not all(isinstance(item, dict) for item in expected):
         raise ValueError(
             "say which category each expected value is for: expected as "
             f'[{{"category": "{names[0]}", "value": 0.5}}, ...]; the categories are {listed(names, MAX_CATEGORIES)}'
         )
-    ordered: Dict[str, int] = {}
+    ordered: List[str] = []
     values: List[Any] = []
     for item in expected:
         wanted = str(item.get("category"))
@@ -317,33 +315,43 @@ def _with_expected(counts: Dict[str, int], expected: Any) -> Tuple[Dict[str, int
         name = wanted if index is None else names[index]
         if name in ordered:
             raise ValueError(f"expected gives category '{name}' twice")
-        ordered[name] = counts.get(name, 0)
+        ordered.append(name)
         values.append(item.get("value"))
     forgotten = [name for name in names if name not in ordered]
     if forgotten:
         raise ValueError(f"expected has no value for {listed(forgotten)}; the categories are {listed(names)}")
-    return ordered, values
+    return [(name, count_of.get(name, 0)) for name in ordered], values
 
 
 def _independence(tool: Callable[..., Any], given: Arguments, text: str, tables: Tables) -> Any:
     """The table of how often each pair of values comes: survey.sex by survey.vote."""
     first, second = _crossed(text, tables)
-    rows = complete_rows([first, second])
-    groups = _groups(first, rows)
-    columns = list(counts_of(second, rows))
-    if len(columns) > MAX_GROUPS:
-        raise ValueError(f"'{second.heading}' has {len(columns)} different values; at most {MAX_GROUPS} are tested")
-    counted = [counts_of(second, members) for members in groups.values()]
-    table = [[counts.get(name, 0) for name in columns] for counts in counted]
+    read = complete([first, second])
+    rows, columns = [[name for name, _ in counts_of(reference)] for reference in read]
+    for reference, names in zip(read, (rows, columns)):
+        if len(names) > MAX_GROUPS:
+            raise ValueError(
+                f"'{reference.heading}' has {len(names)} different values; at most {MAX_GROUPS} are tested"
+            )
+    pairs = category_counts(zip(labels_of(read[0]), labels_of(read[1])))
+    table = [[pairs.get((row, column), 0) for column in columns] for row in rows]
     result = tool(**{**given, "table": table})
+    are_measured = all(map(is_numeric, read)) and min(len(rows), len(columns)) >= _MANY_NUMBERS
     return {
         **result,
-        "rows": list(groups),
+        "rows": rows,
         "columns": columns,
         "table": table,
         "source": f"{first._replace(conditions=()).text} by {second.text}",
-        **_left_out(len(first.rows) - len(rows)),
+        **_left_out(len(first.rows) - len(read[0].rows)),
+        **({"note": _MEASURED} if are_measured else {}),
     }
+
+
+_MEASURED = (
+    "both columns hold many different numbers, and each was taken as a category of its own; whether two measured "
+    "quantities go together is told by r of compute_descriptive_statistics (data and y_data), or fit_regression"
+)
 
 
 def _crossed(text: str, tables: Tables) -> Tuple[Reference, Reference]:

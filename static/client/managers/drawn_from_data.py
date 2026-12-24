@@ -6,7 +6,7 @@ the data as it was when they were made; nothing redraws them on its own.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Dict, List
+from typing import TYPE_CHECKING, Any, Dict, List, Mapping
 
 from managers.plot_kinds import PLOT_CLASS_NAMES
 
@@ -26,12 +26,14 @@ def drawn_from(drawables: "DrawablesContainer", dataset_name: str) -> List[Any]:
     return found
 
 
-def follow_names(drawables: "DrawablesContainer", old: "Dataset", new: "Dataset") -> None:
-    """Keep the sources true when a dataset or its columns were renamed."""
-    if old.name == new.name and old.table.headings == new.table.headings:
+def follow_names(
+    drawables: "DrawablesContainer", old: "Dataset", new_name: str, new_headings: Mapping[str, str]
+) -> None:
+    """Keep the sources true when a dataset, or columns of it ({old heading: new heading}), were renamed."""
+    if old.name == new_name and all(heading == now for heading, now in new_headings.items()):
         return
     for drawable in drawn_from(drawables, old.name):
-        drawable.source = drawable.source.after_renaming((old.name, old.table), (new.name, new.table))
+        drawable.source = drawable.source.after_renaming(old.table, new_name, new_headings)
 
 
 def out_of_date(drawables: "DrawablesContainer", dataset: "Dataset") -> List[str]:

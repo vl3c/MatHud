@@ -324,7 +324,9 @@ class DataPanel:
             edited = edit(dataset.table)
             if edited.to_text() == dataset.table.to_text() and edited.decimal == dataset.table.decimal:
                 return True
-            self.manager.replace(dataset, edited)
+            stay = len(edited.columns) >= len(dataset.table.columns)  # then a new name stands in the old one's place
+            new_headings = dict(zip(dataset.table.headings, edited.headings)) if stay else {}
+            self.manager.replace(dataset, edited, new_headings=new_headings)
         except ValueError as exc:
             self.note(sentence(exc))
             return False

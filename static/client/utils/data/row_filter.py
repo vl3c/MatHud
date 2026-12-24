@@ -15,7 +15,7 @@ import operator
 import re
 from typing import Any, Callable, Dict, List, NamedTuple, Optional, Sequence, Tuple
 
-from utils.data.cell_numbers import POINT, is_code, read_number
+from utils.data.cell_numbers import POINT, is_code, is_missing_word, read_number
 from utils.data.name_match import column_index, listed, match_name, match_value
 from utils.data.table import MAX_CELLS, MAX_COLUMNS, Column, Table, category_counts
 
@@ -172,7 +172,7 @@ def _check_joined_with_and(text: str, joined: "re.Match[str]") -> None:
 def _test_of(table: Table, condition: Condition) -> Callable[[int], bool]:
     column = table.columns[condition.column]
     numbers = column.numbers(table.decimal)
-    if condition.sign in ("=", "!=") and _means_no_value(condition.value, column):
+    if condition.sign in ("=", "!=") and _means_no_value(condition.value, column, numbers is not None):
         wants_missing = condition.sign == "="
         return lambda row: column.is_missing(row, table.decimal) == wants_missing
     if condition.sign in ("=", "!=") and is_code(condition.value) and any(is_code(cell) for cell in column.cells):
@@ -195,8 +195,10 @@ def _check_is_no_column(condition: Condition, column: Column, table: Table) -> N
         )
 
 
-def _means_no_value(value: str, column: Column) -> bool:
-    """null, none, "" and the like, unless the column holds that very text."""
+def _means_no_value(value: str, column: Column, is_numeric: bool) -> bool:
+    """null, none, "" and the like, unless a column of text holds that very word."""
+    if is_numeric and (value.lower() in _NO_VALUE or is_missing_word(value)):
+        return True
     return not value or (value.lower() in _NO_VALUE and not any(cell.lower() == value.lower() for cell in column.cells))
 
 

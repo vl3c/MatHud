@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 import re
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from drawables.dataset import Dataset, check_dataset_name
 from managers.drawn_from_data import follow_names, out_of_date
@@ -86,8 +86,16 @@ class DatasetManager:
         redraw_if_enabled(self.canvas)
         return dataset
 
-    def replace(self, dataset: Dataset, table: Table, new_name: str = "") -> Dataset:
+    def replace(
+        self,
+        dataset: Dataset,
+        table: Table,
+        new_name: str = "",
+        new_headings: Optional[Mapping[str, str]] = None,
+    ) -> Dataset:
         """The dataset with another table, name or both, in the same place (one undo step).
+
+        ``new_headings`` ({old: new}) names the columns that were renamed, for the plots made from them.
 
         Raises:
             ValueError: The name cannot be used, or the datasets together would grow too large
@@ -99,7 +107,7 @@ class DatasetManager:
         self._last_revision = edited.revision
         self.canvas.archive()
         self.drawables.replace(dataset, edited)
-        follow_names(self.drawables, dataset, edited)
+        follow_names(self.drawables, dataset, edited.name, new_headings or {})
         redraw_if_enabled(self.canvas)
         return edited
 
@@ -120,6 +128,7 @@ class DatasetManager:
         self.canvas.archive()
         self.drawables.remove(dataset)
         self.drawables.replace(other, merged)
+        follow_names(self.drawables, dataset, merged.name, {})
         redraw_if_enabled(self.canvas)
         return merged
 
@@ -217,6 +226,11 @@ class DatasetManager:
             raise ValueError(f"row {lost[0]} is both changed and deleted; nothing was done")
         renamed = _renamed_columns(table, _as_list(rename_columns))
         dropped_columns = {column_index(column, table.headings) for column in _as_list(delete_columns)}
+        new_headings = {
+            table.headings[index]: clean_cell(heading)
+            for index, heading in renamed.items()
+            if index not in dropped_columns
+        }
         added = _added_rows(table, add_rows or [])
 
         edited = table.with_cells(cells) if cells else table
@@ -235,7 +249,7 @@ class DatasetManager:
             raise ValueError(f"nothing was changed: dataset '{dataset.name}' already is like that")
         changed_rows = _rows_after(cells, dropped, table.row_count, len(added))
         answer = _edit_report(table, edited, changed_rows, len(dropped))
-        return self._answer_after(self.replace(dataset, edited, wanted_name), answer)
+        return self._answer_after(self.replace(dataset, edited, wanted_name, new_headings), answer)
 
     def compute_column(self, dataset: str, column: str, expression: str) -> Dict[str, Any]:
         """A column worked out from others, added at the end or in place of the one with its name.
