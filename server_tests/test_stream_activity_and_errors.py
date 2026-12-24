@@ -77,6 +77,13 @@ class TestStreamHeartbeat:
         assert list(heartbeat.beat()) == []
         assert list(heartbeat.beat(force=True)) == [{"type": "activity"}]
 
+    def test_the_first_beat_for_a_tool_is_sent_at_once_and_names_it(self) -> None:
+        heartbeat = StreamHeartbeat(clock=lambda: 0.0)
+        assert list(heartbeat.beat()) == [{"type": "activity"}]
+        assert list(heartbeat.beat(tool="zoom")) == [{"type": "activity", "tool": "zoom"}]
+        assert list(heartbeat.beat(tool="zoom")) == []
+        assert list(heartbeat.beat(tool="undo")) == [{"type": "activity", "tool": "undo"}]
+
 
 def _chat_chunk(delta: Dict[str, Any], finish_reason: Any = None) -> str:
     chunk = {

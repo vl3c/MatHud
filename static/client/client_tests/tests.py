@@ -426,6 +426,13 @@ from .test_tool_result_serialization import (
     TestPassthroughCheck,
     TestSendPathFallback,
 )
+from .test_explanation_chat import TestExplanationAndTheAssistant, TestExplanationInTheChat
+from .test_explanation_controls import (
+    TestExplanationBar,
+    TestExplanationKeys,
+    TestExplanationMarks,
+    TestExplanationPointer,
+)
 from .test_explanation_mode import (
     TestExplanationAndSliders,
     TestExplanationLeavesTheCanvasAlone,
@@ -954,6 +961,12 @@ class Tests:
             TestExplanationLeavesTheCanvasAlone,
             TestExplanationMode,
             TestExplanationAndSliders,
+            TestExplanationBar,
+            TestExplanationKeys,
+            TestExplanationPointer,
+            TestExplanationMarks,
+            TestExplanationInTheChat,
+            TestExplanationAndTheAssistant,
             TestStartingView,
             TestLabelSizeAcrossTheStartingView,
             TestSavedView,

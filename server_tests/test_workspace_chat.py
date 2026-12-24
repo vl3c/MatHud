@@ -17,6 +17,7 @@ from server.config import (
     MAX_RESTORED_HISTORY_MESSAGES,
     MAX_SAVED_CHAT_MESSAGE_CHARS,
     MAX_SAVED_CHAT_MESSAGES,
+    MAX_SAVED_CHAT_STEP_CHARS,
     MAX_SAVED_CHAT_TOOL_ENTRIES,
     MAX_SAVED_CHAT_TOTAL_CHARS,
 )
@@ -84,6 +85,19 @@ class TestSanitizeChatRecord(unittest.TestCase):
         self.assertEqual(len(record["messages"]), 2)
         self.assertEqual(record["messages"][1]["tools"], [{"name": "undo", "args": "", "error": False}])
 
+    def test_keeps_the_words_of_an_explanation(self) -> None:
+        shown = {"title": "Why", "steps": ["One.", 2, "x" * (MAX_SAVED_CHAT_STEP_CHARS + 9)], "marks": []}
+        (message,) = _sanitized(_assistant("", explanation=shown))["messages"]
+        kept = message["explanation"]
+        self.assertEqual(sorted(kept), ["steps", "title"])
+        self.assertEqual(kept["steps"][0], "One.")
+        self.assertEqual(len(kept["steps"]), 2)
+        self.assertLessEqual(len(kept["steps"][1]), MAX_SAVED_CHAT_STEP_CHARS)
+
+    def test_drops_an_explanation_without_words(self) -> None:
+        for shown in ("Why", {"title": "Why"}, {"title": 1, "steps": ["a"]}, {"title": "Why", "steps": [1]}):
+            self.assertNotIn("explanation", _sanitized(_assistant("x", explanation=shown))["messages"][0])
+
     def test_drops_extra_fields_and_invalid_counts(self) -> None:
         record = _sanitized(_user("hi", images=-3, html="<b>x</b>"), truncated=-5)
         self.assertEqual(record["messages"], [{"role": "user", "text": "hi"}])
@@ -146,6 +160,12 @@ class TestBuildRestoredHistory(unittest.TestCase):
         history = build_restored_history(_sanitized(_user("", images=2), _assistant("", tools=tools)))
         self.assertIn("2 attached images were not kept", history[0]["content"])
         self.assertEqual(history[1]["content"], "(Used tools: create_point, create_segment.)")
+
+    def test_tells_what_was_shown_over_the_canvas(self) -> None:
+        shown = {"title": "Why it is 90°", "steps": ["AB is a diameter.", "So it is 90°."]}
+        history = build_restored_history(_sanitized(_user("show me why"), _assistant("Done.", explanation=shown)))
+        self.assertTrue(history[1]["content"].startswith("Done."))
+        self.assertIn("Why it is 90°. 1. AB is a diameter. 2. So it is 90°.", history[1]["content"])
 
     def test_starts_with_user_and_ends_with_assistant(self) -> None:
         history = build_restored_history(_sanitized(_assistant("hello"), _user("q"), _assistant("a"), _user("pending")))
