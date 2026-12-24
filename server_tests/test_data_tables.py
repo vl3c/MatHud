@@ -443,7 +443,11 @@ def test_codes_are_shown_as_written() -> None:
     "text, headings, rows",
     [
         ("1,120,130\n2,125,135\n3,140,150", ["column_1", "column_2", "column_3"], 3),
-        ("Umsatz, 2024\nMonat;Umsatz, EUR\nJan;1,5\nFeb;2,5", ["Monat", "Umsatz, EUR"], 2),
+        ("Umsatz\nMonat;Umsatz, EUR\nJan;1,5\nFeb;2,5", ["Monat", "Umsatz, EUR"], 2),
+        ("name,hobbies\nAnn,chess; music\nBob,golf; tennis", ["name", "hobbies"], 2),
+        ('question,options\nQ1,"yes; no"\nQ2,"a; b"', ["question", "options"], 2),
+        ("id,authors,year\n1,A; B,2020\n2,C; D,2021\n3,E,2022\n4,F; G,2019", ["id", "authors", "year"], 4),
+        ("|name|q1|q2|\n|-|:-:|-|\n|Ann|1|2|\n||3|4|", ["name", "q1", "q2"], 2),
         ("```\na,b\n1,2\n```", ["a", "b"], 1),
         ("Results\n\n| a | b |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |", ["a", "b"], 2),
     ],
@@ -467,3 +471,16 @@ def test_rows_without_a_value() -> None:
     assert rows_where(table, "x != null") == [0]
     assert rows_where(table, 'name = ""') == [1]
     assert rows_where(table_of(["a"], [["none"], [""]]), "a = none") == [0]
+
+
+def test_a_word_for_nothing_may_be_a_value() -> None:
+    table = table_of(["t"], [["None"], ["Aspirin"], ["None"]])
+    assert rows_where(table, "t = none") == [0, 2]
+    assert rows_where(table, "t != none") == [1]
+
+
+def test_conditions_in_brackets_and_years() -> None:
+    table = table_of(["age", "sex", "born"], [["19", "F", "2004-05-01"], ["17", "F", "2006-01-31"]])
+    assert rows_where(table, "(age > 18) and (sex = F)") == [0]
+    assert rows_where(table, "(age < 18 and sex = F)") == [1]
+    assert rows_where(table, "born >= 2005") == [1]

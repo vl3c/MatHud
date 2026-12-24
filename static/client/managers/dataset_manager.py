@@ -276,6 +276,8 @@ def reading_note(read: ReadTable) -> str:
     """How a table was read, for the person or the model to notice a wrong guess."""
     names = "the first line gave the column names" if read.has_headings else "there was no line of column names"
     parts = [names]
+    if read.unnamed:
+        parts.append(f"some lines have {read.unnamed} more cells than it, perhaps from a comma inside a cell")
     if read.title:
         parts.append(f"the line '{read.title}' above them was left out")
     if read.guessed_number is not None:

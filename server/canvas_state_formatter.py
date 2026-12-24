@@ -435,7 +435,7 @@ def _render_dataset(scene: _Scene, item: JsonDict) -> str:
     if not isinstance(summary, dict):
         return f"{item.get('name', '?')} = Dataset(read it with read_dataset)"
     columns = [column for column in summary.get("columns") or [] if isinstance(column, dict)]
-    parts = [f"{summary.get('rows')} rows"]
+    parts = [f"{summary.get('rows')} row{'' if summary.get('rows') == 1 else 's'}"]
     if len(columns) > _MAX_COLUMNS_WITH_FIGURES:
         parts.append(f"{len(columns)} columns: " + ", ".join(_column_name(column) for column in columns))
     else:

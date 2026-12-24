@@ -64,7 +64,7 @@ _ASKS_TO_DELETE_RE = re.compile(
 _OUTLIERS_RE = re.compile(r"\b(?:remov|delet|eras|drop)\w*\s+(?:(?:the|any|all)\s+)*outliers?\b")
 # "delete row 5", "drop the notes column": part of a table, not an object
 _PART_OF_TABLE_RE = re.compile(
-    r"\b(?:remov|delet|eras|drop)\w*\s+(?:[\w-]+\s+){0,3}?(?:rows?|columns?|cells?|entry|entries)\b(?!\s+of\b)"
+    r"\b(?:remov|delet|eras|drop)\w*\s+(?:[\w-]+\s+){0,3}?(?:rows?|columns?|cells?|entry|entries)\b(?!\s+(?:of|charts?|graphs?|plots?|diagrams?|vectors?)\b)"
 )
 _EXCEPT_RE = re.compile(r"\b(?:except|but|besides|other\s+than|apart\s+from)\b")
 # "delete the workspace", "undo deleting the circle": another tool's job

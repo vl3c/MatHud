@@ -5,8 +5,8 @@ Column names are found by the table's own headings, the longest first, so they m
 and signs. A value runs to the next "and" that starts another condition, so it may hold "and"
 itself (country = Bosnia and Herzegovina), or stands in quotes.
 
-``row`` is the row's number, unless a column is called so. A cell without a value never fits, not even with !=; column = null finds
-those cells. Pure Python: no browser imports.
+``row`` is the row's number, unless a column is called so. A cell without a value never fits,
+not even with !=; column = null finds those cells. Pure Python: no browser imports.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 
 from utils.data.cell_numbers import POINT, is_code, read_number
 from utils.data.name_match import column_index, listed, match_name, match_value
-from utils.data.table import MAX_COLUMNS, Column, Table, category_counts
+from utils.data.table import MAX_CELLS, MAX_COLUMNS, Column, Table, category_counts
 
 SYNTAX = 'conditions are written: column = value, joined with and, such as age >= 18 and city != "Cluj"'
 
@@ -33,6 +33,8 @@ _NO_VALUE = ("null", "none", "empty", "missing", "")
 _OTHER_SIGNS = {"==": "=", "<>": "!=", "≠": "!=", "≤": "<=", "≥": ">="}
 _SIGN = re.compile(r"\s*(<=|>=|!=|<>|==|=|<|>|≤|≥|≠)\s*")
 _JOINED = re.compile(r"\s+(and|or)\s+|\s*(&&|&|\|\||\||,|;)\s*", re.IGNORECASE)
+_BRACKETS = re.compile(r"\)\s+and\s+\(?|\s+and\s+\(", re.IGNORECASE)
+_YEAR = re.compile(r"^\d{4}$")
 _ISO_DATE = re.compile(r"^\d{4}-\d{2}(-\d{2})?([T ]\d{2}:\d{2}(:\d{2})?)?$")
 
 
@@ -66,6 +68,8 @@ def _with_row_numbers(table: Table, where: str) -> Table:
         or len(table.columns) >= MAX_COLUMNS
     ):
         return table
+    if table.row_count * (len(table.columns) + 1) > MAX_CELLS:
+        return table
     return table.with_column("row", [str(row + 1) for row in range(table.row_count)])
 
 
@@ -74,6 +78,9 @@ def read_conditions(where: str, headings: List[str]) -> List[Condition]:
     rest = where.strip()
     if rest.lower().startswith("where "):
         rest = rest[6:].strip()
+    if rest.startswith("(") and not any(heading.startswith("(") for heading in headings):  # (age >= 18) and (sex = F)
+        rest = _BRACKETS.sub(" and ", rest[1:]).strip()
+        rest = rest[:-1] if rest.endswith(")") else rest
     while True:
         condition, rest = _next_condition(rest, headings)
         conditions.append(condition)
@@ -172,7 +179,7 @@ def _test_of(table: Table, condition: Condition) -> Callable[[int], bool]:
 
 def _means_no_value(value: str, column: Column) -> bool:
     """null, none, "" and the like, unless the column holds that very text."""
-    return not value or (value.lower() in _NO_VALUE and value not in column.cells)
+    return not value or (value.lower() in _NO_VALUE and not any(cell.lower() == value.lower() for cell in column.cells))
 
 
 def _number_test(numbers: Any, column: Column, condition: Condition, decimal: str) -> Callable[[int], bool]:
@@ -200,7 +207,8 @@ def _date_test(column: Column, condition: Condition, decimal: str) -> Callable[[
     """Dates written 2024-05-31 compare as texts of the same length; other texts have no order."""
     size = len(condition.value)
     dates = [cell for cell in column.cells if cell]
-    if not dates or not all(_ISO_DATE.match(text) and len(text) >= size for text in [condition.value, *dates]):
+    is_date = _YEAR.match(condition.value) or _ISO_DATE.match(condition.value)
+    if not (dates and is_date and all(_ISO_DATE.match(text) and len(text) >= size for text in dates)):
         raise ValueError(f"{why_no_numbers(column, decimal)}, so {condition.sign} cannot be used with it")
     compare = _OPERATORS[condition.sign]
     return lambda row: bool(column.cells[row]) and compare(column.cells[row][:size], condition.value)

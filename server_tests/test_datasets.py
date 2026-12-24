@@ -365,3 +365,8 @@ def test_point_decimals_from_the_model_in_a_comma_table(canvas: Canvas) -> None:
     manager.create_dataset("eu", "a;x\nAnn;1,5\nBob;2,5")
     manager.update_dataset("eu", set_cells=[{"row": 1, "column": "x", "value": "1.755"}])
     assert _table(canvas, "eu").value(0, 1) == 1.755
+
+
+def test_a_row_longer_than_the_headings_is_pointed_out(canvas: Canvas) -> None:
+    result = canvas.drawable_manager.dataset_manager.create_dataset("sales", "month,sales\nJan,1,234\nFeb,2")
+    assert "1 more cells than it" in result["read_as"]

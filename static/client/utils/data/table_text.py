@@ -22,7 +22,7 @@ from utils.data.table import MAX_CHARACTERS, Column, Table, clean_cell, table_of
 _DELIMITERS = ("\t", ";", ",")
 _LINES_LOOKED_AT = 200
 _NOTHING = ' \t;,"'
-_MARKDOWN_RULE = re.compile(r"^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$")
+_MARKDOWN_RULE = re.compile(r"^(?=.*\|)\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$")
 _SEPARATOR_LINE = re.compile(r"^\"?sep=(.)\"?$", re.IGNORECASE)
 _SIGNS = "%$€£¥"
 _MAX_TITLE_LINES = 5
@@ -39,12 +39,14 @@ class ReadTable(NamedTuple):
         has_headings: The first row gave the names of the columns.
         guessed_number: A cell that could be read two ways (1,234), or None.
         title: A line above the headings that was left out, or "".
+        unnamed: How many columns at the end got no name from the headings.
     """
 
     table: Table
     has_headings: bool
     guessed_number: Optional[str]
     title: str
+    unnamed: int = 0
 
 
 def read_table(text: str, comma_locale: bool = False, headings_first: bool = False) -> ReadTable:
@@ -71,13 +73,15 @@ def read_table(text: str, comma_locale: bool = False, headings_first: bool = Fal
     decimal, guessed = decimal_mark_of(zip(*rows), default, when_both=POINT if delimiter == "," else COMMA)
     has_word = any(cell[:1].isalpha() and not is_missing_word(cell) for cell in rows[0])
     has_headings = (headings_first and has_word) or _starts_with_headings(rows, decimal)
+    unnamed = 0
     if has_headings:
+        unnamed = len(rows[0]) - max((index + 1 for index, cell in enumerate(rows[0]) if cell), default=0)
         headings, rows = unique_headings(rows[0]), rows[1:]
     else:
         headings = default_headings(rows, decimal)
     if delimiter == "," and guessed is not None and "," not in guessed:
         guessed = None  # 1.234 in a CSV file: three decimals, nothing to wonder about
-    return ReadTable(table_of(headings, rows, decimal), has_headings, guessed, title)
+    return ReadTable(table_of(headings, rows, decimal), has_headings, guessed, title, unnamed)
 
 
 def with_first_row_as_headings(table: Table) -> Table:
@@ -132,18 +136,19 @@ def _split(text: str, comma_locale: bool) -> Tuple[Rows, str]:
 
 
 def _markdown_cells(line: str) -> List[str]:
-    return [clean_cell(cell) for cell in line.strip().strip("|").split("|")]
+    inside = line.strip()
+    inside = inside[1:] if inside.startswith("|") else inside
+    inside = inside[:-1] if inside.endswith("|") else inside
+    return [clean_cell(cell) for cell in inside.split("|")]
 
 
 def _delimiter_of(lines: List[str], comma_locale: bool) -> str:
-    """The first delimiter that gives more than half of the lines the same number of cells, two or more."""
+    """The delimiter that gives most lines the same number of cells, two or more; "" for a single column."""
     looked_at = [line for line in lines[:_LINES_LOOKED_AT] if line.strip()]
-    shares = {delimiter: _share_of_usual_width(looked_at, delimiter) for delimiter in _DELIMITERS}
-    delimiter = next((d for d in _DELIMITERS if shares[d] > 0.5), "")
-    if not delimiter:  # two lines, of which one has a tab in a text
-        delimiter = max(_DELIMITERS, key=lambda d: shares[d])
-        if not shares[delimiter]:
-            return ""
+    shares = [_share_of_usual_width(looked_at, delimiter) for delimiter in _DELIMITERS]
+    if max(shares) < 0.5:
+        return ""
+    delimiter = _DELIMITERS[shares.index(max(shares))]
     return "" if delimiter == "," and _is_one_column(looked_at, comma_locale) else delimiter
 
 
