@@ -145,6 +145,17 @@ def test_an_angle_goes_with_the_figure_it_is_a_corner_of(canvas: Canvas) -> None
     assert split.objects == ()
 
 
+def test_an_angle_stays_while_its_arms_do(canvas: Canvas) -> None:
+    add_triangle(canvas)
+    corners = [{"x": 0, "y": 0}, {"x": 4, "y": 0}, {"x": 5, "y": 5}, {"x": 0, "y": 3}]
+    run(canvas, "create_polygon", vertices=corners, polygon_type="quadrilateral", name="ABDC")
+    run(canvas, "create_angle", vx=0, vy=0, p1x=4, p1y=0, p2x=0, p2y=3)
+    split = SceneCopy(canvas.drawable_manager).split(Step(hide=("ABC", "BCD")))
+    angle = canvas.drawable_manager.drawables.Angles[0].name
+    assert {"AB", "CA", angle} <= shown(split, True)
+    assert "BC" not in shown(split, True)
+
+
 def test_a_hidden_triangle_leaves_the_origin_of_a_vector(canvas: Canvas) -> None:
     add_triangle(canvas)
     run(canvas, "create_vector", origin_x=0, origin_y=0, tip_x=5, tip_y=5, name="AD")
@@ -263,18 +274,72 @@ def test_part_of_an_endless_curve_is_enough() -> None:
 def test_every_kind_in_the_middle_keeps_the_view(canvas: Canvas, tool: str, args: Any, name: Any) -> None:
     run(canvas, tool, name=name, **args)
     scene = SceneCopy(canvas.drawable_manager)
-    needs = needs_of(scene.drawables, scene.parts_of, (-10, 10))
+    needs = needs_of(scene.drawables, scene.parts_of, (-10, 10, -10, 10))
     assert needs.points or needs.curves
     assert fitted_view(needs, mapper()) is None
 
 
 def test_a_curve_far_from_the_view_is_brought_into_it(canvas: Canvas) -> None:
-    run(canvas, "draw_function", function_string="x^2 + 300", name="f", left_bound=50, right_bound=60)
+    run(canvas, "draw_function", function_string="x^2/50 + 300", name="f", left_bound=50, right_bound=60)
     scene = SceneCopy(canvas.drawable_manager)
-    needs = needs_of(scene.drawables, scene.parts_of, (-10, 10))
+    needs = needs_of(scene.drawables, scene.parts_of, (-10, 10, -10, 10))
     view = fitted_view(needs, mapper())
     assert view is not None
-    assert all(0 <= x <= SIZE and 0 <= y <= SIZE for x, y in places(view, [(50, 2800), (60, 3900)]))
+    assert all(0 <= x <= SIZE and 0 <= y <= SIZE for x, y in places(view, [(50, 350), (60, 372)]))
+
+
+def view_of(canvas: Canvas, name: str) -> Any:
+    scene = SceneCopy(canvas.drawable_manager)
+    return fitted_view(needs_of(scene.named([name]), scene.parts_of, (-10, 10, -10, 10)), mapper())
+
+
+@pytest.mark.parametrize(
+    "function",
+    ["100*(x-1)*(x-2)", "50*x + 12", "500*(x-0.3)^2", "50*(x-1)*(x-2)*(x-3)", "1000*x", "tan(x)", "exp(20*x)", "1/x"],
+)
+def test_a_steep_graph_in_sight_keeps_the_view(canvas: Canvas, function: str) -> None:
+    run(canvas, "draw_function", function_string=function, name="f")
+    assert view_of(canvas, "f") is None
+
+
+@pytest.mark.parametrize("function", ["10^6 + x", "exp(x) + 5000", "x^2 + 40", "sqrt(x - 30)", "ln(x - 500)"])
+def test_a_graph_out_of_sight_comes_into_it(canvas: Canvas, function: str) -> None:
+    run(canvas, "draw_function", function_string=function, name="f")
+    view = view_of(canvas, "f")
+    assert view is not None
+    assert view[0] >= 20.0 / 20, "never so far out that all is a speck"
+    curve = canvas.drawable_manager.drawables.Functions[0].function
+    seen = 0
+    for step in range(-2000, 2001):
+        try:
+            x, y = places(view, [(step / 2, curve(step / 2))])[0]
+        except Exception:
+            continue
+        seen += 0 <= x <= SIZE and 0 <= y <= SIZE
+    assert seen
+
+
+def test_a_curve_that_runs_far_away_keeps_the_view(canvas: Canvas) -> None:
+    run(canvas, "draw_parametric_function", x_expression="t", y_expression="exp(t)", t_min=0, t_max=20, name="p")
+    assert view_of(canvas, "p") is None
+
+
+@pytest.mark.parametrize(
+    "tool, args",
+    [
+        ("draw_parametric_function", {"x_expression": "0.02*cos(t)", "y_expression": "0.02*sin(t)"}),
+        ("draw_function", {"function_string": "x", "left_bound": 0, "right_bound": 0.5}),
+    ],
+)
+def test_a_tiny_curve_is_enlarged(canvas: Canvas, tool: str, args: Any) -> None:
+    run(canvas, tool, name="p", **args)
+    view = view_of(canvas, "p")
+    assert view is not None and view[0] > 20.0
+
+
+@pytest.mark.parametrize("points", [[(0.3, 0.4), (0.3, 0.39999999999999997)], [(0.0, 0.0), (1e-17, 0.0)]])
+def test_two_points_that_only_rounding_keeps_apart_are_one_place(points: List[Tuple[float, float]]) -> None:
+    assert fitted_view(Needs(points=points), mapper()) is None
 
 
 def test_an_area_given_by_an_expression_is_brought_into_sight(canvas: Canvas) -> None:
@@ -284,7 +349,7 @@ def test_an_area_given_by_an_expression_is_brought_into_sight(canvas: Canvas) ->
     run(canvas, "create_region_colored_area", expression=f"{circle} - BCD")
     scene = SceneCopy(canvas.drawable_manager)
     area = [drawable for drawable in scene.drawables if drawable.get_class_name() == "ClosedShapeColoredArea"]
-    view = fitted_view(needs_of(area, scene.parts_of, (-10, 10)), mapper())
+    view = fitted_view(needs_of(area, scene.parts_of, (-10, 10, -10, 10)), mapper())
     assert view is not None
     assert_in_the_middle(places(view, [(97, 0), (100, 3), (100, -3)]))
 

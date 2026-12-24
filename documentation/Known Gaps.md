@@ -422,6 +422,7 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 
 - An implicit curve or a shaded inequality in focus does not move the view of an explanation: its extent is not known, so when none of it is in sight, the step shows an empty place.
 - When a slider was already running as the explanation opened, moving an object while it runs does not close the explanation; new, deleted and recoloured objects do.
+- Of a graph out of sight that is more than 20 times as large as the view, an explanation shows the place nearest to the middle, not the whole.
 
 ## Expressions and drawing
 
