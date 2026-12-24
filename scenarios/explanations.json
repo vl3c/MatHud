@@ -1,0 +1,644 @@
+{
+  "schema": 1,
+  "area": "EX",
+  "title": "Explanations over the canvas",
+  "scenarios": [
+    {
+      "id": "EX-01",
+      "title": "The angle in a half circle",
+      "tags": ["explanations"],
+      "smoke": true,
+      "targets": "an explanation over the canvas that leaves it as it was",
+      "setup": {
+        "calls": [
+          {"tool": "create_circle", "args": {"center_x": 0, "center_y": 0, "radius": 5, "name": "O"}},
+          {
+            "tool": "create_polygon",
+            "args": {
+              "vertices": [{"x": -5, "y": 0}, {"x": 5, "y": 0}, {"x": -3, "y": 4}],
+              "polygon_type": "triangle",
+              "name": "ABC"
+            }
+          }
+        ]
+      },
+      "steps": [
+        {
+          "user": "Show me why the angle at C is 90 degrees.",
+          "reference": [
+            {
+              "tool": "show_explanation",
+              "args": {
+                "title": "Why the angle at C is 90°",
+                "steps": [
+                  {
+                    "say": "AB is a diameter of the circle, and C is another point on it.",
+                    "formula": null,
+                    "focus": ["O(5)", "AB"],
+                    "hide": null,
+                    "marks": [{"type": "highlight", "at": ["C"], "text": "C", "color": "orange"}]
+                  },
+                  {
+                    "say": "OA, OB and OC are radii, so they are equally long.",
+                    "formula": null,
+                    "focus": ["O"],
+                    "hide": null,
+                    "marks": [
+                      {"type": "length", "at": ["O", "A"], "text": "r", "color": "green"},
+                      {"type": "length", "at": ["O", "B"], "text": "r", "color": "green"},
+                      {"type": "length", "at": ["O", "C"], "text": "r", "color": "green"}
+                    ]
+                  },
+                  {
+                    "say": "So AOC and BOC have two equal sides each, and two equal angles.",
+                    "formula": null,
+                    "focus": ["ABC"],
+                    "hide": null,
+                    "marks": [
+                      {"type": "area", "at": ["A", "O", "C"], "text": null, "color": "orange"},
+                      {"type": "area", "at": ["B", "O", "C"], "text": null, "color": "green"},
+                      {"type": "angle", "at": ["O", "A", "C"], "text": "α", "color": "orange"},
+                      {"type": "angle", "at": ["A", "C", "O"], "text": "α", "color": "orange"},
+                      {"type": "angle", "at": ["O", "B", "C"], "text": "β", "color": "green"},
+                      {"type": "angle", "at": ["O", "C", "B"], "text": "β", "color": "green"}
+                    ]
+                  },
+                  {
+                    "say": "The angles of the big triangle add up to 180°, and they are α, β and α + β.",
+                    "formula": "2\\alpha + 2\\beta = 180^\\circ",
+                    "focus": ["ABC"],
+                    "hide": null,
+                    "marks": [{"type": "angle", "at": ["A", "C", "B"], "text": "α + β?", "color": "purple"}]
+                  },
+                  {
+                    "say": "So α + β, the angle at C, is 90°.",
+                    "formula": "\\alpha + \\beta = 90^\\circ",
+                    "focus": ["ABC"],
+                    "hide": null,
+                    "marks": [{"type": "angle", "at": ["A", "C", "B"], "text": null, "color": "red"}]
+                  }
+                ]
+              }
+            }
+          ],
+          "checks": [{"check": "tool_called", "tool": "show_explanation"}, {"check": "state_equals", "snapshot": "setup"}]
+        }
+      ]
+    },
+    {
+      "id": "EX-02",
+      "title": "The angles of a triangle",
+      "tags": ["explanations"],
+      "smoke": false,
+      "targets": "an explanation over the canvas that leaves it as it was",
+      "setup": {
+        "calls": [
+          {
+            "tool": "create_polygon",
+            "args": {
+              "vertices": [{"x": 0, "y": 0}, {"x": 6, "y": 0}, {"x": 2, "y": 4}],
+              "polygon_type": "triangle",
+              "name": "ABC"
+            }
+          }
+        ]
+      },
+      "steps": [
+        {
+          "user": "Walk me through why the angles of triangle ABC add up to 180 degrees.",
+          "reference": [
+            {
+              "tool": "show_explanation",
+              "args": {
+                "title": "Why the angles add up to 180°",
+                "steps": [
+                  {
+                    "say": "These are the three angles of the triangle.",
+                    "formula": null,
+                    "focus": ["ABC"],
+                    "hide": null,
+                    "marks": [
+                      {"type": "angle", "at": ["B", "A", "C"], "text": "α", "color": "orange"},
+                      {"type": "angle", "at": ["A", "B", "C"], "text": "β", "color": "green"},
+                      {"type": "angle", "at": ["A", "C", "B"], "text": "γ", "color": "purple"}
+                    ]
+                  },
+                  {
+                    "say": "Through C goes a line parallel to AB.",
+                    "formula": null,
+                    "focus": ["ABC"],
+                    "hide": null,
+                    "marks": [
+                      {"type": "line", "at": ["(-2, 4)", "(6, 4)"], "text": "parallel to AB", "color": "grey"},
+                      {"type": "highlight", "at": ["AB"], "text": null, "color": "grey"}
+                    ]
+                  },
+                  {
+                    "say": "On both sides of C the angles at A and B come back, because the lines are parallel.",
+                    "formula": null,
+                    "focus": ["ABC"],
+                    "hide": null,
+                    "marks": [
+                      {"type": "line", "at": ["(-2, 4)", "(6, 4)"], "text": null, "color": "grey"},
+                      {"type": "angle", "at": ["(-2, 4)", "C", "A"], "text": "α", "color": "orange"},
+                      {"type": "angle", "at": ["(6, 4)", "C", "B"], "text": "β", "color": "green"},
+                      {"type": "angle", "at": ["A", "C", "B"], "text": "γ", "color": "purple"}
+                    ]
+                  },
+                  {
+                    "say": "Together the three angles at C make a straight line.",
+                    "formula": "\\alpha + \\beta + \\gamma = 180^\\circ",
+                    "focus": ["ABC"],
+                    "hide": null,
+                    "marks": [{"type": "angle", "at": ["(-2, 4)", "C", "(6, 4)"], "text": null, "color": "red"}]
+                  }
+                ]
+              }
+            }
+          ],
+          "checks": [{"check": "tool_called", "tool": "show_explanation"}, {"check": "state_equals", "snapshot": "setup"}]
+        }
+      ]
+    },
+    {
+      "id": "EX-03",
+      "title": "The slope of a tangent",
+      "tags": ["explanations"],
+      "smoke": false,
+      "targets": "an explanation over the canvas that leaves it as it was",
+      "setup": {
+        "calls": [
+          {"tool": "draw_function", "args": {"function_string": "x^2", "name": "f"}},
+          {"tool": "draw_tangent_line", "args": {"curve_name": "f", "parameter": 1}}
+        ]
+      },
+      "steps": [
+        {
+          "user": "Show me on the canvas why the slope of the tangent at x = 1 is 2.",
+          "reference": [
+            {
+              "tool": "show_explanation",
+              "args": {
+                "title": "Why the slope at x = 1 is 2",
+                "steps": [
+                  {
+                    "say": "The tangent touches the curve of f at (1, 1).",
+                    "formula": null,
+                    "focus": ["f"],
+                    "hide": null,
+                    "marks": [
+                      {"type": "highlight", "at": ["f"], "text": null, "color": "blue"},
+                      {"type": "label", "at": ["(1, 1)"], "text": "(1, 1)", "color": "orange"}
+                    ]
+                  },
+                  {
+                    "say": "A line through (1, 1) and a second point of the curve has the slope 3.",
+                    "formula": "\\frac{4 - 1}{2 - 1} = 3",
+                    "focus": ["f"],
+                    "hide": null,
+                    "marks": [
+                      {"type": "line", "at": ["(1, 1)", "(2, 4)"], "text": null, "color": "grey"},
+                      {"type": "length", "at": ["(1, 1)", "(2, 1)"], "text": null, "color": "green"},
+                      {"type": "length", "at": ["(2, 1)", "(2, 4)"], "text": null, "color": "orange"}
+                    ]
+                  },
+                  {
+                    "say": "The closer the second point comes, the closer the slope comes to 2.",
+                    "formula": "\\frac{(1+h)^2 - 1}{h} = 2 + h \\to 2",
+                    "focus": ["f"],
+                    "hide": null,
+                    "marks": [{"type": "line", "at": ["(1, 1)", "(1.5, 2.25)"], "text": null, "color": "grey"}]
+                  }
+                ]
+              }
+            }
+          ],
+          "checks": [{"check": "tool_called", "tool": "show_explanation"}, {"check": "state_equals", "snapshot": "setup"}]
+        }
+      ]
+    },
+    {
+      "id": "EX-04",
+      "title": "Two roots",
+      "tags": ["explanations"],
+      "smoke": false,
+      "targets": "an explanation over the canvas that leaves it as it was",
+      "setup": {"calls": [{"tool": "draw_function", "args": {"function_string": "x^2-4", "name": "f"}}]},
+      "steps": [
+        {
+          "user": "Show me why this function has exactly two roots.",
+          "reference": [
+            {
+              "tool": "show_explanation",
+              "args": {
+                "title": "Why f has two roots",
+                "steps": [
+                  {
+                    "say": "A root is a place where the curve meets the x-axis.",
+                    "formula": null,
+                    "focus": ["f"],
+                    "hide": null,
+                    "marks": [
+                      {"type": "arrow", "at": ["(-2, 0)"], "text": "root", "color": "red"},
+                      {"type": "arrow", "at": ["(2, 0)"], "text": "root", "color": "red"}
+                    ]
+                  },
+                  {
+                    "say": "The lowest point of the curve lies below the axis.",
+                    "formula": null,
+                    "focus": ["f"],
+                    "hide": null,
+                    "marks": [{"type": "arrow", "at": ["(0, -4)"], "text": "lowest point", "color": "purple"}]
+                  },
+                  {
+                    "say": "From there the curve rises on both sides without turning back, so it crosses the axis once on each side.",
+                    "formula": "x^2 = 4 \\Rightarrow x = \\pm 2",
+                    "focus": ["f"],
+                    "hide": null,
+                    "marks": [
+                      {"type": "arrow", "at": ["(0, -4)", "(-2, 0)"], "text": null, "color": "green"},
+                      {"type": "arrow", "at": ["(0, -4)", "(2, 0)"], "text": null, "color": "green"}
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "checks": [{"check": "tool_called", "tool": "show_explanation"}, {"check": "state_equals", "snapshot": "setup"}]
+        }
+      ]
+    },
+    {
+      "id": "EX-05",
+      "title": "A shaded area",
+      "tags": ["explanations"],
+      "smoke": false,
+      "targets": "an explanation over the canvas that leaves it as it was",
+      "setup": {
+        "calls": [
+          {
+            "tool": "draw_function",
+            "args": {"function_string": "x^2", "name": "f", "left_bound": -1, "right_bound": 4}
+          },
+          {
+            "tool": "create_colored_area",
+            "args": {"drawable1_name": "f", "left_bound": 0, "right_bound": 3, "color": "orange", "opacity": 0.4}
+          }
+        ]
+      },
+      "steps": [
+        {
+          "user": "Explain on the canvas why the shaded area is 9.",
+          "reference": [
+            {
+              "tool": "show_explanation",
+              "args": {
+                "title": "Why the shaded area is 9",
+                "steps": [
+                  {
+                    "say": "The shaded area lies between the curve and the x-axis, from 0 to 3.",
+                    "formula": null,
+                    "focus": null,
+                    "hide": null,
+                    "marks": [{"type": "label", "at": ["(1.5, -0.6)"], "text": "from 0 to 3", "color": "blue"}]
+                  },
+                  {
+                    "say": "The box around it is 3 wide and 9 high, so its area is 27.",
+                    "formula": null,
+                    "focus": null,
+                    "hide": null,
+                    "marks": [
+                      {"type": "area", "at": ["(0, 0)", "(3, 0)", "(3, 9)", "(0, 9)"], "text": null, "color": "grey"},
+                      {"type": "length", "at": ["(0, 0)", "(3, 0)"], "text": null, "color": "green"},
+                      {"type": "length", "at": ["(3, 0)", "(3, 9)"], "text": null, "color": "green"}
+                    ]
+                  },
+                  {
+                    "say": "Under x² lies a third of the box, and that is 9.",
+                    "formula": "\\int_0^3 x^2\\,dx = \\frac{3^3}{3} = 9",
+                    "focus": null,
+                    "hide": null,
+                    "marks": [{"type": "area", "at": ["(0, 0)", "(3, 0)", "(3, 9)", "(0, 9)"], "text": null, "color": "grey"}]
+                  }
+                ]
+              }
+            }
+          ],
+          "checks": [{"check": "tool_called", "tool": "show_explanation"}, {"check": "state_equals", "snapshot": "setup"}]
+        }
+      ]
+    },
+    {
+      "id": "EX-06",
+      "title": "A line fitted to points",
+      "tags": ["explanations"],
+      "smoke": false,
+      "targets": "an explanation over the canvas that leaves it as it was",
+      "setup": {
+        "calls": [
+          {
+            "tool": "fit_regression",
+            "args": {
+              "name": "trend",
+              "x_data": [1, 2, 3, 4, 5],
+              "y_data": [2.1, 3.9, 6.2, 7.8, 10.1],
+              "model_type": "linear",
+              "show_points": true
+            }
+          }
+        ]
+      },
+      "steps": [
+        {
+          "user": "Show me step by step why this line fits the points well.",
+          "reference": [
+            {
+              "tool": "show_explanation",
+              "args": {
+                "title": "Why the line fits the points",
+                "steps": [
+                  {
+                    "say": "Each point lies close to the line.",
+                    "formula": null,
+                    "focus": null,
+                    "hide": null,
+                    "marks": [{"type": "highlight", "at": ["trend"], "text": null, "color": "blue"}]
+                  },
+                  {
+                    "say": "The middle of all points, (3, 6.02), lies on the line.",
+                    "formula": null,
+                    "focus": null,
+                    "hide": null,
+                    "marks": [{"type": "arrow", "at": ["(3, 6.02)"], "text": "mean of the points", "color": "orange"}]
+                  },
+                  {
+                    "say": "From one point to the next the line goes up by about 2, and so do the points.",
+                    "formula": null,
+                    "focus": null,
+                    "hide": null,
+                    "marks": [
+                      {"type": "length", "at": ["(3, 6.02)", "(4, 6.02)"], "text": null, "color": "green"},
+                      {"type": "length", "at": ["(4, 6.02)", "(4, 8.01)"], "text": null, "color": "red"}
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "checks": [{"check": "tool_called", "tool": "show_explanation"}, {"check": "state_equals", "snapshot": "setup"}]
+        }
+      ]
+    },
+    {
+      "id": "EX-07",
+      "title": "The median halves the area",
+      "tags": ["explanations"],
+      "smoke": false,
+      "targets": "an explanation over the canvas that leaves it as it was",
+      "setup": {
+        "calls": [
+          {
+            "tool": "create_polygon",
+            "args": {
+              "vertices": [{"x": 0, "y": 0}, {"x": 6, "y": 0}, {"x": 2, "y": 4}],
+              "polygon_type": "triangle",
+              "name": "ABC"
+            }
+          },
+          {"tool": "construct_midpoint", "args": {"segment_name": "AB", "name": "M"}},
+          {"tool": "create_segment", "args": {"x1": 2, "y1": 4, "x2": 3, "y2": 0}}
+        ]
+      },
+      "steps": [
+        {
+          "user": "Show me why CM splits the triangle into two parts with the same area.",
+          "reference": [
+            {
+              "tool": "show_explanation",
+              "args": {
+                "title": "Why CM halves the area",
+                "steps": [
+                  {
+                    "say": "M is the middle of AB, so both parts have equally long bases.",
+                    "formula": null,
+                    "focus": ["ABC", "M"],
+                    "hide": null,
+                    "marks": [
+                      {"type": "length", "at": ["A", "M"], "text": "b", "color": "orange"},
+                      {"type": "length", "at": ["M", "B"], "text": "b", "color": "green"}
+                    ]
+                  },
+                  {
+                    "say": "Both have the same height, the distance of C from AB.",
+                    "formula": null,
+                    "focus": ["ABC", "CM"],
+                    "hide": null,
+                    "marks": [
+                      {"type": "length", "at": ["C", "(2, 0)"], "text": "h", "color": "purple"},
+                      {"type": "angle", "at": ["C", "(2, 0)", "B"], "text": null, "color": "purple"}
+                    ]
+                  },
+                  {
+                    "say": "Same base and same height give the same area.",
+                    "formula": "A = \\tfrac{1}{2}\\, b\\, h",
+                    "focus": ["ABC", "CM"],
+                    "hide": null,
+                    "marks": [
+                      {"type": "area", "at": ["A", "M", "C"], "text": "4 · 3 / 2 = 6", "color": "orange"},
+                      {"type": "area", "at": ["M", "B", "C"], "text": "4 · 3 / 2 = 6", "color": "green"}
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "checks": [{"check": "tool_called", "tool": "show_explanation"}, {"check": "state_equals", "snapshot": "setup"}]
+        }
+      ]
+    },
+    {
+      "id": "EX-08",
+      "title": "The longest side of a right triangle",
+      "tags": ["explanations"],
+      "smoke": false,
+      "targets": "an explanation over the canvas that leaves it as it was",
+      "setup": {
+        "calls": [
+          {
+            "tool": "create_polygon",
+            "args": {
+              "vertices": [{"x": 0, "y": 3}, {"x": 4, "y": 0}, {"x": 0, "y": 0}],
+              "polygon_type": "triangle",
+              "name": "ABC"
+            }
+          }
+        ]
+      },
+      "steps": [
+        {
+          "user": "Walk me through why AB is 5 long.",
+          "reference": [
+            {
+              "tool": "show_explanation",
+              "args": {
+                "title": "Why AB is 5 long",
+                "steps": [
+                  {
+                    "say": "The triangle has a right angle at C.",
+                    "formula": null,
+                    "focus": ["ABC"],
+                    "hide": null,
+                    "marks": [{"type": "angle", "at": ["A", "C", "B"], "text": null, "color": "red"}]
+                  },
+                  {
+                    "say": "The two sides at the right angle are 3 and 4 long.",
+                    "formula": null,
+                    "focus": ["ABC"],
+                    "hide": null,
+                    "marks": [
+                      {"type": "length", "at": ["C", "A"], "text": null, "color": "orange"},
+                      {"type": "length", "at": ["C", "B"], "text": null, "color": "green"}
+                    ]
+                  },
+                  {
+                    "say": "By Pythagoras the square of the third side is the sum of their squares.",
+                    "formula": "c^2 = 3^2 + 4^2 = 25",
+                    "focus": ["ABC"],
+                    "hide": null,
+                    "marks": [{"type": "length", "at": ["A", "B"], "text": "c?", "color": "purple"}]
+                  },
+                  {
+                    "say": "So AB is 5 long.",
+                    "formula": "c = \\sqrt{25} = 5",
+                    "focus": ["ABC"],
+                    "hide": null,
+                    "marks": [{"type": "length", "at": ["A", "B"], "text": null, "color": "purple"}]
+                  }
+                ]
+              }
+            }
+          ],
+          "checks": [{"check": "tool_called", "tool": "show_explanation"}, {"check": "state_equals", "snapshot": "setup"}]
+        }
+      ]
+    },
+    {
+      "id": "EX-09",
+      "title": "Equally far from both ends",
+      "tags": ["explanations"],
+      "smoke": false,
+      "targets": "an explanation over the canvas that leaves it as it was",
+      "setup": {
+        "calls": [
+          {"tool": "create_segment", "args": {"x1": -3, "y1": 0, "x2": 3, "y2": 0, "name": "AB"}},
+          {"tool": "construct_perpendicular_bisector", "args": {"segment_name": "AB"}},
+          {"tool": "create_point", "args": {"x": 0, "y": 4, "name": "P"}}
+        ]
+      },
+      "steps": [
+        {
+          "user": "Show me why P is equally far from A and B.",
+          "reference": [
+            {
+              "tool": "show_explanation",
+              "args": {
+                "title": "Why P is equally far from A and B",
+                "steps": [
+                  {
+                    "say": "P lies on the line that cuts AB in the middle at a right angle.",
+                    "formula": null,
+                    "focus": null,
+                    "hide": null,
+                    "marks": [
+                      {"type": "highlight", "at": ["P"], "text": null, "color": "orange"},
+                      {"type": "angle", "at": ["B", "(0, 0)", "P"], "text": null, "color": "red"}
+                    ]
+                  },
+                  {
+                    "say": "The two halves of AB are equally long, and both small triangles share the side up to P.",
+                    "formula": null,
+                    "focus": null,
+                    "hide": null,
+                    "marks": [
+                      {"type": "length", "at": ["A", "(0, 0)"], "text": "m", "color": "green"},
+                      {"type": "length", "at": ["(0, 0)", "B"], "text": "m", "color": "green"},
+                      {"type": "line", "at": ["(0, 0)", "P"], "text": null, "color": "purple"}
+                    ]
+                  },
+                  {
+                    "say": "Two sides and the right angle between them agree, so the triangles are the same and PA equals PB.",
+                    "formula": null,
+                    "focus": null,
+                    "hide": null,
+                    "marks": [
+                      {"type": "length", "at": ["P", "A"], "text": null, "color": "blue"},
+                      {"type": "length", "at": ["P", "B"], "text": null, "color": "blue"}
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "checks": [{"check": "tool_called", "tool": "show_explanation"}, {"check": "state_equals", "snapshot": "setup"}]
+        }
+      ]
+    },
+    {
+      "id": "EX-10",
+      "title": "A tangent and its radius",
+      "tags": ["explanations"],
+      "smoke": false,
+      "targets": "an explanation over the canvas that leaves it as it was",
+      "setup": {
+        "calls": [
+          {"tool": "create_circle", "args": {"center_x": 0, "center_y": 0, "radius": 3, "name": "O"}},
+          {"tool": "create_point", "args": {"x": 3, "y": 0, "name": "T"}},
+          {"tool": "create_segment", "args": {"x1": 3, "y1": -4, "x2": 3, "y2": 4}}
+        ]
+      },
+      "steps": [
+        {
+          "user": "Show me why the line through T is perpendicular to the radius OT.",
+          "reference": [
+            {
+              "tool": "show_explanation",
+              "args": {
+                "title": "Why the tangent is perpendicular to the radius",
+                "steps": [
+                  {
+                    "say": "The line touches the circle in T only.",
+                    "formula": null,
+                    "focus": ["O(3)", "T"],
+                    "hide": null,
+                    "marks": [{"type": "arrow", "at": ["T"], "text": "touches here", "color": "orange"}]
+                  },
+                  {
+                    "say": "Every other point of the line lies outside the circle, so it is farther from O than T.",
+                    "formula": null,
+                    "focus": ["O(3)"],
+                    "hide": null,
+                    "marks": [
+                      {"type": "length", "at": ["O", "T"], "text": null, "color": "green"},
+                      {"type": "length", "at": ["O", "(3, 2)"], "text": null, "color": "red"}
+                    ]
+                  },
+                  {
+                    "say": "The shortest way from a point to a line meets the line at a right angle, so OT does.",
+                    "formula": null,
+                    "focus": ["O(3)"],
+                    "hide": null,
+                    "marks": [
+                      {"type": "length", "at": ["O", "T"], "text": null, "color": "green"},
+                      {"type": "angle", "at": ["O", "T", "(3, 2)"], "text": null, "color": "red"}
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "checks": [{"check": "tool_called", "tool": "show_explanation"}, {"check": "state_equals", "snapshot": "setup"}]
+        }
+      ]
+    }
+  ]
+}
