@@ -23,6 +23,7 @@ from workspace.restore.curves import (
     restore_piecewise_function,
     restore_polar_function,
 )
+from workspace.restore.datasets import restore_dataset
 from workspace.restore.graphs import restore_directed_graph, restore_tree, restore_undirected_graph
 from workspace.restore.lines import reapply_segment_color, restore_angle, restore_segment, restore_vector
 from workspace.restore.plots import plot_restorer
@@ -44,6 +45,7 @@ RestoreFunction = Callable[["Canvas", SavedItem], None]
 # The saved lists and what restores one of their items, in the order they run: a drawable
 # comes after everything it is built on. A restore function raises when an item cannot come back.
 RESTORE_STEPS: Tuple[Tuple[str, RestoreFunction], ...] = (
+    ("Datasets", restore_dataset),
     # Parameters first: restoring a function or a defined point evaluates them.
     ("Parameters", restore_parameter),
     ("Points", restore_plain_point),
