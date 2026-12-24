@@ -223,14 +223,13 @@ class DatasetManager:
         """
         found = self.require_dataset(dataset)
         table = found.table
-        folded = [existing.casefold() for existing in table.headings]
         heading = clean_cell(column or "")
-        if heading.casefold() not in folded:
+        if heading not in table.headings:
             heading = unquoted(heading).strip()
-        is_new = heading.casefold() not in folded
+        is_new = heading not in table.headings
         computed = compute_column(table, str(expression or ""))
         edited = table.with_column(heading, computed.cells)
-        index = len(table.columns) if is_new else folded.index(heading.casefold())
+        index = len(table.columns) if is_new else table.headings.index(heading)
         answer: Dict[str, Any] = {
             "column": edited.columns[index].figures(edited.decimal),
             "expression": expression,
@@ -319,7 +318,7 @@ def _cell_changes(table: Table, changes: Sequence[Dict[str, Any]]) -> Dict[Tuple
         place = (DatasetManager._row(table, change.get("row")), column_index(change.get("column"), table.headings))
         if place in cells:
             raise ValueError(f"row {place[0] + 1} of '{table.headings[place[1]]}' is set twice")
-        cells[place] = _cell(change.get("value"), table)
+        cells[place] = _cell(change.get("value"), table, place[1])
     return cells
 
 
@@ -328,7 +327,7 @@ def _added_rows(table: Table, rows: Sequence[Sequence[Any]]) -> List[List[str]]:
     for row in rows:
         if not isinstance(row, (list, tuple)) or len(row) != width:
             raise ValueError(f"a new row needs {width} values, one for each of {listed(table.headings)}; null for none")
-    return [[_cell(value, table) for value in row] for row in rows]
+    return [[_cell(value, table, index) for index, value in enumerate(row)] for row in rows]
 
 
 def _renamed_columns(table: Table, renames: Sequence[Dict[str, Any]]) -> Dict[int, str]:
@@ -348,12 +347,13 @@ def _rows_after(cells: Dict[Tuple[int, int], str], dropped: Any, row_count: int,
     return [index for index, row in enumerate(kept) if row in changed] + [len(kept) + i for i in range(added)]
 
 
-def _cell(value: Any, table: Table) -> str:
+def _cell(value: Any, table: Table, column: int) -> str:
     """A value from a tool call as a cell: numbers with the table's decimal mark, null as an empty cell."""
     if value is None:
         return ""
     if isinstance(value, str) and table.decimal == COMMA and _POINT_DECIMAL.match(value.strip()):
-        value = value.strip().replace(".", COMMA)  # the model is shown, and writes, decimal points
+        if table.columns[column].numbers(COMMA) is not None:  # not in a column of times such as 9.30
+            value = value.strip().replace(".", COMMA)  # the model is shown, and writes, decimal points
     elif isinstance(value, (int, float)) and not isinstance(value, bool):
         value = given_number_text(value, table.decimal)
     cell: str = clean_cell(value)

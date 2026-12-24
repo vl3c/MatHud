@@ -9,11 +9,12 @@ from server.tool_search.scores import Scores
 
 _TOOLS = ("create_dataset", "read_dataset", "update_dataset", "compute_column")
 _DATASET_WORDS = frozenset({"dataset", "datasets", "csv", "spreadsheet"})
-_TABLE_RE = re.compile(r"\b(?:tables?|data\s*sets?|csv|spreadsheet|worksheet)\b")
+_TABLE_RE = re.compile(r"\b(?:tables?|tabular|data\s*sets?|csv|spreadsheet|worksheet)\b")
 _PLACE_RE = re.compile(
     r"\b(?:rows?|columns?|cells?|entry|entries)\b|\bfor\s+(?:each|every)\s+(?:person|student|patient|item|country)\b"
 )
-_DATA_RE = re.compile(r"\bdata\b")
+_OUTLIERS_RE = re.compile(r"\b(?:delet|remov|drop|exclud)\w*\s+(?:\w+\s+){0,2}outliers?\b")
+_DATA_RE = re.compile(rf"\bdata\b|{_OUTLIERS_RE.pattern}")
 # "column 3 of the matrix", "a truth table", "a table of values of f", "6 people in a row", "round the table"
 _OTHER_TABLE_RE = re.compile(
     r"\bmatri(?:x|ces)\b|\brref\b|\becheloned?\b|\b(?:row|column)\s+(?:space|reduc\w+|rank|vectors?|operations?)\b"
@@ -46,6 +47,11 @@ _MAKES_COLUMN_RE = re.compile(r"\b(?:add|new|create|make)\b[^.;]*\bcolumns?\b|\b
 _PICTURE_RE = re.compile(r"\b(?:plots?|histograms?|charts?|boxplots?|scatter\w*|graph|fit|regression|trend)\b")
 
 
+_KEEP_TABLE_RE = re.compile(
+    r"\b(?:store|save|keep|create)\s+(?:\w+\s+){0,2}(?:tabular|tables?|data\s*sets?)\b|\btable\b.*\b(?:keep|save|store)\b"
+)
+
+
 def boost_dataset_tools(query: SearchQuery, scores: Scores) -> None:
     """create_dataset, read_dataset, update_dataset and compute_column, where a table of data is meant.
 
@@ -64,15 +70,17 @@ def boost_dataset_tools(query: SearchQuery, scores: Scores) -> None:
     if _PICTURE_RE.search(lower) and not _EDIT_RE.search(lower):
         for name in _TOOLS:
             scores[name] *= 0.5
+    if _OUTLIERS_RE.search(lower):
+        scores["update_dataset"] += 9.0
     if _CONDITION_RE.search(lower):
         scores["read_dataset"] += 6.0
     if names_place:
         _boost_for_rows_and_columns(lower, scores)
     if names_table:
-        if _STORE_RE.search(lower) and not _PICTURE_RE.search(lower):
+        if (_STORE_RE.search(lower) or _KEEP_TABLE_RE.search(lower)) and not _PICTURE_RE.search(lower):
             scores["create_dataset"] += 7.0
         if _EDIT_RE.search(lower):
-            scores["update_dataset"] += 4.0
+            scores["update_dataset"] += 7.0
         if _READ_RE.search(lower):
             scores["read_dataset"] += 4.0
 

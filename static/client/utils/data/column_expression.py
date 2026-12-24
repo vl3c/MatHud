@@ -138,7 +138,7 @@ def _pattern(headings: Sequence[str]) -> "re.Pattern[str]":
     whole = []
     for heading in sorted(headings, key=len, reverse=True):
         start = r"(?<![\w.])" if heading[0].isdigit() else ""  # after a digit, as in 2k, a name begins
-        end = r"(?![\w.]*\w)" if heading[-1].isalnum() or heading[-1] == "_" else ""
+        end = r"(?![\w.]*\w)" if heading[-1].isalnum() or heading[-1] == "_" else r"(?!\w)"  # Qty* in Qty*2
         whole.append(start + re.escape(heading) + end)
     return re.compile(
         r"(?P<quoted>\"[^\"]*\"|'[^']*'|`[^`]*`)|(?P<heading>" + "|".join(whole) + rf")|{_NUMBER}|{_NAME.pattern}"

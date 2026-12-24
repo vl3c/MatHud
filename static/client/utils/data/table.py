@@ -215,8 +215,7 @@ class Table:
         for index, name in names.items():
             if not name:
                 raise ValueError("a column needs a name")
-            others = [c.heading for i, c in enumerate(columns) if i != index]
-            if name.casefold() in [other.casefold() for other in others]:
+            if name in [column.heading for i, column in enumerate(columns) if i != index]:
                 raise ValueError(f"two columns cannot both be called '{name}'")
         return Table(columns, self.decimal)
 
@@ -232,9 +231,8 @@ class Table:
         name = clean_cell(heading)
         if not name:
             raise ValueError("a column needs a name")
-        folded = [column.heading.casefold() for column in self.columns]
-        if name.casefold() in folded:
-            index = folded.index(name.casefold())
+        if name in self.headings:
+            index = self.headings.index(name)
             columns = list(self.columns)
             columns[index] = Column(columns[index].heading, cells)
             return Table(columns, self.decimal)
@@ -288,16 +286,16 @@ def clean_cell(text: Any) -> str:
 
 
 def unique_headings(headings: Sequence[str]) -> List[str]:
-    """The headings, with names for the empty ones and a number after repeated ones (case ignored)."""
-    given = {heading.casefold() for heading in headings if heading}
+    """The headings, with names for the empty ones and a number after repeated ones; t and T are two names."""
+    given = {heading for heading in headings if heading}
     used: set = set()
     names: List[str] = []
     for position, heading in enumerate(headings, start=1):
         base = heading or f"column_{position}"
         name, number = base, 2
-        while name.casefold() in used or (name != heading and name.casefold() in given):
+        while name in used or (name != heading and name in given):
             name, number = f"{base}_{number}", number + 1
-        used.add(name.casefold())
+        used.add(name)
         names.append(name)
     return names
 

@@ -157,8 +157,8 @@ def test_text_round_trip_keeps_empty_cells() -> None:
     assert Table.from_text(empty.to_text()).row_count == 0
 
 
-def test_headings_become_unique_regardless_of_case() -> None:
-    assert unique_headings(["a", "A", "", "a_2"]) == ["a", "A_3", "column_3", "a_2"]
+def test_headings_become_unique() -> None:
+    assert unique_headings(["a", "a", "A", "", "a_2"]) == ["a", "a_3", "A", "column_4", "a_2"]
 
 
 def test_an_edit_shares_the_columns_it_did_not_touch() -> None:
@@ -484,3 +484,19 @@ def test_conditions_in_brackets_and_years() -> None:
     assert rows_where(table, "(age > 18) and (sex = F)") == [0]
     assert rows_where(table, "(age < 18 and sex = F)") == [1]
     assert rows_where(table, "born >= 2005") == [1]
+
+
+def test_names_that_differ_in_case_are_two_columns() -> None:
+    table = read_table("t,T\n0,90\n5,70").table
+    assert table.headings == ["t", "T"]
+    assert _computed(table, "T - t") == [90, 65]
+    assert rows_where(table, "T > 80") == [0]
+    assert table.with_headings({0: "time"}).with_column("TIME", ["1", "2"]).headings == ["time", "T", "TIME"]
+
+
+def test_a_square_in_a_name_is_not_ignored() -> None:
+    table = table_of(["L", "T²"], [["0.5", "2"], ["1", "4"]])
+    with pytest.raises(ValueError, match="no column"):
+        compute_column(table, "L/T^2")
+    assert _computed(table, "L/T²") == [0.25, 0.25]
+    assert _computed(table_of(["Qty*"], [["3"]]), "Qty*2") == [6]

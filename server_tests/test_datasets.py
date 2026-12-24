@@ -115,7 +115,7 @@ def test_rows_and_columns_mean_the_table_before_the_call(canvas: Canvas) -> None
         {"set_cells": [{"row": 1, "column": "weigth", "value": 1}]},
         {"add_rows": [["Dee", "F", 160]]},
         {"delete_rows": [4]},
-        {"rename_columns": [{"column": "height", "new_name": "Weight"}]},
+        {"rename_columns": [{"column": "height", "new_name": "weight"}]},
         {"delete_columns": ["name", "sex", "height", "weight"]},
         {"delete_where": "sex = X"},
         {"new_name": "a b"},
@@ -157,7 +157,7 @@ def test_compute_column_adds_or_replaces(canvas: Canvas) -> None:
     assert result["first_values"][1] is None
     assert result["rows_left_empty"] == "1 where a column it uses has no value"
     assert not result["replaced"]
-    assert compute("heights", "BMI", "1")["replaced"]
+    assert compute("heights", "bmi", "1")["replaced"]
     assert _table(canvas).headings == ["name", "sex", "height", "weight", "bmi"]
 
 
@@ -370,3 +370,17 @@ def test_point_decimals_from_the_model_in_a_comma_table(canvas: Canvas) -> None:
 def test_a_row_longer_than_the_headings_is_pointed_out(canvas: Canvas) -> None:
     result = canvas.drawable_manager.dataset_manager.create_dataset("sales", "month,sales\nJan,1,234\nFeb,2")
     assert "1 more cells than it" in result["read_as"]
+
+
+def test_a_computed_column_never_replaces_one_with_another_case(canvas: Canvas) -> None:
+    manager = canvas.drawable_manager.dataset_manager
+    manager.create_dataset("squares", "a\n1\n2")
+    assert not manager.compute_column("squares", "A", "a^2")["replaced"]
+    assert _table(canvas, "squares").rows() == [["1", "1"], ["2", "4"]]
+
+
+def test_times_stay_as_given_in_a_comma_table(canvas: Canvas) -> None:
+    manager = canvas.drawable_manager.dataset_manager
+    manager.create_dataset("temp", "Data;Ora;Temp\n31.12;8.30;-1,5\n01.01;14.15;2,5")
+    manager.update_dataset("temp", add_rows=[["02.01", "9.30", 3.5]])
+    assert _table(canvas, "temp").rows(2) == [["02.01", "9.30", "3,5"]]

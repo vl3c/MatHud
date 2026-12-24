@@ -11,11 +11,12 @@ from __future__ import annotations
 from typing import List, Optional, Sequence
 
 _LISTED = 12
+_SIGNS = frozenset(" \u00a0\t_-–()[]{}/\\.,;:'\"%°^*+=<>|!?#&@~`$€£¥")
 
 
 def loose(name: str) -> str:
-    """A name reduced to its letters and digits, without case."""
-    return "".join([character for character in name.casefold() if character.isalnum()])
+    """A name without case, spaces and signs; x² is not x."""
+    return "".join([character for character in name.casefold() if character not in _SIGNS])
 
 
 def match_name(wanted: str, names: Sequence[str]) -> Optional[int]:
