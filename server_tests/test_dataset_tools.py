@@ -420,7 +420,7 @@ def test_equal_shares_name_the_values_that_came(canvas: Canvas, call: Callable[.
     expected = [{"category": face, "value": 10} for face in range(1, 7)]
     answer = call("chi_squared_test", test_type="goodness_of_fit", observed="count(loaded.face)", expected=expected)
     assert answer["statistic"] == pytest.approx(12)
-    assert "how_read" not in answer
+    assert "equal shares" not in answer.get("how_read", "")
 
 
 def test_a_table_that_holds_counts_already_is_noticed(canvas: Canvas, call: Callable[..., Any]) -> None:
@@ -446,3 +446,26 @@ def test_a_point_that_may_group_thousands_is_asked_about(canvas: Canvas, call: C
     with pytest.raises(ValueError, match="50000 or 50,000"):
         call("compute_descriptive_statistics", data="cities.people where people > 50.000")
     assert call("compute_descriptive_statistics", data="cities.people where people > 50000")["count"] == 3
+
+
+def test_a_grid_of_categories_with_a_column_of_counts_is_noticed(canvas: Canvas, call: Callable[..., Any]) -> None:
+    rows = [f"{a},{b},{c},{n}" for n, (a, b, c) in enumerate(((a, b, c) for a in "123" for b in "FM" for c in "yn"), 5)]
+    _add(canvas, "ship", "class,sex,survived,freq\n" + "\n".join(rows))
+    answer = call("chi_squared_test", test_type="independence", table="ship.class by ship.survived")
+    assert "holds the counts" in answer["how_read"]
+
+
+def test_errors_name_the_way_on(canvas: Canvas, call: Callable[..., Any]) -> None:
+    with pytest.raises(ValueError, match=r"count\(people.vote\).*people.row"):
+        call("plot_scatter", x_data="people.vote", y_data="people.weight")
+    call("plot_scatter", x_data="people.row", y_data="people.weight")
+    with pytest.raises(ValueError, match="for plot_bars"):
+        call("plot_histogram", data="count(people.vote)")
+    expected = [{"category": "a", "value": 0.5}]
+    with pytest.raises(ValueError, match="in the order of its rows"):
+        call("chi_squared_test", test_type="goodness_of_fit", observed="people.weight", expected=expected)
+
+
+def test_a_column_has_a_sum(call: Callable[..., Any]) -> None:
+    groups = call("compute_descriptive_statistics", data="people.weight", group_by="sex")["groups"]
+    assert (groups["F"]["sum"], groups["M"]["sum"]) == (227, 245)

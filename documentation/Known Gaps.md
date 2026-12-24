@@ -164,9 +164,11 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 
 - Dates are texts: they compare only when written 2024-05-31, and `compute_column` cannot use them.
 - Conditions on rows are joined with "and" only; computed columns are numbers and do not follow later edits. Plots and fits do not follow them either: the answer to the edit, the Data tab and the canvas text say which are out of date.
-- From a dataset, a logistic fit takes at most 400 rows, a sinusoidal one 200 and a custom one 1000 (their search takes seconds in the browser); bar charts take 100 bars and `group_by` 40 groups.
+- From a dataset, a logistic fit takes at most 400 rows, a sinusoidal one 200 and a custom one 1000 (their search takes up to ten seconds in the browser); bar charts take 100 bars and `group_by` 40 groups.
 - A column of numbers given to `chi_squared_test` as `observed` is taken as counts; how often each number comes needs `count(rolls.face)` (the answer says so).
 - `n/a` in a column of text is a category of its own (in `chi_squared_test`, `group_by` and counts); only empty cells are missing there. In a column of numbers it is a missing value.
+- A word in a column of numbers (`absent`) keeps `>` and `<` from being used on it, also when another condition leaves that row out; empty the cell first. A wrong item in a long list given as `data` is refused without its place.
+- Local tool search misses some questions about a table that name neither a tool nor its words ("list the students who failed", "count how many people chose each color", "did the treatment lower blood pressure compared to placebo").
 - A custom fit is still named as fitted to its data after a slider moved one of its constants.
 - When a column is deleted, plots made from it count as out of date.
 - A headerless table whose first row is all text under columns of text (Ann, F / Bob, M), and any headerless table with a word in its first row given to `create_dataset`, loses that row to the column names; the answer says that the first line gave the names.
