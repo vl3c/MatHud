@@ -1,0 +1,4839 @@
+{
+ "model": "anthropic/claude-haiku-5.5",
+ "commit": "64d1709e21f2a82d25c2f34e7142158a3e726d82",
+ "config": {
+  "mode": "live",
+  "provider": "openrouter",
+  "models": [
+   "anthropic/claude-haiku-5.5"
+  ],
+  "turn_max_requests": 8,
+  "max_requests": 240
+ },
+ "totals": {
+  "scenarios": 30,
+  "statuses": {
+   "pass": 30
+  },
+  "requests": 73,
+  "token_totals": {
+   "prompt_tokens": 269535,
+   "completion_tokens": 26493,
+   "cached_tokens": 0,
+   "reasoning_tokens": 10129
+  },
+  "show_explanation_calls": 12,
+  "show_explanation_refused": 2,
+  "truncated_results": 0,
+  "cost_usd_from_list_price": 0.0402
+ },
+ "scenarios": [
+  {
+   "id": "EX-01",
+   "status": "pass",
+   "classes": [],
+   "attempts": 1,
+   "infra_error": null,
+   "turns": [
+    {
+     "prompt": "Show me why the angle at C is 90 degrees.",
+     "failing_checks": [],
+     "outcome": "stop",
+     "requests": 3,
+     "wall_time_s": 7.226,
+     "metrics": {
+      "schema": 1,
+      "provider": "openrouter",
+      "model": "anthropic/claude-haiku-5.5",
+      "outcome": "stop",
+      "wall_time_s": 7.089,
+      "model_time_s": 6.926,
+      "time_to_first_token_s": 1.632,
+      "requests": 3,
+      "tool_calls": 2,
+      "tool_executions": 2,
+      "tool_errors": 0,
+      "tool_error_messages": [],
+      "output_tokens": 1321,
+      "output_tokens_estimated": false,
+      "output_tokens_per_s": 209.41,
+      "per_request": [
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141419.17,
+        "time_to_first_token_s": 1.632,
+        "total_latency_s": 1.797,
+        "prompt_tokens": 2247,
+        "completion_tokens": 160,
+        "cached_tokens": 0,
+        "reasoning_tokens": 76,
+        "total_tokens": 2407,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 160,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 89.04,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "user_message"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141421.008,
+        "time_to_first_token_s": 1.318,
+        "total_latency_s": 3.59,
+        "prompt_tokens": 3905,
+        "completion_tokens": 896,
+        "cached_tokens": 0,
+        "reasoning_tokens": 140,
+        "total_tokens": 4801,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 896,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 249.56,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "tool_results"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141424.705,
+        "time_to_first_token_s": 0.618,
+        "total_latency_s": 1.539,
+        "prompt_tokens": 5148,
+        "completion_tokens": 265,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 5413,
+        "tool_calls": 0,
+        "finish_reason": "stop",
+        "output_tokens": 265,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 287.71,
+        "tokens_per_s_source": "usage",
+        "request_kind": "tool_results"
+       }
+      ],
+      "prompt_tokens": 11300,
+      "completion_tokens": 1321,
+      "cached_tokens": 0,
+      "reasoning_tokens": 216,
+      "total_tokens": 12621,
+      "turn_id": 1,
+      "user_message": "Show me why the angle at C is 90 degrees."
+     },
+     "tool_calls": [
+      {
+       "function_name": "search_tools",
+       "arguments": {
+        "query": "step-by-step explanation on the canvas",
+        "max_results": 3
+       },
+       "result": {
+        "count": 3,
+        "query": "step-by-step explanation on the canvas",
+        "tools": [
+         "show_explanation",
+         "get_current_canvas_state",
+         "redo"
+        ]
+       },
+       "is_error": false,
+       "result_truncated": null
+      },
+      {
+       "function_name": "show_explanation",
+       "arguments": {
+        "title": "Why the angle at C is 90°",
+        "steps": [
+         {
+          "say": "O is the center of the circle, and A, B, C all lie on it, so OA, OB and OC are all radii of length 5.",
+          "formula": null,
+          "focus": [
+           "O",
+           "A",
+           "B",
+           "C",
+           "O(5)"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "length",
+            "at": [
+             "O",
+             "A"
+            ],
+            "text": "r",
+            "color": "green"
+           },
+           {
+            "type": "length",
+            "at": [
+             "O",
+             "B"
+            ],
+            "text": "r",
+            "color": "green"
+           },
+           {
+            "type": "length",
+            "at": [
+             "O",
+             "C"
+            ],
+            "text": "r",
+            "color": "green"
+           }
+          ]
+         },
+         {
+          "say": "Triangle OAC has OA = OC, so it is isosceles and its base angles at A and C are equal. Call them α.",
+          "formula": null,
+          "focus": [
+           "O",
+           "A",
+           "C"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "angle",
+            "at": [
+             "O",
+             "A",
+             "C"
+            ],
+            "text": "α",
+            "color": "orange"
+           },
+           {
+            "type": "angle",
+            "at": [
+             "A",
+             "C",
+             "O"
+            ],
+            "text": "α",
+            "color": "orange"
+           }
+          ]
+         },
+         {
+          "say": "Triangle OBC has OB = OC, so it is also isosceles. Its base angles at B and C are equal. Call them β.",
+          "formula": null,
+          "focus": [
+           "O",
+           "B",
+           "C"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "angle",
+            "at": [
+             "O",
+             "B",
+             "C"
+            ],
+            "text": "β",
+            "color": "purple"
+           },
+           {
+            "type": "angle",
+            "at": [
+             "B",
+             "C",
+             "O"
+            ],
+            "text": "β",
+            "color": "purple"
+           }
+          ]
+         },
+         {
+          "say": "The angles of triangle ABC sum to 180°, and the angles at A and B are α and β. So α + β + (α + β) = 180°, which gives α + β = 90°. The angle at C is α + β, so it equals 90°.",
+          "formula": "\\angle ACB = \\alpha + \\beta = 90^\\circ",
+          "focus": [
+           "A",
+           "B",
+           "C",
+           "ABC"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "angle",
+            "at": [
+             "A",
+             "C",
+             "B"
+            ],
+            "text": "90°",
+            "color": "red"
+           }
+          ]
+         }
+        ]
+       },
+       "result": "The explanation opens over the canvas with 4 steps. Measured in this drawing: step 1: length O, A = 5; step 1: length O, B = 5; step 1: length O, C = 5; step 2: angle O, A, C ≈ 63.43°; step 2: angle A, C, O ≈ 63.43°; step 3: angle O, B, C ≈ 26.57°; step 3: angle B, C, O ≈ 26.57°; step 4: angle A, C, B = 90°. The user reads the steps there: answer in one short sentence, without repeating them, and say so if a measured value contradicts a step.",
+       "is_error": false,
+       "result_truncated": null
+      }
+     ],
+     "final_text": "The explanation is now walked through on the canvas in four steps:\n\n1. O is the center of the circle, and A, B and C all lie on it, so OA, OB and OC are all radii of length 5.\n2. Triangle OAC is isosceles (OA = OC), so its base angles at A and C are equal. Call them α.\n3. Triangle OBC is isosceles (OB = OC), so its base angles at B and C are equal. Call them β.\n4. The angles of triangle ABC sum to 180°, and they are α + β + (α + β) = 180°, so α + β = 90°. The angle at C is α + β, so it is 90°.\n\nThe measured values match the steps: angle OAC and angle OCA are about 63.43°, angle OBC and angle OCB are about 26.57°, and angle ACB is 90°.",
+     "assistant_texts": [
+      "The explanation is now walked through on the canvas in four steps:\n\n1. O is the center of the circle, and A, B and C all lie on it, so OA, OB and OC are all radii of length 5.\n2. Triangle OAC is isosceles (OA = OC), so its base angles at A and C are equal. Call them α.\n3. Triangle OBC is isosceles (OB = OC), so its base angles at B and C are equal. Call them β.\n4. The angles of triangle ABC sum to 180°, and they are α + β + (α + β) = 180°, so α + β = 90°. The angle at C is α + β, so it is 90°.\n\nThe measured values match the steps: angle OAC and angle OCA are about 63.43°, angle OBC and angle OCB are about 26.57°, and angle ACB is 90°."
+     ]
+    }
+   ],
+   "other_failing_checks": []
+  },
+  {
+   "id": "EX-02",
+   "status": "pass",
+   "classes": [],
+   "attempts": 1,
+   "infra_error": null,
+   "turns": [
+    {
+     "prompt": "Walk me through why the angles of triangle ABC add up to 180 degrees.",
+     "failing_checks": [],
+     "outcome": "stop",
+     "requests": 3,
+     "wall_time_s": 12.192,
+     "metrics": {
+      "schema": 1,
+      "provider": "openrouter",
+      "model": "anthropic/claude-haiku-5.5",
+      "outcome": "stop",
+      "wall_time_s": 12.036,
+      "model_time_s": 11.29,
+      "time_to_first_token_s": 0.868,
+      "requests": 3,
+      "tool_calls": 2,
+      "tool_executions": 2,
+      "tool_errors": 0,
+      "tool_error_messages": [],
+      "output_tokens": 2184,
+      "output_tokens_estimated": false,
+      "output_tokens_per_s": 193.44,
+      "per_request": [
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141426.634,
+        "time_to_first_token_s": 0.868,
+        "total_latency_s": 1.07,
+        "prompt_tokens": 2211,
+        "completion_tokens": 150,
+        "cached_tokens": 0,
+        "reasoning_tokens": 66,
+        "total_tokens": 2361,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 150,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 140.22,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "user_message"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141427.731,
+        "time_to_first_token_s": 5.935,
+        "total_latency_s": 8.707,
+        "prompt_tokens": 3869,
+        "completion_tokens": 1822,
+        "cached_tokens": 0,
+        "reasoning_tokens": 973,
+        "total_tokens": 5691,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 1822,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 209.25,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "tool_results"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141437.148,
+        "time_to_first_token_s": 0.92,
+        "total_latency_s": 1.513,
+        "prompt_tokens": 5997,
+        "completion_tokens": 212,
+        "cached_tokens": 0,
+        "reasoning_tokens": 72,
+        "total_tokens": 6209,
+        "tool_calls": 0,
+        "finish_reason": "stop",
+        "output_tokens": 212,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 140.1,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "tool_results"
+       }
+      ],
+      "prompt_tokens": 12077,
+      "completion_tokens": 2184,
+      "cached_tokens": 0,
+      "reasoning_tokens": 1111,
+      "total_tokens": 14261,
+      "turn_id": 2,
+      "user_message": "Walk me through why the angles of triangle ABC add up to 180 degrees."
+     },
+     "tool_calls": [
+      {
+       "function_name": "search_tools",
+       "arguments": {
+        "query": "step-by-step explanation on the canvas",
+        "max_results": 3
+       },
+       "result": {
+        "count": 3,
+        "query": "step-by-step explanation on the canvas",
+        "tools": [
+         "show_explanation",
+         "get_current_canvas_state",
+         "redo"
+        ]
+       },
+       "is_error": false,
+       "result_truncated": null
+      },
+      {
+       "function_name": "show_explanation",
+       "arguments": {
+        "title": "Why the angles of triangle ABC sum to 180°",
+        "steps": [
+         {
+          "say": "Triangle ABC has three interior angles, at A, B and C. Our goal is to show they add up to a straight angle.",
+          "formula": null,
+          "focus": [
+           "ABC"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "angle",
+            "at": [
+             "B",
+             "A",
+             "C"
+            ],
+            "text": "α",
+            "color": "orange"
+           },
+           {
+            "type": "angle",
+            "at": [
+             "A",
+             "B",
+             "C"
+            ],
+            "text": "β",
+            "color": "green"
+           },
+           {
+            "type": "angle",
+            "at": [
+             "A",
+             "C",
+             "B"
+            ],
+            "text": "γ",
+            "color": "purple"
+           }
+          ]
+         },
+         {
+          "say": "Through C draw a line parallel to AB. It is a dashed helper line, so it does not change the triangle.",
+          "formula": null,
+          "focus": [
+           "A",
+           "B",
+           "C"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "line",
+            "at": [
+             "(-2, 4)",
+             "(8, 4)"
+            ],
+            "text": null,
+            "color": "grey"
+           }
+          ]
+         },
+         {
+          "say": "The transversal AC crosses the two parallel lines, so the alternate interior angles are equal: the angle at A equals the angle between CA and the left part of the parallel line.",
+          "formula": "\\angle A = \\angle(\\text{left ray}, C, A)",
+          "focus": [
+           "A",
+           "C"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "angle",
+            "at": [
+             "(-2, 4)",
+             "C",
+             "A"
+            ],
+            "text": "α",
+            "color": "orange"
+           }
+          ]
+         },
+         {
+          "say": "Similarly, the transversal BC gives the angle at B equal to the angle between CB and the right part of the parallel line.",
+          "formula": "\\angle B = \\angle(\\text{right ray}, C, B)",
+          "focus": [
+           "B",
+           "C"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "angle",
+            "at": [
+             "(8, 4)",
+             "C",
+             "B"
+            ],
+            "text": "β",
+            "color": "green"
+           }
+          ]
+         },
+         {
+          "say": "The three angles at C fill the straight angle on the line, so α + γ + β = 180°. Hence the interior angles of triangle ABC sum to 180°.",
+          "formula": "\\alpha + \\gamma + \\beta = 180^\\circ",
+          "focus": [
+           "ABC"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "angle",
+            "at": [
+             "(-2, 4)",
+             "C",
+             "(8, 4)"
+            ],
+            "text": "180°",
+            "color": "blue"
+           }
+          ]
+         }
+        ]
+       },
+       "result": "The explanation opens over the canvas with 5 steps. Measured in this drawing: step 1: angle B, A, C ≈ 63.43°; step 1: angle A, B, C = 45°; step 1: angle A, C, B ≈ 71.57°; step 3: angle (-2, 4), C, A ≈ 63.43°; step 4: angle (8, 4), C, B = 45°; step 5: angle (-2, 4), C, (8, 4) = 180°. The user reads the steps there: answer in one short sentence, without repeating them, and say so if a measured value contradicts a step.",
+       "is_error": false,
+       "result_truncated": null
+      }
+     ],
+     "final_text": "I walked through the proof on the canvas. The key idea is to draw a line through C parallel to AB. The angle at A equals the angle between CA and the left part of that line, and the angle at B equals the angle between CB and the right part. Those three angles at C fill a straight angle, so they sum to 180°.\n\nThe measured angles in this drawing are about 63.43° at A, 45° at B and 71.57° at C, which add to 180°.",
+     "assistant_texts": [
+      "I walked through the proof on the canvas. The key idea is to draw a line through C parallel to AB. The angle at A equals the angle between CA and the left part of that line, and the angle at B equals the angle between CB and the right part. Those three angles at C fill a straight angle, so they sum to 180°.\n\nThe measured angles in this drawing are about 63.43° at A, 45° at B and 71.57° at C, which add to 180°."
+     ]
+    }
+   ],
+   "other_failing_checks": []
+  },
+  {
+   "id": "EX-03",
+   "status": "pass",
+   "classes": [],
+   "attempts": 1,
+   "infra_error": null,
+   "turns": [
+    {
+     "prompt": "Show me on the canvas why the slope of the tangent at x = 1 is 2.",
+     "failing_checks": [],
+     "outcome": "stop",
+     "requests": 3,
+     "wall_time_s": 10.607,
+     "metrics": {
+      "schema": 1,
+      "provider": "openrouter",
+      "model": "anthropic/claude-haiku-5.5",
+      "outcome": "stop",
+      "wall_time_s": 10.435,
+      "model_time_s": 7.405,
+      "time_to_first_token_s": 0.987,
+      "requests": 3,
+      "tool_calls": 2,
+      "tool_executions": 2,
+      "tool_errors": 0,
+      "tool_error_messages": [],
+      "output_tokens": 1484,
+      "output_tokens_estimated": false,
+      "output_tokens_per_s": 218.37,
+      "per_request": [
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141439.764,
+        "time_to_first_token_s": 0.987,
+        "total_latency_s": 1.193,
+        "prompt_tokens": 2162,
+        "completion_tokens": 153,
+        "cached_tokens": 0,
+        "reasoning_tokens": 69,
+        "total_tokens": 2315,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 153,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 128.29,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "user_message"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141440.983,
+        "time_to_first_token_s": 2.524,
+        "total_latency_s": 4.836,
+        "prompt_tokens": 3820,
+        "completion_tokens": 1133,
+        "cached_tokens": 0,
+        "reasoning_tokens": 392,
+        "total_tokens": 4953,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 1133,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 234.28,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "tool_results"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141448.814,
+        "time_to_first_token_s": 0.609,
+        "total_latency_s": 1.376,
+        "prompt_tokens": 5069,
+        "completion_tokens": 198,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 5267,
+        "tool_calls": 0,
+        "finish_reason": "stop",
+        "output_tokens": 198,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 258.07,
+        "tokens_per_s_source": "usage",
+        "request_kind": "tool_results"
+       }
+      ],
+      "prompt_tokens": 11051,
+      "completion_tokens": 1484,
+      "cached_tokens": 0,
+      "reasoning_tokens": 461,
+      "total_tokens": 12535,
+      "turn_id": 3,
+      "user_message": "Show me on the canvas why the slope of the tangent at x = 1 is 2."
+     },
+     "tool_calls": [
+      {
+       "function_name": "search_tools",
+       "arguments": {
+        "query": "step-by-step explanation on the canvas",
+        "max_results": 3
+       },
+       "result": {
+        "count": 3,
+        "query": "step-by-step explanation on the canvas",
+        "tools": [
+         "show_explanation",
+         "get_current_canvas_state",
+         "redo"
+        ]
+       },
+       "is_error": false,
+       "result_truncated": null
+      },
+      {
+       "function_name": "show_explanation",
+       "arguments": {
+        "title": "Why the slope of the tangent at x = 1 is 2",
+        "steps": [
+         {
+          "say": "The curve is f(x) = x^2. At x = 1 the point on the graph is (1, 1), and the tangent line touches the curve there.",
+          "formula": "f(1) = 1^2 = 1",
+          "focus": [
+           "f"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "highlight",
+            "at": [
+             "f"
+            ],
+            "text": null,
+            "color": "blue"
+           },
+           {
+            "type": "arrow",
+            "at": [
+             "(1, 1)"
+            ],
+            "text": "(1, 1)",
+            "color": "orange"
+           }
+          ]
+         },
+         {
+          "say": "Take a nearby point at x = 1 + h on the curve. The slope of the secant line through (1, 1) and (1 + h, (1 + h)^2) is a difference quotient.",
+          "formula": "\\frac{(1+h)^2 - 1}{h} = \\frac{2h + h^2}{h} = 2 + h",
+          "focus": [
+           "f"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "line",
+            "at": [
+             "(1, 1)",
+             "(2, 4)"
+            ],
+            "text": null,
+            "color": "grey"
+           }
+          ]
+         },
+         {
+          "say": "As h gets closer to 0, the secant slope 2 + h approaches 2. The tangent is the limiting position of these secants, so its slope is 2.",
+          "formula": "\\lim_{h \\to 0} (2 + h) = 2",
+          "focus": [
+           "f",
+           "AB"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "highlight",
+            "at": [
+             "AB"
+            ],
+            "text": "tangent",
+            "color": "green"
+           }
+          ]
+         },
+         {
+          "say": "Check on the tangent segment AB: the rise from A to B divided by the run gives the same slope, 2.",
+          "formula": "m = \\frac{\\Delta y}{\\Delta x} = \\frac{2.7889 - (-0.7889)}{1.8944 - 0.1056} = 2",
+          "focus": [
+           "AB",
+           "A",
+           "B"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "length",
+            "at": [
+             "A",
+             "B"
+            ],
+            "text": "AB",
+            "color": "green"
+           }
+          ]
+         }
+        ]
+       },
+       "result": "The explanation opens over the canvas with 4 steps. Measured in this drawing: step 4: length A, B = 4. The user reads the steps there: answer in one short sentence, without repeating them, and say so if a measured value contradicts a step.",
+       "is_error": false,
+       "result_truncated": null
+      }
+     ],
+     "final_text": "The walkthrough is now showing on the canvas in four steps:\n\n1. f(x) = x² passes through (1, 1) at x = 1, where the tangent touches the curve.\n2. A nearby point at x = 1 + h gives a secant slope of ((1+h)² − 1)/h = 2 + h.\n3. As h approaches 0, that slope approaches 2, so the tangent slope is 2.\n4. On the tangent segment AB, the rise over the run is (2.7889 − (−0.7889)) / (1.8944 − 0.1056) = 2, which matches. The segment length is 4.",
+     "assistant_texts": [
+      "The walkthrough is now showing on the canvas in four steps:\n\n1. f(x) = x² passes through (1, 1) at x = 1, where the tangent touches the curve.\n2. A nearby point at x = 1 + h gives a secant slope of ((1+h)² − 1)/h = 2 + h.\n3. As h approaches 0, that slope approaches 2, so the tangent slope is 2.\n4. On the tangent segment AB, the rise over the run is (2.7889 − (−0.7889)) / (1.8944 − 0.1056) = 2, which matches. The segment length is 4."
+     ]
+    }
+   ],
+   "other_failing_checks": []
+  },
+  {
+   "id": "EX-04",
+   "status": "pass",
+   "classes": [],
+   "attempts": 1,
+   "infra_error": null,
+   "turns": [
+    {
+     "prompt": "Show me why this function has exactly two roots.",
+     "failing_checks": [],
+     "outcome": "stop",
+     "requests": 4,
+     "wall_time_s": 10.995,
+     "metrics": {
+      "schema": 1,
+      "provider": "openrouter",
+      "model": "anthropic/claude-haiku-5.5",
+      "outcome": "stop",
+      "wall_time_s": 10.824,
+      "model_time_s": 9.187,
+      "time_to_first_token_s": 0.824,
+      "requests": 4,
+      "tool_calls": 3,
+      "tool_executions": 3,
+      "tool_errors": 1,
+      "tool_error_messages": [
+       "show_explanation: Error: the explanation was not opened: step 3, mark 1 (highlight): '(2, 0)' is not on the canvas; step 3, mark 2 (highlight): '(-2, 0)' is not on the canvas; on the canvas are f. Correct all of it in ..."
+      ],
+      "output_tokens": 1960,
+      "output_tokens_estimated": false,
+      "output_tokens_per_s": 231.16,
+      "per_request": [
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141450.511,
+        "time_to_first_token_s": 0.824,
+        "total_latency_s": 1.006,
+        "prompt_tokens": 2082,
+        "completion_tokens": 139,
+        "cached_tokens": 0,
+        "reasoning_tokens": 55,
+        "total_tokens": 2221,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 139,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 138.15,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "user_message"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141451.534,
+        "time_to_first_token_s": 2.329,
+        "total_latency_s": 4.251,
+        "prompt_tokens": 3740,
+        "completion_tokens": 978,
+        "cached_tokens": 0,
+        "reasoning_tokens": 369,
+        "total_tokens": 4718,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 978,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 230.05,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "tool_results"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141455.8,
+        "time_to_first_token_s": 0.948,
+        "total_latency_s": 2.64,
+        "prompt_tokens": 4851,
+        "completion_tokens": 713,
+        "cached_tokens": 0,
+        "reasoning_tokens": 87,
+        "total_tokens": 5564,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 713,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 270.04,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "tool_results"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141460.037,
+        "time_to_first_token_s": 0.709,
+        "total_latency_s": 1.29,
+        "prompt_tokens": 5662,
+        "completion_tokens": 130,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 5792,
+        "tool_calls": 0,
+        "finish_reason": "stop",
+        "output_tokens": 130,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 223.71,
+        "tokens_per_s_source": "usage",
+        "request_kind": "tool_results"
+       }
+      ],
+      "prompt_tokens": 16335,
+      "completion_tokens": 1960,
+      "cached_tokens": 0,
+      "reasoning_tokens": 511,
+      "total_tokens": 18295,
+      "turn_id": 4,
+      "user_message": "Show me why this function has exactly two roots."
+     },
+     "tool_calls": [
+      {
+       "function_name": "search_tools",
+       "arguments": {
+        "query": "step-by-step explanation on the canvas",
+        "max_results": 3
+       },
+       "result": {
+        "count": 3,
+        "query": "step-by-step explanation on the canvas",
+        "tools": [
+         "show_explanation",
+         "get_current_canvas_state",
+         "redo"
+        ]
+       },
+       "is_error": false,
+       "result_truncated": null
+      },
+      {
+       "function_name": "show_explanation",
+       "arguments": {
+        "title": "Why f(x) = x^2 - 4 has exactly two roots",
+        "steps": [
+         {
+          "say": "A root is an x-value where f(x) = 0, so we solve x^2 - 4 = 0.",
+          "formula": "x^2-4=0",
+          "focus": [
+           "f"
+          ],
+          "hide": null,
+          "marks": null
+         },
+         {
+          "say": "Factoring the difference of squares gives (x - 2)(x + 2) = 0, so the product is zero only when one factor is zero.",
+          "formula": "(x-2)(x+2)=0",
+          "focus": [
+           "f"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "label",
+            "at": [
+             "(2, 0)"
+            ],
+            "text": "x = 2",
+            "color": "green"
+           },
+           {
+            "type": "label",
+            "at": [
+             "(-2, 0)"
+            ],
+            "text": "x = -2",
+            "color": "green"
+           }
+          ]
+         },
+         {
+          "say": "Each of x - 2 = 0 and x + 2 = 0 has exactly one solution, so there are at most two roots.",
+          "formula": "x=2 \\quad \\text{or} \\quad x=-2",
+          "focus": [
+           "f"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "highlight",
+            "at": [
+             "(2, 0)"
+            ],
+            "text": null,
+            "color": "green"
+           },
+           {
+            "type": "highlight",
+            "at": [
+             "(-2, 0)"
+            ],
+            "text": null,
+            "color": "green"
+           }
+          ]
+         },
+         {
+          "say": "The parabola opens upward with its lowest point at (0, -4), below the x-axis, so it crosses the axis exactly twice.",
+          "formula": null,
+          "focus": [
+           "f"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "label",
+            "at": [
+             "(0, -4)"
+            ],
+            "text": "vertex",
+            "color": "orange"
+           }
+          ]
+         }
+        ]
+       },
+       "result": "Error: the explanation was not opened: step 3, mark 1 (highlight): '(2, 0)' is not on the canvas; step 3, mark 2 (highlight): '(-2, 0)' is not on the canvas; on the canvas are f. Correct all of it in one new call.",
+       "is_error": true,
+       "result_truncated": null
+      },
+      {
+       "function_name": "show_explanation",
+       "arguments": {
+        "title": "Why f(x) = x^2 - 4 has exactly two roots",
+        "steps": [
+         {
+          "say": "A root is an x-value where f(x) = 0, so we solve x^2 - 4 = 0.",
+          "formula": "x^2-4=0",
+          "focus": [
+           "f"
+          ],
+          "hide": null,
+          "marks": null
+         },
+         {
+          "say": "Factoring the difference of squares gives (x - 2)(x + 2) = 0, so the product is zero only when one factor is zero.",
+          "formula": "(x-2)(x+2)=0",
+          "focus": [
+           "f"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "label",
+            "at": [
+             "(2, 0)"
+            ],
+            "text": "x = 2",
+            "color": "green"
+           },
+           {
+            "type": "label",
+            "at": [
+             "(-2, 0)"
+            ],
+            "text": "x = -2",
+            "color": "green"
+           }
+          ]
+         },
+         {
+          "say": "Each of x - 2 = 0 and x + 2 = 0 has exactly one solution, so there are at most two roots.",
+          "formula": "x=2 \\quad \\text{or} \\quad x=-2",
+          "focus": [
+           "f"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "arrow",
+            "at": [
+             "(2, 1)",
+             "(2, 0)"
+            ],
+            "text": null,
+            "color": "green"
+           },
+           {
+            "type": "arrow",
+            "at": [
+             "(-2, 1)",
+             "(-2, 0)"
+            ],
+            "text": null,
+            "color": "green"
+           }
+          ]
+         },
+         {
+          "say": "The parabola opens upward with its lowest point at (0, -4), below the x-axis, so it crosses the axis exactly twice.",
+          "formula": null,
+          "focus": [
+           "f"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "label",
+            "at": [
+             "(0, -4)"
+            ],
+            "text": "vertex",
+            "color": "orange"
+           }
+          ]
+         }
+        ]
+       },
+       "result": "The explanation opens over the canvas with 4 steps. The user reads the steps there: answer in one short sentence, without repeating them, and say so if a measured value contradicts a step.",
+       "is_error": false,
+       "result_truncated": null
+      }
+     ],
+     "final_text": "The walkthrough is now open over the canvas. It shows that f(x) = x² − 4 factors as (x − 2)(x + 2), so its roots are x = 2 and x = −2. Each linear factor gives exactly one solution, so there are exactly two roots. The last step marks the vertex at (0, −4), below the x-axis, where the upward-opening parabola crosses the axis twice.",
+     "assistant_texts": [
+      "The walkthrough is now open over the canvas. It shows that f(x) = x² − 4 factors as (x − 2)(x + 2), so its roots are x = 2 and x = −2. Each linear factor gives exactly one solution, so there are exactly two roots. The last step marks the vertex at (0, −4), below the x-axis, where the upward-opening parabola crosses the axis twice."
+     ]
+    }
+   ],
+   "other_failing_checks": []
+  },
+  {
+   "id": "EX-05",
+   "status": "pass",
+   "classes": [],
+   "attempts": 1,
+   "infra_error": null,
+   "turns": [
+    {
+     "prompt": "Explain on the canvas why the shaded area is 9.",
+     "failing_checks": [],
+     "outcome": "stop",
+     "requests": 4,
+     "wall_time_s": 7.914,
+     "metrics": {
+      "schema": 1,
+      "provider": "openrouter",
+      "model": "anthropic/claude-haiku-5.5",
+      "outcome": "stop",
+      "wall_time_s": 7.716,
+      "model_time_s": 7.561,
+      "time_to_first_token_s": 0.737,
+      "requests": 4,
+      "tool_calls": 3,
+      "tool_executions": 3,
+      "tool_errors": 1,
+      "tool_error_messages": [
+       "show_explanation: Error: the explanation was not opened: step 1: 'x_axis' is not on the canvas; on the canvas are f, area_between_f_and_x_axis. Correct all of it in one new call."
+      ],
+      "output_tokens": 1536,
+      "output_tokens_estimated": false,
+      "output_tokens_per_s": 242.23,
+      "per_request": [
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141461.819,
+        "time_to_first_token_s": 0.737,
+        "total_latency_s": 1.148,
+        "prompt_tokens": 2140,
+        "completion_tokens": 141,
+        "cached_tokens": 0,
+        "reasoning_tokens": 57,
+        "total_tokens": 2281,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 141,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 122.82,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "user_message"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141462.988,
+        "time_to_first_token_s": 1.476,
+        "total_latency_s": 3.322,
+        "prompt_tokens": 3798,
+        "completion_tokens": 773,
+        "cached_tokens": 0,
+        "reasoning_tokens": 200,
+        "total_tokens": 4571,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 773,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 232.71,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "tool_results"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141466.322,
+        "time_to_first_token_s": 0.611,
+        "total_latency_s": 1.994,
+        "prompt_tokens": 4675,
+        "completion_tokens": 529,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 5204,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 529,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 382.57,
+        "tokens_per_s_source": "usage",
+        "request_kind": "tool_results"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141468.431,
+        "time_to_first_token_s": 0.609,
+        "total_latency_s": 1.097,
+        "prompt_tokens": 5302,
+        "completion_tokens": 93,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 5395,
+        "tool_calls": 0,
+        "finish_reason": "stop",
+        "output_tokens": 93,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 190.3,
+        "tokens_per_s_source": "usage",
+        "request_kind": "tool_results"
+       }
+      ],
+      "prompt_tokens": 15915,
+      "completion_tokens": 1536,
+      "cached_tokens": 0,
+      "reasoning_tokens": 257,
+      "total_tokens": 17451,
+      "turn_id": 5,
+      "user_message": "Explain on the canvas why the shaded area is 9."
+     },
+     "tool_calls": [
+      {
+       "function_name": "search_tools",
+       "arguments": {
+        "query": "step-by-step explanation on the canvas",
+        "max_results": 3
+       },
+       "result": {
+        "count": 3,
+        "query": "step-by-step explanation on the canvas",
+        "tools": [
+         "show_explanation",
+         "get_current_canvas_state",
+         "redo"
+        ]
+       },
+       "is_error": false,
+       "result_truncated": null
+      },
+      {
+       "function_name": "show_explanation",
+       "arguments": {
+        "title": "Why the shaded area between x = 0 and x = 3 is 9",
+        "steps": [
+         {
+          "say": "The shaded region lies between the curve f(x) = x^2, the x-axis, and the vertical lines x = 0 and x = 3.",
+          "formula": null,
+          "focus": [
+           "f",
+           "area_between_f_and_x_axis",
+           "x_axis"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "highlight",
+            "at": [
+             "area_between_f_and_x_axis"
+            ],
+            "text": "",
+            "color": "orange"
+           }
+          ]
+         },
+         {
+          "say": "The area under y = x^2 is found by integration. An antiderivative of x^2 is x^3/3.",
+          "formula": "\\int_0^3 x^2\\,dx = \\left[\\frac{x^3}{3}\\right]_0^3",
+          "focus": [
+           "f"
+          ],
+          "hide": null,
+          "marks": null
+         },
+         {
+          "say": "Evaluate the antiderivative at the upper limit x = 3 and subtract its value at the lower limit x = 0.",
+          "formula": "\\frac{3^3}{3} - \\frac{0^3}{3} = 9 - 0",
+          "focus": [
+           "area_between_f_and_x_axis"
+          ],
+          "hide": null,
+          "marks": null
+         },
+         {
+          "say": "The shaded area is therefore 9 square units.",
+          "formula": "\\int_0^3 x^2\\,dx = 9",
+          "focus": [
+           "area_between_f_and_x_axis"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "label",
+            "at": [
+             1.5,
+             4
+            ],
+            "text": "Area = 9",
+            "color": "orange"
+           }
+          ]
+         }
+        ]
+       },
+       "result": "Error: the explanation was not opened: step 1: 'x_axis' is not on the canvas; on the canvas are f, area_between_f_and_x_axis. Correct all of it in one new call.",
+       "is_error": true,
+       "result_truncated": null
+      },
+      {
+       "function_name": "show_explanation",
+       "arguments": {
+        "title": "Why the shaded area between x = 0 and x = 3 is 9",
+        "steps": [
+         {
+          "say": "The shaded region lies between the curve f(x) = x^2, the x-axis, and the vertical lines x = 0 and x = 3.",
+          "formula": null,
+          "focus": [
+           "f",
+           "area_between_f_and_x_axis"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "highlight",
+            "at": [
+             "area_between_f_and_x_axis"
+            ],
+            "text": null,
+            "color": "orange"
+           }
+          ]
+         },
+         {
+          "say": "The area under y = x^2 is found by integration. An antiderivative of x^2 is x^3/3.",
+          "formula": "\\int_0^3 x^2\\,dx = \\left[\\frac{x^3}{3}\\right]_0^3",
+          "focus": [
+           "f"
+          ],
+          "hide": null,
+          "marks": null
+         },
+         {
+          "say": "Evaluate the antiderivative at the upper limit x = 3 and subtract its value at the lower limit x = 0.",
+          "formula": "\\frac{3^3}{3} - \\frac{0^3}{3} = 9 - 0",
+          "focus": [
+           "area_between_f_and_x_axis"
+          ],
+          "hide": null,
+          "marks": null
+         },
+         {
+          "say": "The shaded area is therefore 9 square units.",
+          "formula": "\\int_0^3 x^2\\,dx = 9",
+          "focus": [
+           "area_between_f_and_x_axis"
+          ],
+          "hide": null,
+          "marks": null
+         }
+        ]
+       },
+       "result": "The explanation opens over the canvas with 4 steps. The user reads the steps there: answer in one short sentence, without repeating them, and say so if a measured value contradicts a step.",
+       "is_error": false,
+       "result_truncated": null
+      }
+     ],
+     "final_text": "The explanation is now open over the canvas with four steps. It shows that the shaded region under f(x) = x² from x = 0 to x = 3 has area ∫₀³ x² dx = [x³/3] from 0 to 3 = 27/3 − 0 = 9 square units.",
+     "assistant_texts": [
+      "The explanation is now open over the canvas with four steps. It shows that the shaded region under f(x) = x² from x = 0 to x = 3 has area ∫₀³ x² dx = [x³/3] from 0 to 3 = 27/3 − 0 = 9 square units."
+     ]
+    }
+   ],
+   "other_failing_checks": []
+  },
+  {
+   "id": "EX-06",
+   "status": "pass",
+   "classes": [],
+   "attempts": 1,
+   "infra_error": null,
+   "turns": [
+    {
+     "prompt": "Show me step by step why this line fits the points well.",
+     "failing_checks": [],
+     "outcome": "stop",
+     "requests": 3,
+     "wall_time_s": 9.32,
+     "metrics": {
+      "schema": 1,
+      "provider": "openrouter",
+      "model": "anthropic/claude-haiku-5.5",
+      "outcome": "stop",
+      "wall_time_s": 9.291,
+      "model_time_s": 7.861,
+      "time_to_first_token_s": 0.849,
+      "requests": 3,
+      "tool_calls": 2,
+      "tool_executions": 2,
+      "tool_errors": 0,
+      "tool_error_messages": [],
+      "output_tokens": 1350,
+      "output_tokens_estimated": false,
+      "output_tokens_per_s": 185.22,
+      "per_request": [
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141470.19,
+        "time_to_first_token_s": 0.849,
+        "total_latency_s": 1.025,
+        "prompt_tokens": 2158,
+        "completion_tokens": 144,
+        "cached_tokens": 0,
+        "reasoning_tokens": 60,
+        "total_tokens": 2302,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 144,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 140.43,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "user_message"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141472.319,
+        "time_to_first_token_s": 2.622,
+        "total_latency_s": 5.257,
+        "prompt_tokens": 3816,
+        "completion_tokens": 999,
+        "cached_tokens": 0,
+        "reasoning_tokens": 324,
+        "total_tokens": 4815,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 999,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 190.05,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "tool_results"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141477.892,
+        "time_to_first_token_s": 0.573,
+        "total_latency_s": 1.579,
+        "prompt_tokens": 4912,
+        "completion_tokens": 207,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 5119,
+        "tool_calls": 0,
+        "finish_reason": "stop",
+        "output_tokens": 207,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 205.6,
+        "tokens_per_s_source": "usage",
+        "request_kind": "tool_results"
+       }
+      ],
+      "prompt_tokens": 10886,
+      "completion_tokens": 1350,
+      "cached_tokens": 0,
+      "reasoning_tokens": 384,
+      "total_tokens": 12236,
+      "turn_id": 6,
+      "user_message": "Show me step by step why this line fits the points well."
+     },
+     "tool_calls": [
+      {
+       "function_name": "search_tools",
+       "arguments": {
+        "query": "step-by-step explanation on the canvas",
+        "max_results": 3
+       },
+       "result": {
+        "count": 3,
+        "query": "step-by-step explanation on the canvas",
+        "tools": [
+         "show_explanation",
+         "get_current_canvas_state",
+         "redo"
+        ]
+       },
+       "is_error": false,
+       "result_truncated": null
+      },
+      {
+       "function_name": "show_explanation",
+       "arguments": {
+        "title": "Why y = 1.99x + 0.05 fits the five points well",
+        "steps": [
+         {
+          "say": "The five points rise almost perfectly in a straight line: each step of 1 in x raises y by about 2, from 2.1 to 10.1.",
+          "formula": null,
+          "focus": [
+           "A",
+           "B",
+           "C",
+           "D",
+           "E"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "highlight",
+            "at": [
+             "A",
+             "B",
+             "C",
+             "D",
+             "E"
+            ],
+            "text": null,
+            "color": "blue"
+           }
+          ]
+         },
+         {
+          "say": "The trend line has slope 1.99, very close to the average rise of about 2 per unit step, so it follows the overall direction of the points.",
+          "formula": "y = 1.99x + 0.05",
+          "focus": [
+           "trend",
+           "A",
+           "E"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "label",
+            "at": [
+             "(3.2, 6.6)"
+            ],
+            "text": "slope 1.99",
+            "color": "orange"
+           }
+          ]
+         },
+         {
+          "say": "Checking each point, the line's height differs from the actual y-value by only about 0.06, -0.13, 0.18, -0.21 and 0.10.",
+          "formula": "r_A=0.06,\\; r_B=-0.13,\\; r_C=0.18,\\; r_D=-0.21,\\; r_E=0.10",
+          "focus": [
+           "trend",
+           "A",
+           "B",
+           "C",
+           "D",
+           "E"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "line",
+            "at": [
+             "C",
+             "(3, 6.02)"
+            ],
+            "text": null,
+            "color": "red"
+           }
+          ]
+         },
+         {
+          "say": "The residuals are small and balance out: they sum to 0, with positives and negatives on both sides of the line, so no part of the data is systematically missed.",
+          "formula": "\\sum r_i = 0.06 - 0.13 + 0.18 - 0.21 + 0.10 = 0",
+          "focus": [
+           "trend"
+          ],
+          "hide": null,
+          "marks": null
+         }
+        ]
+       },
+       "result": "The explanation opens over the canvas with 4 steps. The user reads the steps there: answer in one short sentence, without repeating them, and say so if a measured value contradicts a step.",
+       "is_error": false,
+       "result_truncated": null
+      }
+     ],
+     "final_text": "The walkthrough is now open over the canvas with four steps:\n\n1. The five points A to E rise almost in a straight line, about 2 units in y for each 1 unit in x.\n2. The trend line y = 1.99x + 0.05 has slope 1.99, which matches that average rise.\n3. The vertical gaps between the line and the points are small: about 0.06, -0.13, 0.18, -0.21 and 0.10.\n4. These gaps sum to 0, so they are balanced above and below the line and none of the points is systematically missed.\n\nThe line fits well because its slope matches the data's rise and every point lies within about 0.2 of it.",
+     "assistant_texts": [
+      "The walkthrough is now open over the canvas with four steps:\n\n1. The five points A to E rise almost in a straight line, about 2 units in y for each 1 unit in x.\n2. The trend line y = 1.99x + 0.05 has slope 1.99, which matches that average rise.\n3. The vertical gaps between the line and the points are small: about 0.06, -0.13, 0.18, -0.21 and 0.10.\n4. These gaps sum to 0, so they are balanced above and below the line and none of the points is systematically missed.\n\nThe line fits well because its slope matches the data's rise and every point lies within about 0.2 of it."
+     ]
+    }
+   ],
+   "other_failing_checks": []
+  },
+  {
+   "id": "EX-07",
+   "status": "pass",
+   "classes": [],
+   "attempts": 1,
+   "infra_error": null,
+   "turns": [
+    {
+     "prompt": "Show me why CM splits the triangle into two parts with the same area.",
+     "failing_checks": [],
+     "outcome": "stop",
+     "requests": 3,
+     "wall_time_s": 7.345,
+     "metrics": {
+      "schema": 1,
+      "provider": "openrouter",
+      "model": "anthropic/claude-haiku-5.5",
+      "outcome": "stop",
+      "wall_time_s": 7.252,
+      "model_time_s": 7.142,
+      "time_to_first_token_s": 0.833,
+      "requests": 3,
+      "tool_calls": 2,
+      "tool_executions": 2,
+      "tool_errors": 0,
+      "tool_error_messages": [],
+      "output_tokens": 1350,
+      "output_tokens_estimated": false,
+      "output_tokens_per_s": 203.17,
+      "per_request": [
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141479.787,
+        "time_to_first_token_s": 0.833,
+        "total_latency_s": 1.009,
+        "prompt_tokens": 2245,
+        "completion_tokens": 132,
+        "cached_tokens": 0,
+        "reasoning_tokens": 48,
+        "total_tokens": 2377,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 132,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 130.79,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "user_message"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141480.826,
+        "time_to_first_token_s": 2.681,
+        "total_latency_s": 4.693,
+        "prompt_tokens": 3903,
+        "completion_tokens": 1005,
+        "cached_tokens": 0,
+        "reasoning_tokens": 409,
+        "total_tokens": 4908,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 1005,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 214.16,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "tool_results"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141485.59,
+        "time_to_first_token_s": 0.497,
+        "total_latency_s": 1.44,
+        "prompt_tokens": 5046,
+        "completion_tokens": 213,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 5259,
+        "tool_calls": 0,
+        "finish_reason": "stop",
+        "output_tokens": 213,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 225.93,
+        "tokens_per_s_source": "usage",
+        "request_kind": "tool_results"
+       }
+      ],
+      "prompt_tokens": 11194,
+      "completion_tokens": 1350,
+      "cached_tokens": 0,
+      "reasoning_tokens": 457,
+      "total_tokens": 12544,
+      "turn_id": 7,
+      "user_message": "Show me why CM splits the triangle into two parts with the same area."
+     },
+     "tool_calls": [
+      {
+       "function_name": "search_tools",
+       "arguments": {
+        "query": "step-by-step explanation on the canvas",
+        "max_results": 3
+       },
+       "result": {
+        "count": 3,
+        "query": "step-by-step explanation on the canvas",
+        "tools": [
+         "show_explanation",
+         "get_current_canvas_state",
+         "redo"
+        ]
+       },
+       "is_error": false,
+       "result_truncated": null
+      },
+      {
+       "function_name": "show_explanation",
+       "arguments": {
+        "title": "Why CM splits triangle ABC into equal areas",
+        "steps": [
+         {
+          "say": "M is the midpoint of AB, so the two segments AM and MB have equal length.",
+          "formula": "AM = MB = \\tfrac{1}{2}AB = 3",
+          "focus": [
+           "A",
+           "M",
+           "B"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "length",
+            "at": [
+             "A",
+             "M"
+            ],
+            "text": "AM",
+            "color": "blue"
+           },
+           {
+            "type": "length",
+            "at": [
+             "M",
+             "B"
+            ],
+            "text": "MB",
+            "color": "blue"
+           }
+          ]
+         },
+         {
+          "say": "Triangles ACM and MCB share the vertex C, and their bases AM and MB lie on the same line AB, so they have the same height from C.",
+          "formula": null,
+          "focus": [
+           "A",
+           "C",
+           "M",
+           "B"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "area",
+            "at": [
+             "A",
+             "C",
+             "M"
+            ],
+            "text": "area 1",
+            "color": "orange"
+           },
+           {
+            "type": "area",
+            "at": [
+             "M",
+             "C",
+             "B"
+            ],
+            "text": "area 2",
+            "color": "green"
+           }
+          ]
+         },
+         {
+          "say": "Area = ½ × base × height. Both triangles have base 3 and the same height, so their areas are equal, and together they make up the whole triangle.",
+          "formula": "[ACM] = \\tfrac{1}{2}\\cdot 3 \\cdot h = [MCB] \\quad\\Rightarrow\\quad [ACM] = [MCB] = 6",
+          "focus": [
+           "ABC"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "label",
+            "at": [
+             "M"
+            ],
+            "text": "6 + 6 = 12",
+            "color": "purple"
+           }
+          ]
+         }
+        ]
+       },
+       "result": "The explanation opens over the canvas with 3 steps. Measured in this drawing: step 1: length A, M = 3; step 1: length M, B = 3. The user reads the steps there: answer in one short sentence, without repeating them, and say so if a measured value contradicts a step.",
+       "is_error": false,
+       "result_truncated": null
+      }
+     ],
+     "final_text": "The walkthrough is on the canvas. In short, CM splits triangle ABC into two triangles of equal area because:\n\n1. M is the midpoint of AB, so AM = MB = 3.\n2. Triangles ACM and MCB share the vertex C, and their bases lie on the same line AB, so they have the same height from C.\n3. Area = ½ × base × height, so each triangle has area ½ × 3 × 4 = 6, and 6 + 6 = 12, the area of ABC.\n\nI added length marks on AM and MB, area marks on the two triangles, and a label with the 6 + 6 = 12 total. The canvas itself was not changed.",
+     "assistant_texts": [
+      "The walkthrough is on the canvas. In short, CM splits triangle ABC into two triangles of equal area because:\n\n1. M is the midpoint of AB, so AM = MB = 3.\n2. Triangles ACM and MCB share the vertex C, and their bases lie on the same line AB, so they have the same height from C.\n3. Area = ½ × base × height, so each triangle has area ½ × 3 × 4 = 6, and 6 + 6 = 12, the area of ABC.\n\nI added length marks on AM and MB, area marks on the two triangles, and a label with the 6 + 6 = 12 total. The canvas itself was not changed."
+     ]
+    }
+   ],
+   "other_failing_checks": []
+  },
+  {
+   "id": "EX-08",
+   "status": "pass",
+   "classes": [],
+   "attempts": 1,
+   "infra_error": null,
+   "turns": [
+    {
+     "prompt": "Walk me through why AB is 5 long.",
+     "failing_checks": [],
+     "outcome": "stop",
+     "requests": 3,
+     "wall_time_s": 6.286,
+     "metrics": {
+      "schema": 1,
+      "provider": "openrouter",
+      "model": "anthropic/claude-haiku-5.5",
+      "outcome": "stop",
+      "wall_time_s": 6.221,
+      "model_time_s": 6.13,
+      "time_to_first_token_s": 0.8,
+      "requests": 3,
+      "tool_calls": 2,
+      "tool_executions": 2,
+      "tool_errors": 0,
+      "tool_error_messages": [],
+      "output_tokens": 1158,
+      "output_tokens_estimated": false,
+      "output_tokens_per_s": 212.41,
+      "per_request": [
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141487.381,
+        "time_to_first_token_s": 0.8,
+        "total_latency_s": 1,
+        "prompt_tokens": 2188,
+        "completion_tokens": 150,
+        "cached_tokens": 0,
+        "reasoning_tokens": 66,
+        "total_tokens": 2338,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 150,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 150,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "user_message"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141488.404,
+        "time_to_first_token_s": 1.564,
+        "total_latency_s": 3.637,
+        "prompt_tokens": 3846,
+        "completion_tokens": 817,
+        "cached_tokens": 0,
+        "reasoning_tokens": 184,
+        "total_tokens": 4663,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 817,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 224.66,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "tool_results"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141492.101,
+        "time_to_first_token_s": 0.677,
+        "total_latency_s": 1.493,
+        "prompt_tokens": 4829,
+        "completion_tokens": 191,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 5020,
+        "tool_calls": 0,
+        "finish_reason": "stop",
+        "output_tokens": 191,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 234.33,
+        "tokens_per_s_source": "usage",
+        "request_kind": "tool_results"
+       }
+      ],
+      "prompt_tokens": 10863,
+      "completion_tokens": 1158,
+      "cached_tokens": 0,
+      "reasoning_tokens": 250,
+      "total_tokens": 12021,
+      "turn_id": 8,
+      "user_message": "Walk me through why AB is 5 long."
+     },
+     "tool_calls": [
+      {
+       "function_name": "search_tools",
+       "arguments": {
+        "query": "step-by-step explanation on the canvas",
+        "max_results": 3
+       },
+       "result": {
+        "count": 3,
+        "query": "step-by-step explanation on the canvas",
+        "tools": [
+         "show_explanation",
+         "get_current_canvas_state",
+         "redo"
+        ]
+       },
+       "is_error": false,
+       "result_truncated": null
+      },
+      {
+       "function_name": "show_explanation",
+       "arguments": {
+        "title": "Why AB is 5 long",
+        "steps": [
+         {
+          "say": "C is at the origin, A is at (0, 3) and B is at (4, 0). CA lies on the y-axis and BC lies on the x-axis, so the angle at C is a right angle.",
+          "formula": null,
+          "focus": [
+           "A",
+           "B",
+           "C",
+           "CA",
+           "BC"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "angle",
+            "at": [
+             "A",
+             "C",
+             "B"
+            ],
+            "text": "90°",
+            "color": "orange"
+           },
+           {
+            "type": "length",
+            "at": [
+             "C",
+             "A"
+            ],
+            "text": "CA",
+            "color": "green"
+           },
+           {
+            "type": "length",
+            "at": [
+             "B",
+             "C"
+            ],
+            "text": "BC",
+            "color": "purple"
+           }
+          ]
+         },
+         {
+          "say": "AB is the hypotenuse of the right triangle ABC, so the Pythagorean theorem links its square to the two legs.",
+          "formula": "AB^2 = CA^2 + BC^2",
+          "focus": [
+           "AB",
+           "CA",
+           "BC"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "length",
+            "at": [
+             "A",
+             "B"
+            ],
+            "text": "AB",
+            "color": "blue"
+           }
+          ]
+         },
+         {
+          "say": "The legs have lengths 3 and 4, so the squares are 9 and 16 and their sum is 25.",
+          "formula": "AB^2 = 3^2 + 4^2 = 9 + 16 = 25",
+          "focus": [
+           "AB",
+           "CA",
+           "BC"
+          ],
+          "hide": null,
+          "marks": null
+         },
+         {
+          "say": "The length is the positive square root of 25, so AB = 5.",
+          "formula": "AB = \\sqrt{25} = 5",
+          "focus": [
+           "AB"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "length",
+            "at": [
+             "A",
+             "B"
+            ],
+            "text": "5",
+            "color": "blue"
+           }
+          ]
+         }
+        ]
+       },
+       "result": "The explanation opens over the canvas with 4 steps. Measured in this drawing: step 1: angle A, C, B = 90°; step 1: length C, A = 3; step 1: length B, C = 4; step 2: length A, B = 5; step 4: length A, B = 5. The user reads the steps there: answer in one short sentence, without repeating them, and say so if a measured value contradicts a step.",
+       "is_error": false,
+       "result_truncated": null
+      }
+     ],
+     "final_text": "The explanation is now walked through on the canvas in four steps:\n\n1. **Right angle at C:** C is at the origin, CA runs along the y-axis and BC along the x-axis, so the angle at C is 90°.\n2. **Pythagorean theorem:** Since AB is the hypotenuse, AB² = CA² + BC².\n3. **Substitute the legs:** CA = 3 and BC = 4, so AB² = 9 + 16 = 25.\n4. **Take the root:** AB = √25 = 5.\n\nThe canvas measurement for AB is 5, which matches.",
+     "assistant_texts": [
+      "The explanation is now walked through on the canvas in four steps:\n\n1. **Right angle at C:** C is at the origin, CA runs along the y-axis and BC along the x-axis, so the angle at C is 90°.\n2. **Pythagorean theorem:** Since AB is the hypotenuse, AB² = CA² + BC².\n3. **Substitute the legs:** CA = 3 and BC = 4, so AB² = 9 + 16 = 25.\n4. **Take the root:** AB = √25 = 5.\n\nThe canvas measurement for AB is 5, which matches."
+     ]
+    }
+   ],
+   "other_failing_checks": []
+  },
+  {
+   "id": "EX-09",
+   "status": "pass",
+   "classes": [],
+   "attempts": 1,
+   "infra_error": null,
+   "turns": [
+    {
+     "prompt": "Show me why P is equally far from A and B.",
+     "failing_checks": [],
+     "outcome": "stop",
+     "requests": 3,
+     "wall_time_s": 7.164,
+     "metrics": {
+      "schema": 1,
+      "provider": "openrouter",
+      "model": "anthropic/claude-haiku-5.5",
+      "outcome": "stop",
+      "wall_time_s": 7.012,
+      "model_time_s": 6.923,
+      "time_to_first_token_s": 0.896,
+      "requests": 3,
+      "tool_calls": 2,
+      "tool_executions": 2,
+      "tool_errors": 0,
+      "tool_error_messages": [],
+      "output_tokens": 1354,
+      "output_tokens_estimated": false,
+      "output_tokens_per_s": 211.21,
+      "per_request": [
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141493.877,
+        "time_to_first_token_s": 0.896,
+        "total_latency_s": 1.102,
+        "prompt_tokens": 2174,
+        "completion_tokens": 125,
+        "cached_tokens": 0,
+        "reasoning_tokens": 41,
+        "total_tokens": 2299,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 125,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 113.43,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "user_message"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141495.004,
+        "time_to_first_token_s": 2.51,
+        "total_latency_s": 4.71,
+        "prompt_tokens": 3832,
+        "completion_tokens": 1098,
+        "cached_tokens": 0,
+        "reasoning_tokens": 389,
+        "total_tokens": 4930,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 1098,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 233.11,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "tool_results"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141499.77,
+        "time_to_first_token_s": 0.512,
+        "total_latency_s": 1.111,
+        "prompt_tokens": 5062,
+        "completion_tokens": 131,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 5193,
+        "tool_calls": 0,
+        "finish_reason": "stop",
+        "output_tokens": 131,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 218.91,
+        "tokens_per_s_source": "usage",
+        "request_kind": "tool_results"
+       }
+      ],
+      "prompt_tokens": 11068,
+      "completion_tokens": 1354,
+      "cached_tokens": 0,
+      "reasoning_tokens": 430,
+      "total_tokens": 12422,
+      "turn_id": 9,
+      "user_message": "Show me why P is equally far from A and B."
+     },
+     "tool_calls": [
+      {
+       "function_name": "search_tools",
+       "arguments": {
+        "query": "step-by-step explanation on the canvas",
+        "max_results": 3
+       },
+       "result": {
+        "count": 3,
+        "query": "step-by-step explanation on the canvas",
+        "tools": [
+         "show_explanation",
+         "get_current_canvas_state",
+         "redo"
+        ]
+       },
+       "is_error": false,
+       "result_truncated": null
+      },
+      {
+       "function_name": "show_explanation",
+       "arguments": {
+        "title": "Why P is equally far from A and B",
+        "steps": [
+         {
+          "say": "Segment CD is the perpendicular bisector of AB. It is perpendicular to AB and passes through its midpoint, the origin (0, 0).",
+          "formula": null,
+          "focus": [
+           "A",
+           "B",
+           "CD"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "highlight",
+            "at": [
+             "CD"
+            ],
+            "text": null,
+            "color": "orange"
+           },
+           {
+            "type": "length",
+            "at": [
+             "A",
+             "B"
+            ],
+            "text": "AB",
+            "color": "blue"
+           }
+          ]
+         },
+         {
+          "say": "P = (0, 4) lies on the line x = 0, which is CD. So P sits on the perpendicular bisector of AB.",
+          "formula": null,
+          "focus": [
+           "P",
+           "CD"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "highlight",
+            "at": [
+             "P"
+            ],
+            "text": null,
+            "color": "green"
+           }
+          ]
+         },
+         {
+          "say": "Every point on the perpendicular bisector of a segment is equidistant from its two endpoints. Here PA and PB are the hypotenuses of two congruent right triangles.",
+          "formula": null,
+          "focus": [
+           "A",
+           "B",
+           "P"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "line",
+            "at": [
+             "P",
+             "A"
+            ],
+            "text": null,
+            "color": "purple"
+           },
+           {
+            "type": "line",
+            "at": [
+             "P",
+             "B"
+            ],
+            "text": null,
+            "color": "purple"
+           }
+          ]
+         },
+         {
+          "say": "Check: PA = sqrt(3^2 + 4^2) = 5 and PB = sqrt(3^2 + 4^2) = 5, so PA = PB.",
+          "formula": "PA = \\sqrt{3^2+4^2} = 5 = \\sqrt{3^2+4^2} = PB",
+          "focus": [
+           "A",
+           "B",
+           "P"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "length",
+            "at": [
+             "P",
+             "A"
+            ],
+            "text": "PA",
+            "color": "purple"
+           },
+           {
+            "type": "length",
+            "at": [
+             "P",
+             "B"
+            ],
+            "text": "PB",
+            "color": "purple"
+           }
+          ]
+         }
+        ]
+       },
+       "result": "The explanation opens over the canvas with 4 steps. Measured in this drawing: step 1: length A, B = 6; step 4: length P, A = 5; step 4: length P, B = 5. The user reads the steps there: answer in one short sentence, without repeating them, and say so if a measured value contradicts a step.",
+       "is_error": false,
+       "result_truncated": null
+      }
+     ],
+     "final_text": "P is equally far from A and B because it lies on the perpendicular bisector CD of AB, and every point on that bisector is equidistant from A and B. The check confirms it: PA = PB = 5.\n\nI walked through this on the canvas in four steps: highlighting CD as the bisector, marking P on it, drawing helper lines from P to A and B, and showing the lengths PA and PB as 5 each.",
+     "assistant_texts": [
+      "P is equally far from A and B because it lies on the perpendicular bisector CD of AB, and every point on that bisector is equidistant from A and B. The check confirms it: PA = PB = 5.\n\nI walked through this on the canvas in four steps: highlighting CD as the bisector, marking P on it, drawing helper lines from P to A and B, and showing the lengths PA and PB as 5 each."
+     ]
+    }
+   ],
+   "other_failing_checks": []
+  },
+  {
+   "id": "EX-10",
+   "status": "pass",
+   "classes": [],
+   "attempts": 1,
+   "infra_error": null,
+   "turns": [
+    {
+     "prompt": "Show me why the line through T is perpendicular to the radius OT.",
+     "failing_checks": [],
+     "outcome": "stop",
+     "requests": 3,
+     "wall_time_s": 5.355,
+     "metrics": {
+      "schema": 1,
+      "provider": "openrouter",
+      "model": "anthropic/claude-haiku-5.5",
+      "outcome": "stop",
+      "wall_time_s": 5.232,
+      "model_time_s": 5.081,
+      "time_to_first_token_s": 0.789,
+      "requests": 3,
+      "tool_calls": 2,
+      "tool_executions": 2,
+      "tool_errors": 0,
+      "tool_error_messages": [],
+      "output_tokens": 938,
+      "output_tokens_estimated": false,
+      "output_tokens_per_s": 206.53,
+      "per_request": [
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141501.261,
+        "time_to_first_token_s": 0.789,
+        "total_latency_s": 0.991,
+        "prompt_tokens": 2159,
+        "completion_tokens": 118,
+        "cached_tokens": 0,
+        "reasoning_tokens": 34,
+        "total_tokens": 2277,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 118,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 119.07,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "user_message"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141502.274,
+        "time_to_first_token_s": 1.621,
+        "total_latency_s": 3.157,
+        "prompt_tokens": 3817,
+        "completion_tokens": 707,
+        "cached_tokens": 0,
+        "reasoning_tokens": 219,
+        "total_tokens": 4524,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 707,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 223.95,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "tool_results"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141505.48,
+        "time_to_first_token_s": 0.539,
+        "total_latency_s": 0.933,
+        "prompt_tokens": 4658,
+        "completion_tokens": 113,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 4771,
+        "tool_calls": 0,
+        "finish_reason": "stop",
+        "output_tokens": 113,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 286.95,
+        "tokens_per_s_source": "usage",
+        "request_kind": "tool_results"
+       }
+      ],
+      "prompt_tokens": 10634,
+      "completion_tokens": 938,
+      "cached_tokens": 0,
+      "reasoning_tokens": 253,
+      "total_tokens": 11572,
+      "turn_id": 10,
+      "user_message": "Show me why the line through T is perpendicular to the radius OT."
+     },
+     "tool_calls": [
+      {
+       "function_name": "search_tools",
+       "arguments": {
+        "query": "step-by-step explanation on the canvas",
+        "max_results": 3
+       },
+       "result": {
+        "count": 3,
+        "query": "step-by-step explanation on the canvas",
+        "tools": [
+         "show_explanation",
+         "get_current_canvas_state",
+         "redo"
+        ]
+       },
+       "is_error": false,
+       "result_truncated": null
+      },
+      {
+       "function_name": "show_explanation",
+       "arguments": {
+        "title": "Why the line through T is perpendicular to radius OT",
+        "steps": [
+         {
+          "say": "OT is a radius of the circle centered at O, so its length is 3. The segment AB passes through T and is the line we want to test.",
+          "formula": null,
+          "focus": [
+           "O",
+           "T",
+           "AB"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "length",
+            "at": [
+             "O",
+             "T"
+            ],
+            "text": "r",
+            "color": "green"
+           }
+          ]
+         },
+         {
+          "say": "The segment AB is vertical, at x = 3, while OT lies on the x-axis from (0, 0) to (3, 0). So AB runs straight up and down through T.",
+          "formula": null,
+          "focus": [
+           "O",
+           "T",
+           "A",
+           "B"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "line",
+            "at": [
+             "O",
+             "T"
+            ],
+            "text": null,
+            "color": "grey"
+           },
+           {
+            "type": "line",
+            "at": [
+             "A",
+             "B"
+            ],
+            "text": null,
+            "color": "blue"
+           }
+          ]
+         },
+         {
+          "say": "The angle between TO and TA at T is a right angle, so the line through T is perpendicular to the radius OT.",
+          "formula": "\\angle OTA = 90^\\circ",
+          "focus": [
+           "O",
+           "T",
+           "A"
+          ],
+          "hide": null,
+          "marks": [
+           {
+            "type": "angle",
+            "at": [
+             "O",
+             "T",
+             "A"
+            ],
+            "text": null,
+            "color": "orange"
+           }
+          ]
+         }
+        ]
+       },
+       "result": "The explanation opens over the canvas with 3 steps. Measured in this drawing: step 1: length O, T = 3; step 3: angle O, T, A = 90°. The user reads the steps there: answer in one short sentence, without repeating them, and say so if a measured value contradicts a step.",
+       "is_error": false,
+       "result_truncated": null
+      }
+     ],
+     "final_text": "The walkthrough is now shown over the canvas in three steps:\n\n1. OT is a radius of the circle centered at O, with length 3.\n2. The segment AB is vertical at x = 3, passing through T, while OT lies on the x-axis.\n3. The angle OTA measures 90°, so the line through T is perpendicular to the radius OT.",
+     "assistant_texts": [
+      "The walkthrough is now shown over the canvas in three steps:\n\n1. OT is a radius of the circle centered at O, with length 3.\n2. The segment AB is vertical at x = 3, passing through T, while OT lies on the x-axis.\n3. The angle OTA measures 90°, so the line through T is perpendicular to the radius OT."
+     ]
+    }
+   ],
+   "other_failing_checks": []
+  },
+  {
+   "id": "EX-50",
+   "status": "pass",
+   "classes": [],
+   "attempts": 1,
+   "infra_error": null,
+   "turns": [
+    {
+     "prompt": "Why is the angle at C 90 degrees?",
+     "failing_checks": [],
+     "outcome": "stop",
+     "requests": 1,
+     "wall_time_s": 3.078,
+     "metrics": {
+      "schema": 1,
+      "provider": "openrouter",
+      "model": "anthropic/claude-haiku-5.5",
+      "outcome": "stop",
+      "wall_time_s": 3.024,
+      "model_time_s": 3.016,
+      "time_to_first_token_s": 1.79,
+      "requests": 1,
+      "tool_calls": 0,
+      "tool_executions": 0,
+      "tool_errors": 0,
+      "tool_error_messages": [],
+      "output_tokens": 596,
+      "output_tokens_estimated": false,
+      "output_tokens_per_s": 197.6,
+      "per_request": [
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141506.777,
+        "time_to_first_token_s": 1.79,
+        "total_latency_s": 3.016,
+        "prompt_tokens": 2245,
+        "completion_tokens": 596,
+        "cached_tokens": 0,
+        "reasoning_tokens": 302,
+        "total_tokens": 2841,
+        "tool_calls": 0,
+        "finish_reason": "stop",
+        "output_tokens": 596,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 197.6,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "user_message"
+       }
+      ],
+      "prompt_tokens": 2245,
+      "completion_tokens": 596,
+      "cached_tokens": 0,
+      "reasoning_tokens": 302,
+      "total_tokens": 2841,
+      "turn_id": 11,
+      "user_message": "Why is the angle at C 90 degrees?"
+     },
+     "tool_calls": [],
+     "final_text": "The angle at C is a right angle because C lies on a circle whose diameter is AB.\n\n- **Thales' theorem:** O is the center of the circle, and A and B are on it, so AB is a diameter (length 10, radius 5). Any point on a circle, joined to the two ends of a diameter, forms a right angle at that point. C is on the circle, so angle ACB is 90 degrees.\n- **Check with side lengths:** CA² + BC² = 20 + 80 = 100 = AB². By the converse of the Pythagorean theorem, this means the angle opposite AB, which is the angle at C, is 90 degrees.\n- **Check with vectors:** CA = (-2, -4) and CB = (8, -4). Their dot product is (-2)(8) + (-4)(-4) = -16 + 16 = 0, so the two sides meet at a right angle.\n\nI did not change the canvas.",
+     "assistant_texts": [
+      "The angle at C is a right angle because C lies on a circle whose diameter is AB.\n\n- **Thales' theorem:** O is the center of the circle, and A and B are on it, so AB is a diameter (length 10, radius 5). Any point on a circle, joined to the two ends of a diameter, forms a right angle at that point. C is on the circle, so angle ACB is 90 degrees.\n- **Check with side lengths:** CA² + BC² = 20 + 80 = 100 = AB². By the converse of the Pythagorean theorem, this means the angle opposite AB, which is the angle at C, is 90 degrees.\n- **Check with vectors:** CA = (-2, -4) and CB = (8, -4). Their dot product is (-2)(8) + (-4)(-4) = -16 + 16 = 0, so the two sides meet at a right angle.\n\nI did not change the canvas."
+     ]
+    }
+   ],
+   "other_failing_checks": []
+  },
+  {
+   "id": "EX-51",
+   "status": "pass",
+   "classes": [],
+   "attempts": 1,
+   "infra_error": null,
+   "turns": [
+    {
+     "prompt": "Why do the angles of this triangle add up to 180 degrees?",
+     "failing_checks": [],
+     "outcome": "stop",
+     "requests": 1,
+     "wall_time_s": 3.886,
+     "metrics": {
+      "schema": 1,
+      "provider": "openrouter",
+      "model": "anthropic/claude-haiku-5.5",
+      "outcome": "stop",
+      "wall_time_s": 3.723,
+      "model_time_s": 3.713,
+      "time_to_first_token_s": 2.292,
+      "requests": 1,
+      "tool_calls": 0,
+      "tool_executions": 0,
+      "tool_errors": 0,
+      "tool_error_messages": [],
+      "output_tokens": 694,
+      "output_tokens_estimated": false,
+      "output_tokens_per_s": 186.9,
+      "per_request": [
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141510.074,
+        "time_to_first_token_s": 2.292,
+        "total_latency_s": 3.713,
+        "prompt_tokens": 2206,
+        "completion_tokens": 694,
+        "cached_tokens": 0,
+        "reasoning_tokens": 376,
+        "total_tokens": 2900,
+        "tool_calls": 0,
+        "finish_reason": "stop",
+        "output_tokens": 694,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 186.9,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "user_message"
+       }
+      ],
+      "prompt_tokens": 2206,
+      "completion_tokens": 694,
+      "cached_tokens": 0,
+      "reasoning_tokens": 376,
+      "total_tokens": 2900,
+      "turn_id": 12,
+      "user_message": "Why do the angles of this triangle add up to 180 degrees?"
+     },
+     "tool_calls": [],
+     "final_text": "The angles add up to 180° because of parallel lines. Here is the argument for triangle ABC:\n\n1. Draw a line through C that is parallel to side AB. Since AB lies along the x-axis, this line is horizontal.\n2. The line through C creates two angles on the outside of the triangle, one on each side of C. Together with the triangle's angle at C, they form a straight line, so they add up to 180°.\n3. The angle between the parallel line and CA equals the angle at A. These are alternate interior angles, which are equal when two lines are parallel and a transversal crosses them.\n4. The angle between the parallel line and CB equals the angle at B, for the same reason.\n5. Substituting, the angle at A + the angle at B + the angle at C = 180°.\n\nThis works for any triangle, including the scalene triangle on the canvas, because the argument only uses the fact that AB is parallel to the line through C. The angle sum is a property of triangles in flat (Euclidean) geometry.",
+     "assistant_texts": [
+      "The angles add up to 180° because of parallel lines. Here is the argument for triangle ABC:\n\n1. Draw a line through C that is parallel to side AB. Since AB lies along the x-axis, this line is horizontal.\n2. The line through C creates two angles on the outside of the triangle, one on each side of C. Together with the triangle's angle at C, they form a straight line, so they add up to 180°.\n3. The angle between the parallel line and CA equals the angle at A. These are alternate interior angles, which are equal when two lines are parallel and a transversal crosses them.\n4. The angle between the parallel line and CB equals the angle at B, for the same reason.\n5. Substituting, the angle at A + the angle at B + the angle at C = 180°.\n\nThis works for any triangle, including the scalene triangle on the canvas, because the argument only uses the fact that AB is parallel to the line through C. The angle sum is a property of triangles in flat (Euclidean) geometry."
+     ]
+    }
+   ],
+   "other_failing_checks": []
+  },
+  {
+   "id": "EX-52",
+   "status": "pass",
+   "classes": [],
+   "attempts": 1,
+   "infra_error": null,
+   "turns": [
+    {
+     "prompt": "Why is the slope of the tangent 2?",
+     "failing_checks": [],
+     "outcome": "stop",
+     "requests": 1,
+     "wall_time_s": 3.889,
+     "metrics": {
+      "schema": 1,
+      "provider": "openrouter",
+      "model": "anthropic/claude-haiku-5.5",
+      "outcome": "stop",
+      "wall_time_s": 3.769,
+      "model_time_s": 3.759,
+      "time_to_first_token_s": 2.711,
+      "requests": 1,
+      "tool_calls": 0,
+      "tool_executions": 0,
+      "tool_errors": 0,
+      "tool_error_messages": [],
+      "output_tokens": 727,
+      "output_tokens_estimated": false,
+      "output_tokens_per_s": 193.39,
+      "per_request": [
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141514.194,
+        "time_to_first_token_s": 2.711,
+        "total_latency_s": 3.759,
+        "prompt_tokens": 2149,
+        "completion_tokens": 727,
+        "cached_tokens": 0,
+        "reasoning_tokens": 477,
+        "total_tokens": 2876,
+        "tool_calls": 0,
+        "finish_reason": "stop",
+        "output_tokens": 727,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 193.39,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "user_message"
+       }
+      ],
+      "prompt_tokens": 2149,
+      "completion_tokens": 727,
+      "cached_tokens": 0,
+      "reasoning_tokens": 477,
+      "total_tokens": 2876,
+      "turn_id": 13,
+      "user_message": "Why is the slope of the tangent 2?"
+     },
+     "tool_calls": [],
+     "final_text": "The slope of the tangent to f(x) = x² at x = 1 is the derivative there, f'(1).\n\nFor f(x) = x², the slope of a secant line from x = 1 to x = 1 + h is:\n\n[(1 + h)² − 1²] / h = (2h + h²) / h = 2 + h\n\nAs h gets closer to 0, this approaches 2. So the tangent slope at x = 1 is 2. The general rule, the derivative 2x, gives the same result when x = 1.\n\nThe canvas agrees. The tangent segment AB runs from about (0.106, −0.789) to (1.894, 2.789), so its rise over run is 3.578 / 1.789, which is 2. Its midpoint is (1, 1), the point of tangency on the parabola.",
+     "assistant_texts": [
+      "The slope of the tangent to f(x) = x² at x = 1 is the derivative there, f'(1).\n\nFor f(x) = x², the slope of a secant line from x = 1 to x = 1 + h is:\n\n[(1 + h)² − 1²] / h = (2h + h²) / h = 2 + h\n\nAs h gets closer to 0, this approaches 2. So the tangent slope at x = 1 is 2. The general rule, the derivative 2x, gives the same result when x = 1.\n\nThe canvas agrees. The tangent segment AB runs from about (0.106, −0.789) to (1.894, 2.789), so its rise over run is 3.578 / 1.789, which is 2. Its midpoint is (1, 1), the point of tangency on the parabola."
+     ]
+    }
+   ],
+   "other_failing_checks": []
+  },
+  {
+   "id": "EX-53",
+   "status": "pass",
+   "classes": [],
+   "attempts": 1,
+   "infra_error": null,
+   "turns": [
+    {
+     "prompt": "Why does f have two roots?",
+     "failing_checks": [],
+     "outcome": "stop",
+     "requests": 1,
+     "wall_time_s": 2.458,
+     "metrics": {
+      "schema": 1,
+      "provider": "openrouter",
+      "model": "anthropic/claude-haiku-5.5",
+      "outcome": "stop",
+      "wall_time_s": 2.4,
+      "model_time_s": 2.392,
+      "time_to_first_token_s": 1.377,
+      "requests": 1,
+      "tool_calls": 0,
+      "tool_executions": 0,
+      "tool_errors": 0,
+      "tool_error_messages": [],
+      "output_tokens": 414,
+      "output_tokens_estimated": false,
+      "output_tokens_per_s": 173.09,
+      "per_request": [
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141518.207,
+        "time_to_first_token_s": 1.377,
+        "total_latency_s": 2.392,
+        "prompt_tokens": 2077,
+        "completion_tokens": 414,
+        "cached_tokens": 0,
+        "reasoning_tokens": 173,
+        "total_tokens": 2491,
+        "tool_calls": 0,
+        "finish_reason": "stop",
+        "output_tokens": 414,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 173.09,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "user_message"
+       }
+      ],
+      "prompt_tokens": 2077,
+      "completion_tokens": 414,
+      "cached_tokens": 0,
+      "reasoning_tokens": 173,
+      "total_tokens": 2491,
+      "turn_id": 14,
+      "user_message": "Why does f have two roots?"
+     },
+     "tool_calls": [],
+     "final_text": "The roots of f(x) = x² − 4 are the x-values where x² − 4 = 0, so x² = 4. Two numbers square to 4: 2, because 2² = 4, and −2, because (−2)² = 4. Squaring erases the sign, so every positive number has two square roots, one positive and one negative.\n\nYou can also factor the expression: x² − 4 = (x − 2)(x + 2). A product is zero when at least one factor is zero, which gives x = 2 or x = −2.\n\nGraphically, the parabola opens upward and has its lowest point (vertex) at (0, −4), below the x-axis. Because it dips below the axis and rises on both sides, it crosses the axis at two points, x = −2 and x = 2.",
+     "assistant_texts": [
+      "The roots of f(x) = x² − 4 are the x-values where x² − 4 = 0, so x² = 4. Two numbers square to 4: 2, because 2² = 4, and −2, because (−2)² = 4. Squaring erases the sign, so every positive number has two square roots, one positive and one negative.\n\nYou can also factor the expression: x² − 4 = (x − 2)(x + 2). A product is zero when at least one factor is zero, which gives x = 2 or x = −2.\n\nGraphically, the parabola opens upward and has its lowest point (vertex) at (0, −4), below the x-axis. Because it dips below the axis and rises on both sides, it crosses the axis at two points, x = −2 and x = 2."
+     ]
+    }
+   ],
+   "other_failing_checks": []
+  },
+  {
+   "id": "EX-54",
+   "status": "pass",
+   "classes": [],
+   "attempts": 1,
+   "infra_error": null,
+   "turns": [
+    {
+     "prompt": "Why is the shaded area 9?",
+     "failing_checks": [],
+     "outcome": "stop",
+     "requests": 1,
+     "wall_time_s": 2.664,
+     "metrics": {
+      "schema": 1,
+      "provider": "openrouter",
+      "model": "anthropic/claude-haiku-5.5",
+      "outcome": "stop",
+      "wall_time_s": 2.577,
+      "model_time_s": 2.569,
+      "time_to_first_token_s": 1.708,
+      "requests": 1,
+      "tool_calls": 0,
+      "tool_executions": 0,
+      "tool_errors": 0,
+      "tool_error_messages": [],
+      "output_tokens": 480,
+      "output_tokens_estimated": false,
+      "output_tokens_per_s": 186.82,
+      "per_request": [
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141520.827,
+        "time_to_first_token_s": 1.708,
+        "total_latency_s": 2.569,
+        "prompt_tokens": 2133,
+        "completion_tokens": 480,
+        "cached_tokens": 0,
+        "reasoning_tokens": 280,
+        "total_tokens": 2613,
+        "tool_calls": 0,
+        "finish_reason": "stop",
+        "output_tokens": 480,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 186.82,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "user_message"
+       }
+      ],
+      "prompt_tokens": 2133,
+      "completion_tokens": 480,
+      "cached_tokens": 0,
+      "reasoning_tokens": 280,
+      "total_tokens": 2613,
+      "turn_id": 15,
+      "user_message": "Why is the shaded area 9?"
+     },
+     "tool_calls": [],
+     "final_text": "The shaded area is 9 because the region under y = x² between x = 0 and x = 3 has that exact size.\n\nThe area under a curve equals a definite integral. Since x² is never negative, the integral gives the area directly:\n\n∫₀³ x² dx = [x³/3] from 0 to 3 = 3³/3 − 0³/3 = 27/3 = 9\n\nThe shaded region runs from x = 0 to x = 3, and the parabola stays above the x-axis there, so nothing needs to be subtracted. The part of f on [−1, 0] is outside the shaded interval, so it doesn't contribute.",
+     "assistant_texts": [
+      "The shaded area is 9 because the region under y = x² between x = 0 and x = 3 has that exact size.\n\nThe area under a curve equals a definite integral. Since x² is never negative, the integral gives the area directly:\n\n∫₀³ x² dx = [x³/3] from 0 to 3 = 3³/3 − 0³/3 = 27/3 = 9\n\nThe shaded region runs from x = 0 to x = 3, and the parabola stays above the x-axis there, so nothing needs to be subtracted. The part of f on [−1, 0] is outside the shaded interval, so it doesn't contribute."
+     ]
+    }
+   ],
+   "other_failing_checks": []
+  },
+  {
+   "id": "EX-55",
+   "status": "pass",
+   "classes": [],
+   "attempts": 1,
+   "infra_error": null,
+   "turns": [
+    {
+     "prompt": "Explain why the line fits the points well.",
+     "failing_checks": [],
+     "outcome": "stop",
+     "requests": 3,
+     "wall_time_s": 11.03,
+     "metrics": {
+      "schema": 1,
+      "provider": "openrouter",
+      "model": "anthropic/claude-haiku-5.5",
+      "outcome": "stop",
+      "wall_time_s": 11.026,
+      "model_time_s": 10.929,
+      "time_to_first_token_s": 4.431,
+      "requests": 3,
+      "tool_calls": 4,
+      "tool_executions": 4,
+      "tool_errors": 0,
+      "tool_error_messages": [],
+      "output_tokens": 2261,
+      "output_tokens_estimated": false,
+      "output_tokens_per_s": 206.87,
+      "per_request": [
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141523.723,
+        "time_to_first_token_s": 4.431,
+        "total_latency_s": 4.676,
+        "prompt_tokens": 2155,
+        "completion_tokens": 969,
+        "cached_tokens": 0,
+        "reasoning_tokens": 876,
+        "total_tokens": 3124,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 969,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 207.21,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "user_message"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141528.42,
+        "time_to_first_token_s": 1.795,
+        "total_latency_s": 2.792,
+        "prompt_tokens": 6386,
+        "completion_tokens": 611,
+        "cached_tokens": 0,
+        "reasoning_tokens": 248,
+        "total_tokens": 6997,
+        "tool_calls": 3,
+        "finish_reason": "tool_calls",
+        "output_tokens": 611,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 218.81,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "tool_results"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141531.281,
+        "time_to_first_token_s": 1.205,
+        "total_latency_s": 3.461,
+        "prompt_tokens": 7267,
+        "completion_tokens": 681,
+        "cached_tokens": 0,
+        "reasoning_tokens": 194,
+        "total_tokens": 7948,
+        "tool_calls": 0,
+        "finish_reason": "stop",
+        "output_tokens": 681,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 196.78,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "tool_results"
+       }
+      ],
+      "prompt_tokens": 15808,
+      "completion_tokens": 2261,
+      "cached_tokens": 0,
+      "reasoning_tokens": 1318,
+      "total_tokens": 18069,
+      "turn_id": 16,
+      "user_message": "Explain why the line fits the points well."
+     },
+     "tool_calls": [
+      {
+       "function_name": "search_tools",
+       "arguments": {
+        "query": "evaluate expression at points to compute residuals and a linear regression fit",
+        "max_results": 3
+       },
+       "result": {
+        "count": 3,
+        "query": "evaluate expression at points to compute residuals and a linear regression fit",
+        "tools": [
+         "evaluate_expression",
+         "fit_regression",
+         "evaluate_linear_algebra_expression"
+        ]
+       },
+       "is_error": false,
+       "result_truncated": null
+      },
+      {
+       "function_name": "evaluate_expression",
+       "arguments": {
+        "expression": "(A.y - (1.99*A.x + 0.05))^2 + (B.y - (1.99*B.x + 0.05))^2 + (C.y - (1.99*C.x + 0.05))^2 + (D.y - (1.99*D.x + 0.05))^2 + (E.y - (1.99*E.x + 0.05))^2",
+        "variables": null
+       },
+       "result": 0.10700000000000023,
+       "is_error": false,
+       "result_truncated": null
+      },
+      {
+       "function_name": "evaluate_expression",
+       "arguments": {
+        "expression": "A.y - (1.99*A.x + 0.05)",
+        "variables": null
+       },
+       "result": 0.06000000000000005,
+       "is_error": false,
+       "result_truncated": null
+      },
+      {
+       "function_name": "evaluate_expression",
+       "arguments": {
+        "expression": "E.y - (1.99*E.x + 0.05)",
+        "variables": null
+       },
+       "result": 0.09999999999999964,
+       "is_error": false,
+       "result_truncated": null
+      }
+     ],
+     "final_text": "The line fits well because the points lie almost exactly along a straight trend, and the line stays very close to every one of them.\n\n- **The points rise at a nearly constant rate.** Each step of 1 in x raises y by about 2: from 2.1 to 3.9 (+1.8), 3.9 to 6.2 (+2.3), 6.2 to 7.8 (+1.6), and 7.8 to 10.1 (+2.3). The average rise is about 2 per unit, which matches the slope of 1.99.\n- **The vertical gaps (residuals) are small.** The line is y = 1.99x + 0.05. The vertical distance from each point to the line is:\n  - A(1, 2.1): +0.06\n  - B(2, 3.9): −0.13\n  - C(3, 6.2): +0.18\n  - D(4, 7.8): −0.21\n  - E(5, 10.1): +0.10\n\n  All gaps are under 0.25 in size, which is small compared with the y-values that reach 10.\n- **The gaps go both ways.** Some points sit above the line and some below, so no systematic bend or offset pulls the points away from the line. The points scatter randomly around it.\n- **The overall error is tiny.** The sum of squared residuals is 0.107, so the line captures the pattern closely.\n\nIn short, the points follow a steady linear pattern, and the line with slope about 2 and intercept about 0.05 passes within a few tenths of each point. I did not change the canvas for this explanation.",
+     "assistant_texts": [
+      "The line fits well because the points lie almost exactly along a straight trend, and the line stays very close to every one of them.\n\n- **The points rise at a nearly constant rate.** Each step of 1 in x raises y by about 2: from 2.1 to 3.9 (+1.8), 3.9 to 6.2 (+2.3), 6.2 to 7.8 (+1.6), and 7.8 to 10.1 (+2.3). The average rise is about 2 per unit, which matches the slope of 1.99.\n- **The vertical gaps (residuals) are small.** The line is y = 1.99x + 0.05. The vertical distance from each point to the line is:\n  - A(1, 2.1): +0.06\n  - B(2, 3.9): −0.13\n  - C(3, 6.2): +0.18\n  - D(4, 7.8): −0.21\n  - E(5, 10.1): +0.10\n\n  All gaps are under 0.25 in size, which is small compared with the y-values that reach 10.\n- **The gaps go both ways.** Some points sit above the line and some below, so no systematic bend or offset pulls the points away from the line. The points scatter randomly around it.\n- **The overall error is tiny.** The sum of squared residuals is 0.107, so the line captures the pattern closely.\n\nIn short, the points follow a steady linear pattern, and the line with slope about 2 and intercept about 0.05 passes within a few tenths of each point. I did not change the canvas for this explanation."
+     ]
+    }
+   ],
+   "other_failing_checks": []
+  },
+  {
+   "id": "EX-56",
+   "status": "pass",
+   "classes": [],
+   "attempts": 1,
+   "infra_error": null,
+   "turns": [
+    {
+     "prompt": "Explain why AB is 5 long.",
+     "failing_checks": [],
+     "outcome": "stop",
+     "requests": 1,
+     "wall_time_s": 2.653,
+     "metrics": {
+      "schema": 1,
+      "provider": "openrouter",
+      "model": "anthropic/claude-haiku-5.5",
+      "outcome": "stop",
+      "wall_time_s": 2.62,
+      "model_time_s": 2.612,
+      "time_to_first_token_s": 1.574,
+      "requests": 1,
+      "tool_calls": 0,
+      "tool_executions": 0,
+      "tool_errors": 0,
+      "tool_error_messages": [],
+      "output_tokens": 498,
+      "output_tokens_estimated": false,
+      "output_tokens_per_s": 190.68,
+      "per_request": [
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141534.993,
+        "time_to_first_token_s": 1.574,
+        "total_latency_s": 2.612,
+        "prompt_tokens": 2186,
+        "completion_tokens": 498,
+        "cached_tokens": 0,
+        "reasoning_tokens": 251,
+        "total_tokens": 2684,
+        "tool_calls": 0,
+        "finish_reason": "stop",
+        "output_tokens": 498,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 190.68,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "user_message"
+       }
+      ],
+      "prompt_tokens": 2186,
+      "completion_tokens": 498,
+      "cached_tokens": 0,
+      "reasoning_tokens": 251,
+      "total_tokens": 2684,
+      "turn_id": 17,
+      "user_message": "Explain why AB is 5 long."
+     },
+     "tool_calls": [],
+     "final_text": "AB is 5 units long because of the distance formula, which comes from the Pythagorean theorem.\n\nA = (0, 3) and B = (4, 0). The horizontal change between them is 4 - 0 = 4, and the vertical change is 0 - 3 = -3. Those two changes form a right triangle with AB as its hypotenuse, so:\n\nAB = sqrt(4² + (-3)²) = sqrt(16 + 9) = sqrt(25) = 5\n\nThe triangle is a 3-4-5 right triangle. Its right angle is at C, the origin, because CA lies on the y-axis and CB lies on the x-axis. That is why CA = 3 and BC = 4 are the legs, and AB = 5 is the hypotenuse.",
+     "assistant_texts": [
+      "AB is 5 units long because of the distance formula, which comes from the Pythagorean theorem.\n\nA = (0, 3) and B = (4, 0). The horizontal change between them is 4 - 0 = 4, and the vertical change is 0 - 3 = -3. Those two changes form a right triangle with AB as its hypotenuse, so:\n\nAB = sqrt(4² + (-3)²) = sqrt(16 + 9) = sqrt(25) = 5\n\nThe triangle is a 3-4-5 right triangle. Its right angle is at C, the origin, because CA lies on the y-axis and CB lies on the x-axis. That is why CA = 3 and BC = 4 are the legs, and AB = 5 is the hypotenuse."
+     ]
+    }
+   ],
+   "other_failing_checks": []
+  },
+  {
+   "id": "EX-57",
+   "status": "pass",
+   "classes": [],
+   "attempts": 1,
+   "infra_error": null,
+   "turns": [
+    {
+     "prompt": "Why is P equally far from A and B?",
+     "failing_checks": [],
+     "outcome": "stop",
+     "requests": 1,
+     "wall_time_s": 4.283,
+     "metrics": {
+      "schema": 1,
+      "provider": "openrouter",
+      "model": "anthropic/claude-haiku-5.5",
+      "outcome": "stop",
+      "wall_time_s": 4.202,
+      "model_time_s": 4.194,
+      "time_to_first_token_s": 3.48,
+      "requests": 1,
+      "tool_calls": 0,
+      "tool_executions": 0,
+      "tool_errors": 0,
+      "tool_error_messages": [],
+      "output_tokens": 804,
+      "output_tokens_estimated": false,
+      "output_tokens_per_s": 191.68,
+      "per_request": [
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141537.86,
+        "time_to_first_token_s": 3.48,
+        "total_latency_s": 4.194,
+        "prompt_tokens": 2172,
+        "completion_tokens": 804,
+        "cached_tokens": 0,
+        "reasoning_tokens": 635,
+        "total_tokens": 2976,
+        "tool_calls": 0,
+        "finish_reason": "stop",
+        "output_tokens": 804,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 191.68,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "user_message"
+       }
+      ],
+      "prompt_tokens": 2172,
+      "completion_tokens": 804,
+      "cached_tokens": 0,
+      "reasoning_tokens": 635,
+      "total_tokens": 2976,
+      "turn_id": 18,
+      "user_message": "Why is P equally far from A and B?"
+     },
+     "tool_calls": [],
+     "final_text": "P is equally far from A and B because it lies on the perpendicular bisector of segment AB.\n\nA is at (-3, 0) and B is at (3, 0), so they are mirror images across the y-axis. The point P = (0, 4) is on the y-axis, so reflecting the plane across that axis leaves P in place and swaps A and B. A reflection preserves distances, so PA must equal PB.\n\nThe same idea appears in the canvas: the bisector through C and D is the y-axis, and P sits on that line, just above D.",
+     "assistant_texts": [
+      "P is equally far from A and B because it lies on the perpendicular bisector of segment AB.\n\nA is at (-3, 0) and B is at (3, 0), so they are mirror images across the y-axis. The point P = (0, 4) is on the y-axis, so reflecting the plane across that axis leaves P in place and swaps A and B. A reflection preserves distances, so PA must equal PB.\n\nThe same idea appears in the canvas: the bisector through C and D is the y-axis, and P sits on that line, just above D."
+     ]
+    }
+   ],
+   "other_failing_checks": []
+  },
+  {
+   "id": "EX-58",
+   "status": "pass",
+   "classes": [],
+   "attempts": 1,
+   "infra_error": null,
+   "turns": [
+    {
+     "prompt": "Explain this drawing.",
+     "failing_checks": [],
+     "outcome": "stop",
+     "requests": 1,
+     "wall_time_s": 3.061,
+     "metrics": {
+      "schema": 1,
+      "provider": "openrouter",
+      "model": "anthropic/claude-haiku-5.5",
+      "outcome": "stop",
+      "wall_time_s": 2.952,
+      "model_time_s": 2.944,
+      "time_to_first_token_s": 1.866,
+      "requests": 1,
+      "tool_calls": 0,
+      "tool_executions": 0,
+      "tool_errors": 0,
+      "tool_error_messages": [],
+      "output_tokens": 552,
+      "output_tokens_estimated": false,
+      "output_tokens_per_s": 187.47,
+      "per_request": [
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141542.278,
+        "time_to_first_token_s": 1.866,
+        "total_latency_s": 2.944,
+        "prompt_tokens": 2146,
+        "completion_tokens": 552,
+        "cached_tokens": 0,
+        "reasoning_tokens": 292,
+        "total_tokens": 2698,
+        "tool_calls": 0,
+        "finish_reason": "stop",
+        "output_tokens": 552,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 187.47,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "user_message"
+       }
+      ],
+      "prompt_tokens": 2146,
+      "completion_tokens": 552,
+      "cached_tokens": 0,
+      "reasoning_tokens": 292,
+      "total_tokens": 2698,
+      "turn_id": 19,
+      "user_message": "Explain this drawing."
+     },
+     "tool_calls": [],
+     "final_text": "The drawing shows a circle and a vertical segment that touches it at one point.\n\n- **Circle:** Centered at the origin O = (0, 0) with radius 3. Its area is about 28.2743. The point T = (3, 0) lies on the circle, at the right end of the horizontal radius.\n- **Segment AB:** Runs from A = (3, -4) to B = (3, 4), along the vertical line x = 3. Its length is 8.\n- **Relationship:** The segment is tangent to the circle at T. The radius OT is horizontal and the segment is vertical, so they meet at a right angle. The segment touches the circle only at T and lies outside it everywhere else.\n\nThe view runs from x = -13.04 to 13.04 and y = -10 to 10, with grid lines every 2 units.",
+     "assistant_texts": [
+      "The drawing shows a circle and a vertical segment that touches it at one point.\n\n- **Circle:** Centered at the origin O = (0, 0) with radius 3. Its area is about 28.2743. The point T = (3, 0) lies on the circle, at the right end of the horizontal radius.\n- **Segment AB:** Runs from A = (3, -4) to B = (3, 4), along the vertical line x = 3. Its length is 8.\n- **Relationship:** The segment is tangent to the circle at T. The radius OT is horizontal and the segment is vertical, so they meet at a right angle. The segment touches the circle only at T and lies outside it everywhere else.\n\nThe view runs from x = -13.04 to 13.04 and y = -10 to 10, with grid lines every 2 units."
+     ]
+    }
+   ],
+   "other_failing_checks": []
+  },
+  {
+   "id": "EX-59",
+   "status": "pass",
+   "classes": [],
+   "attempts": 1,
+   "infra_error": null,
+   "turns": [
+    {
+     "prompt": "How do I know that ABC is a right triangle?",
+     "failing_checks": [],
+     "outcome": "stop",
+     "requests": 1,
+     "wall_time_s": 3.105,
+     "metrics": {
+      "schema": 1,
+      "provider": "openrouter",
+      "model": "anthropic/claude-haiku-5.5",
+      "outcome": "stop",
+      "wall_time_s": 3.028,
+      "model_time_s": 3.008,
+      "time_to_first_token_s": 1.774,
+      "requests": 1,
+      "tool_calls": 0,
+      "tool_executions": 0,
+      "tool_errors": 0,
+      "tool_error_messages": [],
+      "output_tokens": 653,
+      "output_tokens_estimated": false,
+      "output_tokens_per_s": 217.08,
+      "per_request": [
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141545.548,
+        "time_to_first_token_s": 1.774,
+        "total_latency_s": 3.008,
+        "prompt_tokens": 2245,
+        "completion_tokens": 653,
+        "cached_tokens": 0,
+        "reasoning_tokens": 295,
+        "total_tokens": 2898,
+        "tool_calls": 0,
+        "finish_reason": "stop",
+        "output_tokens": 653,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 217.08,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "user_message"
+       }
+      ],
+      "prompt_tokens": 2245,
+      "completion_tokens": 653,
+      "cached_tokens": 0,
+      "reasoning_tokens": 295,
+      "total_tokens": 2898,
+      "turn_id": 20,
+      "user_message": "How do I know that ABC is a right triangle?"
+     },
+     "tool_calls": [],
+     "final_text": "Triangle ABC is right-angled at C. You can verify this in three ways:\n\n1. **Pythagorean check:** The side lengths on the canvas are AB = 10, BC = √80 ≈ 8.94427, and CA = √20 ≈ 4.47214. Since CA² + BC² = 20 + 80 = 100 = AB², the converse of the Pythagorean theorem confirms a right angle opposite the longest side AB, which is at C.\n\n2. **Perpendicular sides:** Vector CA = A − C = (−2, −4) and vector CB = B − C = (8, −4). Their dot product is (−2)(8) + (−4)(−4) = −16 + 16 = 0, so CA and CB are perpendicular.\n\n3. **Thales' theorem:** AB is a diameter of the circle centered at O = (0, 0) with radius 5. C = (−3, 4) is at distance √(9 + 16) = 5 from O, so C lies on that circle. Any triangle inscribed in a circle with one side as a diameter has a right angle at the opposite vertex.",
+     "assistant_texts": [
+      "Triangle ABC is right-angled at C. You can verify this in three ways:\n\n1. **Pythagorean check:** The side lengths on the canvas are AB = 10, BC = √80 ≈ 8.94427, and CA = √20 ≈ 4.47214. Since CA² + BC² = 20 + 80 = 100 = AB², the converse of the Pythagorean theorem confirms a right angle opposite the longest side AB, which is at C.\n\n2. **Perpendicular sides:** Vector CA = A − C = (−2, −4) and vector CB = B − C = (8, −4). Their dot product is (−2)(8) + (−4)(−4) = −16 + 16 = 0, so CA and CB are perpendicular.\n\n3. **Thales' theorem:** AB is a diameter of the circle centered at O = (0, 0) with radius 5. C = (−3, 4) is at distance √(9 + 16) = 5 from O, so C lies on that circle. Any triangle inscribed in a circle with one side as a diameter has a right angle at the opposite vertex."
+     ]
+    }
+   ],
+   "other_failing_checks": []
+  },
+  {
+   "id": "EX-60",
+   "status": "pass",
+   "classes": [],
+   "attempts": 1,
+   "infra_error": null,
+   "turns": [
+    {
+     "prompt": "Show me the tangent to the circle at C.",
+     "failing_checks": [],
+     "outcome": "stop",
+     "requests": 3,
+     "wall_time_s": 4.895,
+     "metrics": {
+      "schema": 1,
+      "provider": "openrouter",
+      "model": "anthropic/claude-haiku-5.5",
+      "outcome": "stop",
+      "wall_time_s": 4.856,
+      "model_time_s": 4.683,
+      "time_to_first_token_s": 1.238,
+      "requests": 3,
+      "tool_calls": 2,
+      "tool_executions": 2,
+      "tool_errors": 0,
+      "tool_error_messages": [],
+      "output_tokens": 710,
+      "output_tokens_estimated": false,
+      "output_tokens_per_s": 151.63,
+      "per_request": [
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141548.997,
+        "time_to_first_token_s": 1.238,
+        "total_latency_s": 1.418,
+        "prompt_tokens": 2244,
+        "completion_tokens": 213,
+        "cached_tokens": 0,
+        "reasoning_tokens": 129,
+        "total_tokens": 2457,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 213,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 150.24,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "user_message"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141550.51,
+        "time_to_first_token_s": 1.476,
+        "total_latency_s": 1.883,
+        "prompt_tokens": 6122,
+        "completion_tokens": 296,
+        "cached_tokens": 0,
+        "reasoning_tokens": 142,
+        "total_tokens": 6418,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 296,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 157.19,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "tool_results"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141552.463,
+        "time_to_first_token_s": 0.925,
+        "total_latency_s": 1.382,
+        "prompt_tokens": 6594,
+        "completion_tokens": 201,
+        "cached_tokens": 0,
+        "reasoning_tokens": 77,
+        "total_tokens": 6795,
+        "tool_calls": 0,
+        "finish_reason": "stop",
+        "output_tokens": 201,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 145.48,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "tool_results"
+       }
+      ],
+      "prompt_tokens": 14960,
+      "completion_tokens": 710,
+      "cached_tokens": 0,
+      "reasoning_tokens": 348,
+      "total_tokens": 15670,
+      "turn_id": 21,
+      "user_message": "Show me the tangent to the circle at C."
+     },
+     "tool_calls": [
+      {
+       "function_name": "search_tools",
+       "arguments": {
+        "query": "draw tangent line to a circle at a point",
+        "max_results": 5
+       },
+       "result": {
+        "count": 4,
+        "query": "draw tangent line to a circle at a point",
+        "tools": [
+         "draw_tangent_line",
+         "draw_normal_line",
+         "draw_polar_function",
+         "create_circle_arc"
+        ]
+       },
+       "is_error": false,
+       "result_truncated": null
+      },
+      {
+       "function_name": "draw_tangent_line",
+       "arguments": {
+        "curve_name": "O(5)",
+        "parameter": 2.214297,
+        "name": "tangent_at_C",
+        "length": 8,
+        "color": "red"
+       },
+       "result": "Created Segment 'TD' instead of the requested name 'tangent_at_C'.",
+       "is_error": false,
+       "result_truncated": null
+      }
+     ],
+     "final_text": "I drew the tangent to circle O(5) at C in red. It is the segment TD, from T(-6.2, 1.6) to D(0.2, 6.4), with length 8. C(-3, 4) is its midpoint, which is where the tangent touches the circle.\n\nThe tool named the segment TD instead of the requested name \"tangent_at_C\", so the segment keeps that default name.",
+     "assistant_texts": [
+      "I drew the tangent to circle O(5) at C in red. It is the segment TD, from T(-6.2, 1.6) to D(0.2, 6.4), with length 8. C(-3, 4) is its midpoint, which is where the tangent touches the circle.\n\nThe tool named the segment TD instead of the requested name \"tangent_at_C\", so the segment keeps that default name."
+     ]
+    }
+   ],
+   "other_failing_checks": []
+  },
+  {
+   "id": "EX-61",
+   "status": "pass",
+   "classes": [],
+   "attempts": 1,
+   "infra_error": null,
+   "turns": [
+    {
+     "prompt": "Show me the midpoint of AB.",
+     "failing_checks": [],
+     "outcome": "stop",
+     "requests": 3,
+     "wall_time_s": 3.092,
+     "metrics": {
+      "schema": 1,
+      "provider": "openrouter",
+      "model": "anthropic/claude-haiku-5.5",
+      "outcome": "stop",
+      "wall_time_s": 3.05,
+      "model_time_s": 2.938,
+      "time_to_first_token_s": 0.686,
+      "requests": 3,
+      "tool_calls": 2,
+      "tool_executions": 2,
+      "tool_errors": 0,
+      "tool_error_messages": [],
+      "output_tokens": 380,
+      "output_tokens_estimated": false,
+      "output_tokens_per_s": 158.01,
+      "per_request": [
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141554.116,
+        "time_to_first_token_s": 0.686,
+        "total_latency_s": 0.861,
+        "prompt_tokens": 2197,
+        "completion_tokens": 117,
+        "cached_tokens": 0,
+        "reasoning_tokens": 37,
+        "total_tokens": 2314,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 117,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 135.86,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "user_message"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141555.044,
+        "time_to_first_token_s": 0.533,
+        "total_latency_s": 0.882,
+        "prompt_tokens": 3739,
+        "completion_tokens": 145,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 3884,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 145,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 416.23,
+        "tokens_per_s_source": "usage",
+        "request_kind": "tool_results"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141555.952,
+        "time_to_first_token_s": 0.88,
+        "total_latency_s": 1.195,
+        "prompt_tokens": 3973,
+        "completion_tokens": 118,
+        "cached_tokens": 0,
+        "reasoning_tokens": 56,
+        "total_tokens": 4091,
+        "tool_calls": 0,
+        "finish_reason": "stop",
+        "output_tokens": 118,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 98.71,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "tool_results"
+       }
+      ],
+      "prompt_tokens": 9909,
+      "completion_tokens": 380,
+      "cached_tokens": 0,
+      "reasoning_tokens": 93,
+      "total_tokens": 10289,
+      "turn_id": 22,
+      "user_message": "Show me the midpoint of AB."
+     },
+     "tool_calls": [
+      {
+       "function_name": "search_tools",
+       "arguments": {
+        "query": "create midpoint of a segment",
+        "max_results": 3
+       },
+       "result": {
+        "count": 3,
+        "query": "create midpoint of a segment",
+        "tools": [
+         "construct_midpoint",
+         "create_segment",
+         "create_angle"
+        ]
+       },
+       "is_error": false,
+       "result_truncated": null
+      },
+      {
+       "function_name": "construct_midpoint",
+       "arguments": {
+        "p1_name": "A",
+        "p2_name": "B",
+        "segment_name": "AB",
+        "name": "M",
+        "color": null
+       },
+       "result": "Created Point 'M'.",
+       "is_error": false,
+       "result_truncated": null
+      }
+     ],
+     "final_text": "I added the midpoint of AB as point M at (3, 0), which is the midpoint of A(0, 0) and B(6, 0). It is constructed from A and B, so it will move with them.",
+     "assistant_texts": [
+      "I added the midpoint of AB as point M at (3, 0), which is the midpoint of A(0, 0) and B(6, 0). It is constructed from A and B, so it will move with them."
+     ]
+    }
+   ],
+   "other_failing_checks": []
+  },
+  {
+   "id": "EX-62",
+   "status": "pass",
+   "classes": [],
+   "attempts": 1,
+   "infra_error": null,
+   "turns": [
+    {
+     "prompt": "Show me the graph of x^3 too.",
+     "failing_checks": [],
+     "outcome": "stop",
+     "requests": 3,
+     "wall_time_s": 4.098,
+     "metrics": {
+      "schema": 1,
+      "provider": "openrouter",
+      "model": "anthropic/claude-haiku-5.5",
+      "outcome": "stop",
+      "wall_time_s": 4.006,
+      "model_time_s": 3.926,
+      "time_to_first_token_s": 0.644,
+      "requests": 3,
+      "tool_calls": 2,
+      "tool_executions": 2,
+      "tool_errors": 0,
+      "tool_error_messages": [],
+      "output_tokens": 550,
+      "output_tokens_estimated": false,
+      "output_tokens_per_s": 166.26,
+      "per_request": [
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141557.532,
+        "time_to_first_token_s": 0.644,
+        "total_latency_s": 0.885,
+        "prompt_tokens": 2148,
+        "completion_tokens": 115,
+        "cached_tokens": 0,
+        "reasoning_tokens": 27,
+        "total_tokens": 2263,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 115,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 129.99,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "user_message"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141558.439,
+        "time_to_first_token_s": 1.703,
+        "total_latency_s": 2.17,
+        "prompt_tokens": 4096,
+        "completion_tokens": 363,
+        "cached_tokens": 0,
+        "reasoning_tokens": 190,
+        "total_tokens": 4459,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 363,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 167.26,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "tool_results"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141560.659,
+        "time_to_first_token_s": 0.618,
+        "total_latency_s": 0.871,
+        "prompt_tokens": 4558,
+        "completion_tokens": 72,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 4630,
+        "tool_calls": 0,
+        "finish_reason": "stop",
+        "output_tokens": 72,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 284.43,
+        "tokens_per_s_source": "usage",
+        "request_kind": "tool_results"
+       }
+      ],
+      "prompt_tokens": 10802,
+      "completion_tokens": 550,
+      "cached_tokens": 0,
+      "reasoning_tokens": 217,
+      "total_tokens": 11352,
+      "turn_id": 23,
+      "user_message": "Show me the graph of x^3 too."
+     },
+     "tool_calls": [
+      {
+       "function_name": "search_tools",
+       "arguments": {
+        "query": "plot a function graph y = x^3 on the canvas",
+        "max_results": 3
+       },
+       "result": {
+        "count": 3,
+        "query": "plot a function graph y = x^3 on the canvas",
+        "tools": [
+         "draw_function",
+         "draw_piecewise_function",
+         "draw_parametric_function"
+        ]
+       },
+       "is_error": false,
+       "result_truncated": null
+      },
+      {
+       "function_name": "draw_function",
+       "arguments": {
+        "function_string": "x^3",
+        "name": "g",
+        "left_bound": -13.04,
+        "right_bound": 13.04,
+        "color": null,
+        "undefined_at": null
+       },
+       "result": "Created Function 'g'.",
+       "is_error": false,
+       "result_truncated": null
+      }
+     ],
+     "final_text": "I added the graph of g(x) = x^3 across the full visible width of the canvas (x from -13.04 to 13.04). It is drawn alongside your existing f(x) = x^2 and the tangent segment AB.",
+     "assistant_texts": [
+      "I added the graph of g(x) = x^3 across the full visible width of the canvas (x from -13.04 to 13.04). It is drawn alongside your existing f(x) = x^2 and the tangent segment AB."
+     ]
+    }
+   ],
+   "other_failing_checks": []
+  },
+  {
+   "id": "EX-63",
+   "status": "pass",
+   "classes": [],
+   "attempts": 1,
+   "infra_error": null,
+   "turns": [
+    {
+     "prompt": "Show me the roots of f.",
+     "failing_checks": [],
+     "outcome": "stop",
+     "requests": 3,
+     "wall_time_s": 3.017,
+     "metrics": {
+      "schema": 1,
+      "provider": "openrouter",
+      "model": "anthropic/claude-haiku-5.5",
+      "outcome": "stop",
+      "wall_time_s": 2.998,
+      "model_time_s": 2.831,
+      "time_to_first_token_s": 0.748,
+      "requests": 3,
+      "tool_calls": 2,
+      "tool_executions": 2,
+      "tool_errors": 0,
+      "tool_error_messages": [],
+      "output_tokens": 346,
+      "output_tokens_estimated": false,
+      "output_tokens_per_s": 160.66,
+      "per_request": [
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141561.749,
+        "time_to_first_token_s": 0.748,
+        "total_latency_s": 1.014,
+        "prompt_tokens": 2077,
+        "completion_tokens": 138,
+        "cached_tokens": 0,
+        "reasoning_tokens": 46,
+        "total_tokens": 2215,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 138,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 136.05,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "user_message"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141562.818,
+        "time_to_first_token_s": 0.678,
+        "total_latency_s": 1.026,
+        "prompt_tokens": 6113,
+        "completion_tokens": 150,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 6263,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 150,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 431.14,
+        "tokens_per_s_source": "usage",
+        "request_kind": "tool_results"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141563.947,
+        "time_to_first_token_s": 0.573,
+        "total_latency_s": 0.791,
+        "prompt_tokens": 6489,
+        "completion_tokens": 58,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 6547,
+        "tool_calls": 0,
+        "finish_reason": "stop",
+        "output_tokens": 58,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 73.29,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "tool_results"
+       }
+      ],
+      "prompt_tokens": 14679,
+      "completion_tokens": 346,
+      "cached_tokens": 0,
+      "reasoning_tokens": 46,
+      "total_tokens": 15025,
+      "turn_id": 24,
+      "user_message": "Show me the roots of f."
+     },
+     "tool_calls": [
+      {
+       "function_name": "search_tools",
+       "arguments": {
+        "query": "find roots (zeros) of a function and plot the points on the canvas",
+        "max_results": 5
+       },
+       "result": {
+        "count": 5,
+        "query": "find roots (zeros) of a function and plot the points on the canvas",
+        "tools": [
+         "find_function_features",
+         "draw_function",
+         "solve",
+         "draw_piecewise_function",
+         "draw_polar_function"
+        ]
+       },
+       "is_error": false,
+       "result_truncated": null
+      },
+      {
+       "function_name": "find_function_features",
+       "arguments": {
+        "function_names": [
+         "f"
+        ],
+        "features": [
+         "roots"
+        ],
+        "left_bound": null,
+        "right_bound": null,
+        "place_points": true
+       },
+       "result": {
+        "function_names": [
+         "f"
+        ],
+        "interval": [
+         -13.04257529,
+         13.04257529
+        ],
+        "features": [
+         {
+          "x": -2,
+          "y": 0,
+          "kind": "root",
+          "point_name": "A"
+         },
+         {
+          "x": 2,
+          "y": 0,
+          "kind": "root",
+          "point_name": "B"
+         }
+        ],
+        "count": 2,
+        "truncated": false,
+        "point_names": [
+         "A",
+         "B"
+        ],
+        "created_point_names": [
+         "A",
+         "B"
+        ],
+        "reused_point_names": []
+       },
+       "is_error": false,
+       "result_truncated": null
+      }
+     ],
+     "final_text": "The roots of f(x) = x² − 4 are x = −2 and x = 2. I placed them on the canvas as points A = (−2, 0) and B = (2, 0).",
+     "assistant_texts": [
+      "The roots of f(x) = x² − 4 are x = −2 and x = 2. I placed them on the canvas as points A = (−2, 0) and B = (2, 0)."
+     ]
+    }
+   ],
+   "other_failing_checks": []
+  },
+  {
+   "id": "EX-64",
+   "status": "pass",
+   "classes": [],
+   "attempts": 1,
+   "infra_error": null,
+   "turns": [
+    {
+     "prompt": "Color the shaded area blue.",
+     "failing_checks": [],
+     "outcome": "stop",
+     "requests": 4,
+     "wall_time_s": 4.297,
+     "metrics": {
+      "schema": 1,
+      "provider": "openrouter",
+      "model": "anthropic/claude-haiku-5.5",
+      "outcome": "stop",
+      "wall_time_s": 4.242,
+      "model_time_s": 4.168,
+      "time_to_first_token_s": 0.773,
+      "requests": 4,
+      "tool_calls": 3,
+      "tool_executions": 3,
+      "tool_errors": 0,
+      "tool_error_messages": [],
+      "output_tokens": 574,
+      "output_tokens_estimated": false,
+      "output_tokens_per_s": 164.03,
+      "per_request": [
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141564.969,
+        "time_to_first_token_s": 0.773,
+        "total_latency_s": 0.973,
+        "prompt_tokens": 2132,
+        "completion_tokens": 116,
+        "cached_tokens": 0,
+        "reasoning_tokens": 33,
+        "total_tokens": 2248,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 116,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 119.17,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "user_message"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141565.966,
+        "time_to_first_token_s": 1.297,
+        "total_latency_s": 1.496,
+        "prompt_tokens": 4032,
+        "completion_tokens": 249,
+        "cached_tokens": 0,
+        "reasoning_tokens": 167,
+        "total_tokens": 4281,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 249,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 166.48,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "tool_results"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141567.479,
+        "time_to_first_token_s": 0.669,
+        "total_latency_s": 1.066,
+        "prompt_tokens": 4952,
+        "completion_tokens": 162,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 5114,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 162,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 407.57,
+        "tokens_per_s_source": "usage",
+        "request_kind": "tool_results"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141568.571,
+        "time_to_first_token_s": 0.495,
+        "total_latency_s": 0.633,
+        "prompt_tokens": 5279,
+        "completion_tokens": 47,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 5326,
+        "tool_calls": 0,
+        "finish_reason": "stop",
+        "output_tokens": 47,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 74.26,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "tool_results"
+       }
+      ],
+      "prompt_tokens": 16395,
+      "completion_tokens": 574,
+      "cached_tokens": 0,
+      "reasoning_tokens": 200,
+      "total_tokens": 16969,
+      "turn_id": 25,
+      "user_message": "Color the shaded area blue."
+     },
+     "tool_calls": [
+      {
+       "function_name": "search_tools",
+       "arguments": {
+        "query": "change color of an existing object on the canvas",
+        "max_results": 5
+       },
+       "result": {
+        "count": 5,
+        "query": "change color of an existing object on the canvas",
+        "tools": [
+         "create_colored_area",
+         "get_current_canvas_state",
+         "create_region_colored_area",
+         "update_angle",
+         "update_circle"
+        ]
+       },
+       "is_error": false,
+       "result_truncated": null
+      },
+      {
+       "function_name": "search_tools",
+       "arguments": {
+        "query": "update color of a colored area or filled region",
+        "max_results": 5
+       },
+       "result": {
+        "count": 5,
+        "query": "update color of a colored area or filled region",
+        "tools": [
+         "update_colored_area",
+         "create_region_colored_area",
+         "create_colored_area",
+         "calculate_area",
+         "update_angle"
+        ]
+       },
+       "is_error": false,
+       "result_truncated": null
+      },
+      {
+       "function_name": "update_colored_area",
+       "arguments": {
+        "name": "area_between_f_and_x_axis",
+        "new_color": "blue",
+        "new_opacity": null,
+        "new_left_bound": null,
+        "new_right_bound": null
+       },
+       "result": "Call successful!",
+       "is_error": false,
+       "result_truncated": null
+      }
+     ],
+     "final_text": "The shaded area between f(x) = x² and the x-axis for x in [0, 3] is now blue. Its opacity is still 0.4.",
+     "assistant_texts": [
+      "The shaded area between f(x) = x² and the x-axis for x in [0, 3] is now blue. Its opacity is still 0.4."
+     ]
+    }
+   ],
+   "other_failing_checks": []
+  },
+  {
+   "id": "EX-65",
+   "status": "pass",
+   "classes": [],
+   "attempts": 1,
+   "infra_error": null,
+   "turns": [
+    {
+     "prompt": "What is the area of ABC?",
+     "failing_checks": [],
+     "outcome": "stop",
+     "requests": 1,
+     "wall_time_s": 1.439,
+     "metrics": {
+      "schema": 1,
+      "provider": "openrouter",
+      "model": "anthropic/claude-haiku-5.5",
+      "outcome": "stop",
+      "wall_time_s": 1.313,
+      "model_time_s": 1.304,
+      "time_to_first_token_s": 1.084,
+      "requests": 1,
+      "tool_calls": 0,
+      "tool_executions": 0,
+      "tool_errors": 0,
+      "tool_error_messages": [],
+      "output_tokens": 206,
+      "output_tokens_estimated": false,
+      "output_tokens_per_s": 157.92,
+      "per_request": [
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141569.468,
+        "time_to_first_token_s": 1.084,
+        "total_latency_s": 1.304,
+        "prompt_tokens": 2183,
+        "completion_tokens": 206,
+        "cached_tokens": 0,
+        "reasoning_tokens": 138,
+        "total_tokens": 2389,
+        "tool_calls": 0,
+        "finish_reason": "stop",
+        "output_tokens": 206,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 157.92,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "user_message"
+       }
+      ],
+      "prompt_tokens": 2183,
+      "completion_tokens": 206,
+      "cached_tokens": 0,
+      "reasoning_tokens": 138,
+      "total_tokens": 2389,
+      "turn_id": 26,
+      "user_message": "What is the area of ABC?"
+     },
+     "tool_calls": [],
+     "final_text": "The area of triangle ABC is **6 square units**. The canvas lists this value, and it matches the right triangle with legs CA = 3 and BC = 4: (1/2)(3)(4) = 6.",
+     "assistant_texts": [
+      "The area of triangle ABC is **6 square units**. The canvas lists this value, and it matches the right triangle with legs CA = 3 and BC = 4: (1/2)(3)(4) = 6."
+     ]
+    }
+   ],
+   "other_failing_checks": []
+  },
+  {
+   "id": "EX-66",
+   "status": "pass",
+   "classes": [],
+   "attempts": 1,
+   "infra_error": null,
+   "turns": [
+    {
+     "prompt": "Label the triangle with the text base under AB.",
+     "failing_checks": [],
+     "outcome": "stop",
+     "requests": 3,
+     "wall_time_s": 3.274,
+     "metrics": {
+      "schema": 1,
+      "provider": "openrouter",
+      "model": "anthropic/claude-haiku-5.5",
+      "outcome": "stop",
+      "wall_time_s": 3.104,
+      "model_time_s": 3.022,
+      "time_to_first_token_s": 0.714,
+      "requests": 3,
+      "tool_calls": 2,
+      "tool_executions": 2,
+      "tool_errors": 0,
+      "tool_error_messages": [],
+      "output_tokens": 391,
+      "output_tokens_estimated": false,
+      "output_tokens_per_s": 129.38,
+      "per_request": [
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141571.082,
+        "time_to_first_token_s": 0.714,
+        "total_latency_s": 0.933,
+        "prompt_tokens": 2199,
+        "completion_tokens": 111,
+        "cached_tokens": 0,
+        "reasoning_tokens": 28,
+        "total_tokens": 2310,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 111,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 118.99,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "user_message"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141572.038,
+        "time_to_first_token_s": 0.904,
+        "total_latency_s": 1.391,
+        "prompt_tokens": 4966,
+        "completion_tokens": 238,
+        "cached_tokens": 0,
+        "reasoning_tokens": 53,
+        "total_tokens": 5204,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 238,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 171.11,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "tool_results"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141573.455,
+        "time_to_first_token_s": 0.535,
+        "total_latency_s": 0.698,
+        "prompt_tokens": 5295,
+        "completion_tokens": 42,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 5337,
+        "tool_calls": 0,
+        "finish_reason": "stop",
+        "output_tokens": 42,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 60.14,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "tool_results"
+       }
+      ],
+      "prompt_tokens": 12460,
+      "completion_tokens": 391,
+      "cached_tokens": 0,
+      "reasoning_tokens": 81,
+      "total_tokens": 12851,
+      "turn_id": 27,
+      "user_message": "Label the triangle with the text base under AB."
+     },
+     "tool_calls": [
+      {
+       "function_name": "search_tools",
+       "arguments": {
+        "query": "add a text label at a position on the canvas",
+        "max_results": 5
+       },
+       "result": {
+        "count": 5,
+        "query": "add a text label at a position on the canvas",
+        "tools": [
+         "create_label",
+         "get_current_canvas_state",
+         "create_angle",
+         "create_circle",
+         "create_circle_arc"
+        ]
+       },
+       "is_error": false,
+       "result_truncated": null
+      },
+      {
+       "function_name": "create_label",
+       "arguments": {
+        "x": 3,
+        "y": -1,
+        "text": "base",
+        "name": "base_label",
+        "color": null,
+        "font_size": null,
+        "rotation_degrees": null
+       },
+       "result": "Created Label 'base_label'.",
+       "is_error": false,
+       "result_truncated": null
+      }
+     ],
+     "final_text": "I added a text label reading \"base\" at (3, -1), centered under side AB (the midpoint of AB is (3, 0)).",
+     "assistant_texts": [
+      "I added a text label reading \"base\" at (3, -1), centered under side AB (the midpoint of AB is (3, 0))."
+     ]
+    }
+   ],
+   "other_failing_checks": []
+  },
+  {
+   "id": "EX-67",
+   "status": "pass",
+   "classes": [],
+   "attempts": 1,
+   "infra_error": null,
+   "turns": [
+    {
+     "prompt": "Highlight the segment AB in red.",
+     "failing_checks": [],
+     "outcome": "stop",
+     "requests": 3,
+     "wall_time_s": 2.481,
+     "metrics": {
+      "schema": 1,
+      "provider": "openrouter",
+      "model": "anthropic/claude-haiku-5.5",
+      "outcome": "stop",
+      "wall_time_s": 2.472,
+      "model_time_s": 2.401,
+      "time_to_first_token_s": 0.76,
+      "requests": 3,
+      "tool_calls": 2,
+      "tool_executions": 2,
+      "tool_errors": 0,
+      "tool_error_messages": [],
+      "output_tokens": 264,
+      "output_tokens_estimated": false,
+      "output_tokens_per_s": 141.71,
+      "per_request": [
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141574.59,
+        "time_to_first_token_s": 0.76,
+        "total_latency_s": 0.961,
+        "prompt_tokens": 2172,
+        "completion_tokens": 122,
+        "cached_tokens": 0,
+        "reasoning_tokens": 42,
+        "total_tokens": 2294,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 122,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 126.94,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "user_message"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141575.576,
+        "time_to_first_token_s": 0.538,
+        "total_latency_s": 0.844,
+        "prompt_tokens": 4713,
+        "completion_tokens": 123,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 4836,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 123,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 402.37,
+        "tokens_per_s_source": "usage",
+        "request_kind": "tool_results"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141576.456,
+        "time_to_first_token_s": 0.537,
+        "total_latency_s": 0.596,
+        "prompt_tokens": 4930,
+        "completion_tokens": 19,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 4949,
+        "tool_calls": 0,
+        "finish_reason": "stop",
+        "output_tokens": 19,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 31.87,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "tool_results"
+       }
+      ],
+      "prompt_tokens": 11815,
+      "completion_tokens": 264,
+      "cached_tokens": 0,
+      "reasoning_tokens": 42,
+      "total_tokens": 12079,
+      "turn_id": 28,
+      "user_message": "Highlight the segment AB in red."
+     },
+     "tool_calls": [
+      {
+       "function_name": "search_tools",
+       "arguments": {
+        "query": "change the color of a segment to red",
+        "max_results": 5
+       },
+       "result": {
+        "count": 5,
+        "query": "change the color of a segment to red",
+        "tools": [
+         "update_segment",
+         "create_colored_area",
+         "create_region_colored_area",
+         "create_segment",
+         "update_point"
+        ]
+       },
+       "is_error": false,
+       "result_truncated": null
+      },
+      {
+       "function_name": "update_segment",
+       "arguments": {
+        "name": "AB",
+        "new_color": "red",
+        "new_label_text": null,
+        "new_label_visible": null
+       },
+       "result": "Call successful!",
+       "is_error": false,
+       "result_truncated": null
+      }
+     ],
+     "final_text": "Segment AB is now red. Its length is still 6.",
+     "assistant_texts": [
+      "Segment AB is now red. Its length is still 6."
+     ]
+    }
+   ],
+   "other_failing_checks": []
+  },
+  {
+   "id": "EX-68",
+   "status": "pass",
+   "classes": [],
+   "attempts": 1,
+   "infra_error": null,
+   "turns": [
+    {
+     "prompt": "Move T two units up.",
+     "failing_checks": [],
+     "outcome": "stop",
+     "requests": 3,
+     "wall_time_s": 2.865,
+     "metrics": {
+      "schema": 1,
+      "provider": "openrouter",
+      "model": "anthropic/claude-haiku-5.5",
+      "outcome": "stop",
+      "wall_time_s": 2.711,
+      "model_time_s": 2.633,
+      "time_to_first_token_s": 0.717,
+      "requests": 3,
+      "tool_calls": 2,
+      "tool_executions": 2,
+      "tool_errors": 0,
+      "tool_error_messages": [],
+      "output_tokens": 310,
+      "output_tokens_estimated": false,
+      "output_tokens_per_s": 145.13,
+      "per_request": [
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141577.259,
+        "time_to_first_token_s": 0.717,
+        "total_latency_s": 0.928,
+        "prompt_tokens": 2145,
+        "completion_tokens": 117,
+        "cached_tokens": 0,
+        "reasoning_tokens": 37,
+        "total_tokens": 2262,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 117,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 126.11,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "user_message"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141578.222,
+        "time_to_first_token_s": 0.682,
+        "total_latency_s": 0.903,
+        "prompt_tokens": 3528,
+        "completion_tokens": 130,
+        "cached_tokens": 0,
+        "reasoning_tokens": 33,
+        "total_tokens": 3658,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 130,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 144,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "tool_results"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141579.157,
+        "time_to_first_token_s": 0.497,
+        "total_latency_s": 0.802,
+        "prompt_tokens": 3779,
+        "completion_tokens": 63,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 3842,
+        "tool_calls": 0,
+        "finish_reason": "stop",
+        "output_tokens": 63,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 206.23,
+        "tokens_per_s_source": "usage",
+        "request_kind": "tool_results"
+       }
+      ],
+      "prompt_tokens": 9452,
+      "completion_tokens": 310,
+      "cached_tokens": 0,
+      "reasoning_tokens": 70,
+      "total_tokens": 9762,
+      "turn_id": 29,
+      "user_message": "Move T two units up."
+     },
+     "tool_calls": [
+      {
+       "function_name": "search_tools",
+       "arguments": {
+        "query": "move a point to new coordinates",
+        "max_results": 3
+       },
+       "result": {
+        "count": 3,
+        "query": "move a point to new coordinates",
+        "tools": [
+         "translate_object",
+         "create_point",
+         "create_angle"
+        ]
+       },
+       "is_error": false,
+       "result_truncated": null
+      },
+      {
+       "function_name": "translate_object",
+       "arguments": {
+        "name": "T",
+        "x_offset": 0,
+        "y_offset": 2
+       },
+       "result": "Call successful!",
+       "is_error": false,
+       "result_truncated": null
+      }
+     ],
+     "final_text": "I moved T up 2 units, from (3, 0) to (3, 2). The circle O(3) still has its center at O and radius 3, so T now sits slightly off the circle rather than on it.",
+     "assistant_texts": [
+      "I moved T up 2 units, from (3, 0) to (3, 2). The circle O(3) still has its center at O and radius 3, so T now sits slightly off the circle rather than on it."
+     ]
+    }
+   ],
+   "other_failing_checks": []
+  },
+  {
+   "id": "EX-69",
+   "status": "pass",
+   "classes": [],
+   "attempts": 1,
+   "infra_error": null,
+   "turns": [
+    {
+     "prompt": "Solve 2x + 3 = 7 step by step.",
+     "failing_checks": [],
+     "outcome": "stop",
+     "requests": 3,
+     "wall_time_s": 9.869,
+     "metrics": {
+      "schema": 1,
+      "provider": "openrouter",
+      "model": "anthropic/claude-haiku-5.5",
+      "outcome": "stop",
+      "wall_time_s": 9.723,
+      "model_time_s": 3.403,
+      "time_to_first_token_s": 1.269,
+      "requests": 3,
+      "tool_calls": 2,
+      "tool_executions": 2,
+      "tool_errors": 0,
+      "tool_error_messages": [],
+      "output_tokens": 448,
+      "output_tokens_estimated": false,
+      "output_tokens_per_s": 153,
+      "per_request": [
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141580.32,
+        "time_to_first_token_s": 1.269,
+        "total_latency_s": 1.448,
+        "prompt_tokens": 2203,
+        "completion_tokens": 246,
+        "cached_tokens": 0,
+        "reasoning_tokens": 165,
+        "total_tokens": 2449,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 246,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 169.84,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "user_message"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141581.796,
+        "time_to_first_token_s": 0.856,
+        "total_latency_s": 1.084,
+        "prompt_tokens": 3924,
+        "completion_tokens": 99,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 4023,
+        "tool_calls": 1,
+        "finish_reason": "tool_calls",
+        "output_tokens": 99,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 91.33,
+        "tokens_per_s_source": "usage_request",
+        "request_kind": "tool_results"
+       },
+       {
+        "schema": 1,
+        "provider": "openrouter",
+        "model": "anthropic/claude-haiku-5.5",
+        "api": "chat_completions",
+        "streamed": true,
+        "request_started_at": 1798141589.162,
+        "time_to_first_token_s": 0.476,
+        "total_latency_s": 0.871,
+        "prompt_tokens": 4063,
+        "completion_tokens": 103,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 4166,
+        "tool_calls": 0,
+        "finish_reason": "stop",
+        "output_tokens": 103,
+        "output_tokens_estimated": false,
+        "output_tokens_per_s": 260.32,
+        "tokens_per_s_source": "usage",
+        "request_kind": "tool_results"
+       }
+      ],
+      "prompt_tokens": 10190,
+      "completion_tokens": 448,
+      "cached_tokens": 0,
+      "reasoning_tokens": 165,
+      "total_tokens": 10638,
+      "turn_id": 30,
+      "user_message": "Solve 2x + 3 = 7 step by step."
+     },
+     "tool_calls": [
+      {
+       "function_name": "search_tools",
+       "arguments": {
+        "query": "solve a linear equation step by step",
+        "max_results": 3
+       },
+       "result": {
+        "count": 3,
+        "query": "solve a linear equation step by step",
+        "tools": [
+         "solve",
+         "evaluate_linear_algebra_expression",
+         "solve_system_of_equations"
+        ]
+       },
+       "is_error": false,
+       "result_truncated": null
+      },
+      {
+       "function_name": "solve",
+       "arguments": {
+        "equation": "2x + 3 = 7",
+        "variable": "x",
+        "interval": null
+       },
+       "result": "[2]",
+       "is_error": false,
+       "result_truncated": null
+      }
+     ],
+     "final_text": "Solving 2x + 3 = 7:\n\n1. Subtract 3 from both sides: 2x = 4\n2. Divide both sides by 2: x = 2\n\nThe solution is **x = 2**. The calculator's solver confirms this root.\n\nI did not change the canvas, so the triangle ABC is still as it was.",
+     "assistant_texts": [
+      "Solving 2x + 3 = 7:\n\n1. Subtract 3 from both sides: 2x = 4\n2. Divide both sides by 2: x = 2\n\nThe solution is **x = 2**. The calculator's solver confirms this root.\n\nI did not change the canvas, so the triangle ABC is still as it was."
+     ]
+    }
+   ],
+   "other_failing_checks": []
+  }
+ ]
+}
