@@ -94,7 +94,8 @@ class SceneCopy:
 
     def outline_of(self, drawable: Any) -> List[Any]:
         """What to draw for the outline of an object: itself, or the sides, edges or bars it is made of."""
-        if any(drawable is other for other in self._drawn):
+        is_plot = plot_kind(drawable.get_class_name()) is not None  # one with parts draws nothing itself
+        if any(drawable is other for other in self._drawn) and not (is_plot and self.parts_of(drawable)):
             return [drawable]
         parts = [part for part in self._with_parts([drawable]) if any(part is other for other in self._drawn)]
         return [part for part in parts if part.get_class_name() != "Point"] or parts

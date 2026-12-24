@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, Any, List, Optional, Sequence, Tuple
 from browser import document, html
 
 from drawables.position import Position
-from explanation.drawn_places import is_drawn_at
+from explanation.drawn_places import is_drawn_at, places_of_relation
 from explanation.mark_layout import MarkLayout, Pixel, place_texts, text_box
 from explanation.mark_painter import Highlighter, MarkPainter
 from explanation.mark_shapes import MarkShape
@@ -207,9 +207,11 @@ class Stage:
             self._set_view(view)
 
     def _needs_of(self, drawables: Sequence[Any]) -> Needs:
+        return needs_of(drawables, self._scene.parts_of, self._bounds())
+
+    def _bounds(self) -> Tuple[float, float, float, float]:
         visible = self.mapper.get_visible_bounds()
-        bounds = (visible["left"], visible["right"], visible["bottom"], visible["top"])
-        return needs_of(drawables, self._scene.parts_of, bounds)
+        return visible["left"], visible["right"], visible["bottom"], visible["top"]
 
     def _set_view(self, view: View) -> None:
         """Zoom and pan, with grid spacings that fit; those of the start view are the canvas's own."""
@@ -270,6 +272,8 @@ class Stage:
         self._marks.paint(drawings, texts)
 
     def _places_on(self, curve: Any) -> List[Tuple[float, float]]:
+        if curve.get_class_name() in ("ImplicitCurve", "InequalityColoredArea"):
+            return list(places_of_relation(curve, self._bounds()))
         needs = self._needs_of([curve])
         return [*needs.points, *(place for places, _share in needs.curves for place in places)]
 

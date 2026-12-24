@@ -98,7 +98,7 @@ One call, so small models can use it. The description asks for 3 to 5 steps that
 | Step field | Meaning |
 |---|---|
 | `say` | One or two sentences. Shown, and later read aloud. No LaTeX; `x^2` and `sqrt(` become x² and √(. The model is told at most 160 characters; more than 220 are refused, since it can't count and a refusal costs seconds. |
-| `formula` | LaTeX shown larger in the bar, or null. Not read aloud. |
+| `formula` | LaTeX shown larger in the bar, or null. Refused when its braces don't match. Not read aloud. |
 | `focus` | Names of objects that stay bright. Null: everything. |
 | `hide` | Names of objects left out in this step, or null. A figure or a plot takes its sides, corners or bars along, unless something still shown needs them; an area, an angle or a segment leaves what it stands on. |
 | `marks` | Extra visuals, at most 8, or null. |
@@ -122,7 +122,7 @@ A mark is `{type, at, text, color}`, all in one shape:
 - **Colours** are six names (blue, orange, green, red, purple, grey), picked to be readable on white.
 - `text` on a `length` or `angle` names it (`α`, `r`). The app adds the number unless the text ends in `?`, which is how a step can hold back the answer. A number that the text gives itself has to be the measured one, rounded; otherwise the call is refused.
 - Shading "the area under the curve" needs a coloured area that is already on the canvas; no mark does it.
-- An `x-axis` or `grid` in `focus` or `hide` is left out without a word: they are no objects, but models name them.
+- An `x-axis`, a `grid`, a slider or a dataset in `focus` or `hide` is left out without a word: they are no objects of the drawing, but models name them.
 - Marks last for their own step only.
 
 **Numbers come from the app.** Measured marks are computed. From PR 3, `{f(2)}` in `say` and `text` is replaced by its value, and `length(A, B)`, `angle(A, C, B)` in degrees and `area(ABC)` can be used there and in `check`. An angle inside sin, cos or tan is refused, since those take radians.
@@ -185,7 +185,7 @@ Each is reviewed by a fresh agent, tested in both suites and merged on its own.
 
 **Trying it with real models** belongs to PR 2: ten "show me why" requests (geometry, tangent and slope, roots, a shaded area, a fit), and ten plain requests and ten plain "why" questions that must not open it, with a small cloud model (Haiku). Looked at: is the call accepted within two tries, does each step point at the right thing, is the reasoning right. Recorded calls join the scenario suite, which also checks that the canvas state did not change.
 
-**What the trial showed** (Claude Haiku 5.5, 2026-12-24, one run of each): all ten requests to be shown something opened an explanation, with 3 to 5 steps, right reasoning and marks at the right things; none of the other twenty did. It took 5 to 12 seconds. Two of twelve calls were refused and corrected at once: a highlight at coordinates and an axis in `focus`, which are both accepted now. Also changed after it: thin sides for angles, labels beside what they are about, and typed powers. The ten prompts are the scenarios EX-01 to EX-10; the reference calls there were written by hand.
+**What the trial showed** (Claude Haiku 5.5, 2026-12-24, one run of each): all ten requests to be shown something opened an explanation, with 3 to 5 steps, right reasoning and marks at the right things; none of the other twenty did. It took 5 to 12 seconds. Two of twelve calls were refused and corrected at once: a highlight at coordinates and an axis in `focus`, which are both accepted now. Also changed after it: thin sides for angles, labels beside what they are about, typed powers, and an answer of one sentence that no longer retells the steps. A second run of the ten requests passed too, with nine of the ten answers that short. The ten prompts are the scenarios EX-01 to EX-10; the reference calls there were written by hand.
 
 **Tool search** has broken before when tools were added: compare about 1,000 mixed queries with main before each push, above all those with "why", "show" and "explain" that belong to other tools ("run a topological sort and explain the ordering").
 

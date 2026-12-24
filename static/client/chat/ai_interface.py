@@ -1320,7 +1320,7 @@ class AIInterface:
         included): the turn ends instead of sending more. ``response_timeout_ms``
         replaces the client's response timeouts for this turn. Both are for the
         scenario harness; the chat sends with neither. ``asks_to_be_shown`` marks the
-        message of a Show me button.
+        message of a Show me button; images attached meanwhile wait for the user's own.
         """
         has_text = bool(message.strip())
         has_images = len(self._image_attachment.images) > 0
@@ -1337,7 +1337,7 @@ class AIInterface:
             return
 
         # Capture attached images before clearing
-        images_to_send = list(self._image_attachment.images) if self._image_attachment.images else None
+        images_to_send = list(self._image_attachment.images) if has_images and not asks_to_be_shown else None
 
         # Use a default message for image-only sends
         display_message = message if has_text else "[Image attached]"
@@ -1347,7 +1347,8 @@ class AIInterface:
         self._print_user_message_in_chat(display_message, images=images_to_send, record=True)
 
         # Clear attached images after displaying (not after successful send)
-        self._image_attachment.clear()
+        if images_to_send:
+            self._image_attachment.clear()
 
         # Regular AI flow. A group left open by an earlier turn never absorbs this one.
         self._close_turn_undo_group()

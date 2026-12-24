@@ -64,7 +64,9 @@ class TestExplanationInTheChat(unittest.TestCase):
         (button,) = self.find_all(".chat-show-me")
         button.click()
         self.assertEqual(self.pressed, ["show me"])
-        self.ui.print_user_message("thanks")
+        self.ui.print_user_message("/zoom in")
+        self.assertEqual(len(self.find_all(".chat-show-me")), 1, "a command asks the AI nothing")
+        self.ui.print_user_message("thanks", record=True)
         self.assertEqual(self.find_all(".chat-show-me"), [])
 
     def test_progress_goes_when_the_reply_comes(self) -> None:

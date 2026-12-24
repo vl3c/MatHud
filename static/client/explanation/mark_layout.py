@@ -31,6 +31,7 @@ _ARC_STEP = 9.0  # between the arcs of angles that lie over each other
 _ARC_SHARE = 0.45  # of the shorter arm, at most
 _LEAST_ARC = 10.0
 _SQUARE_SHARE = 0.55  # the side of a square corner, as a share of the arc's radius
+_BAR_PLOTS = ("BarsPlot", "DiscretePlot")  # known by their bars, not by themselves
 _EDGE = 6.0  # kept free between a text and the edge of the view
 
 
@@ -272,6 +273,8 @@ class MarkLayout:
             for x, y in extent_points_of(drawable, class_name, 32)
             if is_finite(x) and is_finite(y)
         ]
+        if class_name in _BAR_PLOTS:
+            corners = [self._to_screen(x, y) for x, y in self._places_on(drawable)]
         if not corners or class_name in TRACED_CLASSES:
             return self._spots_at_curve(drawable, text)
         if class_name == "Point":

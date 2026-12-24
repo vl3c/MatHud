@@ -13,7 +13,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Callable, List, Optional
 
 from explanation.drawing_check import measured_values, problems_with
-from explanation.drawing_watch import DrawingWatch
 from explanation.explanation import Explanation, read_explanation
 from explanation.scene_copy import drawn_objects
 from tools.tool_kinds import DRAWING_VALUE_TOOLS, UNDOABLE_TOOLS, VIEW_TOOLS
@@ -45,11 +44,12 @@ class ShownExplanation:
 
     def __init__(self, explanation: Explanation, canvas: "Canvas") -> None:
         self.explanation = explanation
-        self._watch = DrawingWatch(canvas)
+        self._canvas = canvas
+        self._drawing = canvas.undo_redo_manager.drawing_signature()
 
     def is_out_of_date(self) -> bool:
-        """Whether the drawing is no longer the one that was explained."""
-        return bool(self._watch.is_drawing_changed())
+        """Whether the drawing is no longer the one that was explained, slider values included."""
+        return bool(self._drawing is None or self._drawing != self._canvas.undo_redo_manager.drawing_signature())
 
 
 class ExplanationTool:
@@ -109,7 +109,7 @@ class ExplanationTool:
         problems = self._obstacles()
         if not problems:
             explanation, problems = read_explanation(title, steps)
-            problems += problems_with(explanation, self._drawables())
+            problems += problems_with(explanation, self._drawables(), self._unseen_names())
         if problems:
             raise ValueError(self._refusal(problems))
         result = self._describe(explanation)
@@ -159,6 +159,11 @@ class ExplanationTool:
             self._mode.open(explanation)
             self.is_shown_in_turn = True
             self._on_shown(ShownExplanation(explanation, self._canvas))
+
+    def _unseen_names(self) -> List[str]:
+        """Sliders and datasets: the model reads their names, but there is nothing of them on the canvas."""
+        everything = self._canvas.drawable_manager.drawables.get_all()
+        return [drawable.name for drawable in everything if drawable.get_class_name() in ("Parameter", "Dataset")]
 
     def _drawables(self) -> List[Any]:
         return list(drawn_objects(self._canvas.drawable_manager))

@@ -43,7 +43,7 @@ def test_every_doc_scenario_is_ported() -> None:
     doc_ids = {f"{area}-{number:02d}" for area, count in DOC_COUNTS.items() for number in range(1, count + 1)}
     assert len(doc_ids) == 72
     assert doc_ids <= ids
-    assert {s.id for s in catalogue.scenarios if s.smoke} == DOC_SMOKE
+    assert {s.id for s in catalogue.scenarios if s.smoke} == {*DOC_SMOKE, "EX-01"}
     assert sum(s.turns for s in catalogue.scenarios if s.id in doc_ids) == 103
 
 

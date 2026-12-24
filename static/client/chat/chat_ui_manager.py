@@ -308,8 +308,8 @@ class ChatUIManager:
             record: Whether the message goes to the AI and belongs in the transcript
                 (slash commands do not)
         """
-        self.withdraw_show_me()
         if record:
+            self.withdraw_show_me()
             self.transcript.record_user(user_message, len(images) if images else 0)
         # Add the user's message to the chat history with markdown support
         message_element = self.create_message_element("User", user_message, images=images)

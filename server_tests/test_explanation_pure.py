@@ -72,6 +72,16 @@ def test_slider_values_stay_as_they_were(canvas: Canvas) -> None:
     assert scene.slider_texts == (("a", "1.5"),)
 
 
+def test_the_outline_of_a_plot_is_what_it_is_drawn_with(canvas: Canvas) -> None:
+    run(canvas, "plot_bars", values=[3, 5], labels_below=["a", "b"], name="B")
+    run(canvas, "plot_scatter", x_data=[1, 2], y_data=[3, 4], name="S")
+    shape = {"distribution_type": "normal", "distribution_params": {"mean": 0, "sigma": 1}}
+    run(canvas, "plot_distribution", **shape, name="N")
+    scene = SceneCopy(canvas.drawable_manager)
+    kinds = {name: {part.get_class_name() for part in scene.outline_of(scene.named([name])[0])} for name in "BSN"}
+    assert "Bar" in kinds["B"] and "ScatterPlot" in kinds["S"] and "Function" in kinds["N"], kinds
+
+
 # ------------------- Focus and hide -------------------
 
 

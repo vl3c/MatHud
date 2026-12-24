@@ -18,11 +18,17 @@ from managers.object_names import objects_named
 _MOST_NAMES = 40
 
 
-def problems_with(explanation: Explanation, drawables: Sequence[Any]) -> List[str]:
-    """What in the steps is not on the drawing; empty when all of it can be shown."""
+def problems_with(explanation: Explanation, drawables: Sequence[Any], unseen: Sequence[str] = ()) -> List[str]:
+    """What in the steps is not on the drawing; empty when all of it can be shown.
+
+    Args:
+        explanation: What was read
+        drawables: The objects on the canvas
+        unseen: Names of sliders and datasets, which may stand among those to keep bright or to hide
+    """
     problems: List[str] = []
     for number, step in enumerate(explanation.steps, 1):
-        problems += _step_problems(step, f"step {number}", drawables)
+        problems += _step_problems(step, f"step {number}", drawables, unseen)
     if any("is not on the canvas" in problem for problem in problems):
         problems.append(f"on the canvas are {_names_of(drawables)}")
     return problems
@@ -38,10 +44,10 @@ def measured_values(explanation: Explanation, drawables: Sequence[Any]) -> List[
     ]
 
 
-def _step_problems(step: Step, where: str, drawables: Sequence[Any]) -> List[str]:
+def _step_problems(step: Step, where: str, drawables: Sequence[Any], unseen: Sequence[str]) -> List[str]:
     problems = []
     for name in (*(step.focus or ()), *step.hide):
-        if not objects_named(drawables, name):
+        if name not in unseen and not objects_named(drawables, name):
             problems.append(f"{where}: '{name}' is not on the canvas")
     hidden = [drawable for name in step.hide for drawable in objects_named(drawables, name)]
     for number, mark in enumerate(step.marks, 1):

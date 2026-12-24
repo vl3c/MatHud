@@ -8,7 +8,7 @@ from browser import document, html, window
 
 from explanation.explanation import Explanation, Mark, Step
 from explanation.explanation_mode import OUT_OF_DATE_NOTICE
-from .test_explanation_mode import SIZE, _ExplanationTestCase
+from .test_explanation_mode import SCENES, SIZE, _ExplanationTestCase
 
 _TRIANGLE = {"vertices": [{"x": -4, "y": -2}, {"x": 5, "y": -2}, {"x": 1, "y": 5}], "name": "ABC"}
 _LONG = "This step needs many more words than the others do. " * 4
@@ -241,6 +241,13 @@ class TestExplanationMarks(_ExplanationTestCase):
         self.show(Mark("highlight", ("AB",), "", "red"))
         self.assertGreater(self.reds("highlights"), 100)
         self.assertEqual(self.reds("marks"), 0)
+
+    def test_every_plot_gets_an_outline(self) -> None:
+        plots = [(tool, {**args, "name": f"plot{i}"}) for i, (tool, args) in enumerate(SCENES["data plots"])]
+        self.run_tools(plots)
+        for tool, args in plots:
+            self.show(Mark("highlight", (args["name"],), "", "red"))
+            self.assertGreater(self.reds("highlights"), 100, tool)
 
     def test_a_mark_out_of_sight_is_brought_into_view(self) -> None:
         self.show(Mark("label", (f"({SIZE}, 0)",), "far away", "red"))

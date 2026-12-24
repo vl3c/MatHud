@@ -9,7 +9,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from explanation.drawing_check import measured_values, problems_with
-from explanation.drawn_places import is_drawn_at
+from explanation.drawn_places import is_drawn_at, places_of_relation
 from explanation.explanation import MAX_SAY, Explanation, Mark, Step, read_explanation
 from explanation.mark_layout import MarkDrawing, MarkLayout, place_texts, text_box
 from explanation.mark_shapes import MarkShape, shape_of, shapes_of
@@ -90,12 +90,14 @@ def test_every_problem_is_named_at_once() -> None:
         assert part in text, part
 
 
-@pytest.mark.parametrize("say", ["As \\frac{1}{2} shows", "So \\(x\\) grows", "Then $x^2$ grows"])
+@pytest.mark.parametrize(
+    "say", ["As \\frac{1}{2} shows", "So \\(x\\) grows", "Then $x^2$ grows", "So $a = b$", "As x^{n} grows"]
+)
 def test_latex_in_a_sentence_is_refused(say: str) -> None:
     assert "LaTeX" in problems_of(say=say)[0]
 
 
-@pytest.mark.parametrize("say", ["It costs $5 and then $6.", "x² + y² = r²", "f(x) = 2x + 1"])
+@pytest.mark.parametrize("say", ["It costs $50 = $30 + $20.", "x² + y² = r²", "f(x) = 2x + 1"])
 def test_plain_sentences_are_not_taken_for_latex(say: str) -> None:
     assert problems_of(say=say) == []
 
@@ -106,11 +108,19 @@ def test_plain_sentences_are_not_taken_for_latex(say: str) -> None:
         ("(x - 1)^2 = x^2 - 2x + 1", "(x - 1)² = x² - 2x + 1"),
         ("10^(-3) and 2^10.", "10⁻³ and 2¹⁰."),
         ("PA = sqrt(3^2 + 4^2)", "PA = √(3² + 4²)"),
+        ("a^{2} + b^{-1}", "a² + b⁻¹"),
         ("e^x, x^n and x^2.5", "e^x, x^n and x^2.5"),
     ],
 )
 def test_powers_are_written_as_people_write_them(say: str, shown: str) -> None:
     assert read_explanation("Why", [step_entry(say=say)])[0].steps[0].say == shown
+
+
+@pytest.mark.parametrize(
+    ("formula", "is_whole"), [("\\frac{1}{2}", True), ("\\{1, 2\\}", True), ("\\frac{1}{", False), ("}{", False)]
+)
+def test_a_formula_needs_all_its_braces(formula: str, is_whole: bool) -> None:
+    assert (problems_of(formula=formula) == []) is is_whole
 
 
 def test_the_axes_are_no_objects() -> None:
@@ -335,6 +345,18 @@ def test_a_label_goes_beside_what_is_drawn_at_its_place() -> None:
 )
 def test_what_is_drawn_at_a_place(canvas: Canvas, x: float, y: float, is_drawn: bool) -> None:
     assert is_drawn_at(drawables(canvas), x, y, lambda x, y: (20 * x, -20 * y)) is is_drawn
+
+
+def test_places_on_curves_given_by_equations(canvas: Canvas) -> None:
+    tools = FunctionRegistry.get_available_functions(canvas, MagicMock())
+    tools["draw_implicit_curve"](equation="x^2 + y^2 = 49")
+    tools["shade_inequality"](inequality="y > x")
+    of_kind = {drawable.get_class_name(): drawable for drawable in drawables(canvas)}
+    curve, region = of_kind["ImplicitCurve"], of_kind["InequalityColoredArea"]
+    on_the_curve = places_of_relation(curve, (-10, 10, -10, 10))
+    assert len(on_the_curve) > 20
+    assert all(abs(math.hypot(x, y) - 7) < 0.1 for x, y in on_the_curve)
+    assert all(y > x for x, y in places_of_relation(region, (-10, 10, -10, 10)))
 
 
 def test_texts_keep_clear_of_names_and_each_other() -> None:

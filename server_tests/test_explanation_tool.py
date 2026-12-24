@@ -92,7 +92,24 @@ def test_a_shown_explanation_knows_whether_it_still_fits(chat: Chat) -> None:
     assert not chat.shown[0].is_out_of_date()
 
 
+def test_a_slider_that_came_to_rest_elsewhere_makes_it_out_of_date(chat: Chat) -> None:
+    chat.tools["set_parameter"](name="a", value=1, min=0, max=4, step=None)
+    parameters = chat.canvas.drawable_manager.parameter_manager
+    parameters.animator = MagicMock(running=True)
+    chat.tool.show_explanation("Why", steps())
+    parameters.animator.running = False
+    assert not chat.shown[0].is_out_of_date()
+    chat.tools["translate_object"](name="B", x_offset=1, y_offset=0)
+    assert chat.shown[0].is_out_of_date()
+
+
 # ------------------- Refusals -------------------
+
+
+def test_a_slider_may_stand_among_the_objects(chat: Chat) -> None:
+    chat.tools["set_parameter"](name="a", value=1, min=0, max=4, step=None)
+    chat.tool.show_explanation("Why", [{**steps()[0], "focus": ["A", "a"], "hide": ["a"]}])
+    assert "nothing in focus" in refusal(chat, steps=steps(focus="a"))
 
 
 def test_nothing_opens_after_a_refusal(chat: Chat) -> None:
@@ -153,6 +170,10 @@ def found(query: str) -> List[str]:
         "explain on the canvas why the tangent is perpendicular",
         "visual proof of the pythagorean theorem",
         "highlight and explain the angles",
+        "explain on the graph why f has two roots",
+        "show me the proof step by step",
+        "prove visually that the triangle is right",
+        "take me through the proof",
         "show_explanation",
     ],
 )
@@ -169,6 +190,9 @@ def test_wording_that_asks_to_be_shown_finds_it_first(query: str) -> None:
         "highlight the shortest path and explain the result",
         "draw an arrow from A to B",
         "measure the angle at C",
+        "walk me through the graph with a breadth first search",
+        "I don't see why the graph is missing, redraw it",
+        "explain the graph",
         "label the triangle with its lengths and angles",
         "show me the derivative step by step",
         "color the area under the curve",

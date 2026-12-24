@@ -53,10 +53,12 @@ MARK_COLORS: Dict[str, str] = {
 }
 DEFAULT_COLOR = "blue"
 
-# \frac, \(, $x^2$; "$5" is money
-_LATEX = re.compile(r"\\[A-Za-z(\[]|\$[^$]*[\\^_={}][^$]*\$")
+# \frac, \(, $x^2$, $a = b$; "$5" is money
+_LATEX = re.compile(r"\\[A-Za-z(\[]|\$[^$]*[\\^_{}][^$]*\$|\$[A-Za-z(][^$]*\$")
+# What is left of x^{n} once x^{2} is written as x²
+_BRACES = re.compile(r"[\^_]\{")
 # What models write in plain text for x² and √
-_POWER = re.compile(r"\^(?:\(([-−]?\d+)\)|([-−]?\d+)(?!\.?\d))")
+_POWER = re.compile(r"\^(?:\(([-−]?\d+)\)|\{([-−]?\d+)\}|([-−]?\d+)(?!\.?\d))")
 _ROOT = re.compile(r"\bsqrt(?=\()")
 _RAISED = str.maketrans("0123456789-−", "⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁻")
 # The axes and the grid are no objects: they are always there, faded with the rest
@@ -132,11 +134,13 @@ def _read_step(entry: Any, where: str, problems: List[str]) -> Step:
         problems.append(f"{where}: say is missing")
     elif len(say) > MAX_SAY:
         problems.append(f"{where}: say has {len(say)} characters; at most {ADVISED_SAY}")
-    if _LATEX.search(_text(entry.get("say"))):
+    if _LATEX.search(_text(entry.get("say"))) or _BRACES.search(say):
         problems.append(f"{where}: say has LaTeX in it; write plain text such as x² or α, and put LaTeX in formula")
     formula = _bare_formula(_text(entry.get("formula")))
     if len(formula) > MAX_FORMULA:
         problems.append(f"{where}: formula has {len(formula)} characters; at most {MAX_FORMULA}")
+    if not _is_balanced(formula):
+        problems.append(f"{where}: the braces of formula do not match")
     marks = _list(entry.get("marks"))
     if len(marks) > MAX_MARKS:
         problems.append(f"{where} has {len(marks)} marks; at most {MAX_MARKS}")
@@ -169,7 +173,7 @@ def _read_mark(entry: Any, where: str, problems: List[str]) -> Optional[Mark]:
         problems.append(f"{where}: a label needs a text")
     if len(text) > MAX_MARK_TEXT:
         problems.append(f"{where}: text has {len(text)} characters; at most {MAX_MARK_TEXT}")
-    if _LATEX.search(_text(entry.get("text"))):
+    if _LATEX.search(_text(entry.get("text"))) or _BRACES.search(text):
         problems.append(f"{where}: text has LaTeX in it; write plain text such as α or x²")
     color = _text(entry.get("color")).lower().replace("gray", "grey") or DEFAULT_COLOR
     if color not in MARK_COLORS:
@@ -184,7 +188,9 @@ def _text(value: Any) -> str:
 
 def _words(value: Any) -> str:
     """Text to be read, with powers and roots as people write them."""
-    raised = _POWER.sub(lambda power: (power.group(1) or power.group(2)).translate(_RAISED), _text(value))
+    raised = _POWER.sub(
+        lambda power: (power.group(1) or power.group(2) or power.group(3)).translate(_RAISED), _text(value)
+    )
     return _ROOT.sub("√", raised)
 
 
@@ -214,6 +220,16 @@ def _pair(entry: Any) -> str:
 
 def _is_number(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _is_balanced(formula: str) -> bool:
+    """Whether every brace has its partner; MathJax shows the source of a formula where one is missing."""
+    depth = 0
+    for brace in re.findall(r"\\.|[{}]", formula):
+        depth += {"{": 1, "}": -1}.get(brace, 0)
+        if depth < 0:
+            return False
+    return depth == 0
 
 
 def _bare_formula(formula: str) -> str:

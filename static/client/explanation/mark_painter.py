@@ -47,6 +47,26 @@ class HighlighterPen(Canvas2DPrimitiveAdapter):
     def _apply_fill_style(self, fill: FillStyle) -> None:
         super()._apply_fill_style(FillStyle(self._color, self.FILL_OPACITY))
 
+    def _batch_fill_polygon(
+        self, points: Any, fill: Any, stroke: Optional[StrokeStyle], *, is_joined_area: bool = False
+    ) -> None:
+        """With an edge also where the drawing has none, as on the bars of a plot."""
+        if not is_joined_area:
+            stroke = stroke or StrokeStyle(self._color, self.WIDTH)
+        super()._batch_fill_polygon(points, fill, stroke, is_joined_area=is_joined_area)
+
+    def fill_circle(
+        self,
+        center: Pixel,
+        radius: float,
+        fill: FillStyle,
+        stroke: Optional[StrokeStyle] = None,
+        *,
+        screen_space: bool = False,
+    ) -> None:
+        """Larger than the dots of a plot, which would hide it otherwise."""
+        super().fill_circle(center, radius + self.WIDTH / 2, fill, stroke, screen_space=screen_space)
+
     def draw_text(
         self,
         text: str,

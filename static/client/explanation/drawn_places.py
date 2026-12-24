@@ -1,4 +1,4 @@
-"""Whether something is drawn at a place, so that a text about the place goes beside it and not over it.
+"""Where things are drawn, so that a text about a place goes beside it and not over it.
 
 No browser imports.
 """
@@ -6,14 +6,17 @@ No browser imports.
 from __future__ import annotations
 
 import math
-from typing import Any, Callable, Iterable, Tuple
+from typing import Any, Callable, Iterable, List, Tuple
 
 from drawables.undefined import is_undefined
 from view.content_extent import FUNCTION_CLASSES, is_finite, safe_eval
 
 Pixel = Tuple[float, float]
 
+Bounds = Tuple[float, float, float, float]  # left, right, bottom, top
+
 _NEAR = 8.0  # pixels
+_GRID = 24  # steps across the view when looking for a curve that is given by an equation
 
 
 def is_drawn_at(drawables: Iterable[Any], x: float, y: float, to_screen: Callable[[float, float], Pixel]) -> bool:
@@ -22,6 +25,25 @@ def is_drawn_at(drawables: Iterable[Any], x: float, y: float, to_screen: Callabl
     return any(
         not is_undefined(drawable) and _distance_to(drawable, x, at, to_screen) <= _NEAR for drawable in drawables
     )
+
+
+def places_of_relation(drawable: Any, bounds: Bounds) -> List[Tuple[float, float]]:
+    """Places in the view on the curve of an equation, or in the region of an inequality."""
+    left, right, bottom, top = bounds
+    xs = [left + (right - left) * step / _GRID for step in range(_GRID + 1)]
+    ys = [bottom + (top - bottom) * step / _GRID for step in range(_GRID + 1)]
+    if drawable.get_class_name() == "InequalityColoredArea":
+        return [(x, y) for x in xs for y in ys if drawable.contains(x, y)]
+    rows = [[drawable.value(x, y) for y in ys] for x in xs]
+    places = []
+    for i, x in enumerate(xs):
+        for j, y in enumerate(ys):
+            here = rows[i][j]
+            if i < _GRID and here * rows[i + 1][j] < 0:
+                places.append((x + (xs[i + 1] - x) * here / (here - rows[i + 1][j]), y))
+            if j < _GRID and here * rows[i][j + 1] < 0:
+                places.append((x, y + (ys[j + 1] - y) * here / (here - rows[i][j + 1])))
+    return places
 
 
 def _distance_to(drawable: Any, x: float, at: Pixel, to_screen: Callable[[float, float], Pixel]) -> float:
