@@ -70,6 +70,7 @@ DISPLAY_TEXT_ARGUMENTS: Dict[str, frozenset] = {
     "generate_graph": frozenset({"vertices[].name", "vertices[].label", "root", "edges[].name"}),
     # Vertex names refer to the graph's own vertices, which may be called "undefined".
     "analyze_graph": frozenset({"params.root", "params.new_root"}),
+    "show_explanation": frozenset({"steps[].say", "steps[].marks[].text"}),
 }
 
 # Nullable texts whose empty string clears the text, while null leaves it unchanged.

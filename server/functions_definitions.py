@@ -27,6 +27,7 @@ from server.tool_definitions.curves import CURVE_TOOLS
 from server.tool_definitions.datasets import DATASET_TOOLS
 from server.tool_definitions.deletion import DELETION_TOOLS
 from server.tool_definitions.evaluation import EVALUATION_TOOLS
+from server.tool_definitions.explanation import EXPLANATION_TOOLS
 from server.tool_definitions.functions import FUNCTION_TOOLS
 from server.tool_definitions.graphs import GRAPH_TOOLS
 from server.tool_definitions.labels import LABEL_TOOLS
@@ -68,5 +69,6 @@ FUNCTIONS: List[FunctionDefinition] = [
     *ANGLE_TOOLS,
     *AREA_MEASUREMENT_TOOLS,
     *COORDINATE_TOOLS,
+    *EXPLANATION_TOOLS,
     *TOOL_SEARCH_TOOLS,
 ]

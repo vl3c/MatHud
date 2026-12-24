@@ -1,7 +1,7 @@
 """The scoring rules that tell tools with similar words apart, in the order they run.
 
 The order is behaviour: some rules read or drop scores that earlier ones gave, and the last
-three compare their tools with the leading one.
+four compare their tools with the leading one.
 """
 
 from __future__ import annotations
@@ -48,6 +48,7 @@ from server.tool_search.intents.evaluation import (
     boost_remainders,
     raise_simplify_beside_leader,
 )
+from server.tool_search.intents.explanation import lead_with_explanation
 from server.tool_search.intents.function_features import (
     boost_function_features,
     boost_intersections,
@@ -128,4 +129,5 @@ INTENT_RULES: Tuple[IntentRule, ...] = (
     boost_questions_about_data,
     raise_simplify_beside_leader,
     boost_deletion,
+    lead_with_explanation,
 )
