@@ -192,6 +192,16 @@ Shear the rectangle horizontally by factor 0.5 from the origin.
 Rotate triangle ABC by 45 degrees around point (2, 3).
 Rotate point A by 90 degrees around the origin.
 
+# Datasets (named tables)
+Save this as a dataset named heights: name, sex, height, weight; Ann F 170 65; Bob M 180 82; Cid M 175.5 no weight.
+Add a column bmi = weight/(height/100)^2 to heights.
+Add the z-scores of the height column.
+Show the rows of heights where sex = M and height > 176.
+Ann's height is 171, correct it, and add Dee, F, 160, 50.
+Rename the column weight to weight_kg and delete row 2.
+Delete the rows where height is over 250.
+Delete the dataset heights. (Clearing the canvas keeps datasets.)
+
 # Descriptive Statistics
 Compute descriptive statistics for the dataset [10, 20, 30, 40, 50].
 Give me the mean, median, and standard deviation of [3, 7, 7, 2, 9, 4, 1].
@@ -352,7 +362,7 @@ canvas only; type /load <name> to bring back the saved chat as well.)
 /help zoom               Detailed help for a specific command
 /undo                    Undo the last action
 /redo                    Redo the last undone action
-/clear                   Clear all objects from canvas
+/clear                   Clear all objects from canvas (datasets stay)
 /reset                   Reset view to default (about -10 to 10)
 /save MyProject          Save workspace (canvas and chat) with a name
 /load MyProject          Load a named workspace, replacing the canvas and the chat

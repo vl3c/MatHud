@@ -18,7 +18,7 @@ CANVAS_TOOLS: List[Dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "clear_canvas",
-            "description": "Clears the canvas by deleting all drawable objects",
+            "description": "Clears the canvas by deleting everything drawn and all sliders. Datasets (tables of data) stay; delete them with delete_object.",
             "strict": True,
             "parameters": {"type": "object", "properties": {}, "required": [], "additionalProperties": False},
         },

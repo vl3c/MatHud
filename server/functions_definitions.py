@@ -24,6 +24,7 @@ from server.tool_definitions.circles import CIRCLE_TOOLS
 from server.tool_definitions.constructions import CONSTRUCTION_TOOLS
 from server.tool_definitions.coordinates import COORDINATE_TOOLS
 from server.tool_definitions.curves import CURVE_TOOLS
+from server.tool_definitions.datasets import DATASET_TOOLS
 from server.tool_definitions.deletion import DELETION_TOOLS
 from server.tool_definitions.evaluation import EVALUATION_TOOLS
 from server.tool_definitions.functions import FUNCTION_TOOLS
@@ -63,6 +64,7 @@ FUNCTIONS: List[FunctionDefinition] = [
     *RELATION_TOOLS,
     *PLOT_TOOLS,
     *STATISTICS_TOOLS,
+    *DATASET_TOOLS,
     *ANGLE_TOOLS,
     *AREA_MEASUREMENT_TOOLS,
     *COORDINATE_TOOLS,

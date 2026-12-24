@@ -465,9 +465,11 @@ class SlashCommandHandler:
         return CommandResult(success=False, message="Nothing to redo.")
 
     def _cmd_clear(self, args: List[str]) -> CommandResult:
-        """Clear all objects from the canvas."""
-        self.canvas.clear()
-        return CommandResult(success=True, message="Canvas cleared.")
+        """Clear all objects from the canvas; datasets stay."""
+        self.canvas.clear_drawing()
+        kept = [dataset.name for dataset in self.canvas.get_drawables_by_class_name("Dataset")]
+        note = f" The data stays: {', '.join(kept)}." if kept else ""
+        return CommandResult(success=True, message=f"Canvas cleared.{note}")
 
     def _cmd_reset(self, args: List[str]) -> CommandResult:
         """Reset the view (zoom/pan) to default."""

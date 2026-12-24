@@ -283,6 +283,17 @@ class Canvas:
         self._reset_name_generator_state()
         self.reset()
 
+    def clear_drawing(self) -> None:
+        """Clear everything drawn and the sliders, and keep the datasets: what clear_canvas and /clear do."""
+        datasets = list(self.drawable_manager.drawables.Datasets)
+        self.begin_undo_batch()
+        try:
+            self.clear()
+            for dataset in datasets:
+                self.drawable_manager.drawables.add(dataset)
+        finally:
+            self.end_undo_batch()
+
     def _clear_drawables_collection(self) -> None:
         self.drawable_manager.drawables.clear()
         manager = getattr(self.drawable_manager, "parameter_manager", None)

@@ -26,7 +26,7 @@ _OBJECT_WORDS = _WHOLE_PICTURE_WORDS | frozenset(
     | {"circle", "circles", "arc", "arcs", "ellipse", "ellipses", "incircle", "circumcircle"}
     | {"function", "functions", "curve", "curves", "parabola", "hyperbola", "cardioid", "rose", "spiral"}
     | {"area", "areas", "region", "regions", "shading", "tree", "histogram", "sequence", "cobweb"}
-    | {"parameter", "parameters", "slider", "sliders"}
+    | {"parameter", "parameters", "slider", "sliders", "dataset", "datasets", "table", "tables"}
 )
 # The object right after the verb, a few words of description apart: "remove the old red circle",
 # "get rid of circle A(5)"; not "remove the outliers and draw a circle"
@@ -62,6 +62,10 @@ _ASKS_TO_DELETE_RE = re.compile(
 )
 # "remove the outliers" from the data
 _OUTLIERS_RE = re.compile(r"\b(?:remov|delet|eras|drop)\w*\s+(?:(?:the|any|all)\s+)*outliers?\b")
+# "delete row 5", "drop the notes column": part of a table, not an object
+_PART_OF_TABLE_RE = re.compile(
+    r"\b(?:remov|delet|eras|drop)\w*\s+(?:[\w-]+\s+){0,3}?(?:rows?|columns?|cells?|entry|entries)\b(?!\s+(?:of|charts?|graphs?|plots?|diagrams?|vectors?)\b)"
+)
 _EXCEPT_RE = re.compile(r"\b(?:except|but|besides|other\s+than|apart\s+from)\b")
 # "delete the workspace", "undo deleting the circle": another tool's job
 _OTHER_TOOL_WORDS = frozenset({"workspace", "workspaces", "undo", "redo"})
@@ -109,7 +113,9 @@ def boost_deletion(query: SearchQuery, scores: Scores) -> None:
 
 
 def _asks_to_delete(query: SearchQuery) -> bool:
-    if not query.words & _DELETE_WORDS or _OUTLIERS_RE.search(query.lower) or _SUPPOSED_REMOVED_RE.search(query.lower):
+    if not query.words & _DELETE_WORDS or _PART_OF_TABLE_RE.search(query.lower):
+        return False
+    if _OUTLIERS_RE.search(query.lower) or _SUPPOSED_REMOVED_RE.search(query.lower):
         return False
     return not _DESCRIBED_AS_REMOVED_RE.search(query.lower) or bool(_ASKS_TO_DELETE_RE.search(query.lower))
 

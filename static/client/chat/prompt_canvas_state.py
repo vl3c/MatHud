@@ -1,5 +1,8 @@
 """
-The canvas state as sent after a tool batch.
+The canvas state as sent to the model.
+
+``with_dataset_summaries`` puts the figures of each dataset in place of its table, in every
+prompt: a table may hold a million characters.
 
 The prompt that returns a batch's results carries ``Canvas.get_canvas_state()`` plus
 what the server needs to tell whether something the batch drew can be seen
@@ -36,7 +39,9 @@ from __future__ import annotations
 import json
 import math
 import time
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
+
+from utils.data.table import Table
 
 # Mirror server/canvas_state_formatter.CANVAS_SIZE_KEY and CURVE_EXTENTS_KEY.
 CANVAS_SIZE_KEY = "canvas_size_px"
@@ -76,6 +81,31 @@ _CURVE_CLASSES = (
 )
 # Buckets of curves traced over a parameter range (t_min..t_max), measured by sampling it
 _TRACED_BUCKETS = frozenset(("ParametricFunctions", "PolarFunctions"))
+
+
+def with_dataset_summaries(state: Any, datasets: Iterable[Any]) -> Any:
+    """The state with a summary for each dataset's table: sizes, figures, the rows of a small one.
+
+    ``datasets`` are those on the canvas now, whose figures are worked out only once. A table
+    that cannot be summed up is left out, never sent.
+    """
+    if not isinstance(state, dict) or not state.get("Datasets"):
+        return state
+    live = {dataset.name: dataset.table for dataset in datasets}
+    return {**state, "Datasets": [_summed_up(item, live) for item in _items(state, "Datasets")]}
+
+
+def _summed_up(item: Dict[str, Any], live: Dict[str, Any]) -> Dict[str, Any]:
+    args = item.get("args") if isinstance(item.get("args"), dict) else {}
+    shown = {key: value for key, value in args.items() if key not in ("table", "decimal")}
+    try:
+        table = live.get(str(item.get("name")))
+        if table is None or table.to_text() != args.get("table"):
+            table = Table.from_text(args["table"], args.get("decimal", "."))
+        shown["summary"] = table.summary()
+    except Exception as exc:
+        print(f"Dataset {item.get('name')} could not be summed up for the prompt: {exc}")
+    return {**item, "args": shown}
 
 
 class _TimeUp(Exception):

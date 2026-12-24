@@ -148,6 +148,11 @@ VALUE_TOOLS: Tuple[str, ...] = (
     # Their results (value, range, users, notes) are for the model; each is one undo step
     "set_parameter",
     "animate_parameter",
+    # Their results (rows, figures, how a table was read) are for the model; each edit is one undo step
+    "create_dataset",
+    "read_dataset",
+    "update_dataset",
+    "compute_column",
     "search_tools",
 )
 

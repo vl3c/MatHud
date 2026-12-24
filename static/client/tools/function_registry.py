@@ -22,6 +22,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple, cast
 
+from chat.prompt_canvas_state import with_dataset_summaries
 from tools import canvas_name_tools
 from tools import delete_tool
 from tools import flat_shapes
@@ -282,14 +283,17 @@ class FunctionRegistry:
         functions: Dict[str, Any] = {
             # ===== CANVAS OPERATIONS =====
             "reset_canvas": canvas.reset,
-            "clear_canvas": canvas.clear,
+            "clear_canvas": canvas.clear_drawing,
             "zoom": no_op_tools.zoom_tool(canvas),
             "get_current_canvas_state": lambda drawable_types=None, object_names=None, include_computations=True: {
                 "type": "canvas_state",
-                "value": canvas.get_canvas_state_filtered(
-                    drawable_types=drawable_types,
-                    object_names=object_names,
-                    include_computations=include_computations,
+                "value": with_dataset_summaries(
+                    canvas.get_canvas_state_filtered(
+                        drawable_types=drawable_types,
+                        object_names=object_names,
+                        include_computations=include_computations,
+                    ),
+                    managers.dataset_manager.datasets,
                 ),
             },
             "delete_object": delete_tool.delete_object_tool(canvas),
@@ -367,6 +371,11 @@ class FunctionRegistry:
             # ===== PARAMETERS (SLIDERS) =====
             "set_parameter": managers.parameter_manager.set_parameter,
             "animate_parameter": managers.parameter_manager.animate_parameter,
+            # ===== DATASETS =====
+            "create_dataset": managers.dataset_manager.create_dataset,
+            "read_dataset": managers.dataset_manager.read_dataset,
+            "update_dataset": managers.dataset_manager.update_dataset,
+            "compute_column": managers.dataset_manager.compute_column,
             # ===== POINTS ON CURVES =====
             "create_point_on_curve": managers.curve_point_manager.create_point_on_curve,
             "trace_locus": managers.locus_manager.trace_locus,

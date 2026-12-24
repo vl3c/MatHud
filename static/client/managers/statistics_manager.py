@@ -1275,14 +1275,7 @@ class StatisticsManager:
         if not base:
             base = "plot"
 
-        existing_names = set()
-        try:
-            for drawable in self.drawables.get_all():
-                dname = getattr(drawable, "name", "")
-                if dname:
-                    existing_names.add(str(dname))
-        except Exception:
-            existing_names = set()
+        existing_names = self.drawables.names_in_use()
 
         if base not in existing_names:
             return base

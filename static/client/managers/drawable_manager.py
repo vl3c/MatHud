@@ -69,6 +69,7 @@ from managers.tangent_manager import TangentManager
 from managers.construction_follower import ConstructionFollower
 from managers.construction_manager import ConstructionManager
 from managers.curve_point_manager import CurvePointManager
+from managers.dataset_manager import DatasetManager
 from managers.intersection_manager import IntersectionManager
 from managers.parameter_manager import ParameterManager
 
@@ -244,6 +245,8 @@ class DrawableManager:
         )
 
         self.parameter_manager: ParameterManager = ParameterManager(canvas, self.drawables)
+
+        self.dataset_manager: DatasetManager = DatasetManager(canvas, self.drawables)
 
         self.construction_follower: ConstructionFollower = ConstructionFollower(
             canvas, self.drawables, self.parameter_manager
