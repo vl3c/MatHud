@@ -45,7 +45,10 @@ _POWERED = re.compile(r"(.*[^⁰¹²³⁴⁵⁶⁷⁸⁹ ])\s*(?:([⁰¹²³⁴�
 _LOWERED = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
 # Quantities that can be negative, though the length that shows them cannot
 _OF_A_PLACE = re.compile(rf"[xy](?![{_LETTERS}])|.*\(")
-_CHANGE = re.compile(r".*[Δ∆]|(?:rise|run|change|drop)\b", re.IGNORECASE)
+_CHANGE = re.compile(
+    r".*[Δ∆]|(?:rise|run|change|drop|delta|d[xyz]|[uvwF](?:_?[xyz123]|[₁₂₃])|re|im)(?![a-z])|.*component", re.IGNORECASE
+)
+_INTERCEPT = re.compile(r"[bcn]$|.*intercept", re.IGNORECASE)
 _DIGIT = re.compile(r"[1-9]$")
 
 _FULL_PLACES = 2
@@ -70,10 +73,18 @@ def length_text(text: str, value: float, start: Any, end: Any) -> str:
     Raises:
         ValueError: The text gives another value than the measured one
     """
-    is_negative = (_OF_A_PLACE.match(text) is not None and min(start.x, start.y, end.x, end.y) < 0) or (
-        _CHANGE.match(text) is not None and (end.x < start.x or end.y < start.y)
+    lowest = min(start.x, start.y, end.x, end.y)
+    is_change = _CHANGE.match(text) is not None
+    is_negative = (
+        (_OF_A_PLACE.match(text) is not None and lowest < 0)
+        or (is_change and (lowest < 0 or end.x < start.x or end.y < start.y))
+        or (_INTERCEPT.match(text) is not None and lowest < 0 and _lies_on_an_axis_from_the_origin(start, end))
     )
     return _text_with_value(text, value, "", is_negative)
+
+
+def _lies_on_an_axis_from_the_origin(start: Any, end: Any) -> bool:
+    return [start.x, start.y, end.x, end.y].count(0) >= 3
 
 
 def angle_text(text: str, degrees: float) -> str:

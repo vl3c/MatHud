@@ -215,6 +215,12 @@ class MarkLayout:
                 room = _depth(math.dist(corner, first), math.dist(corner, last), sweep)
             is_open = not self._has_line_outside(shape.places[1], start, sweep)
             drawing.spots = self._spots_at_angle(corner, middle, sweep, radius, room, is_open, shape.text)
+            if is_open and room < math.inf:  # a triangle, whose other corners may have sizes of their own
+                drawing.spots = [
+                    spot
+                    for spot in drawing.spots
+                    if math.dist(spot, corner) < min(math.dist(spot, first), math.dist(spot, last))
+                ] or drawing.spots
 
     def _spots_at_angle(
         self, corner: Pixel, middle: float, sweep: float, radius: float, room: float, is_open: bool, text: str

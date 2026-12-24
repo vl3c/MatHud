@@ -270,7 +270,10 @@ def test_no_positive_value_for_what_is_negative_there() -> None:
     assert length_text("f(2) = -1", 1.0, top, below) == "f(2) = -1"
     assert length_text("Δy", 1.0, top, below) == "Δy"
     assert length_text("y", 1.0, top, below) == "y"
-    assert length_text("rise", 1.0, top, below) == "rise"
+    for text in ("rise", "dy", "v_y", "v₂", "vertical component"):
+        assert length_text(text, 1.0, top, below) == text
+    assert length_text("b", 3.0, Place(0, 0), Place(0, -3)) == "b", "where a line meets the y-axis"
+    assert length_text("b", 3.0, Place(1, 0), Place(1, -3)) == "b = 3", "a side"
     assert length_text("d", 1.0, top, below) == "d = 1"
 
 
