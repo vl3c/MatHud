@@ -283,6 +283,18 @@ class TestStreamingRefusal(_AnthropicTransportTest):
 
         self.assertFalse(any(message.get("role") == "user" for message in api.messages))
 
+    def test_the_images_of_a_refused_prompt_are_not_sent_again(self) -> None:
+        image = "data:image/png;base64,AAAA"
+        api = self._make_api()
+        self._queue_stream(_sse([], "refusal", _REFUSAL_DETAILS))
+        self._queue_stream(_sse(_text_block(0, "Done."), "end_turn"))
+
+        list(api.create_chat_completion_stream(json.dumps({"user_message": "Read it", "attached_images": [image]})))
+        list(api.create_chat_completion_stream(json.dumps({"user_message": "Next"})))
+
+        self.assertIn("AAAA", json.dumps(self.request_bodies[0]["messages"]))
+        self.assertEqual(self.request_bodies[1]["messages"], [{"role": "user", "content": "Next"}])
+
     def test_refused_fresh_prompt_keeps_earlier_turns(self) -> None:
         api = self._make_api()
         self._queue_stream(_sse(_text_block(0, "Hello."), "end_turn"))

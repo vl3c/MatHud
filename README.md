@@ -285,7 +285,7 @@ The symbol table lives in `static/client/chat/math_symbols.py`.
 1. Click the paperclip button next to the chat input (or use `/image`) to attach images to your message.
 2. Multiple images can be attached per message (up to the configured limit).
 3. Image previews appear below the chat input; click the X on a preview to remove it.
-4. Images are sent alongside your text message for the AI to analyze.
+4. Images are sent alongside your text message for the AI to analyze. The images attached last stay in the conversation, so you can ask more about them, until you attach others or start a new conversation.
 5. The attach button and `/image` command are only available when the selected model supports vision. Non-vision models show "(text only)" in the dropdown.
 
 ### 6.6 Vision Mode

@@ -12,11 +12,13 @@ from unittest.mock import MagicMock, patch
 from server.ai_model import AIModel
 from server.app_manager import AppManager, MatHudFlask
 from server.conversation.transcript import chat_record_of
+from server.conversation.user_message import IMAGES_SENT_AGAIN_NOTE
 from server.openai_api_base import OpenAIAPIBase
 from server.providers.local.local_agent_api import LocalAgentAPI
 from server.workspace_chat import build_restored_history
 
-IMAGE_PART = {"type": "image_url", "image_url": {"url": "data:image/png;base64,AAAA"}}
+IMAGE = "data:image/png;base64,AAAA"
+IMAGE_PART = {"type": "image_url", "image_url": {"url": IMAGE}}
 
 
 def _call(name: str) -> Dict[str, Any]:
@@ -65,6 +67,11 @@ class TestChatRecord(unittest.TestCase):
         self.assertEqual((first["text"], first["images"]), ("What is it?", 1))
         self.assertEqual((second["text"], second["images"]), ("", 1))
 
+    def test_images_sent_again_are_not_counted(self) -> None:
+        message = {"role": "user", "content": [{"type": "text", "text": "What is it?"}, IMAGE_PART]}
+        record = chat_record_of([message], sent_again=[IMAGE])["messages"][0]
+        self.assertEqual(record, {"role": "user", "text": "What is it?"})
+
     def test_unanswered_message_is_kept_on_request(self) -> None:
         chat = chat_record_of([{"role": "user", "content": "q"}])
         self.assertEqual(build_restored_history(chat), [])
@@ -84,7 +91,7 @@ class TestSwitchingProviders(unittest.TestCase):
         for api in (self.openai, self.local):
             api.client = MagicMock()
 
-    def _send(self, text: str, model: str, reply: Optional[str]) -> List[Dict[str, Any]]:
+    def _send(self, text: str, model: str, reply: Optional[str], **extra: Any) -> List[Dict[str, Any]]:
         """Send a message to the model and return what its API was sent."""
         api: OpenAIAPIBase = self.local if model == "local-model" else self.openai
         create = api.client.chat.completions.create if api is self.local else api.client.responses.create
@@ -97,7 +104,7 @@ class TestSwitchingProviders(unittest.TestCase):
             create.side_effect = None
             create.return_value = iter([SimpleNamespace(type="response.output_text.delta", delta=reply)])
         with patch("server.ai_model.AIModel.from_identifier", side_effect=self._model):
-            message = {"user_message": text, "ai_model": model, "canvas_state": {}}
+            message = {"user_message": text, "ai_model": model, "canvas_state": {}, **extra}
             self.client.post("/send_message_stream", json={"message": json.dumps(message)}).get_data()
         sent: List[Dict[str, Any]] = create.call_args.kwargs["messages" if api is self.local else "input"]
         return [message for message in sent if message["role"] != "system"]
@@ -140,6 +147,20 @@ class TestSwitchingProviders(unittest.TestCase):
         self.openai.store_reply("", [{"id": "c1", "function": {"name": "create_circle", "arguments": "{}"}}])
         sent = self._send("And a point", "local-model", "Done.")
         self.assertEqual([m["content"] for m in sent[:2]], ["Draw a circle", "(Used tools: create_circle.)"])
+
+    def test_attached_images_go_along_to_a_model_with_vision(self) -> None:
+        """Through a local model, which gets text only, and back."""
+        self._send("Do task 1", "gpt-6-sol", "Done.", attached_images=[IMAGE])
+        sent = self._send("Do task 2", "local-model", "I see no image.")
+        self.assertIn("(1 attached image was not kept in this conversation.)", sent[0]["content"])
+        self.assertNotIn(IMAGE, json.dumps(sent))
+
+        sent = self._send("Do task 2", "gpt-6-sol", "Done.")
+        self.assertEqual(sent[-1]["content"][-1], {"type": "input_image", "image_url": IMAGE})
+        self.assertIn(IMAGES_SENT_AGAIN_NOTE, sent[-1]["content"][0]["text"])
+        sent = self._send("Do task 3", "gpt-6-sol", "Done.")
+        self.assertEqual(json.dumps(sent).count(IMAGE), 1)
+        self.assertNotIn(IMAGE, json.dumps(sent[-1]))
 
     def test_a_new_conversation_hands_over_nothing(self) -> None:
         self._send("My name is Ada", "gpt-6-sol", "Hello Ada.")

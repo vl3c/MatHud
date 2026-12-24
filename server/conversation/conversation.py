@@ -12,9 +12,11 @@ from typing import Any, Callable, Dict, List, Optional
 from server.conversation.history_cleanup import (
     MessageContent,
     MessageDict,
+    has_images,
     remove_answered_images,
     remove_canvas_states,
     remove_images_of_earlier_turns,
+    without_images,
 )
 from server.workspace_chat import HistoryTurn
 
@@ -54,6 +56,9 @@ class Conversation:
         self.messages: List[MessageDict] = _leading(system_message)
         # Last canvas state shown to the model, so tool results can report what changed.
         self.last_canvas_state: Optional[Dict[str, Any]] = None
+        # The images (data URLs) the user attached last. They stay in the history, so follow-up
+        # messages can ask about them, until others are attached or a new conversation starts.
+        self.attached_images: List[str] = []
 
     # --- Turns ---
 
@@ -85,7 +90,7 @@ class Conversation:
         """
         with self.lock:
             self.abandon_requests_in_flight()
-            remove_images_of_earlier_turns(self.messages)
+            remove_images_of_earlier_turns(self.messages, self.attached_images)
             self._turn_ended = False
             return self._generation
 
@@ -195,8 +200,10 @@ class Conversation:
         with self.lock:
             yield not self.drops_reply(generation)
 
-    def messages_for_request(self) -> List[MessageDict]:
+    def messages_for_request(self, with_images: bool = True) -> List[MessageDict]:
         """The history as sent to the model: consecutive user messages are merged into one.
+
+        ``with_images`` is False for a model that takes no images.
 
         A turn stopped before any text leaves its user message without a reply, so
         the next one follows it directly. Several chat templates (Gemma, Mistral)
@@ -204,7 +211,7 @@ class Conversation:
         keeps both messages as they were sent.
         """
         merged: List[MessageDict] = []
-        for message in self.messages:
+        for message in self.messages if with_images else without_images(self.messages):
             previous = merged[-1] if merged else None
             if previous is not None and _is_plain_user_message(previous) and _is_plain_user_message(message):
                 merged[-1] = {**previous, "content": _join_user_contents(previous["content"], message["content"])}
@@ -220,11 +227,22 @@ class Conversation:
             self.abandon_requests_in_flight()
             self.messages = _leading(system_message)
             self.last_canvas_state = None
+            self.attached_images = []
 
     def add_turns(self, history: Sequence[HistoryTurn]) -> None:
         """Append restored plain-text turns as given."""
         for turn in history:
             self.messages.append({"role": turn["role"], "content": turn["content"]})
+
+    def attach_images(self, images: Sequence[str]) -> None:
+        """Remember the images of the user message being added; they replace the ones attached before."""
+        self.attached_images = list(images)
+        remove_images_of_earlier_turns(self.messages, self.attached_images)
+
+    def forget_removed_images(self) -> None:
+        """Forget the attached images when the message that held them left the history."""
+        if not has_images(self.messages, self.attached_images):
+            self.attached_images = []
 
     def add_user_message(self, content: MessageContent) -> None:
         self.messages.append({"role": "user", "content": content})
@@ -244,7 +262,7 @@ class Conversation:
         """Remove the canvas states and images the model no longer needs."""
         _logger.debug(f"All messages BEFORE removing canvas_state: \n{self.messages}\n\n")
         remove_canvas_states(self.messages)
-        remove_answered_images(self.messages)
+        remove_answered_images(self.messages, self.attached_images)
 
     def pending_tool_messages(self) -> List[MessageDict]:
         """The trailing run of tool messages answering the latest tool calls."""
