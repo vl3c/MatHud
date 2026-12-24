@@ -51,7 +51,7 @@ class ResponsesStreamReader:
                 name=getattr(event, "name", None),
                 arguments=getattr(event, "delta", ""),
             )
-            yield from self._reply.beat()
+            yield from self._reply.beat_for_tool_call()
         elif event_type in ("response.failed", "error"):
             raise _reported_error(event)
         elif event_type in ("response.completed", "response.incomplete"):
@@ -65,8 +65,8 @@ class ResponsesStreamReader:
         if item_type not in ("reasoning", "function_call"):
             return
         # Either may stay silent until it ends, so its start always counts
-        yield from self._reply.beat(force=True)
         if item_type == "reasoning":
+            yield from self._reply.beat(force=True)
             self._reply.metrics.mark_output("reasoning")
             yield from self._start_reasoning(item)
         else:
@@ -74,6 +74,7 @@ class ResponsesStreamReader:
             self._reply.tool_calls.add(
                 output_index, call_id=getattr(item, "call_id", None), name=getattr(item, "name", None)
             )
+            yield from self._reply.beat_for_tool_call(force=True)
 
     def _start_reasoning(self, item: Any) -> Iterator[StreamEvent]:
         """The summaries the item starts with, or once per reply a placeholder."""

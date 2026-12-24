@@ -396,7 +396,8 @@ Dependencies:
     // onReasoning callback handles reasoning tokens from reasoning models
     // onLog callback handles server log events forwarded to the browser console
     // onTurn callback receives the server's turn id (sent back when the turn is stopped)
-    // onActivity callback is told that the model is generating output that is not streamed
+    // onActivity callback is told that the model is generating output that is not streamed,
+    // with the name of the tool it writes a call to, if it is one
     window.sendMessageStream = async function(payload, onToken, onFinal, onError, onReasoning, onLog, onTurn, onActivity) {
         // Abort any existing stream before starting a new one
         window.abortCurrentStream();
@@ -442,7 +443,7 @@ Dependencies:
                         } else if (evt.type === 'turn' && typeof onTurn === 'function') {
                             onTurn(evt);
                         } else if (evt.type === 'activity' && typeof onActivity === 'function') {
-                            onActivity();
+                            onActivity(evt);
                         } else if (evt.type === 'reasoning' && typeof onReasoning === 'function') {
                             onReasoning(evt.text || '');
                         } else if (evt.type === 'token' && typeof onToken === 'function') {

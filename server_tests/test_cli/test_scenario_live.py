@@ -788,7 +788,7 @@ class TestLiveCommand:
         result = self.invoke("--mode", "live", "--smoke", "--dry-run", "--json")
         assert result.exit_code == 0, result.output
         plan = json.loads(result.output)
-        assert plan["provider"] == "local" and plan["scenarios"] == 11 and plan["max_requests"] is None
+        assert plan["provider"] == "local" and plan["scenarios"] == 12 and plan["max_requests"] is None
 
     def test_openrouter_needs_models(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(command_module, "_start_own_server", no_server)

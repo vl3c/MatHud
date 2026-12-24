@@ -27,6 +27,7 @@ _NON_REPLAYABLE_FUNCTIONS = frozenset(
         "load_workspace",
         "delete_workspace",
         "run_tests",
+        "show_explanation",
     }
 )
 

@@ -258,7 +258,11 @@ class TestSearchToolsModel(unittest.TestCase):
             return original(get_model_id)
 
         canvas = Canvas(500, 500, draw_enabled=False)
-        ai = _Stub(turn_model_id=lambda: "turn-model", run_tests=lambda: {})
+        ai = _Stub(
+            turn_model_id=lambda: "turn-model",
+            run_tests=lambda: {},
+            explanation_tool=_Stub(show_explanation=lambda: ""),
+        )
         FunctionRegistry._create_search_tools_handler = staticmethod(capture)  # type: ignore[method-assign]
         try:
             FunctionRegistry.get_available_functions(canvas, WorkspaceManager(canvas), ai)  # type: ignore[arg-type]

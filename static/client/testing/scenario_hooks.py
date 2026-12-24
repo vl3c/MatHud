@@ -33,7 +33,7 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional
 
 from browser import ajax, document, window
 
-from explanation.explanation import Explanation, Step
+from explanation.explanation import read_explanation
 from view.content_extent import (
     FIT_MIN_HALF_SPAN,
     FIT_PADDING,
@@ -391,8 +391,9 @@ class ScenarioHooks:
     def run_explanation(self, command_json: Any = None) -> str:
         """Drive the explanation mode, and say how it stands.
 
-        Commands: ``{"open": {"title", "steps": [{"focus", "hide"}, ...]}}``, ``{"go_to": index}``,
-        ``{"switch": "off" or "on"}``, ``{"close": true}``; ``{}`` only asks. Returns
+        Commands: ``{"open": {"title", "steps"}}`` (as ``show_explanation`` takes them, but nothing is
+        refused), ``{"go_to": index}``, ``{"switch": "off" or "on"}``, ``{"close": true}``; ``{}`` only
+        asks. Returns
         ``{"open", "on", "step", "steps", "closed_because"}``.
         """
         try:
@@ -460,12 +461,8 @@ def _positive_int(value: Any) -> Optional[int]:
 def run_explanation_command(mode: "ExplanationMode", command: Dict[str, Any]) -> None:
     """Run one command of ``matHudExplanation``."""
     if "open" in command:
-        raw = command["open"]
-        steps = tuple(
-            Step(None if step.get("focus") is None else tuple(step["focus"]), tuple(step.get("hide") or ()))
-            for step in raw["steps"]
-        )
-        mode.open(Explanation(str(raw.get("title", "")), steps))
+        explanation, _problems = read_explanation(command["open"].get("title"), command["open"].get("steps"))
+        mode.open(explanation)
     if "go_to" in command:
         mode.go_to(int(command["go_to"]))
     if command.get("switch") == "off":

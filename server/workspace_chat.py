@@ -17,7 +17,8 @@ workspace record::
 
 Only user and assistant messages are kept, as raw (markdown) text. Attached
 images are not saved: ``images`` counts them so the chat can show a placeholder.
-``tools`` holds compact tool-call entries for display. ``truncated`` counts the
+``tools`` holds compact tool-call entries for display, and ``explanation`` the title and
+the sentences of an explanation shown over the canvas. ``truncated`` counts the
 older messages dropped to respect the size caps in ``server/config.py``.
 
 The provider-side history is not saved. On load it is rebuilt from the saved
@@ -34,6 +35,8 @@ from server.config import (
     MAX_RESTORED_HISTORY_MESSAGES,
     MAX_SAVED_CHAT_MESSAGE_CHARS,
     MAX_SAVED_CHAT_MESSAGES,
+    MAX_SAVED_CHAT_STEP_CHARS,
+    MAX_SAVED_CHAT_STEPS,
     MAX_SAVED_CHAT_TOOL_ARGS_CHARS,
     MAX_SAVED_CHAT_TOOL_ENTRIES,
     MAX_SAVED_CHAT_TOOL_NAME_CHARS,
@@ -51,11 +54,17 @@ class ChatToolEntry(TypedDict):
     error: bool
 
 
+class ChatExplanation(TypedDict):
+    title: str
+    steps: List[str]
+
+
 class ChatMessageRecord(TypedDict):
     role: str
     text: str
     images: NotRequired[int]
     tools: NotRequired[List[ChatToolEntry]]
+    explanation: NotRequired[ChatExplanation]
 
 
 class ChatRecord(TypedDict):
@@ -119,7 +128,10 @@ def _sanitize_message(raw: object) -> Optional[ChatMessageRecord]:
     tools = _sanitize_tool_entries(raw.get("tools"))
     if tools:
         message["tools"] = tools
-    if not message["text"].strip() and not images and not tools:
+    explanation = _sanitize_explanation(raw.get("explanation"))
+    if explanation:
+        message["explanation"] = explanation
+    if not message["text"].strip() and not images and not tools and not explanation:
         return None
     return message
 
@@ -142,21 +154,47 @@ def _sanitize_tool_entries(raw: object) -> List[ChatToolEntry]:
     return entries
 
 
+def _sanitize_explanation(raw: object) -> Optional[ChatExplanation]:
+    if not isinstance(raw, dict) or not isinstance(raw.get("title"), str) or not isinstance(raw.get("steps"), list):
+        return None
+    steps = [
+        _truncate(step, MAX_SAVED_CHAT_STEP_CHARS)
+        for step in raw["steps"][:MAX_SAVED_CHAT_STEPS]
+        if isinstance(step, str)
+    ]
+    return {"title": _truncate(raw["title"], MAX_SAVED_CHAT_STEP_CHARS), "steps": steps} if steps else None
+
+
 def _drop_oldest_over_caps(messages: List[ChatMessageRecord]) -> List[ChatMessageRecord]:
     kept = messages[-MAX_SAVED_CHAT_MESSAGES:]
-    total = sum(len(message["text"]) for message in kept)
+    total = sum(map(_message_chars, kept))
     start = 0
     while total > MAX_SAVED_CHAT_TOTAL_CHARS and start < len(kept):
-        total -= len(kept[start]["text"])
+        total -= _message_chars(kept[start])
         start += 1
     return kept[start:]
+
+
+def _message_chars(message: ChatMessageRecord) -> int:
+    explanation = message.get("explanation")
+    words = [message["text"], *([explanation["title"], *explanation["steps"]] if explanation else [])]
+    return sum(map(len, words))
 
 
 def _history_turn(message: ChatMessageRecord) -> HistoryTurn:
     text = message["text"].strip()
     if message["role"] == "user":
         return {"role": "user", "content": _with_image_note(text, message.get("images", 0))}
+    explanation = message.get("explanation")
+    if explanation:
+        text = f"{text}\n\n{_explanation_words(explanation)}".strip()
     return {"role": "assistant", "content": text or _tools_only_note(message.get("tools", []))}
+
+
+def _explanation_words(explanation: ChatExplanation) -> str:
+    """What the user read on the canvas, so that a question about it can be answered."""
+    steps = " ".join(f"{number}. {step}" for number, step in enumerate(explanation["steps"], 1))
+    return f"(Shown over the canvas, step by step: {explanation['title']}. {steps})"
 
 
 def _with_image_note(text: str, images: int) -> str:

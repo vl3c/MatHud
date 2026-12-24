@@ -9,7 +9,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 from browser import document, html, window
 
 from expressions import compiled_expression
-from explanation.explanation import Explanation, Step
+from explanation.explanation import Explanation, Mark, Step
 from explanation import stage as stage_module
 from explanation.explanation_mode import DRAWING_CHANGED, ExplanationMode
 from rendering.canvas2d_renderer import Canvas2DRenderer
@@ -23,6 +23,7 @@ from .test_saved_workspace_fixtures import FIXTURE_NAMES, _load_fixture
 
 SIZE = 400
 _TRIANGLE = {"vertices": [{"x": -4, "y": -2}, {"x": 5, "y": -2}, {"x": 1, "y": 5}], "name": "ABC"}
+_PLACES = ("(3, 0)", "(0, 0)", "(0, 2)")
 _DATA = [1, 2, 2, 3, 5, 8]
 
 # What the saved workspaces do not hold: name -> tool calls
@@ -201,11 +202,14 @@ class TestExplanationLeavesTheCanvasAlone(_ExplanationTestCase):
         before = self.everything()
         names = self.names()
         chosen = names[:: max(1, len(names) // 4)]
-        steps = [Step()] + [Step(focus=(name,)) for name in chosen] + [Step(hide=(names[-1],))]
+        marks = (Mark("highlight", tuple(chosen), "these"), Mark("arrow", ("(1, 1)",)), Mark("angle", _PLACES))
+        steps = [Step()] + [Step(focus=(name,)) for name in chosen] + [Step(hide=(names[-1],)), Step(marks=marks)]
         self.mode.open(Explanation(scene, tuple(steps)))
         self.assert_same(before, f"{scene}, opened")
         for _ in steps:
             self.mode.next()
+        self.mode._stage.zoom_at(100, 100, 1.5)
+        self.mode._stage.redraw(is_zooming=True)
         self.assert_same(before, f"{scene}, last step")
         self.mode.switch_off()
         self.assert_same(before, f"{scene}, switched off")

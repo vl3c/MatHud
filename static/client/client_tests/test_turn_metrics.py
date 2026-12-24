@@ -455,10 +455,10 @@ class TestTurnLifecycle(unittest.TestCase):
         waits: List[bool] = []
         ai._start_response_timeout = lambda use_reasoning_timeout=False: waits.append(use_reasoning_timeout)
         old = ai._turn_metrics.turn_token
-        ai._on_stream_activity(old)
+        ai._on_stream_activity({"type": "activity"}, old)
         self.assertEqual(waits, [True])
         ai._turn_metrics.start_turn("next")
-        ai._on_stream_activity(old)
+        ai._on_stream_activity({"type": "activity"}, old)
         self.assertEqual(waits, [True])
 
     def test_client_timeout_abandons_the_server_request(self) -> None:

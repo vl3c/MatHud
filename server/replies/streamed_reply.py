@@ -47,6 +47,10 @@ class StreamedReply:
         """An activity event for output the user does not see (see StreamHeartbeat)."""
         yield from self._heartbeat.beat(force=force)
 
+    def beat_for_tool_call(self, force: bool = False) -> Iterator[StreamEvent]:
+        """An activity event for a tool call being written; the client may say what is being prepared."""
+        yield from self._heartbeat.beat(force=force, tool=self.tool_calls.latest_name())
+
 
 @dataclass
 class ReplyOutcome:

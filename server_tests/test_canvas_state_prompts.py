@@ -21,7 +21,7 @@ from server.providers.anthropic_messages import anthropic_messages
 from server.ai_model import AIModel
 from server.canvas_state_formatter import render_text
 from server.token_estimation import estimate_tokens_from_text
-from server.conversation.system_prompt import VIEW_NOTE_GUIDANCE, build_developer_message
+from server.conversation.system_prompt import EXPLANATION_GUIDANCE, VIEW_NOTE_GUIDANCE, build_developer_message
 from server.openai_api_base import OpenAIAPIBase
 from server.openai_completions_api import OpenAIChatCompletionsAPI
 from server.openai_responses_api import OpenAIResponsesAPI
@@ -51,10 +51,12 @@ CANVAS_BLOCK = "\n".join(
 )
 
 # The system prompt before canvas formats existed; json format keeps it (full tool mode),
-# with the view-note guidance added before its last sentences (JSON_DEV_MSG).
+# with the view-note and explanation guidance added before its last sentences (JSON_DEV_MSG).
 LEGACY_DEV_MSG = """You are an educational graphing calculator AI interface that can draw shapes, perform calculations and help users explore mathematics. Use the provided tools for calculations rather than computing results yourself, so every result shown comes from the math engine. Write expressions in tool arguments in ASCII syntax (for example x^2, pi, sqrt(x), <=), even when the user types symbols such as x², π, √ or ≤. log(x) is the logarithm to base 10, as on calculators, ln(x) is the natural logarithm and log(x, b) has base b: write ln wherever the natural logarithm is meant, and say which base it is whenever an answer uses log. Canvas state is included with user messages; base your actions on it. For large scenes it may be summarized to reduce noise; when you need complete details, call get_current_canvas_state. Canvas state may be stale after tool calls, so re-check live state between actions when needed. Never use emoticons or emoji in your responses. When performing multiple steps, include a succinct summary of all actions taken in your final response. INFO: Point labels and coordinates are hardcoded to be shown next to all points on the canvas."""
 
-JSON_DEV_MSG = LEGACY_DEV_MSG.replace(" Never use emoticons", f" {VIEW_NOTE_GUIDANCE} Never use emoticons", 1)
+JSON_DEV_MSG = LEGACY_DEV_MSG.replace(
+    " Never use emoticons", f" {VIEW_NOTE_GUIDANCE} {EXPLANATION_GUIDANCE} Never use emoticons", 1
+)
 
 
 def user_prompt(text: str = "How long is AB?", state: Dict[str, Any] = STATE, **extra: Any) -> str:

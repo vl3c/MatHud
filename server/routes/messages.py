@@ -31,7 +31,8 @@ def register(app: MatHudFlask) -> None:
 
         Returns a newline-delimited JSON stream with events of shape:
         {"type":"reasoning","text":"..."}\\n for reasoning tokens (reasoning models only)
-        {"type":"activity"}\\n now and then while the model writes reasoning or tool calls that are not shown
+        {"type":"activity"}\\n now and then while the model writes reasoning or tool calls that are not shown;
+        with "tool" when it writes a call, the name of the tool
         {"type":"token","text":"..."}\\n for incremental response tokens
         {"type":"final","ai_message":str,"ai_tool_calls":list,"finish_reason":str}\\n at the end.
         """

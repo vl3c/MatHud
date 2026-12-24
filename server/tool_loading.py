@@ -289,6 +289,16 @@ def _resolve_tool_names(entries: List[Any]) -> List[Dict[str, Any]]:
     return tools
 
 
+def load_tool(app: MatHudFlask, provider: OpenAIAPIBase, name: str) -> None:
+    """Load a tool that is sure to be needed, which saves the model a search for it."""
+    apis = [app.ai_api, app.responses_api]
+    if provider not in apis:
+        apis.append(provider)
+    for api in apis:
+        if api.tool_set.mode != "full" and name not in api.tool_set.loaded_names():
+            api.tool_set.load(_resolve_tool_names([name]))
+
+
 def unload_tools_after_error(app: MatHudFlask, provider: Optional[OpenAIAPIBase]) -> None:
     """Unload the tools ``search_tools`` loaded once a request failed.
 

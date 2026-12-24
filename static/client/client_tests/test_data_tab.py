@@ -68,6 +68,8 @@ class TestDataPanel(_DataTest):
         self.panel.attach()
 
     def tearDown(self) -> None:
+        if self.panel.is_large:
+            self.panel.toggle_large()  # it listens on the page for Escape
         self.element.remove()
 
     def _open(self, text: str = PEOPLE) -> None:

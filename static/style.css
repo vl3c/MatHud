@@ -129,10 +129,183 @@ input, select, textarea, button {
     z-index: 22; /* above the slider panel (20) */
     overflow: hidden;
     background: #ffffff;
+    touch-action: none; /* fingers move and zoom the view */
+    cursor: grab;
+    user-select: none;
+}
+
+.explanation-stage:active {
+    cursor: grabbing;
+}
+
+/* A frame that says the canvas shows an explanation */
+.explanation-stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--primary-color);
+    border-radius: inherit;
+    pointer-events: none;
 }
 
 .explanation-stage > canvas {
     transition: opacity 0.2s ease;
+}
+
+/* The bar over the stage (static/client/explanation/explanation_bar.py) */
+.explanation-bar {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    z-index: 30; /* above the layers of the stage */
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 33%;
+    padding: 10px 12px 8px;
+    background: rgb(255 255 255 / 0.96);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+    color: var(--text-primary);
+    cursor: default;
+    user-select: text;
+    touch-action: pan-y;
+    container-type: inline-size;
+}
+
+/* All steps lie on one place, so the bar is as high as the longest needs */
+.explanation-texts {
+    display: grid;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.explanation-text {
+    grid-area: 1 / 1;
+    min-width: 0;
+}
+
+.explanation-say {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.4;
+}
+
+.explanation-formula {
+    font-size: 17px;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+.explanation-formula mjx-container[display="true"] {
+    margin: 4px 0 2px !important;
+}
+
+.explanation-controls,
+.explanation-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.explanation-controls {
+    justify-content: space-between;
+    flex-shrink: 0;
+}
+
+.explanation-button,
+.explanation-switch-on {
+    min-height: 30px;
+    padding: 3px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--surface-color);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.explanation-button:hover,
+.explanation-switch-on:hover {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+}
+
+.explanation-next {
+    border-color: var(--primary-color);
+    background: var(--primary-color);
+    color: #ffffff;
+}
+
+.explanation-next:hover {
+    background: var(--primary-hover);
+    color: #ffffff;
+}
+
+.explanation-button[aria-disabled="true"] {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.explanation-button:focus-visible,
+.explanation-dot:focus-visible,
+.explanation-switch-on:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+}
+
+.explanation-icon {
+    display: none;
+    font-size: 18px;
+    line-height: 1;
+}
+
+.explanation-dots {
+    gap: 0;
+}
+
+/* The dot is small, the place to press it is not */
+.explanation-dot {
+    width: 22px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: radial-gradient(circle, #cbd5e1 0 4px, transparent 5px);
+    cursor: pointer;
+}
+
+.explanation-dot:hover {
+    background: radial-gradient(circle, var(--secondary-color) 0 4px, transparent 5px);
+}
+
+.explanation-dot[aria-current="step"] {
+    background: radial-gradient(circle, var(--primary-color) 0 5px, transparent 6px);
+}
+
+@container (max-width: 460px) {
+    .explanation-icon {
+        display: inline;
+    }
+
+    .explanation-word {
+        display: none;
+    }
+}
+
+/* While it is switched off */
+.explanation-switch-on {
+    position: absolute;
+    left: 50%;
+    bottom: 12px;
+    z-index: 21; /* above the canvas and the sliders */
+    transform: translateX(-50%);
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+    box-shadow: var(--shadow-md);
 }
 
 /* Parameter sliders over the canvas (static/client/view/parameter_panel.py) */
@@ -1226,6 +1399,45 @@ input, select, textarea, button {
 
 .chat-metrics-footer:hover {
     opacity: 1;
+}
+
+/* ===== EXPLANATIONS IN THE CHAT ===== */
+/* The title with the sentences folded under it, and Replay (static/client/chat/explanation_entry.py) */
+.chat-explanation {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 8px;
+    padding: 6px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    font-size: 0.9em;
+}
+
+.chat-explanation details {
+    flex: 1;
+    min-width: 0;
+}
+
+.chat-explanation summary {
+    padding: 3px 0;
+    cursor: pointer;
+}
+
+.chat-explanation ol {
+    margin: 4px 0;
+    padding-left: 1.6em;
+}
+
+.chat-show-me {
+    display: block;
+    margin-top: 8px;
+}
+
+.chat-progress {
+    color: var(--text-secondary);
+    font-size: 0.9em;
+    font-style: italic;
 }
 
 /* ===== RESTORED CHAT NOTES ===== */

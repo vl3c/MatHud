@@ -455,6 +455,7 @@ class DataPanel:
 
     def _on_key(self, event: Any) -> None:
         if event.key == "Escape" and self.is_large:
+            event.preventDefault()  # an explanation on the canvas would take it as well
             self.toggle_large()
 
 

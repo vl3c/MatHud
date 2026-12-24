@@ -47,6 +47,10 @@ TOOL_CATEGORIES: Dict[str, CategoryEntry] = {
             "line",
         ],
     },
+    "explanation": {
+        "tools": ["show_explanation"],
+        "keywords": ["explain", "explanation", "walkthrough"],
+    },
     "delete": {
         "tools": ["delete_object"],
         "keywords": [

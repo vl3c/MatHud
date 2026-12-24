@@ -43,7 +43,7 @@ from managers.redraw import redraw_if_enabled, settle_constructions
 from tools.creation_report import CreationReport, CreationSnapshot
 from tools.json_safe import ensure_json_safe, is_json_plain, to_json_safe
 from tools.no_change_result import NoChangeResult
-from tools.tool_kinds import DRAWING_VALUE_TOOLS, META_TOOLS, MOVING_TOOLS
+from tools.tool_kinds import DRAWING_VALUE_TOOLS, META_TOOLS, MOVING_TOOLS, RESULT_KEY_ARGUMENTS
 
 # Largest JSON-serialized return value of a canvas-mutating tool passed back to the model;
 # larger values are replaced by the success message to keep token usage bounded.
@@ -522,6 +522,8 @@ class ResultProcessor:
     @staticmethod
     def generate_result_key(function_name: str, args: Dict[str, Any]) -> str:
         """Generate a consistent key format for the results dictionary."""
+        if function_name in RESULT_KEY_ARGUMENTS:
+            args = {name: args.get(name) for name in RESULT_KEY_ARGUMENTS[function_name]}
         formatted_args: str = ResultProcessor._format_arguments(args)
         return f"{function_name}({formatted_args})"
 

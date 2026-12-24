@@ -182,6 +182,15 @@ Construct the centroid, the orthocentre and the circumcentre of ABC. Is it a coi
 Put four points on a circle, and tell me whether they stay concyclic no matter where I move them.
 Is the median from A always perpendicular to BC? (No: only while the triangle is isosceles.)
 
+# Explanations on the Canvas
+# Notes:
+# - Ask to be *shown* why: the explanation opens over the drawing, step by step, and never changes it. Esc goes back to the canvas.
+# - A plain "why" is answered in words, with a Show me button below. Something has to be on the canvas first.
+Draw a circle with radius 5 around the origin and a triangle ABC with A(-5, 0), B(5, 0), C(-3, 4). Then show me why the angle at C is 90 degrees.
+Walk me through why the angles of triangle ABC add up to 180 degrees.
+Plot x^2 and its tangent at x = 1, then show me on the canvas why the slope there is 2.
+Explain on the canvas, step by step, why the median CM splits the triangle into two parts with the same area.
+
 # Geometric Transformations
 Reflect triangle ABC across the x-axis.
 Mirror segment AB across the line y = x (line coefficients a=1, b=-1, c=0).

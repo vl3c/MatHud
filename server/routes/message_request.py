@@ -27,6 +27,7 @@ class MessageRequest:
     tool_call_results: Any
     turn: Any  # the turn token the server gave the client, sent back with tool results
     action_trace: Any
+    asks_to_be_shown: bool = False  # sent by a Show me button: the model needs show_explanation
 
     @property
     def has_tool_results(self) -> bool:
@@ -54,6 +55,7 @@ def read_message_request(payload: Any) -> MessageRequest:
         tool_call_results=prompt.get("tool_call_results"),
         turn=payload.get("turn"),
         action_trace=payload.get("action_trace"),
+        asks_to_be_shown=prompt.get("asks_to_be_shown") is True,
     )
 
 

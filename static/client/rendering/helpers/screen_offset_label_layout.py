@@ -14,7 +14,7 @@ Key Features:
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 Rect = Tuple[float, float, float, float]
 
@@ -751,12 +751,16 @@ def solve_dy_with_hide_for_text_calls(
     max_steps: int = 10,
     iteration_cap: int = 5000,
     cell_size: float = 32.0,
+    obstacles: Sequence[Rect] = (),
 ) -> Tuple[Dict[Any, float], Set[Any]]:
     """Solve dy for screen_offset labels and hide labels under hard constraints.
 
     This is performance-oriented:
     - Treat max abs(dy) as a hard visibility bound (do not search beyond it).
     - If a label cannot be placed collision-free within the bound, hide it immediately.
+
+    ``obstacles`` are rectangles (min_x, max_x, min_y, max_y) that stay where they are; labels make
+    way for them.
 
     max_passes is accepted for backward compatibility but is not used; the algorithm
     performs a single constrained solve and returns (dy_by_group, hidden_groups).
@@ -838,6 +842,9 @@ def solve_dy_with_hide_for_text_calls(
     for g in base_rect:
         dy[g] = 0.0
         grid.add(g, base_rect[g])
+    fixed: Set[Any] = {("obstacle", index) for index in range(len(obstacles))}
+    for index, rect in enumerate(obstacles):
+        grid.add(("obstacle", index), rect)
 
     def hide_group(g: Any) -> None:
         if g in hidden:
@@ -923,7 +930,7 @@ def solve_dy_with_hide_for_text_calls(
     while stack and iterations < cap_iters:
         g = stack.pop()
         in_stack.discard(g)
-        if g in hidden:
+        if g in hidden or g in fixed:
             iterations += 1
             continue
         current_rect = grid.get_rect(g)
@@ -942,7 +949,7 @@ def solve_dy_with_hide_for_text_calls(
             if other in hidden:
                 overlapping.discard(other)
                 continue
-            if anchor_too_close(g, other):
+            if other not in fixed and anchor_too_close(g, other):
                 later = g if int(order.get(g, 0)) >= int(order.get(other, 0)) else other
                 to_hide.append(later)
         if to_hide:
@@ -975,7 +982,7 @@ def solve_dy_with_hide_for_text_calls(
         best_overlaps: int = 10**9
         best_key: Optional[Tuple[int, float, float, int]] = None
         for cand in collision_set:
-            if cand in hidden or grid.get_rect(cand) is None:
+            if cand in hidden or cand in fixed or grid.get_rect(cand) is None:
                 continue
             cand_best_dy, cand_overlaps = pick_best_dy_for(cand, ignore=cand)
             key = (
@@ -996,7 +1003,7 @@ def solve_dy_with_hide_for_text_calls(
 
         if best_overlaps != 0:
             # Nothing can be placed without overlap inside the bound; hide the later label.
-            later = max(collision_set, key=lambda x: int(order.get(x, 0)))
+            later = max(collision_set - fixed, key=lambda x: int(order.get(x, 0)))
             hide_group(later)
             iterations += 1
             continue
