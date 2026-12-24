@@ -130,6 +130,8 @@ def test_after_two_refusals_the_model_answers_in_words(chat: Chat) -> None:
 def test_drawing_after_it_in_the_batch_is_refused(chat: Chat) -> None:
     chat.begin_batch("show_explanation", "create_point")
     assert "create_point comes after it" in refusal(chat)
+    chat.begin_batch("show_explanation", "set_parameter")
+    assert "set_parameter comes after it" in refusal(chat)
     chat.begin_batch("create_point", "show_explanation", "zoom", "evaluate_expression")
     chat.tool.show_explanation("Why", steps())
 
@@ -137,7 +139,9 @@ def test_drawing_after_it_in_the_batch_is_refused(chat: Chat) -> None:
 def test_a_second_one_in_the_batch_is_refused(chat: Chat) -> None:
     chat.begin_batch("show_explanation", "show_explanation")
     chat.tool.show_explanation("Why", steps())
-    assert "one explanation is opened already" in refusal(chat)
+    assert "one explanation opens already" in refusal(chat)
+    chat.begin_batch("show_explanation")
+    assert "Correct all of it in one new call" in refusal(chat, title=""), "it does not count as a refusal"
 
 
 def test_an_empty_canvas_is_refused() -> None:

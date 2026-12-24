@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 from typing import Any, Dict, List, Tuple
 from unittest.mock import MagicMock
@@ -80,6 +81,19 @@ def test_one_entry_alone_counts_as_a_list_of_it() -> None:
     assert not problems
     assert explanation.steps[0].focus == ("ABC",)
     assert explanation.steps[0].marks[0].at == ("(2, 3)",)
+
+
+def test_lists_may_come_as_json_text() -> None:
+    marks = [
+        {"type": "length", "at": '["A", "(0, 3)"]', "text": None, "color": None},
+        {"type": "arrow", "at": [{"x": 1, "y": 2.5}, "[3, 4]"], "text": None, "color": None},
+        {"type": "highlight", "at": ["x-axis"], "text": None, "color": None},
+    ]
+    explanation, problems = read_explanation("Why", json.dumps([step_entry(marks=json.dumps(marks), focus='["f"]')]))
+    assert problems == []
+    (step,) = explanation.steps
+    assert step.focus == ("f",)
+    assert [mark.at for mark in step.marks] == [("A", "(0, 3)"), ("(1, 2.5)", "[3, 4]")], "the axes get no outline"
 
 
 def test_every_problem_is_named_at_once() -> None:
@@ -184,16 +198,44 @@ def test_a_measured_value_says_whether_it_is_rounded(value: float, text: str) ->
         ("α ≈ 53°", "α ≈ 53.13°"),
         ("53.1°", "≈ 53.13°"),
         ("α = ?", "α = ?"),
+        ("∠C 53º", "∠C ≈ 53.13°"),
+        ("angle BAC: 53°", "angle BAC ≈ 53.13°"),
+        ("angle 1", "angle 1 ≈ 53.13°"),
     ],
 )
 def test_the_value_is_added_to_the_text(text: str, shown: str) -> None:
     assert text_with_value(text, 53.130102, "°") == shown
 
 
-@pytest.mark.parametrize("text", ["α = 60°", "53.2", "α = -53"])
+@pytest.mark.parametrize("text", ["α = 60°", "53.2", "α = -53", "∠C 80°", "C: 80°"])
 def test_a_text_with_another_value_is_refused(text: str) -> None:
     with pytest.raises(ValueError, match="measures 53.13°"):
         text_with_value(text, 53.130102, "°")
+
+
+@pytest.mark.parametrize(
+    ("text", "shown"),
+    [
+        ("a²", "a²"),
+        ("a² = 9", "a² = 9"),
+        ("x² = 3", "x² = 3"),
+        ("c² = 9 + 16", "c² = 9 + 16"),
+        ("2r", "2r = 3"),
+        ("side 1", "side 1 = 3"),
+        ("AB: 3", "AB = 3"),
+        ("AB = 3 cm", "AB = 3 cm"),
+        ("height 3 m", "height = 3 m"),
+        ("3cm", "3cm"),
+    ],
+)
+def test_the_length_is_added_to_the_text(text: str, shown: str) -> None:
+    assert text_with_value(text, 3.0) == shown
+
+
+@pytest.mark.parametrize("text", ["a² = 10", "c = 6 cm", "length 6 cm", "AB: 6"])
+def test_a_text_with_another_length_is_refused(text: str) -> None:
+    with pytest.raises(ValueError, match="measures 3;"):
+        text_with_value(text, 3.0)
 
 
 # ------------------- Marks on a drawing -------------------

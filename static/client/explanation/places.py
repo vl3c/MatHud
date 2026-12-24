@@ -14,10 +14,19 @@ from typing import Any, NamedTuple, Optional, Sequence
 from drawables.undefined import is_undefined
 
 _NUMBER = r"[-−+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
-_COORDINATES = re.compile(rf"\(?\s*({_NUMBER})\s*[,;]\s*({_NUMBER})\s*\)?$")
+_COORDINATES = re.compile(rf"[(\[]?\s*({_NUMBER})\s*[,;]\s*({_NUMBER})\s*[)\]]?$")
 _BRACKETED = re.compile(r"^[(\[].*[)\]]$")
-# "= 5", "≈ 53.1°", or nothing but a number: a text that gives the measured value itself
-_GIVEN_VALUE = re.compile(rf"(?:^|[=≈]\s*)({_NUMBER})\s*(?:°|degrees|deg)?$")
+_DEGREES = r"\s*(?:[°º˚]|degrees|deg)"
+_LENGTH_UNIT = r"\s*(?:cm|mm|km|units?)|\s+(?:m|in|ft|dm)"
+# "= 5", "≈ 53.1°", "= 6 cm", or nothing but a number: a text that gives the measured value itself.
+# "angle 80°" and "length 6 cm" do too, but "side 1" is a name
+_GIVEN_VALUES = (
+    re.compile(rf"(?:^|[=≈:]\s*)({_NUMBER})(?:{_DEGREES}|({_LENGTH_UNIT}))?$"),
+    re.compile(rf"(?<=[^\W\d_])\s+({_NUMBER})(?:{_DEGREES}|({_LENGTH_UNIT}))$"),
+)
+_NAME_AND_VALUE = re.compile(r"∠?\s*[^\W\d_]+$")
+_POWERS = re.compile("[⁰¹²³⁴⁵⁶⁷⁸⁹]+")
+_LOWERED = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
 
 _FULL_PLACES = 2
 _EXACT = 1e-9
@@ -100,7 +109,8 @@ def text_with_value(text: str, value: float, unit: str = "") -> str:
     """What a measured mark shows: its text with the value behind it.
 
     A text that ends in "?" holds the value back and is shown as it is. A number the text gives itself
-    is replaced by the measured one, so "≈ 53°" shows as "≈ 53.13°".
+    is replaced by the measured one, so "≈ 53°" shows as "≈ 53.13°". A text with a power, such as "a²",
+    is not the name of what is measured: nothing is added to it, and "a² = 9" is right on a length of 3.
 
     Raises:
         ValueError: The text gives another value than the measured one
@@ -108,17 +118,34 @@ def text_with_value(text: str, value: float, unit: str = "") -> str:
     if text.endswith("?"):
         return text
     shown = f"{value_text(value)}{unit}"
-    given = _GIVEN_VALUE.search(text)
+    given = _given_value(text)
+    powers = [int(power.translate(_LOWERED)) for power in _POWERS.findall(text)]
     if given is not None:
-        if not _is_rounded_value(given.group(1), value):
+        if not any(_is_rounded_value(given.group(1), _raised(value, power)) for power in (1, *powers)):
             raise ValueError(
                 f"text says '{text}', but on this drawing it measures {shown[2:]}; leave the number out, it is added"
             )
-        text = text[: given.start()]
-    text = text.rstrip("=≈ ")
+        if not powers:
+            shown += (given.group(2) or "").rstrip() if not unit else ""
+            text = text[: given.start()]
+    if powers:
+        return text
+    text = text.rstrip("=≈: ")
     if not text:
         return shown[2:] if shown.startswith("=") else shown
     return f"{text} {shown}"
+
+
+def _given_value(text: str) -> Optional[Any]:
+    """The match of the value that a text gives, with the number and a unit of length; None without one."""
+    after_a_sign, after_a_word = (pattern.search(text) for pattern in _GIVEN_VALUES)
+    if after_a_sign is None and after_a_word is not None and _NAME_AND_VALUE.match(text[: after_a_word.start()]):
+        return after_a_word
+    return after_a_sign
+
+
+def _raised(value: float, power: int) -> float:
+    return float(value**power) if power <= 9 and abs(value) < 1e9 else math.inf
 
 
 def _is_rounded_value(given: str, value: float) -> bool:

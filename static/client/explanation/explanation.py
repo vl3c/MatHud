@@ -9,6 +9,7 @@ No browser imports.
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Tuple
@@ -164,6 +165,10 @@ def _read_mark(entry: Any, where: str, problems: List[str]) -> Optional[Mark]:
         problems.append(f"{where}: type '{kind}' is not one of {', '.join(MARK_PLACES)}")
         return None
     at = _names(entry.get("at"))
+    if kind == "highlight" and at and not _objects(at):
+        return None  # the axes alone
+    if kind == "highlight":
+        at = _objects(at)
     least, most = MARK_PLACES[kind]
     is_drawable = len(at) >= least and (most is None or len(at) <= most)
     if not is_drawable:
@@ -199,9 +204,14 @@ def _objects(value: Any) -> Tuple[str, ...]:
 
 
 def _list(value: Any) -> List[Any]:
-    """A list; one entry alone counts as a list of it."""
+    """A list; one entry alone counts as a list of it, and a list may come as JSON text."""
     if value is None or value == "":
         return []
+    if isinstance(value, str) and value.lstrip()[:1] in ("[", "{"):
+        try:
+            value = json.loads(value)
+        except Exception:  # not JSON; Brython raises more than ValueError
+            return [value]
     return list(value) if isinstance(value, (list, tuple)) else [value]
 
 
@@ -210,12 +220,17 @@ def _names(value: Any) -> Tuple[str, ...]:
     entries = _list(value)
     if len(entries) == 2 and all(_is_number(entry) for entry in entries):
         entries = [entries]
-    names = [_pair(entry) if isinstance(entry, (list, tuple)) else _text(entry) for entry in entries]
+    names = [_name(entry) for entry in entries]
     return tuple(name for name in names if name)
 
 
-def _pair(entry: Any) -> str:
-    return f"({', '.join(_text(number) for number in entry)})"
+def _name(entry: Any) -> str:
+    """A name, or a place written as [2, 3] or {"x": 2, "y": 3}."""
+    if isinstance(entry, dict):
+        entry = (entry.get("x"), entry.get("y"))
+    if isinstance(entry, (list, tuple)):
+        return f"({', '.join(_text(number) for number in entry)})"
+    return _text(entry)
 
 
 def _is_number(value: Any) -> bool:

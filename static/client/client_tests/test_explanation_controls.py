@@ -6,8 +6,9 @@ from typing import Any, List
 
 from browser import document, html, window
 
-from explanation.explanation import Explanation, Mark, Step
+from explanation.explanation import Explanation, Mark, Step, read_explanation
 from explanation.explanation_mode import OUT_OF_DATE_NOTICE
+from explanation.places import text_with_value
 from .test_explanation_mode import SCENES, SIZE, _ExplanationTestCase
 
 _TRIANGLE = {"vertices": [{"x": -4, "y": -2}, {"x": 5, "y": -2}, {"x": 1, "y": 5}], "name": "ABC"}
@@ -241,6 +242,20 @@ class TestExplanationMarks(_ExplanationTestCase):
         self.show(Mark("highlight", ("AB",), "", "red"))
         self.assertGreater(self.reds("highlights"), 100)
         self.assertEqual(self.reds("marks"), 0)
+
+    def test_texts_of_measured_marks(self) -> None:
+        """The same in the browser as in server_tests/test_explanation_marks.py: its regular expressions differ."""
+        for text, shown in (("a", "a = 3"), ("a² = 9", "a² = 9"), ("side 1", "side 1 = 3"), ("a: 3 cm", "a = 3 cm")):
+            self.assertEqual(text_with_value(text, 3.0), shown)
+        self.assertEqual(text_with_value("∠C 90º", 90.0, "°"), "∠C = 90°")
+        for text in ("a² = 10", "length 6 cm", "a = -3"):
+            self.assertRaises(ValueError, lambda text=text: text_with_value(text, 3.0))
+
+    def test_lists_as_json_text(self) -> None:
+        step = '{"say": "x", "marks": [{"type": "line", "at": ["A", {"x": 1, "y": 2.5}]}]}'
+        explanation, problems = read_explanation("t", f"[{step}]")
+        self.assertEqual(problems, [])
+        self.assertEqual(explanation.steps[0].marks[0].at, ("A", "(1, 2.5)"))
 
     def test_every_plot_gets_an_outline(self) -> None:
         plots = [(tool, {**args, "name": f"plot{i}"}) for i, (tool, args) in enumerate(SCENES["data plots"])]

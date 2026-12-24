@@ -395,6 +395,9 @@ class AIInterface:
         self._chat_ui.offer_show_me(self._ask_to_be_shown)
 
     def _ask_to_be_shown(self) -> None:
+        if self.explanation_tool is not None and not self.explanation_tool.can_show_something():
+            self.print_notice("The canvas is empty, so there is nothing to show.")
+            return
         self.send_user_message(SHOW_ME_MESSAGE, asks_to_be_shown=True)
 
     def _open_asked_explanation(self) -> None:

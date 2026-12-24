@@ -32,7 +32,8 @@ _REPLY = (
     "and finds them in the chat as well, so do not list, repeat or sum them up. Only if a measured value contradicts a "
     "step, say so."
 )
-_CHANGING_TOOLS = frozenset((*UNDOABLE_TOOLS, *DRAWING_VALUE_TOOLS, "undo", "redo", "load_workspace")) - {*VIEW_TOOLS}
+_OTHER_CHANGING_TOOLS = ("undo", "redo", "load_workspace", "set_parameter", "animate_parameter")
+_CHANGING_TOOLS = frozenset((*UNDOABLE_TOOLS, *DRAWING_VALUE_TOOLS, *_OTHER_CHANGING_TOOLS)) - {*VIEW_TOOLS}
 
 
 class ShownExplanation:
@@ -106,6 +107,10 @@ class ExplanationTool:
             ValueError: It cannot be shown; the text says all that is wrong
         """
         self._calls += 1
+        if self._pending is not None:
+            raise ValueError(
+                "one explanation opens already with these calls, and this one was left out; go on without it"
+            )
         problems = self._obstacles()
         if not problems:
             explanation, problems = read_explanation(title, steps)
@@ -125,8 +130,6 @@ class ExplanationTool:
             return ["explanations on the canvas do not work in this browser"]
         if not self._drawables():
             return ["the canvas is empty; draw what is to be explained first"]
-        if self._pending is not None:
-            return ["one explanation is opened already; give all steps in one call"]
         changing = [name for name in self._later_tools() if name in _CHANGING_TOOLS]
         if changing:
             return [f"{changing[0]} comes after it and changes the canvas; draw first and explain last"]

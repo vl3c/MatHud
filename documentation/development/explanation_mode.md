@@ -120,7 +120,7 @@ A mark is `{type, at, text, color}`, all in one shape:
 - **An object's name** is read as `delete_object` reads it (BA for AB, BCDA for ABCD); the code is shared (`managers/object_names.py`). When a segment and a vector are both AB, both light up. A focus that would light nothing is refused.
 - **A place** is a point's name (`C`) or coordinates: `(2, 3)`, and from PR 3 also ones that use the drawing, `(2, f(2))` or `(A.x, 0)`. The latter will be read by the same code as the maths tools (`expressions/canvas_names.py`).
 - **Colours** are six names (blue, orange, green, red, purple, grey), picked to be readable on white.
-- `text` on a `length` or `angle` names it (`α`, `r`). The app adds the number unless the text ends in `?`, which is how a step can hold back the answer. A number that the text gives itself has to be the measured one, rounded; otherwise the call is refused.
+- `text` on a `length` or `angle` names it (`α`, `r`). The app adds the number unless the text ends in `?`, which is how a step can hold back the answer. A number that the text gives itself has to be the measured one, rounded; otherwise the call is refused. A text with a power is shown as written, because the length of a side named `a²` is not a²: `a² = 9` is right on a side of 3.
 - Shading "the area under the curve" needs a coloured area that is already on the canvas; no mark does it.
 - An `x-axis`, a `grid`, a slider or a dataset in `focus` or `hide` is left out without a word: they are no objects of the drawing, but models name them.
 - Marks last for their own step only.
