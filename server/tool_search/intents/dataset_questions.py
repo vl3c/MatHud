@@ -31,8 +31,12 @@ _DIFFERENCE_RE = re.compile(
 _ASSOCIATION_RE = re.compile(
     r"\bindependent\s+of\b|\bassociat(?:ed|ion)\b|\bdepends?\s+on\b|\brelat(?:ed|ion|ionship)\s+(?:to|between)\b"
 )
+# Asked of two quantities rather than two groupings: a correlation or a fit answers it as well
+_RELATIONSHIP_RE = re.compile(r"\bdepends?\s+on\b|\brelat(?:ed|ion|ionship)\s+(?:to|between)\b")
+_SLOPE_RE = re.compile(r"\bslope\b|\bcoefficients?\b")
+_FORMULA_RE = re.compile(r"\b[a-z]+\(\s*x\s*\)|\bx\s*\^")
 _FAIR_RE = re.compile(r"\bfair\b[^.;]*\b(?:die|dice|coin)\b|\b(?:die|dice|coin|rolls)\b[^.;]*\bfair\b")
-_ODDS_RE = re.compile(r"\bprobabilit\w+|\bchance|\bodds\b|\bexpected\b")
+_ODDS_RE = re.compile(r"\bprobabilit\w+|\bchance|\bodds\b|\bexpected\b|\bsimulat\w+|\bdistribution\b")
 _EXTREME_ROW_RE = re.compile(
     r"^(?:who|which|what|find|show|list|give|top|sort)\b[^.;]*\b(?:highest|lowest|largest|smallest|most|least|best|worst"
     r"|oldest|youngest|tallest|top|sort(?:ed)?)\b"
@@ -50,6 +54,8 @@ def boost_questions_about_data(query: SearchQuery, scores: Scores) -> None:
         scores["chi_squared_test"] += 12.0
     if _DIFFERENCE_RE.search(lower) and not FUNCTION_EQUATION_RE.search(lower):
         scores["hypothesis_test"] += 14.0
+        if _SLOPE_RE.search(lower):
+            scores["fit_regression"] += 14.0
     if not _DATA_RE.search(lower) or names_other_table(query):
         return
     is_table = _TABLE_RE.search(lower) is not None
@@ -58,6 +64,9 @@ def boost_questions_about_data(query: SearchQuery, scores: Scores) -> None:
         return
     if is_table and _ASSOCIATION_RE.search(lower) and not query.words & {"linearly", "vectors", "correlation"}:
         scores["chi_squared_test"] += 12.0
+        if _RELATIONSHIP_RE.search(lower):
+            scores["fit_regression"] += 12.0
+            scores["compute_descriptive_statistics"] += 12.0
     if _HOW_OFTEN_RE.search(lower):
         scores["compute_descriptive_statistics"] += 12.0
     elif _FIGURE_RE.search(lower) and (is_table or _GROUPS_RE.search(lower)):
@@ -72,7 +81,7 @@ def _boost_plots(lower: str, scores: Scores) -> None:
     """The plot of a table's columns when none is named: dots, or bars for how often values come."""
     if _HOW_OFTEN_RE.search(lower) or "how often" in lower:
         scores["plot_bars"] += 14.0
-    elif not _NAMED_PLOT_RE.search(lower) and not FUNCTION_EQUATION_RE.search(lower):
+    elif not any(named.search(lower) for named in (_NAMED_PLOT_RE, FUNCTION_EQUATION_RE, _FORMULA_RE)):
         scores["plot_scatter"] += 12.0
         scores["plot_histogram"] += 6.0
         scores["plot_bars"] += 6.0

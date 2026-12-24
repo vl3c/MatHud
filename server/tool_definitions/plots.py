@@ -106,7 +106,7 @@ PLOT_TOOLS: List[Dict[str, Any]] = [
                     "values": data_schema(
                         "Bar heights (math-space units), finite numbers; a zero value draws a zero-height bar that "
                         f"keeps its labels. Must have at least one entry. Or {COLUMN}; count(survey.color) draws how "
-                        "often each value of a column comes."
+                        "often each value of a column comes, as for a column of text."
                     ),
                     "labels_below": data_schema(
                         "Label under each bar. Must have one label per value. When values names a column, the column "
@@ -170,7 +170,7 @@ PLOT_TOOLS: List[Dict[str, Any]] = [
                         "description": "Optional plot name. If null, 'histogram' (with a number when taken) is used.",
                     },
                     "data": data_schema(
-                        "The raw values, finite numbers, 1 to 1000 of them; each value counts once (not a frequency table). "
+                        "The raw values, finite numbers, 1 to 5000 of them; each value counts once (not a frequency table). "
                         f"Or {COLUMN}."
                     ),
                     "bin_start": {
@@ -226,7 +226,7 @@ PLOT_TOOLS: List[Dict[str, Any]] = [
                         "type": ["string", "null"],
                         "description": "Optional plot name. If null, 'box_plot' (with a number when taken) is used.",
                     },
-                    "data": data_schema(f"The raw values, finite numbers, 1 to 1000 of them, or {COLUMN}."),
+                    "data": data_schema(f"The raw values, finite numbers, 1 to 5000 of them, or {COLUMN}."),
                     "y_position": {
                         "type": ["number", "null"],
                         "description": "y of the box's centre line. Null: just below the x axis and below every existing box plot.",
@@ -257,7 +257,7 @@ PLOT_TOOLS: List[Dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "plot_scatter",
-            "description": "Draws a scatter plot: one dot per (x_data[i], y_data[i]) pair, as a single plot object rather than named points (use create_point for points to build on). At most 1000 pairs. x and y share the canvas's single scale. Returns plot_name, n, x_min, x_max, y_min, y_max and r (Pearson's correlation, null for one pair or a constant list). For a trend line, call fit_regression on the same data with show_points false (columns of a dataset: null, the plot is used again). Delete it with delete_object.",
+            "description": "Draws a scatter plot: one dot per (x_data[i], y_data[i]) pair, as a single plot object rather than named points (use create_point for points to build on). At most 5000 pairs. x and y share the canvas's single scale. Returns plot_name, n, x_min, x_max, y_min, y_max and r (Pearson's correlation, null for one pair or a constant list). For a trend line, call fit_regression on the same data with show_points false (columns of a dataset: null, the plot is used again). Delete it with delete_object.",
             "strict": True,
             "parameters": {
                 "type": "object",
@@ -266,7 +266,7 @@ PLOT_TOOLS: List[Dict[str, Any]] = [
                         "type": ["string", "null"],
                         "description": "Optional plot name. If null, 'scatter_plot' (with a number when taken) is used.",
                     },
-                    "x_data": data_schema(f"The x values, finite numbers, 1 to 1000 of them, or {COLUMN}."),
+                    "x_data": data_schema(f"The x values, finite numbers, 1 to 5000 of them, or {COLUMN}."),
                     "y_data": data_schema(
                         "The y values, as many as x_data; when x_data names a column, a column of the same dataset "
                         "with the same where."

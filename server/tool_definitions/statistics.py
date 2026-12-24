@@ -39,8 +39,8 @@ def _inference_sample_schema(which: str) -> Dict[str, Any]:
         "and n. Null every key that is not given.",
         "properties": {
             "data": data_schema(
-                f"Raw values, or {COLUMN}: for two groups heights.weight where sex = F and heights.weight where "
-                "sex = M. Then mean, sd and n are computed, so send them as null.",
+                f"Raw values, or {COLUMN}. To compare two groups: heights.weight where sex = F here and "
+                "heights.weight where sex = M in the other sample. Then mean, sd and n are computed, so send them as null.",
                 nullable=True,
             ),
             "mean": field(["number", "null"], "Sample mean x-bar (summary input)."),

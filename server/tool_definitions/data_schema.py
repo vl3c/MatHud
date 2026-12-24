@@ -6,7 +6,8 @@ from typing import Any, Dict, Optional
 
 COLUMN = (
     "a column of a dataset (a table listed on the canvas as name = Dataset(...)), written dataset.column, such as "
-    "heights.weight or heights.weight where sex = F (conditions joined with and). Never copy the numbers of a dataset"
+    "heights.weight or heights.weight where sex = F (conditions joined with and); a column "
+    "name with spaces or brackets is written as it is shown. Never copy the numbers of a dataset"
 )
 
 
