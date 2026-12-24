@@ -34,6 +34,7 @@ _OTHER_SIGNS = {"==": "=", "<>": "!=", "≠": "!=", "≤": "<=", "≥": ">="}
 _SIGN = re.compile(r"\s*(<=|>=|!=|<>|==|=|<|>|≤|≥|≠)\s*")
 _JOINED = re.compile(r"\s+(and|or)\s+|\s*(&&|&|\|\||\||,|;)\s*", re.IGNORECASE)
 _BRACKETS = re.compile(r"\)\s+and\s+\(?|\s+and\s+\(", re.IGNORECASE)
+_THOUSANDS = re.compile(r"^-?\d{1,3}\.\d{3}$")
 _YEAR = re.compile(r"^\d{4}$")
 _ISO_DATE = re.compile(r"^\d{4}-\d{2}(-\d{2})?([T ]\d{2}:\d{2}(:\d{2})?)?$")
 
@@ -203,6 +204,9 @@ def _means_no_value(value: str, column: Column, is_numeric: bool) -> bool:
 
 
 def _number_test(numbers: Any, column: Column, condition: Condition, decimal: str) -> Callable[[int], bool]:
+    if decimal != POINT and _THOUSANDS.match(condition.value) and any("." in cell for cell in column.cells):
+        whole, part = condition.value.replace(".", ""), condition.value.replace(".", decimal)
+        raise ValueError(f"'{condition.value}' may be {whole} or {part} in '{column.heading}'; write one of these")
     marks = (decimal, POINT) if "," in condition.value else (POINT, decimal)
     wanted = read_number(condition.value, marks[0])
     if wanted is None:

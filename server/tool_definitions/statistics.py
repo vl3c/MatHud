@@ -326,7 +326,10 @@ STATISTICS_TOOLS: List[Dict[str, Any]] = [
                                 "items": {
                                     "type": "object",
                                     "properties": {
-                                        "category": {"type": "string", "description": "A value of the column"},
+                                        "category": {
+                                            "type": ["string", "number"],
+                                            "description": "A value of the column",
+                                        },
                                         "value": {"type": "number", "description": "Its count or probability"},
                                     },
                                     "required": ["category", "value"],
@@ -342,7 +345,7 @@ STATISTICS_TOOLS: List[Dict[str, Any]] = [
                             {"type": "array", "items": {"type": "array", "items": {"type": "number"}}},
                             {"type": ["string", "null"]},
                         ],
-                        "description": "independence: the contingency table as rows of counts, e.g. [[10, 20], [30, 40]], or two columns of a dataset whose pairs are counted: survey.sex by survey.vote, or survey.sex by survey.vote where age >= 18. Null for goodness_of_fit.",
+                        "description": "independence: the contingency table as rows of counts, e.g. [[10, 20], [30, 40]], or two columns of a dataset whose pairs are counted, one for each row: survey.sex by survey.vote, or survey.sex by survey.vote where age >= 18; a dataset that holds counts already is given as rows of counts. Null for goodness_of_fit.",
                     },
                     "df": {
                         "type": ["number", "null"],

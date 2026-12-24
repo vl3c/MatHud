@@ -58,22 +58,24 @@ def read_reference(text: str, tables: Mapping[str, Table]) -> Reference:
     Raises:
         ValueError: The text is no reference, or names a dataset, column or category that is not there
     """
+    reference = _read_names(text, tables)
+    rows = tuple(matching_rows(reference.table, reference.conditions))
+    if reference.conditions and not rows:
+        raise ValueError(f"no row fits '{reference.text}'")
+    return reference._replace(rows=rows)
+
+
+def _read_names(text: str, tables: Mapping[str, Table]) -> Reference:
+    """The reference without its rows: the dataset, the column and the conditions it names."""
     wanted = _without_outer_quotes(text.strip())
     counted = _counted_text(wanted)
     if counted:
-        return read_reference(counted, tables)._replace(is_count=True)
+        return _read_names(counted, tables)._replace(is_count=True)
     name, rest, has_dot = _split_name(wanted, tables)
-    given = tables[name]
-    table = with_row_numbers(given, rest)
+    table = with_row_numbers(tables[name], rest)
     column, where = _column_and_where(name, rest, table, has_dot)
-    if where is None:
-        return Reference(name, table, column, (), tuple(range(table.row_count)))
-    where = _without_dataset(where, name)
-    conditions = tuple(read_conditions(where, table.headings))
-    rows = tuple(matching_rows(table, conditions))
-    if not rows:
-        raise ValueError(f"no row of '{name}' fits '{where}'")
-    return Reference(name, table, column, conditions, rows)
+    conditions = read_conditions(_without_dataset(where, name), table.headings) if where is not None else []
+    return Reference(name, table, column, tuple(conditions), ())
 
 
 def _without_outer_quotes(text: str) -> str:
@@ -277,7 +279,7 @@ def renamed_reference(text: str, old: Tuple[str, Table], new_name: str, new_head
     """The reference after its dataset, or columns of it ({old heading: new heading}), got other names."""
     old_name, table = old
     try:
-        reference = read_reference(text, {old_name: table})
+        reference = _read_names(text, {old_name: table})
     except ValueError:
         return text
     headings = [new_headings.get(heading, heading) for heading in reference.table.headings]

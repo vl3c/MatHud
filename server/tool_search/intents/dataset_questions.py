@@ -21,6 +21,9 @@ _GROUPS_RE = re.compile(r"\b(?:per|for\s+each|of\s+each|each|by|every)\s+[a-z]+"
 _HOW_OFTEN_RE = re.compile(
     r"\bhow\s+(?:many|often)\b[^.;]*\b(?:of\s+)?each\b|\bcounts?\s+(?:of\s+)?(?:the\s+)?(?:values|each|how\s+many)\b"
 )
+_HOW_MANY_RE = re.compile(
+    r"\bhow\s+many\b[^.;]*\b(?:in|of)\s+(?:the|my)\s+(?:tables?|data\s*sets?|csv|survey|spreadsheet)\b"
+)
 _FIGURE_RE = re.compile(r"\b(?:average|mean|median|total|sum|averages|means|totals|describe|summari[sz]e|summary)\b")
 _GROUP_THE_RE = re.compile(r"^group\b[^.;]*\bby\b")
 _DIFFERENCE_RE = re.compile(
@@ -29,7 +32,7 @@ _DIFFERENCE_RE = re.compile(
     r"[^.;]*\bdiffer(?:s|ent)?\b"
 )
 _ASSOCIATION_RE = re.compile(
-    r"\bindependent\s+of\b|\bassociat(?:ed|ion)\b|\bdepends?\s+on\b|\brelat(?:ed|ion|ionship)\s+(?:to|between)\b"
+    r"\bindependent\b(?!\s+(?:variables?|events?))|\bassociat(?:ed|ion)\b|\bdepends?\s+on\b|\brelat(?:ed|ion|ionship)\s+(?:to|between)\b"
 )
 # Asked of two quantities rather than two groupings: a correlation or a fit answers it as well
 _RELATIONSHIP_RE = re.compile(r"\bdepends?\s+on\b|\brelat(?:ed|ion|ionship)\s+(?:to|between)\b")
@@ -38,7 +41,7 @@ _FORMULA_RE = re.compile(r"\b[a-z]+\(\s*x\s*\)|\bx\s*\^")
 _FAIR_RE = re.compile(r"\bfair\b[^.;]*\b(?:die|dice|coin)\b|\b(?:die|dice|coin|rolls)\b[^.;]*\bfair\b")
 _ODDS_RE = re.compile(r"\bprobabilit\w+|\bchance|\bodds\b|\bexpected\b|\bsimulat\w+|\bdistribution\b")
 _EXTREME_ROW_RE = re.compile(
-    r"^(?:who|which|what|find|show|list|give|top|sort)\b[^.;]*\b(?:highest|lowest|largest|smallest|most|least|best|worst"
+    r"^top\s+\d+\s+rows\b|^(?:who|which|what|find|show|list|give|top|sort)\b[^.;]*\b(?:highest|lowest|largest|smallest|most|least|best|worst"
     r"|oldest|youngest|tallest|top|sort(?:ed)?)\b"
 )
 _SHOW_DATA_RE = re.compile(
@@ -62,7 +65,11 @@ def boost_questions_about_data(query: SearchQuery, scores: Scores) -> None:
     if _DRAW_RE.search(lower):
         _boost_plots(lower, scores)
         return
-    if is_table and _ASSOCIATION_RE.search(lower) and not query.words & {"linearly", "vectors", "correlation"}:
+    if (
+        is_table
+        and _ASSOCIATION_RE.search(lower)
+        and not query.words & {"linearly", "vectors", "matrix", "correlation"}
+    ):
         scores["chi_squared_test"] += 12.0
         if _RELATIONSHIP_RE.search(lower):
             scores["fit_regression"] += 12.0
@@ -73,6 +80,9 @@ def boost_questions_about_data(query: SearchQuery, scores: Scores) -> None:
         scores["compute_descriptive_statistics"] += 8.0
     elif is_table and _FOR_EACH_RE.search(lower):
         scores["compute_column"] += 10.0
+    if _HOW_MANY_RE.search(lower):
+        scores["compute_descriptive_statistics"] += 10.0
+        scores["read_dataset"] += 12.0
     if is_table and _EXTREME_ROW_RE.search(lower) or _SHOW_DATA_RE.search(lower):
         scores["read_dataset"] += 10.0
 

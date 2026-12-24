@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
+from utils.data.cell_numbers import given_number_text
 from utils.data.column_reference import (
     SYNTAX,
     Reference,
@@ -274,7 +275,24 @@ def _counting(tool: Callable[..., Any], given: Arguments, tables: Tables) -> Any
         "observed": observed_counts,
         "source": reference.text,
         **left_out,
+        **_how_counted([name for name, _ in counts], observed_counts, is_equal=expected is None),
     }
+
+
+def _how_counted(names: Sequence[str], counts: Sequence[int], is_equal: bool) -> Dict[str, Any]:
+    """What a person has to know who meant another test: values that never came, or a column of counts."""
+    if max(counts) == 1:
+        return {"how_read": _COUNTED_ONCE}
+    if not is_equal:
+        return {}
+    shares = f"equal shares were expected for the {len(names)} values that came ({listed(names, MAX_CATEGORIES)})"
+    return {"how_read": f"{shares}; a value that was possible and never came counts when expected names every value"}
+
+
+_COUNTED_ONCE = (
+    "each row was counted as one, and none comes twice; when another column holds the counts, "
+    "write observed as that column, or table as lists of its numbers"
+)
 
 
 def _given_counts(tool: Callable[..., Any], given: Arguments, tables: Tables) -> Any:
@@ -310,7 +328,8 @@ def _with_expected(counts: List[Tuple[str, int]], expected: Any) -> Tuple[List[T
     ordered: List[str] = []
     values: List[Any] = []
     for item in expected:
-        wanted = str(item.get("category"))
+        category = item.get("category")
+        wanted = given_number_text(category) if isinstance(category, (int, float)) else str(category)
         index = match_value(wanted, names)
         name = wanted if index is None else names[index]
         if name in ordered:
@@ -336,6 +355,7 @@ def _independence(tool: Callable[..., Any], given: Arguments, text: str, tables:
     pairs = category_counts(zip(labels_of(read[0]), labels_of(read[1])))
     table = [[pairs.get((row, column), 0) for column in columns] for row in rows]
     result = tool(**{**given, "table": table})
+    is_counted_once = max(pairs.values()) == 1
     are_measured = all(map(is_numeric, read)) and min(len(rows), len(columns)) >= _MANY_NUMBERS
     return {
         **result,
@@ -344,7 +364,7 @@ def _independence(tool: Callable[..., Any], given: Arguments, text: str, tables:
         "table": table,
         "source": f"{first._replace(conditions=()).text} by {second.text}",
         **_left_out(len(first.rows) - len(read[0].rows)),
-        **({"note": _MEASURED} if are_measured else {}),
+        **({"how_read": _MEASURED if are_measured else _COUNTED_ONCE} if are_measured or is_counted_once else {}),
     }
 
 

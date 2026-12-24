@@ -234,6 +234,10 @@ class DataPanel:
         self._note.text = text
         self._note.style.display = "block" if text else "none"
 
+    def _note_first(self, text: str) -> None:
+        """A sentence before those that an edit left, such as the plots that are out of date now."""
+        self.note(f"{text} {self._note.text}".strip())
+
     # ------------------------------------------------------------------
     # Edits of the table
     # ------------------------------------------------------------------
@@ -296,14 +300,14 @@ class DataPanel:
         if self._place is not None:
             row = self._place[0]
             if self._change(lambda table: table.without_rows([row])):
-                self.note(f"Deleted row {row + 1}. Undo brings it back.")
+                self._note_first(f"Deleted row {row + 1}. Undo brings it back.")
 
     def delete_column(self) -> None:
         if self._place is not None and self.dataset is not None:
             column = self._place[1]
             heading = self.dataset.table.headings[column]
             if self._change(lambda table: table.without_columns([column])):
-                self.note(f"Deleted column {heading}. Undo brings it back.")
+                self._note_first(f"Deleted column {heading}. Undo brings it back.")
 
     def swap_first_row(self) -> None:
         """The first row becomes the names of the columns, or the names the first row."""
