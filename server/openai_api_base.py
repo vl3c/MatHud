@@ -260,7 +260,7 @@ class OpenAIAPIBase:
             self._record_usage(response, metrics)
             choice = self._choice_of(response)
         except Exception as exc:
-            self._log_error(f"Error during API call: {exc}")
+            self._log_error(f"Error during API call: {provider_error_text(exc)}")
             self._finish_response_metrics(metrics, "error", 0, error=provider_error_text(exc))
             self._after_failed_request(exc, claimed)
             return self._create_error_response(stream_error_user_message(exc, REQUEST_FAILED_MESSAGE))
@@ -321,7 +321,7 @@ class OpenAIAPIBase:
         try:
             outcome = yield from self._read_stream(reply, generation)
         except Exception as exc:
-            self._log_error(f"Streaming exception: {exc}")
+            self._log_error(f"Streaming exception: {provider_error_text(exc)}")
             self._after_failed_request(exc, generation)
             yield from self._error_events(exc, reply)
             return

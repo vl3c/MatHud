@@ -121,7 +121,9 @@ class OpenAIResponsesAPI(OpenAIAPIBase):
                     or ("invalid_request_error" in error_text and "reasoning" in error_text)
                 )
                 if is_reasoning_param_error:
-                    self._log.add(f"[Responses API] Reasoning params rejected ({attempt}), retrying: {exc}")
+                    self._log.add(
+                        f"[Responses API] Reasoning params rejected ({attempt}), retrying: {provider_error_text(exc)}"
+                    )
                     continue
                 raise
 
