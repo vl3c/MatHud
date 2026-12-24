@@ -45,11 +45,12 @@ _SIGNS = re.compile(r"[-+*/^%=<>!|&()]")
 
 
 class ComputedColumn(NamedTuple):
-    """The cells of a computed column, and how many rows got none for which reason."""
+    """The cells of a computed column, how many rows got none for which reason, and the sliders it read."""
 
     cells: List[str]
     without_value: int
     undefined: int
+    sliders: Dict[str, float] = {}
 
 
 def compute_column(table: Table, expression: str) -> ComputedColumn:
@@ -88,7 +89,8 @@ def compute_column(table: Table, expression: str) -> ComputedColumn:
         cells.append(number_text(value, table.decimal) if is_defined else "")
     if undefined and undefined + without_value == table.row_count:
         raise ValueError(f"'{expression}' has no value in any row{f' ({problem})' if problem else ''}")
-    return ComputedColumn(cells, without_value, undefined)
+    sliders = {name: compiled_expression.parameter_values()[name] for name in compiled.parameter_names}
+    return ComputedColumn(cells, without_value, undefined, sliders)
 
 
 def _evaluated(evaluate: Callable[..., float], arguments: Sequence[Optional[float]]) -> float:

@@ -22,6 +22,7 @@ MISSING_WORDS = frozenset(
 )
 
 _PLAIN_CHARACTERS = frozenset("0123456789.-")
+_PLAIN_WITH_COMMA = frozenset("0123456789,-")
 _DIGITS = frozenset("0123456789")
 _SIGNS_AROUND = "%$€£¥ \u00a0\u202f"
 _CURRENCY_WORDS = frozenset(("lei", "ron", "eur", "euro", "usd", "gbp", "chf"))
@@ -57,6 +58,8 @@ def read_number(text: str, decimal: str = POINT) -> Optional[float]:
     """The number a cell holds, or None when it holds none."""
     if decimal == POINT and text and _PLAIN_CHARACTERS.issuperset(text):
         return _as_float(text)
+    if decimal == COMMA and text and _PLAIN_WITH_COMMA.issuperset(text):
+        return _as_float(text.replace(",", "."))
     stripped = _bare(text)
     match = _NUMBER[decimal].match(stripped)
     if match is None or not _DIGITS.intersection(stripped.split("e")[0].split("E")[0]):
@@ -126,12 +129,14 @@ def _mark_of_column(cells: Sequence[str]) -> Tuple[Optional[str], Optional[str],
     for cell in cells:
         if "," not in cell and "." not in cell:
             continue
-        digits = _EXPONENT.sub("", _GROUP_MARKS.sub("", _bare(cell).lstrip("+-")))
-        if _ONLY_COMMA.match(digits):
-            found[COMMA].append(digits)
-        elif _ONLY_POINT.match(digits):
-            found[POINT].append(digits)
-        elif doubtful is None and _EITHER.match(digits):
+        if doubtful is not None and len(cell) <= 7 and cell[-4:-3] in (".", ",") and cell[-3:].isdigit():
+            if cell[0] in "123456789":
+                continue  # another 1,234; a whole column of them would take seconds in Brython
+        digits = cell if _is_plain(cell) else _EXPONENT.sub("", _GROUP_MARKS.sub("", _bare(cell).lstrip("+-")))
+        mark, is_either = _mark_of_cell(digits)
+        if mark is not None:
+            found[mark].append(digits)
+        elif doubtful is None and is_either:
             doubtful = cell.strip()
         if len(found[COMMA]) + len(found[POINT]) >= _CELLS_THAT_DECIDE:
             break
@@ -140,6 +145,28 @@ def _mark_of_column(cells: Sequence[str]) -> Tuple[Optional[str], Optional[str],
     mark = COMMA if len(found[COMMA]) > len(found[POINT]) else POINT
     is_time = mark == POINT and all(_TIME_OR_MONTH.match(digits) for digits in found[POINT])
     return mark, found[mark][0], is_time
+
+
+def _is_plain(cell: str) -> bool:
+    """Digits with one mark somewhere among them."""
+    return _DIGITS.issuperset(cell.replace(",", "", 1) if "," in cell else cell.replace(".", "", 1))
+
+
+def _mark_of_cell(digits: str) -> Tuple[Optional[str], bool]:
+    """The only mark that explains a number, or None; and whether both do (1,234)."""
+    if _is_plain(digits):  # the usual case, without the expressions, which are slow in Brython
+        mark = COMMA if COMMA in digits else POINT
+        whole, _, decimals = digits.partition(mark)
+        if len(decimals) != 3:
+            return (mark if decimals else None), False
+        if whole == "0" or len(whole) > 3:
+            return mark, False
+        return None, bool(whole)
+    if _ONLY_COMMA.match(digits):
+        return COMMA, False
+    if _ONLY_POINT.match(digits):
+        return POINT, False
+    return None, _EITHER.match(digits) is not None
 
 
 def is_month_of_year(text: str) -> bool:

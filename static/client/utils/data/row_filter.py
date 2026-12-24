@@ -76,7 +76,7 @@ def _with_row_numbers(table: Table, where: str) -> Table:
 def read_conditions(where: str, headings: List[str]) -> List[Condition]:
     conditions: List[Condition] = []
     rest = where.strip()
-    if rest.lower().startswith("where "):
+    if rest.lower().startswith("where ") and _column_and_sign(rest, headings) is None:
         rest = rest[6:].strip()
     if rest.startswith("(") and not any(heading.startswith("(") for heading in headings):  # (age >= 18) and (sex = F)
         rest = _BRACKETS.sub(" and ", rest[1:]).strip()
@@ -170,11 +170,21 @@ def _test_of(table: Table, condition: Condition) -> Callable[[int], bool]:
     if condition.sign in ("=", "!=") and is_code(condition.value) and any(is_code(cell) for cell in column.cells):
         compare = _OPERATORS[condition.sign]
         return lambda row: bool(column.cells[row]) and compare(column.cells[row], condition.value)
+    _check_is_no_column(condition, column, table)
     if numbers is not None:
         return _number_test(numbers, column, condition, table.decimal)
     if condition.sign in ("=", "!="):
         return _text_test(column, condition)
     return _date_test(column, condition, table.decimal)
+
+
+def _check_is_no_column(condition: Condition, column: Column, table: Table) -> None:
+    """Refuse weight > height, which would look for the word "height" in the column weight."""
+    if condition.value in table.headings and condition.value not in column.cells:
+        raise ValueError(
+            f"'{condition.value}' is a column, and a column is compared with a value only; "
+            "compute a column of the difference first, then compare that with 0"
+        )
 
 
 def _means_no_value(value: str, column: Column) -> bool:

@@ -84,6 +84,20 @@ def read_table(text: str, comma_locale: bool = False, headings_first: bool = Fal
     return ReadTable(table_of(headings, rows, decimal), has_headings, guessed, title, unnamed)
 
 
+def read_block(text: str) -> Rows:
+    """The cells in text copied from a spreadsheet, or a single one: the lines, and the tabs in them, set them apart."""
+    lines = text.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    if len(lines) > 1 and not lines[-1]:
+        lines = lines[:-1]
+    return _cells(lines, "\t")
+
+
+def has_series_of_numbers(table: Table, at_least: int = 3) -> bool:
+    """Whether some column holds that many numbers; tells pasted data from pasted text."""
+    columns = [column.numbers(table.decimal) for column in table.columns]
+    return any(sum(1 for number in numbers if number is not None) >= at_least for numbers in columns if numbers)
+
+
 def with_first_row_as_headings(table: Table) -> Table:
     """The table with its first row turned into the names of the columns.
 
@@ -264,7 +278,9 @@ def _trimmed(rows: Rows) -> Rows:
     rows = rows[: filled[-1] + 1]
     if max(len(row) for row in rows) > 1:
         rows = [row for row in rows if any(row)]  # a blank line; in a single column it is an empty cell
-    width = max(max((i + 1 for i, cell in enumerate(row) if cell), default=0) for row in rows)
+    width = max(len(row) for row in rows)
+    if not any(len(row) == width and row[-1] for row in rows):
+        width = max(max((i + 1 for i, cell in enumerate(row) if cell), default=0) for row in rows)
     return [(row + [""] * (width - len(row)))[:width] for row in rows]
 
 

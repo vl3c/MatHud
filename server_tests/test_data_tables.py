@@ -11,7 +11,13 @@ from utils.data.cell_numbers import COMMA, POINT, number_text, read_number
 from utils.data.column_expression import compute_column
 from utils.data.row_filter import rows_where
 from utils.data.table import MAX_COLUMNS, MAX_ROWS, Table, table_of, unique_headings
-from utils.data.table_text import read_table, with_first_row_as_headings, with_headings_as_first_row
+from utils.data.table_text import (
+    has_series_of_numbers,
+    read_block,
+    read_table,
+    with_first_row_as_headings,
+    with_headings_as_first_row,
+)
 
 PEOPLE = read_table(
     "name;sex;age;Height (cm);weight;city;date\n"
@@ -500,3 +506,38 @@ def test_a_square_in_a_name_is_not_ignored() -> None:
         compute_column(table, "L/T^2")
     assert _computed(table, "L/T²") == [0.25, 0.25]
     assert _computed(table_of(["Qty*"], [["3"]]), "Qty*2") == [6]
+
+
+def test_reads_a_block_copied_from_a_spreadsheet() -> None:
+    assert read_block("a\tb\r\n1,5\t\r\n") == [["a", "b"], ["1,5", ""]]
+    assert read_block("one, two") == [["one, two"]]
+    assert read_block("12\n") == [["12"]]
+    assert read_block('"two\nlines"\t3') == [["two lines", "3"]]
+
+
+def test_writes_a_block_over_a_table() -> None:
+    table = table_of(["x", "y"], [["1", "2"], ["3", "4"]])
+    inside = table.with_block(0, 1, [["a"], ["b"]])
+    assert inside.rows() == [["1", "a"], ["3", "b"]]
+    over = table.with_block(1, 1, [["a", "b"], ["c"]])
+    assert over.headings == ["x", "y", "column_3"]
+    assert over.rows() == [["1", "2", ""], ["3", "a", "b"], ["", "c", ""]]
+    assert table_of(["x"], []).with_block(0, 0, [["1"]]).rows() == [["1"]]
+    with pytest.raises(ValueError, match="columns"):
+        table.with_block(0, 0, [["1"] * (MAX_COLUMNS + 1)])
+
+
+@pytest.mark.parametrize(
+    ("text", "is_data"),
+    [("1\n2\n3", True), ("a,b\nx,1\ny,2\nz,3", True), ("a,b\nx,1\ny,\nz,3", False), ("a,b\nc,d\ne,f", False)],
+)
+def test_tells_data_from_text(text: str, is_data: bool) -> None:
+    assert has_series_of_numbers(read_table(text).table) is is_data
+
+
+def test_conditions_name_what_they_cannot_do() -> None:
+    table = read_table("where,weight,height\na,60,170\nb,80,180").table
+    assert rows_where(table, "where = b") == [1]
+    assert rows_where(table, "where weight = 60") == [0]
+    with pytest.raises(ValueError, match="a column is compared with a value only"):
+        rows_where(table, "height > weight")
