@@ -35,6 +35,7 @@ Folders and the files to start from; the code names the rest. File and folder na
 | Folder or file | Holds |
 |---|---|
 | `app_manager.py`, `config.py`, `env_config.py` | Building the Flask app, constants, environment |
+| `request_protection.py` | Refusing other web sites' requests and unknown host names, the security headers |
 | `routes/` | One module per topic: chat (`messages.py`, with `message_request.py`, `message_turn.py`, `reply_stream.py`), conversation, workspaces, auth, CAS, speech |
 | `openai_api_base.py`, `openai_completions_api.py`, `openai_responses_api.py`, `providers/` | What every provider shares, and the providers |
 | `conversation/` | What a provider instance keeps: history and turns, loaded tools, canvas settings, user messages, tool results |

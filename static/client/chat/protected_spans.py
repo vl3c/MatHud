@@ -51,6 +51,10 @@ class ProtectedSpans:
             html = html.replace(f"{_OPEN}{number}{_CLOSE}", self._pieces[number])
         return html
 
+    @staticmethod
+    def has_placeholder(text: str) -> bool:
+        return _OPEN in text or _CLOSE in text
+
     def _placeholder(self, piece: str) -> str:
         self._pieces.append(piece)
         return f"{_OPEN}{len(self._pieces) - 1}{_CLOSE}"

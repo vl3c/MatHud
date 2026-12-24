@@ -297,9 +297,7 @@ class ServerManager:
         # Set environment to disable auth for CLI operations
         env = os.environ.copy()
         env["REQUIRE_AUTH"] = "false"
-        # Force non-debug server mode for CLI-managed processes without
-        # triggering deployment-mode auth behaviors.
-        env["MATHUD_NON_DEBUG"] = "1"
+        env["MATHUD_DEBUG"] = "0"  # set, so that a value in .env does not apply
         for name in RELOADER_ENV_VARS:
             env.pop(name, None)
         if extra_env:
