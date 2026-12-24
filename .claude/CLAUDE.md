@@ -50,6 +50,8 @@ SECRET_KEY=override-me     # Optional: otherwise random key generated per launch
 TOOL_SEARCH_MODE=hybrid    # Tool discovery: local | api | hybrid (default: hybrid)
 LOCAL_AGENT_BASE_URL=http://127.0.0.1:8080  # LocalAgent llama-server (default shown)
 MATHUD_LOCAL_REASONING_EFFORT=medium  # LocalAgent chat_template_kwargs.reasoning_effort: low|medium|high|xhigh|max; unset = medium; default = omit the field
+MATHUD_ALLOWED_HOSTS=        # Further host names a local app answers to (default: 127.0.0.1, localhost, [::1])
+MATHUD_DEBUG=                # 1: Flask debug mode (off by default)
 MATHUD_TOOL_EXPOSURE=search  # search: search_tools + essentials up front (default) | full: every tool
 MATHUD_CANVAS_FORMAT=text    # Canvas in prompts: text (default) | min_json | json (legacy prompt JSON)
 MATHUD_CANVAS_BUDGET_TOKENS= # Canvas block cap; default 4000 (cloud) / 1500 (local), 0 = unlimited
@@ -84,10 +86,11 @@ Then navigate to `http://127.0.0.1:5004/` in the browser.
 
 `documentation/Project Architecture.txt` maps every folder. The parts that are easy to get wrong:
 
-1. **Server** (`server/`): routes are registered by `register_routes`, one module per topic in `routes/`, not through blueprints. `openai_api_base.py` runs every model request; a provider only implements `_read_stream`, which feeds a `StreamedReply` and returns a `ReplyOutcome`, and `_request_whole_reply` / `_store_choice` for replies that are not streamed. The order of the rules in `tool_search/intents/rules.py` is behaviour.
+1. **Server** (`server/`): routes are registered by `register_routes`, one module per topic in `routes/`, not through blueprints. `request_protection.py` guards every route: a local app answers only to local host names, and never to requests from another site. `openai_api_base.py` runs every model request; a provider only implements `_read_stream`, which feeds a `StreamedReply` and returns a `ReplyOutcome`, and `_request_whole_reply` / `_store_choice` for replies that are not streamed. The order of the rules in `tool_search/intents/rules.py` is behaviour.
 2. **Tools**: a tool is its schema in `server/tool_definitions/`, its place in `server/tool_search/categories.py` and `static/client/tools/tool_kinds.py`, and its binding in `static/client/tools/function_registry.py`, straight to the manager method or pure function that does it, with the same parameter names. `DrawableManager` and `Canvas` get no pass-through methods.
 3. **Drawables** hold math coordinates only; managers create, change and delete them, archive for undo first and end with `redraw_if_enabled(self.canvas)`; renderers draw them.
 4. **Expressions**: `expressions/expression_functions.py` is the one table of functions, and `compile_expression(text, variables, functions)` in `expressions/compiled_expression.py` the way to evaluate one in its own variables. `log(x)` is base 10 and `ln(x)` natural in Python, math.js (`static/mathjs_notation.js`) and SymPy alike.
+   Every text math.js reads goes through `static/mathjs_guard.js`, which refuses property access, assignments, objects and functions that run text. Never call math.js's own parser around it.
 5. **Symbolic math**: SymPy in a worker process (`server/sympy_cas.py`) is the only symbolic engine, and the client checks each result numerically (`static/client/utils/cas/`). Numbers in its responses are text.
 6. **Saved state**: each bucket has a restore function in `static/client/workspace/restore/`; `RESTORE_STEPS` gives the order. Old workspaces must keep loading. A new drawable's saved expressions join `EXPRESSION_ARGS` in `workspace/saved_notation.py`.
 7. `tools/json_safe.py` turns tool results into plain JSON: a failed Brython `json.dumps` breaks later dumps of the same objects ("Circular reference detected").
