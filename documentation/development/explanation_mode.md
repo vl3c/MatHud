@@ -1,6 +1,6 @@
 # Explanation mode: design and plan
 
-Status: designed on 2026-12-24, not built yet; section 8 is the build plan. Revised after a technical and a UX review, and checked by a prototype in the real app. It covers items 4 (highlight) and 8 (walkthrough) of Roadmap A3. Item 7 (lasting style and visibility) stays open: here objects are only faded or hidden on a copy.
+Status: designed on 2026-12-24 and being built; section 8 is the build plan. The stage (part 1) is built, but nothing opens it yet except a test hook. Revised after a technical and a UX review, and checked by a prototype in the real app. It covers items 4 (highlight) and 8 (walkthrough) of Roadmap A3. Item 7 (lasting style and visibility) stays open: here objects are only faded or hidden on a copy.
 
 ## 1. What it is for
 
@@ -43,7 +43,7 @@ Example: a circle with diameter AB and a point C on it. The user asks "why is th
 - If the drawing changes while it is switched off, nothing closes. Switching it back on then offers **Explain again**, unless undo has brought the same drawing back.
 - Replay checks the drawing when pressed. If anything is different, slider values included, it asks the AI for a new explanation.
 
-**The view:** the explanation has its own zoom and pan. It starts at the current view. When something in focus or marked would be off screen, under the bar or too small to see, it zooms to fit. The real view does not move.
+**The view:** the explanation has its own zoom and pan. It starts at the current view. When something in focus or marked would be off screen, under the bar or too small to see, it zooms to fit. Every step starts from that first view again, so a step looks the same whether it is reached with Next, Back or a dot. The real view does not move.
 
 **While it is being made:** a model may need many seconds to write the steps, and the chat shows nothing in that time today. It shows "Preparing the explanation…". After two refused calls the AI answers in words and says that it couldn't be shown; the refusal text tells it so, since a chat turn has no limit on requests.
 
@@ -62,7 +62,7 @@ Example: a circle with diameter AB and a point C on it. The user asks "why is th
       bar     sentence and buttons
 
 - The stage has its own `CoordinateMapper` and grid objects, so zooming it does not touch the real view.
-- `Canvas2DRenderer` always attaches to `#math-container` and paints a background today. PR 1 lets it take its parent and background as arguments.
+- `Canvas2DRenderer` takes its parent, a transparent background and a shared label layout as arguments.
 - Pointer events stop at the stage. Opening ends a drag in progress; otherwise the canvas misses the mouse button coming up, and pans by itself after Close. While the stage is on, the covered slider panel is `inert`, so Tab and the arrow keys can't move a slider unseen. The stage shows the slider values in the same corner, as plain text: to change one, switch to Original.
 - Each renderer moves overlapping point names apart by itself. With objects split over two layers the names would jump or collide, so the stage solves the layout once for both, and the texts of marks take part in it. An object that carries a mark counts as in focus; in the prototype the ringed point C had a faded, half-covered name.
 - Fading is the opacity of a whole layer: no object gets a style or a `visible` flag. An object in focus brings the parts it is drawn through (`PARENT_ATTRIBUTES` in `drawable_dependency_manager.py`), and a part that two figures share is bright when either is in focus. The Roadmap's problem with shared sides disappears. A distribution or bar plot is linked to its curve, area and bars only by name (`managers/plot_kinds.py`), so those are added.
@@ -84,7 +84,7 @@ Two consequences. Steps cross-fade; the zoom between steps is not animated, beca
 
 **Why copies, and not the real objects:** curves keep their last plot on the object itself (`drawable._renderable`). A stage that drew the real curve replaced that plot with one made for the stage's view, and an implicit curve would then show the wrong piece during the next mouse-wheel zoom. Copies rule out this whole kind of mistake.
 
-**When has the drawing changed?** The content is compared (objects and slider values, without zoom and pan), with a public form of `UndoRedoManager._live_signature(with_view=False)` that leaves out datasets: they are stored among the drawables but never drawn, and plots do not follow their edits yet. So an edit in the Data tab closes nothing and needs no comparison. It is compared after a tool batch, undo, redo, load, clear and the release of a slider, not on every draw, and not while a slider animates. Undo depth can't be used: during a chat turn it moves only at the end.
+**When has the drawing changed?** The content is compared (objects and slider values, without zoom and pan) by `UndoRedoManager.drawing_signature()`, which leaves out datasets: they are stored among the drawables but never drawn, and plots do not follow their edits yet. So an edit in the Data tab closes nothing. Every visible change draws the canvas, so `ExplanationMode` listens to the draws and compares once, 150 ms after the first of them: a tool batch, undo, redo, load and clear need no call of their own. When a slider was already animated as the explanation opened, only the list of objects and their colours is compared until it stops; an animation that starts later closes the explanation, since somebody wants to see it move. Undo depth can't be used: during a chat turn it moves only at the end.
 
 **Opening waits for the end of the tool batch.** Constructed points may only settle after a batch's last move, so a copy made in the middle could be wrong. A call to `show_explanation` with a later call in the same batch that changes the canvas is refused: draw first, explain last.
 
@@ -99,7 +99,7 @@ One call, so small models can use it. The description asks for 3 to 5 steps that
 | `say` | One or two sentences, at most 160 characters. Shown and read aloud. No LaTeX. |
 | `formula` | LaTeX shown larger in the bar, or null. Not read aloud. |
 | `focus` | Names of objects that stay bright. Null: everything. |
-| `hide` | Names of objects left out in this step, or null. |
+| `hide` | Names of objects left out in this step, or null. A figure or a plot takes its sides, corners or bars along, unless something still shown needs them; an area, an angle or a segment leaves what it stands on. |
 | `marks` | Extra visuals, at most 8, or null. |
 | `check` | A statement the app tests on this drawing, or null (PR 3). |
 
@@ -155,10 +155,13 @@ While the speaker is on, every step is read aloud, also when the user presses Ne
 | `explanation.py` | `Explanation`, `Step`, `Mark`; reads and checks the tool's input | no |
 | `places.py` | names and places to coordinates, measures, `{...}`, `check` | no |
 | `scene_copy.py` | the copies, slider values, parts of what is in focus | no |
+| `view_fit.py` | whether a step's view shows what it is about, and the view that does | no |
+| `drawing_watch.py` | whether the drawing or its view has changed | no |
 | `player.py` | current step, on, off, play; clock injected | no |
 | `mark_shapes.py` | marks to math shapes, and the bounds to fit | no |
 | `stage.py` | the layers, own view, fitting around the bar, resize | yes |
 | `mark_painter.py` | draws marks through the Canvas2D adapter | yes |
+| `explanation_mode.py` | opens, steps, switches off and on, closes; gives way to changes of the canvas | yes |
 | `explanation_bar.py` | the bar and the "switch back on" button | yes |
 
 On the fallback SVG renderer the tool answers that explanations need Canvas2D. `redrawMatHudCanvas` in `main.py` also tells the stage about a new size.
@@ -167,7 +170,7 @@ On the fallback SVG renderer the tool answers that explanations need Canvas2D. `
 
 Each is reviewed by a fresh agent, tested in both suites and merged on its own.
 
-1. **The stage.** Copy, layers, focus and hide, own view, on and off, noticing a changed drawing. No tool yet, only a test hook. *Done when* state, undo and redo depth, view, browser backup, next generated name and canvas pixels are the same before opening, while open, switched off and closed. The test scenes are the saved-workspace fixtures plus loci, implicit curves, every data plot, sliders and the polar grid; with a drag in progress, a resize while switched off, and a mouse-wheel zoom right after closing. `resetMatHudSession` closes the stage.
+1. **The stage** (built). Copy, layers, focus and hide, own view, on and off, noticing a changed drawing. No tool yet, only a test hook. *Done when* state, undo and redo depth, view, browser backup, next generated name and canvas pixels are the same before opening, while open, switched off and closed. The test scenes are the saved-workspace fixtures plus loci, implicit curves, every data plot, sliders and the polar grid; with a drag in progress, a resize while switched off, and a mouse-wheel zoom right after closing. `resetMatHudSession` closes the stage.
 2. **The tool and the bar.** `show_explanation` with focus, hide and every mark except `curve` (`length` and `angle` already show their measured sizes); places are point names or plain numbers; the bar with Back, Next, the step dots, Original, Close; mouse wheel and drag inside the stage; the title line with the folded sentences and Replay in the chat (until PR 4, Replay and switching back on only say when the drawing has changed, and to ask again); the Show me button; "Preparing the explanation…"; tool search. *Done when* the user can ask "show me why", or press Show me under an answer, on the PC and step through the explanation. Show me belongs here because a plain "why" depends on it. **V tries it here**, before the rest is built.
 3. **Checked numbers.** `check`; `{...}` and the functions `length()`, `angle()` and `area()` in texts; computed places such as `(2, f(2))`; and `curve`, which allows explaining on an empty canvas.
 4. **Chat side.** Explain again by button, and the open step in the prompt. The Data tab changed the same prompt and chat column, so read its code first.

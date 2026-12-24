@@ -98,6 +98,11 @@ def _parents_in(drawable: "Drawable", attribute: str) -> List["Drawable"]:
     return [parent for parent in values if parent and hasattr(parent, "get_class_name")]
 
 
+def parts_of(drawable: "Drawable") -> List["Drawable"]:
+    """What a drawable is built on, one level down (see ``PARENT_ATTRIBUTES``)."""
+    return [parent for name in _parent_attributes(drawable.get_class_name()) for parent in _parents_in(drawable, name)]
+
+
 class DrawableDependencyManager:
     """
     Manages dependencies between drawable objects to maintain hierarchical structure.
@@ -436,9 +441,7 @@ class DrawableDependencyManager:
         if not hasattr(drawable, "get_class_name"):
             print(f"Cannot analyze dependencies for {drawable} without get_class_name method")
             return []
-        dependencies = [
-            parent for name in _parent_attributes(drawable.get_class_name()) for parent in _parents_in(drawable, name)
-        ]
+        dependencies = parts_of(drawable)
         for parent in dependencies:
             self.register_dependency(drawable, parent)
         return dependencies

@@ -22,6 +22,7 @@ from typing import Callable, Optional, Sequence, Tuple
 from chat.ai_interface import AIInterface
 from chat.data_intake import DataIntake, writes_decimal_comma
 from browser import aio, document, window
+from explanation.explanation_mode import ExplanationMode
 from view.canvas import Canvas
 from view.chat_tabs import ChatTabs
 from view.data_panel import DataPanel
@@ -166,6 +167,7 @@ def get_perf_benchmark_result() -> str:
 
 
 _canvas: Optional[Canvas] = None
+_explanation_mode: Optional[ExplanationMode] = None
 
 
 def redraw_canvas() -> None:
@@ -205,6 +207,8 @@ def redraw_canvas() -> None:
 
     # Redraw the canvas
     _canvas.draw()
+    if _explanation_mode is not None:
+        _explanation_mode.resize(new_width, new_height)
 
 
 def _start_canvas_backup(canvas: Canvas, ai_interface: AIInterface) -> None:
@@ -217,15 +221,16 @@ def _start_canvas_backup(canvas: Canvas, ai_interface: AIInterface) -> None:
         print(f"Error starting the canvas backup: {e}")
 
 
-def _start_parameters(canvas: Canvas) -> None:
-    """Own the parameter namespace, animate on requestAnimationFrame and show the slider panel."""
+def _start_parameters(canvas: Canvas) -> Optional[ParameterPanel]:
+    """Own the parameter namespace, animate on requestAnimationFrame and show the slider panel; returns the panel."""
     manager = canvas.drawable_manager.parameter_manager
     manager.claim_namespace()
     manager.animator = ParameterAnimator(manager, canvas.draw)
     try:
-        ParameterPanel(manager, canvas).attach()
+        return ParameterPanel(manager, canvas).attach()
     except Exception as e:
         print(f"Error initializing the slider panel: {e}")
+        return None
 
 
 def _start_data_tab(canvas: Canvas, ai_interface: AIInterface) -> None:
@@ -268,7 +273,7 @@ def main() -> None:
     Creates the mathematical canvas, AI interface, and event handling system.
     Automatically called when the Brython runtime loads this module.
     """
-    global _ai_interface, _canvas, _math_symbol_input
+    global _ai_interface, _canvas, _explanation_mode, _math_symbol_input
 
     # Instantiate the canvas with current SVG viewport dimensions
     viewport = document["math-svg"].getBoundingClientRect()
@@ -276,10 +281,13 @@ def main() -> None:
     _canvas = canvas
 
     # The page canvas's parameters are the ones expressions read; animations and sliders drive them
-    _start_parameters(canvas)
+    slider_panel = _start_parameters(canvas)
 
     # Instantiate the AIInterface class to handle interactions with the AI backend
     _ai_interface = AIInterface(canvas)
+
+    # Explanations are drawn on a stage over the canvas; see explanation/explanation_mode.py
+    _explanation_mode = ExplanationMode(canvas, slider_panel)
 
     _start_data_tab(canvas, _ai_interface)
 
@@ -317,7 +325,7 @@ def main() -> None:
     window.compareCanvasState = _ai_interface.compare_canvas_state
     # Scenario-testing hooks (getMatHudCanvasState, runMatHudToolCalls, resetMatHudSession, ...)
     # used by `python -m cli.main test scenarios`; see scenario_hooks.py.
-    ScenarioHooks(_ai_interface).register()
+    ScenarioHooks(_ai_interface, _explanation_mode).register()
 
 
 # Run the main function when the script loads

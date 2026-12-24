@@ -73,6 +73,7 @@ class ParameterPanel:
         self._layout: tuple = ()
         self._dragging: Optional[str] = None
         self._draw_pending = False
+        self._is_locked = False
 
     @staticmethod
     def _find_or_create_element() -> Any:
@@ -168,6 +169,9 @@ class ParameterPanel:
         parameter = self.manager.get_parameter(name)
         if parameter is None:
             return
+        if self._is_locked:
+            self.update_values()  # puts the slider back
+            return
         if self._dragging != name:
             if self._dragging is not None:
                 self._on_change(self._dragging)
@@ -198,6 +202,19 @@ class ParameterPanel:
         except ValueError as exc:
             print(f"Warning: {exc}")
         self.update_values()
+
+    def set_locked(self, is_locked: bool) -> None:
+        """Lock the sliders while something covers them, so that nothing moves them unseen.
+
+        ``inert`` keeps out Tab and the arrow keys, but a drag that has begun goes on.
+        """
+        self._is_locked = is_locked
+        if not is_locked:
+            self.element.removeAttribute("inert")
+            return
+        if self._dragging is not None:
+            self._on_change(self._dragging)
+        self.element.setAttribute("inert", "")
 
     def _schedule_draw(self) -> None:
         if self._draw_pending:

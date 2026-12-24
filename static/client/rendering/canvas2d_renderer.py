@@ -31,6 +31,7 @@ from rendering.base_telemetry import BaseRendererTelemetry
 from rendering.style_manager import get_renderer_style
 from rendering.interfaces import RendererProtocol
 from rendering.canvas2d_primitive_adapter import Canvas2DPrimitiveAdapter
+from rendering.helpers.shared_label_layout import SharedLabelLayout
 from rendering.cached_render_plan import (
     OptimizedPrimitivePlan,
     ViewMode,
@@ -117,26 +118,40 @@ class Canvas2DRenderer(RendererProtocol):
         - Visibility culling to skip off-screen elements
     """
 
-    def __init__(self, canvas_id: str = "math-canvas-2d") -> None:
+    def __init__(
+        self,
+        canvas_id: str = "math-canvas-2d",
+        *,
+        parent: Optional[Any] = None,
+        transparent: bool = False,
+        label_layout: Optional[SharedLabelLayout] = None,
+    ) -> None:
         """Initialize the Canvas 2D renderer.
 
         Args:
             canvas_id: HTML id attribute for the canvas element.
+            parent: The element that holds the canvas and gives its size; ``#math-container`` by default.
+            transparent: Leave out the background, for a layer that lies over others.
+            label_layout: Shared by the layers of one picture, so that their labels make way for each other.
         """
+        self._parent = parent
+        self._label_layout = label_layout
         self.canvas_el, self.ctx = self._initialize_canvas_context(canvas_id)
         self._resize_to_container()
         self.style: Dict[str, Any] = get_renderer_style()
         self.style["function_view_margin"] = FUNCTION_VIEW_MARGIN
-        self._background_color: Optional[str] = self.style.get("canvas_background_color")
+        self._background_color: Optional[str] = None if transparent else self.style.get("canvas_background_color")
         self._handlers_by_type: Dict[type, Callable[[Any, Any], None]] = {}
         self._telemetry = Canvas2DTelemetry()
         target_canvas = self._initialize_layer_state()
-        self._shared_primitives: Canvas2DPrimitiveAdapter = Canvas2DPrimitiveAdapter(
-            target_canvas, telemetry=self._telemetry
-        )
+        self._shared_primitives: Canvas2DPrimitiveAdapter = self._create_primitives(target_canvas)
         self._apply_device_transform()
         self._apply_background()
         self._initialize_plan_caches()
+
+    def _create_primitives(self, target_canvas: Any) -> Canvas2DPrimitiveAdapter:
+        layout = getattr(self, "_label_layout", None)
+        return Canvas2DPrimitiveAdapter(target_canvas, telemetry=self._telemetry, label_layout=layout)
 
     def clear(self) -> None:
         """Clear the canvas and apply the background color."""
@@ -305,10 +320,11 @@ class Canvas2DRenderer(RendererProtocol):
         self._handlers_by_type[cls] = handler
 
     def _ensure_canvas(self, canvas_id: str):
-        canvas_el = document.getElementById(canvas_id)
+        parent = getattr(self, "_parent", None)
+        canvas_el = document.getElementById(canvas_id) if parent is None else None
         if canvas_el is None:
             canvas_el = html.CANVAS(id=canvas_id)
-            container = document.getElementById("math-container")
+            container = parent if parent is not None else document.getElementById("math-container")
             if container is None:
                 document <= canvas_el
             else:
@@ -430,7 +446,7 @@ class Canvas2DRenderer(RendererProtocol):
         if target_canvas is None:
             return
         try:
-            self._shared_primitives = Canvas2DPrimitiveAdapter(target_canvas, telemetry=self._telemetry)
+            self._shared_primitives = self._create_primitives(target_canvas)
         except Exception:
             pass
 

@@ -1067,6 +1067,7 @@ class StatisticsManager:
             self._delete_discrete_plot(plot)
             raise
         self.drawables.add(plot)
+        self._redraw()
 
         result: Dict[str, Any] = {
             "plot_name": plot_name,

@@ -418,6 +418,12 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - A harmonic or windowed sine on a grid with a large block missing or a far point can fit worse than without the grid (rare).
 - `_on_grid` treats stray half-step points as a finer grid.
 
+## Explanation mode
+
+- An implicit curve or a shaded inequality in focus does not move the view of an explanation: its extent is not known, so when none of it is in sight, the step shows an empty place.
+- When a slider was already running as the explanation opened, moving an object while it runs does not close the explanation; new, deleted and recoloured objects do.
+- Of a graph out of sight that is more than 20 times as large as the view, an explanation shows the place nearest to the middle, not the whole. A segment or a circle is always shown as a whole, however far out that is.
+
 ## Expressions and drawing
 
 - `evaluate_expression` shows float noise, and `tan(pi/2)` gives 1.6e16 instead of saying that it is undefined.

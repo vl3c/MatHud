@@ -13,6 +13,7 @@ take and return JSON strings:
     stopMatHudTurn()                     stop the running chat turn
     fitMatHudView(optionsJson?)          zoom the view to fit every drawable (automation display only)
     setMatHudAutomationGuards(optionsJson)  refuse workspace tools while an automated run drives the window
+    matHudExplanation(commandJson?)      open, step through, switch off or on, or close an explanation
 
 ``fitMatHudView`` is for the automation paths only (the CLI's attach mode,
 ``desktop prompt`` and ``desktop fit``): in regular use the app never pans or
@@ -27,45 +28,35 @@ Brython test runner can exercise them without a browser session.
 from __future__ import annotations
 
 import json
-import math
 import time
-from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional
 
 from browser import ajax, document, window
 
+from explanation.explanation import Explanation, Step
+from view.content_extent import (
+    FIT_MIN_HALF_SPAN,
+    FIT_PADDING,
+    FUNCTION_CLASSES,
+    POLYGON_CLASSES,
+    TRACED_CLASSES,
+    content_extent,
+    fit_window,
+    polygon_vertices,
+    safe_eval,
+    safe_eval_pair,
+)
 from workspace.saved_notation import with_notation
 
 if TYPE_CHECKING:
     from chat.ai_interface import AIInterface
+    from explanation.explanation_mode import ExplanationMode
     from view.canvas import Canvas
 
 # Step used to probe listed vertical asymptotes: f(a - h) and f(a + h), h = 1e-7 * max(1, |a|).
 ASYMPTOTE_PROBE_STEP = 1e-7
 # ...and the step of the far probes, so slow growth shows: ln|x| is -16.1 at 1e-7 from 0, -9.2 at 1e-4
 ASYMPTOTE_FAR_PROBE_STEP = 1e-4
-_FUNCTION_CLASSES = ("Function", "PiecewiseFunction")
-_POLYGON_CLASSES = (
-    "Triangle",
-    "Rectangle",
-    "Quadrilateral",
-    "Pentagon",
-    "Hexagon",
-    "Heptagon",
-    "Octagon",
-    "Nonagon",
-    "Decagon",
-    "GenericPolygon",
-)
-# fitMatHudView: padding on each side as a share of the content's span, the smallest
-# half-span shown (a single point gets a window of about +-1 around it), the function
-# samples per curve, the x range for an unbounded function when nothing else gives one,
-# and Tukey's fence factor that drops asymptote spikes from function samples.
-FIT_PADDING = 0.12
-FIT_MIN_HALF_SPAN = 1.0
-FIT_SAMPLES = 64
-FIT_DEFAULT_X_RANGE = (-10.0, 10.0)
-FIT_FENCE = 3.0
-FIT_VALUE_LIMIT = 1e9
 # Tools that read or write the server's workspace directory: an attached automated run
 # (the CLI driving someone's desktop window) refuses them, since that directory is the user's.
 WORKSPACE_TOOLS = ("save_workspace", "load_workspace", "list_workspaces", "delete_workspace")
@@ -130,8 +121,9 @@ class WorkspaceToolsBlock:
 class ScenarioHooks:
     """Registers the scenario-testing hooks on ``window`` for one AIInterface."""
 
-    def __init__(self, ai_interface: "AIInterface") -> None:
+    def __init__(self, ai_interface: "AIInterface", explanation_mode: Optional["ExplanationMode"] = None) -> None:
         self.ai = ai_interface
+        self.explanation_mode = explanation_mode
         # Created on first use: the AI interface's function table is set up after the hooks.
         self._workspace_block: Optional[WorkspaceToolsBlock] = None
 
@@ -149,6 +141,7 @@ class ScenarioHooks:
         window.stopMatHudTurn = self.stop_turn
         window.fitMatHudView = self.fit_view
         window.setMatHudAutomationGuards = self.set_automation_guards
+        window.matHudExplanation = self.run_explanation
 
     # ------------------------------------------------------------------
     # Hooks
@@ -248,6 +241,8 @@ class ScenarioHooks:
                 self.ai.stop_ai_processing()
             # A turn group a replayed reply left open must not survive into the next scenario.
             self.ai._close_turn_undo_group()
+            if self.explanation_mode is not None:
+                self.explanation_mode.close()
             reset_canvas_session(self.canvas)
             fixture = options.get("fixture")
             if isinstance(fixture, dict):
@@ -393,6 +388,21 @@ class ScenarioHooks:
         except Exception as exc:
             return to_json({"status": "error", "error": str(exc)})
 
+    def run_explanation(self, command_json: Any = None) -> str:
+        """Drive the explanation mode, and say how it stands.
+
+        Commands: ``{"open": {"title", "steps": [{"focus", "hide"}, ...]}}``, ``{"go_to": index}``,
+        ``{"switch": "off" or "on"}``, ``{"close": true}``; ``{}`` only asks. Returns
+        ``{"open", "on", "step", "steps", "closed_because"}``.
+        """
+        try:
+            if self.explanation_mode is None:
+                raise ValueError("this page has no explanation mode")
+            run_explanation_command(self.explanation_mode, parse_options(command_json))
+            return to_json({"status": "ok", **explanation_status(self.explanation_mode)})
+        except Exception as exc:
+            return to_json({"status": "error", "error": str(exc)})
+
 
 # ----------------------------------------------------------------------
 # Plain helpers (tested by client_tests/test_scenario_hooks.py)
@@ -445,6 +455,37 @@ def _positive_int(value: Any) -> Optional[int]:
     if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
         return None
     return int(value)
+
+
+def run_explanation_command(mode: "ExplanationMode", command: Dict[str, Any]) -> None:
+    """Run one command of ``matHudExplanation``."""
+    if "open" in command:
+        raw = command["open"]
+        steps = tuple(
+            Step(None if step.get("focus") is None else tuple(step["focus"]), tuple(step.get("hide") or ()))
+            for step in raw["steps"]
+        )
+        mode.open(Explanation(str(raw.get("title", "")), steps))
+    if "go_to" in command:
+        mode.go_to(int(command["go_to"]))
+    if command.get("switch") == "off":
+        mode.switch_off()
+    elif command.get("switch") == "on":
+        mode.switch_on()
+    if command.get("close"):
+        mode.close()
+
+
+def explanation_status(mode: "ExplanationMode") -> Dict[str, Any]:
+    """Whether an explanation is open and on, and at which step, counted from 0."""
+    player = mode.player
+    return {
+        "open": player is not None,
+        "on": mode.is_on,
+        "step": None if player is None else player.index,
+        "steps": 0 if player is None else player.count,
+        "closed_because": mode.closed_because,
+    }
 
 
 def undo_depths(canvas: "Canvas") -> tuple[int, int]:
@@ -522,10 +563,6 @@ def build_inspection(
     }
 
 
-# Curves traced over a parameter range: evaluate(t) gives the point, t_min..t_max the range
-_TRACED_CLASSES = ("ParametricFunction", "PolarFunction")
-
-
 def describe_drawable(drawable: Any, samples: Dict[str, Any], t_samples: Dict[str, Any]) -> Dict[str, Any]:
     """Inspection record for one drawable."""
     class_name = str(drawable.get_class_name())
@@ -542,20 +579,20 @@ def describe_drawable(drawable: Any, samples: Dict[str, Any], t_samples: Dict[st
         }
     if class_name == "Angle":
         info.update(_angle_details(drawable))
-    elif class_name in _POLYGON_CLASSES:
-        info["vertices"] = _polygon_vertices(drawable)
-    elif class_name in _FUNCTION_CLASSES:
+    elif class_name in POLYGON_CLASSES:
+        info["vertices"] = polygon_vertices(drawable)
+    elif class_name in FUNCTION_CLASSES:
         xs = _requested_values(samples, info["name"])
         if xs:
-            info["samples"] = [[x, _safe_eval(drawable.function, x)] for x in xs]
+            info["samples"] = [[x, safe_eval(drawable.function, x)] for x in xs]
         probes = _asymptote_probes(drawable)
         if probes:
             info["asymptote_probes"] = probes
-    elif class_name in _TRACED_CLASSES:
+    elif class_name in TRACED_CLASSES:
         # A polar curve's samples are θ values; the points are (r cos θ, r sin θ)
         ts = _requested_values(t_samples, info["name"])
         if ts:
-            info["t_samples"] = [[t] + _safe_eval_pair(drawable.evaluate, t) for t in ts]
+            info["t_samples"] = [[t] + safe_eval_pair(drawable.evaluate, t) for t in ts]
     return info
 
 
@@ -581,16 +618,6 @@ def _angle_details(angle: Any) -> Dict[str, Any]:
     return details
 
 
-def _polygon_vertices(polygon: Any) -> Optional[List[List[float]]]:
-    points = getattr(polygon, "_points", None)
-    if not points:
-        try:
-            points = list(polygon.get_vertices())
-        except Exception:
-            return None
-    return [[point.x, point.y] for point in points]
-
-
 def _requested_values(requests: Dict[str, Any], name: str) -> List[float]:
     values: List[float] = []
     for key in (name, "*"):
@@ -609,25 +636,9 @@ def _asymptote_probes(function: Any) -> List[List[Any]]:
             continue
         h = ASYMPTOTE_PROBE_STEP * max(1.0, abs(a))
         far = ASYMPTOTE_FAR_PROBE_STEP * max(1.0, abs(a))
-        values = [_safe_eval(function.function, x) for x in (a - h, a + h, a - far, a + far)]
+        values = [safe_eval(function.function, x) for x in (a - h, a + h, a - far, a + far)]
         probes.append([a] + values)
     return probes
-
-
-def _safe_eval(evaluate: Any, x: float) -> Optional[float]:
-    try:
-        value = float(evaluate(x))
-    except Exception:
-        return None
-    return value
-
-
-def _safe_eval_pair(evaluate: Any, t: float) -> List[Optional[float]]:
-    try:
-        x, y = evaluate(t)
-        return [float(x), float(y)]
-    except Exception:
-        return [None, None]
 
 
 def pending_images(ai: Any) -> int:
@@ -637,143 +648,6 @@ def pending_images(ai: Any) -> int:
         return len(attachment.images) if attachment is not None else 0
     except Exception:
         return 0
-
-
-def content_extent(canvas: "Canvas", samples: int = FIT_SAMPLES) -> Optional[List[float]]:
-    """``[x_min, y_min, x_max, y_max]`` of every drawable, or None when there is nothing to fit.
-
-    Points, segment, vector and polygon vertices, circles, arcs and ellipses by
-    their extent, labels, bars and data plots; functions over their bounds (or the other
-    content's x range, else -10..10) with Tukey-fenced samples, so an asymptote
-    does not stretch the view; parametric curves by samples over their t range.
-    """
-    xs: List[float] = []
-    ys: List[float] = []
-    functions: List[Any] = []
-    for drawable in canvas.get_drawables():
-        name = str(drawable.get_class_name())
-        if name in _FUNCTION_CLASSES:
-            functions.append(drawable)
-            continue
-        for x, y in _drawable_extent_points(drawable, name, samples):
-            if _finite(x) and _finite(y):
-                xs.append(x)
-                ys.append(y)
-    for function in functions:
-        x_range = _function_x_range(function, xs)
-        if x_range is None:
-            continue
-        left, right = x_range
-        values: List[float] = []
-        for i in range(samples + 1):
-            value = _safe_eval(function.function, left + (right - left) * i / samples)
-            if value is not None and _finite(value):
-                values.append(value)
-        fenced = _fenced(values)
-        xs.extend([left, right])
-        if fenced:
-            ys.extend(fenced)
-    if not xs or not ys:
-        return None
-    return [min(xs), min(ys), max(xs), max(ys)]
-
-
-def fit_window(
-    extent: List[float],
-    width: float,
-    height: float,
-    padding: float = FIT_PADDING,
-    min_half_span: float = FIT_MIN_HALF_SPAN,
-) -> Tuple[float, float, float, str]:
-    """``(center_x, center_y, range_val, range_axis)`` for ``Canvas.zoom`` showing ``extent`` padded.
-
-    The binding axis is the one whose padded half-span needs more room at the
-    canvas's aspect ratio, so the whole extent stays visible.
-    """
-    x_min, y_min, x_max, y_max = extent
-    half_x = max((x_max - x_min) / 2.0 * (1.0 + 2.0 * padding), min_half_span)
-    half_y = max((y_max - y_min) / 2.0 * (1.0 + 2.0 * padding), min_half_span)
-    center_x, center_y = (x_min + x_max) / 2.0, (y_min + y_max) / 2.0
-    aspect = width / height if height > 0 else 1.0
-    if half_x >= half_y * aspect:
-        return center_x, center_y, half_x, "x"
-    return center_x, center_y, half_y, "y"
-
-
-def _drawable_extent_points(drawable: Any, name: str, samples: int) -> List[Tuple[float, float]]:
-    """Points that bound one drawable (empty for types without an extent of their own)."""
-    if name == "Point":
-        return [(float(drawable.x), float(drawable.y))]
-    if name in ("Segment", "Vector"):
-        segment = drawable.segment if name == "Vector" else drawable
-        return [(float(p.x), float(p.y)) for p in (segment.point1, segment.point2)]
-    if name in _POLYGON_CLASSES:
-        return [(x, y) for x, y in (_polygon_vertices(drawable) or [])]
-    if name in ("Circle", "CircleArc"):
-        if name == "Circle":
-            cx, cy = float(drawable.center.x), float(drawable.center.y)
-        else:
-            cx, cy = float(drawable.center_x), float(drawable.center_y)
-        r = abs(float(drawable.radius))
-        return [(cx - r, cy - r), (cx + r, cy + r)]
-    if name == "Ellipse":
-        cx, cy = float(drawable.center.x), float(drawable.center.y)
-        angle = math.radians(float(getattr(drawable, "rotation_angle", 0.0) or 0.0))
-        rx, ry = abs(float(drawable.radius_x)), abs(float(drawable.radius_y))
-        half_x = math.hypot(rx * math.cos(angle), ry * math.sin(angle))
-        half_y = math.hypot(rx * math.sin(angle), ry * math.cos(angle))
-        return [(cx - half_x, cy - half_y), (cx + half_x, cy + half_y)]
-    if name == "Label":
-        position = drawable.position
-        return [(float(position.x), float(position.y))]
-    if name == "Bar":
-        return [
-            (float(drawable.x_left), float(drawable.y_bottom)),
-            (float(drawable.x_right), float(drawable.y_top)),
-        ]
-    if callable(getattr(drawable, "extent_points", None)):
-        # Data plots (histogram, box, scatter) know the corners of what they draw
-        return [(float(x), float(y)) for x, y in drawable.extent_points()]
-    if name in _TRACED_CLASSES:
-        t_min, t_max = float(drawable.t_min), float(drawable.t_max)
-        pairs = [_safe_eval_pair(drawable.evaluate, t_min + (t_max - t_min) * i / samples) for i in range(samples + 1)]
-        return [
-            (float(x), float(y))
-            for x, y in pairs
-            if x is not None and y is not None and abs(x) < FIT_VALUE_LIMIT and abs(y) < FIT_VALUE_LIMIT
-        ]
-    return []
-
-
-def _function_x_range(function: Any, other_xs: List[float]) -> Optional[Tuple[float, float]]:
-    """The x range to sample a function over: its bounds, filled from the other content or -10..10."""
-    left = getattr(function, "left_bound", None)
-    right = getattr(function, "right_bound", None)
-    default_left, default_right = (min(other_xs), max(other_xs)) if other_xs else FIT_DEFAULT_X_RANGE
-    if default_left == default_right:
-        default_left, default_right = default_left - FIT_DEFAULT_X_RANGE[1], default_right + FIT_DEFAULT_X_RANGE[1]
-    lo = float(left) if left is not None and _finite(float(left)) else default_left
-    hi = float(right) if right is not None and _finite(float(right)) else default_right
-    if lo > hi:
-        lo, hi = hi, lo
-    if lo == hi:
-        return None
-    return lo, hi
-
-
-def _fenced(values: List[float]) -> List[float]:
-    """``values`` within Tukey's fences (quartiles -/+ FIT_FENCE x IQR) and FIT_VALUE_LIMIT."""
-    kept = sorted(v for v in values if abs(v) < FIT_VALUE_LIMIT)
-    if len(kept) < 4:
-        return kept
-    q1 = kept[len(kept) // 4]
-    q3 = kept[(3 * len(kept)) // 4]
-    fence = FIT_FENCE * (q3 - q1)
-    return [v for v in kept if q1 - fence <= v <= q3 + fence]
-
-
-def _finite(value: float) -> bool:
-    return not (math.isnan(value) or math.isinf(value))
 
 
 def _name_hints(canvas: "Canvas") -> Dict[str, Any]:

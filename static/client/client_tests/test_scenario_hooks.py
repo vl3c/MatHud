@@ -16,14 +16,13 @@ from testing.scenario_hooks import (
     ScenarioHooks,
     WorkspaceToolsBlock,
     build_inspection,
-    content_extent,
-    fit_window,
     normalize_tool_calls,
     parse_options,
     reset_canvas_session,
     turn_status,
 )
 from chat.turn_metrics import TurnMetricsCollector
+from view.content_extent import content_extent, fit_window
 from workspace.workspace_manager import WorkspaceManager
 
 

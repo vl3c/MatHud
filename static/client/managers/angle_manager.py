@@ -335,17 +335,10 @@ class AngleManager(BaseDrawableManager):
         # 2. Remove angle from dependency manager's own tracking
         self.dependency_manager.remove_drawable(angle_to_delete)
 
-        # 3. Remove angle from the drawables container
-        # This is the primary step that ensures it won't be drawn in the next canvas redraw.
-        try:
-            if hasattr(self.drawables, "Angles") and angle_to_delete in self.drawables.Angles:
-                self.drawables.Angles.remove(angle_to_delete)
-            elif hasattr(self.drawables, "remove") and callable(self.drawables.remove):  # Generic remove
-                self.drawables.remove(angle_to_delete)
-            else:
-                print(f"AngleManager: Warning - Could not remove angle '{angle_name}' from drawables container.")
-        except ValueError:
-            print(f"AngleManager: Warning - Angle '{angle_name}' not found in Angles list for direct removal.")
+        # 3. Remove angle from the drawables container, through its method: the list of an
+        # attribute such as Angles leaves out what the container draws from
+        if not self.drawables.remove(angle_to_delete):
+            print(f"AngleManager: Warning - Angle '{angle_name}' was not in the drawables container.")
 
     def update_angle(
         self,
