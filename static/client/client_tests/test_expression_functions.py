@@ -56,7 +56,7 @@ CURVE_UNARY_SAMPLES: Dict[str, Sequence[float]] = {
     "trunc": (2.7, -2.7),
     "cbrt": (2.5, -3.3),
     "sign": (0.7, -2.0),
-    "gamma": (0.7, 4.3),
+    "gamma": (0.7, 4.3, -1.5, -3.6),
     "erf": (0.3, -1.2),
 }
 # Argument pairs of the two-argument calculator rows, compared between Python and math.js

@@ -384,6 +384,13 @@ class TestCalculatorFunctions(unittest.TestCase):
                 with self.assertRaises(ValueError):  # math.js gives Infinity; the plot drops the sample
                     self._call("gamma", pole)
 
+    def test_gamma_below_zero(self) -> None:
+        for step in range(1, 900):
+            x = -0.1837 * step
+            with self.subTest(x=x):
+                self.assertAlmostEqual(self._call("gamma", x), math.gamma(x), delta=1e-12 * abs(math.gamma(x)))
+        self.assertEqual(self._call("gamma", -300.5), 0.0)
+
     def test_sign(self) -> None:
         self.assertEqual([self._call("sign", value) for value in (2.5, -0.1, 0, -0.0)], [1.0, -1.0, 0.0, 0.0])
         self.assertTrue(math.isnan(self._call("sign", math.nan)))
