@@ -70,10 +70,9 @@ if __name__ == "__main__":
 
         # Check if we're running in a deployment environment
         is_deployed = args.port is None and env_port is not None
-        force_non_debug = os.environ.get("MATHUD_NON_DEBUG", "").lower() in ("1", "true", "yes")
 
-        # Enable debug mode for local development
-        debug_mode = not (is_deployed or force_non_debug)
+        # Flask's debug mode serves an interactive console at /console, so it is opt-in
+        debug_mode = not is_deployed and os.environ.get("MATHUD_DEBUG", "").lower() in ("1", "true", "yes")
 
         if is_deployed:
             # For deployment: run Flask directly without threading
