@@ -43,7 +43,7 @@ Example: a circle with diameter AB and a point C on it. The user asks "why is th
 - If the drawing changes while it is switched off, nothing closes. Switching it back on then offers **Explain again**, unless undo has brought the same drawing back.
 - Replay checks the drawing when pressed. If anything is different, slider values included, it asks the AI for a new explanation.
 
-**The view:** the explanation has its own zoom and pan. It starts at the current view. When something in focus or marked would be off screen, under the bar or too small to see, it zooms to fit. The real view does not move.
+**The view:** the explanation has its own zoom and pan. It starts at the current view. When something in focus or marked would be off screen, under the bar or too small to see, it zooms to fit. Every step starts from that first view again, so a step looks the same whether it is reached with Next, Back or a dot. The real view does not move.
 
 **While it is being made:** a model may need many seconds to write the steps, and the chat shows nothing in that time today. It shows "Preparing the explanation…". After two refused calls the AI answers in words and says that it couldn't be shown; the refusal text tells it so, since a chat turn has no limit on requests.
 
@@ -84,7 +84,7 @@ Two consequences. Steps cross-fade; the zoom between steps is not animated, beca
 
 **Why copies, and not the real objects:** curves keep their last plot on the object itself (`drawable._renderable`). A stage that drew the real curve replaced that plot with one made for the stage's view, and an implicit curve would then show the wrong piece during the next mouse-wheel zoom. Copies rule out this whole kind of mistake.
 
-**When has the drawing changed?** The content is compared (objects and slider values, without zoom and pan) by `UndoRedoManager.drawing_signature()`, which leaves out datasets: they are stored among the drawables but never drawn, and plots do not follow their edits yet. So an edit in the Data tab closes nothing. Every visible change draws the canvas, so `ExplanationMode` listens to the draws and compares once, 150 ms after the first of them: a tool batch, undo, redo, load and clear need no call of their own. While a slider animates, only the list of objects and their colours is compared. Undo depth can't be used: during a chat turn it moves only at the end.
+**When has the drawing changed?** The content is compared (objects and slider values, without zoom and pan) by `UndoRedoManager.drawing_signature()`, which leaves out datasets: they are stored among the drawables but never drawn, and plots do not follow their edits yet. So an edit in the Data tab closes nothing. Every visible change draws the canvas, so `ExplanationMode` listens to the draws and compares once, 150 ms after the first of them: a tool batch, undo, redo, load and clear need no call of their own. When a slider was already animated as the explanation opened, only the list of objects and their colours is compared until it stops; an animation that starts later closes the explanation, since somebody wants to see it move. Undo depth can't be used: during a chat turn it moves only at the end.
 
 **Opening waits for the end of the tool batch.** Constructed points may only settle after a batch's last move, so a copy made in the middle could be wrong. A call to `show_explanation` with a later call in the same batch that changes the canvas is refused: draw first, explain last.
 
@@ -99,7 +99,7 @@ One call, so small models can use it. The description asks for 3 to 5 steps that
 | `say` | One or two sentences, at most 160 characters. Shown and read aloud. No LaTeX. |
 | `formula` | LaTeX shown larger in the bar, or null. Not read aloud. |
 | `focus` | Names of objects that stay bright. Null: everything. |
-| `hide` | Names of objects left out in this step, or null. |
+| `hide` | Names of objects left out in this step, or null. A figure or a plot takes its sides, corners or bars along, unless something still shown needs them; an area, an angle or a segment leaves what it stands on. |
 | `marks` | Extra visuals, at most 8, or null. |
 | `check` | A statement the app tests on this drawing, or null (PR 3). |
 

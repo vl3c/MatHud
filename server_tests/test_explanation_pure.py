@@ -123,6 +123,35 @@ def test_hiding_keeps_what_something_else_is_drawn_through(canvas: Canvas) -> No
     assert shown(split, True) == {"A", "D", "AD"}
 
 
+def test_hiding_what_is_drawn_by_itself_leaves_what_it_stands_on(canvas: Canvas) -> None:
+    run(canvas, "create_segment", x1=0, y1=0, x2=4, y2=0, name="AB")
+    run(canvas, "create_segment", x1=0, y1=0, x2=0, y2=3, name="AC")
+    run(canvas, "create_angle", vx=0, vy=0, p1x=4, p1y=0, p2x=0, p2y=3)
+    run(canvas, "create_vector", origin_x=0, origin_y=0, tip_x=5, tip_y=5, name="AD")
+    run(canvas, "draw_function", function_string="x^2", name="f")
+    run(canvas, "create_colored_area", drawable1_name="f", drawable2_name=None, left_bound=0, right_bound=2)
+    scene = SceneCopy(canvas.drawable_manager)
+    everything = shown(scene.split(Step()), True)
+    area_name = next(d.name for d in scene.drawables if d.get_class_name() == "FunctionsBoundedColoredArea")
+    angle = canvas.drawable_manager.drawables.Angles[0].name
+    for name in (angle, area_name, "AB", "AD"):
+        assert everything - shown(scene.split(Step(hide=(name,))), True) == {name}
+
+
+def test_an_angle_goes_with_the_figure_it_is_a_corner_of(canvas: Canvas) -> None:
+    add_triangle(canvas)
+    run(canvas, "create_angle", vx=0, vy=0, p1x=4, p1y=0, p2x=0, p2y=3)
+    split = SceneCopy(canvas.drawable_manager).split(Step(hide=("ABC",)))
+    assert split.objects == ()
+
+
+def test_a_hidden_triangle_leaves_the_origin_of_a_vector(canvas: Canvas) -> None:
+    add_triangle(canvas)
+    run(canvas, "create_vector", origin_x=0, origin_y=0, tip_x=5, tip_y=5, name="AD")
+    split = SceneCopy(canvas.drawable_manager).split(Step(hide=("ABC",)))
+    assert shown(split, True) == {"A", "D", "AD"}
+
+
 def test_hiding_a_point_hides_only_the_point(canvas: Canvas) -> None:
     add_triangle(canvas)
     split = SceneCopy(canvas.drawable_manager).split(Step(hide=("A",)))
@@ -169,6 +198,11 @@ def places(view: Tuple[float, float, float], points: List[Tuple[float, float]]) 
     return [moved.math_to_screen(x, y) for x, y in points]
 
 
+def assert_in_the_middle(shown_places: List[Tuple[float, float]]) -> None:
+    """With a margin, which is wider on the right, where point names are written."""
+    assert all(39.9 <= x <= SIZE - 89.9 and 39.9 <= y <= SIZE - 39.9 for x, y in shown_places)
+
+
 def test_what_is_in_sight_keeps_the_view() -> None:
     assert fitted_view(Needs(points=[(-9, -9), (9, 9)]), mapper()) is None
     assert fitted_view(Needs(), mapper()) is None
@@ -178,14 +212,14 @@ def test_what_fits_is_moved_into_sight_without_a_zoom() -> None:
     points = [(12.0, 0.0), (14.0, 3.0)]
     view = fitted_view(Needs(points=points), mapper())
     assert view is not None and view[0] == 20.0
-    assert all(39.9 <= place <= SIZE - 39.9 for pair in places(view, points) for place in pair)
+    assert_in_the_middle(places(view, points))
 
 
 def test_what_is_too_large_is_zoomed_out_to() -> None:
     points = [(-30.0, 0.0), (30.0, 3.0)]
     view = fitted_view(Needs(points=points), mapper())
     assert view is not None and view[0] < 20.0
-    assert all(39.9 <= place <= SIZE - 39.9 for pair in places(view, points) for place in pair)
+    assert_in_the_middle(places(view, points))
 
 
 def test_what_is_tiny_is_zoomed_in_to_but_a_point_is_not() -> None:
@@ -243,6 +277,18 @@ def test_a_curve_far_from_the_view_is_brought_into_it(canvas: Canvas) -> None:
     assert all(0 <= x <= SIZE and 0 <= y <= SIZE for x, y in places(view, [(50, 2800), (60, 3900)]))
 
 
+def test_an_area_given_by_an_expression_is_brought_into_sight(canvas: Canvas) -> None:
+    run(canvas, "create_circle", center_x=100, center_y=0, radius=3, name="A")
+    circle = canvas.drawable_manager.drawables.Circles[0].name
+    add_triangle(canvas, "BCD", dx=101)
+    run(canvas, "create_region_colored_area", expression=f"{circle} - BCD")
+    scene = SceneCopy(canvas.drawable_manager)
+    area = [drawable for drawable in scene.drawables if drawable.get_class_name() == "ClosedShapeColoredArea"]
+    view = fitted_view(needs_of(area, scene.parts_of, (-10, 10)), mapper())
+    assert view is not None
+    assert_in_the_middle(places(view, [(97, 0), (100, 3), (100, -3)]))
+
+
 # ------------------- Steps, and noticing a change -------------------
 
 
@@ -261,6 +307,30 @@ def test_the_watch_sees_changes_of_the_drawing(canvas: Canvas) -> None:
     assert watch.is_drawing_changed()
     canvas.undo()
     assert not watch.is_drawing_changed(), "undo brings the same drawing back"
+
+
+def test_an_animation_that_ends_is_no_change_but_a_new_one_is(canvas: Canvas) -> None:
+    run(canvas, "set_parameter", name="a", value=1, min=0, max=4, step=None)
+    parameters = canvas.drawable_manager.parameter_manager
+    parameters.animator = MagicMock(running=True)
+    watch = DrawingWatch(canvas)
+    parameters.apply_live_value("a", 2)
+    assert not watch.is_drawing_changed()
+    parameters.animator.running = False
+    assert not watch.is_drawing_changed()
+    parameters.apply_live_value("a", 3)
+    assert watch.is_drawing_changed(), "moved by hand after the animation"
+    parameters.apply_live_value("a", 2)
+    assert not watch.is_drawing_changed()
+    parameters.animator.running = True
+    assert watch.is_drawing_changed(), "somebody wants to see it move"
+
+
+def test_a_new_object_counts_while_a_slider_runs(canvas: Canvas) -> None:
+    canvas.drawable_manager.parameter_manager.animator = MagicMock(running=True)
+    watch = DrawingWatch(canvas)
+    run(canvas, "create_point", x=1, y=1, name="A")
+    assert watch.is_drawing_changed()
 
 
 def test_the_watch_leaves_out_datasets_and_the_view(canvas: Canvas) -> None:

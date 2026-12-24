@@ -420,7 +420,8 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 
 ## Explanation mode
 
-- An implicit curve in focus does not move the view of an explanation: its extent is not known, so when none of it is in sight, the step shows an empty place.
+- An implicit curve or a shaded inequality in focus does not move the view of an explanation: its extent is not known, so when none of it is in sight, the step shows an empty place.
+- When a slider was already running as the explanation opened, moving an object while it runs does not close the explanation; new, deleted and recoloured objects do.
 
 ## Expressions and drawing
 
