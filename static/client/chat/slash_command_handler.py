@@ -257,6 +257,14 @@ class SlashCommandHandler:
             usage="/image",
         )
 
+        # Files of data are taken with any model
+        commands["attach"] = CommandInfo(
+            name="attach",
+            description="Attach a table of data (CSV, TSV or text file) or an image",
+            handler=self._cmd_attach,
+            usage="/attach",
+        )
+
         return commands
 
     def is_slash_command(self, message: str) -> bool:
@@ -828,6 +836,16 @@ class SlashCommandHandler:
             )
         except Exception as e:
             return CommandResult(success=False, message=f"Error accessing model selector: {str(e)}")
+
+    def _cmd_attach(self, args: List[str]) -> CommandResult:
+        """Open the file picker, for a table of data with any model or an image with one that sees."""
+        try:
+            self.ai_interface.trigger_file_picker()
+            return CommandResult(
+                success=True, message="Opening file picker... A CSV, TSV or text file becomes a dataset."
+            )
+        except Exception as e:
+            return CommandResult(success=False, message=f"Error opening file picker: {str(e)}")
 
     def _cmd_image(self, args: List[str]) -> CommandResult:
         """Open file picker to attach an image."""

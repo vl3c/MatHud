@@ -12,7 +12,7 @@ preserving the identical public behaviour.
 
 from __future__ import annotations
 
-from typing import Any, Callable, Dict, Optional, cast
+from typing import Any, Callable, Dict, Optional, Sequence, Tuple, cast
 
 from browser import document, html, window
 
@@ -307,6 +307,33 @@ class ChatUIManager:
         self._chat_history_element() <= message_element
         # Typeset the new message's math and scroll the chat history to the bottom
         self._render_math_and_scroll(message_element)
+
+    def print_notice(self, message: str, actions: Sequence[Tuple[str, Callable[[], None]]] = ()) -> None:
+        """Print a notice as plain text, with buttons under it.
+
+        The text may quote what a person's file holds, so it is never read as markdown or HTML.
+        """
+        notice = html.DIV(Class="chat-message system")
+        notice <= html.SPAN("System: ", Class="chat-sender system")
+        content = html.DIV(Class="chat-content")
+        content.text = message
+        notice <= content
+        if actions:
+            buttons = html.DIV(Class="chat-actions")
+            for label, action in actions:
+                buttons <= self._action_button(label, action)
+            notice <= buttons
+        self._message_menu.set_raw_text(notice, message)
+        self._message_menu.attach(notice)
+        history = self._chat_history_element()
+        history <= notice
+        history.scrollTop = history.scrollHeight
+
+    @staticmethod
+    def _action_button(label: str, action: Callable[[], None]) -> Any:
+        button = html.BUTTON(label, type="button", Class="chat-action")
+        button.bind("click", lambda _event: action())
+        return button
 
     def print_system_message(self, message: str) -> None:
         """Print a system/command response to the chat history.

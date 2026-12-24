@@ -17,11 +17,14 @@ Dependencies:
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import Callable, Optional, Sequence, Tuple
 
 from chat.ai_interface import AIInterface
+from chat.data_intake import DataIntake
 from browser import aio, document, window
 from view.canvas import Canvas
+from view.chat_tabs import ChatTabs
+from view.data_panel import DataPanel
 from view.parameter_animation import ParameterAnimator
 from view.parameter_panel import ParameterPanel
 from workspace.canvas_backup_manager import CanvasBackupManager
@@ -207,7 +210,7 @@ def redraw_canvas() -> None:
 def _start_canvas_backup(canvas: Canvas, ai_interface: AIInterface) -> None:
     """Restore the canvas from browser storage and back it up from now on (see canvas_backup_manager)."""
     try:
-        backup = CanvasBackupManager(canvas, ai_interface.workspace_manager)
+        backup = CanvasBackupManager(canvas, ai_interface.workspace_manager, tell=ai_interface.print_notice)
         backup.restore()
         backup.start()
     except Exception as e:
@@ -223,6 +226,38 @@ def _start_parameters(canvas: Canvas) -> None:
         ParameterPanel(manager, canvas).attach()
     except Exception as e:
         print(f"Error initializing the slider panel: {e}")
+
+
+def _start_data_tab(canvas: Canvas, ai_interface: AIInterface) -> None:
+    """Show the datasets in the Data tab, and take files and pasted tables."""
+    manager = canvas.drawable_manager.dataset_manager
+
+    def is_locked() -> bool:
+        return bool(ai_interface.is_processing)
+
+    def show_dataset(name: str) -> None:
+        panel.choose(name)
+        tabs.show_data()
+
+    def tell(message: str, actions: Sequence[Tuple[str, Callable[[], None]]]) -> None:
+        ai_interface.print_notice(message, actions)
+        if tabs.is_data_shown:
+            panel.note(message)
+
+    try:
+        tabs = ChatTabs().attach()
+        panel = DataPanel(manager, canvas, is_locked, on_count=tabs.set_count).attach()
+        intake = DataIntake(
+            manager,
+            document["chat-input"],
+            is_locked,
+            tell=tell,
+            show_dataset=show_dataset,
+            is_data_shown=lambda: tabs.is_data_shown,
+        ).attach()
+        ai_interface.connect_data_tab(tabs.show_chat, intake.add_files)
+    except Exception as e:
+        print(f"Error starting the Data tab: {e}")
 
 
 def main() -> None:
@@ -243,6 +278,8 @@ def main() -> None:
 
     # Instantiate the AIInterface class to handle interactions with the AI backend
     _ai_interface = AIInterface(canvas)
+
+    _start_data_tab(canvas, _ai_interface)
 
     # Bring back the canvas a reload or a closed window left behind, then keep mirroring it.
     _start_canvas_backup(canvas, _ai_interface)
