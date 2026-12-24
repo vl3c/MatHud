@@ -57,7 +57,7 @@ def _find_reasoning_detail(accumulator: List[Dict[str, Any]], entry: Dict[str, A
     if not isinstance(index, int):
         return None
     entry_type = entry.get("type")
-    for existing in reversed(accumulator):
+    for existing in accumulator[::-1]:
         if existing.get("index") == index and (entry_type is None or existing.get("type") == entry_type):
             return existing
     return None
