@@ -8,8 +8,9 @@ Usage:
     python scripts/vendor_js_libs.py          # download missing or changed files, then verify
     python scripts/vendor_js_libs.py --check  # verify existing files only (no network access)
 
-To upgrade a library, change its version and URLs, set the new hashes, run the
-script, and review the page in the browser (plus the client test suite).
+To upgrade a library, change its version and URLs here and its version in
+static/vendor/package.json, set the new hashes, run the script, and review the
+page in the browser (plus the client test suite).
 """
 
 from __future__ import annotations
@@ -24,7 +25,8 @@ from pathlib import Path
 VENDOR_DIR = Path(__file__).resolve().parent.parent / "static" / "vendor"
 ALLOWED_URL_PREFIXES = ("https://cdn.jsdelivr.net/", "https://cdnjs.cloudflare.com/")
 # Hand-maintained files that live in static/vendor/ but are not downloaded.
-LOCAL_FILES = (".gitattributes", "LICENSES.md", "inter/5.3.0/inter.css")
+# package.json is never installed: it names the versions so that GitHub's Dependabot alerts cover them.
+LOCAL_FILES = (".gitattributes", "LICENSES.md", "package.json", "inter/5.3.0/inter.css")
 # Files the OS or file manager drops into folders; never reported as unexpected.
 OS_JUNK_FILENAMES = frozenset({".DS_Store", "Thumbs.db", "desktop.ini"})
 DOWNLOAD_TIMEOUT_SECONDS = 60
