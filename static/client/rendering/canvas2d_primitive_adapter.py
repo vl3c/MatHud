@@ -542,6 +542,9 @@ class Canvas2DPrimitiveAdapter(RendererPrimitives):
         self._batch_depth = 0
         self._pending_alpha_reset = False
         self._deferred_screen_offset_text_calls = []
+        # Segments are drawn with the width in use, which must not come from the frame before
+        self.ctx.lineWidth = 1.0
+        self._stroke_state["width"] = 1.0
         self._record_event("frame_begin")
 
     def end_frame(self) -> None:

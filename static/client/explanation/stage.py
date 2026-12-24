@@ -133,9 +133,10 @@ class Stage:
     def _fit_view(self, split: SplitScene) -> None:
         """Start from the first view, so that a step looks the same whatever was shown before it."""
         self._set_view(self._start_view)
-        bounds = self.mapper.get_visible_bounds()
+        visible = self.mapper.get_visible_bounds()
+        bounds = (visible["left"], visible["right"], visible["bottom"], visible["top"])
         with as_namespace(self._scene):
-            needs = needs_of(split.named, self._scene.parts_of, (bounds["left"], bounds["right"]))
+            needs = needs_of(split.named, self._scene.parts_of, bounds)
         view = fitted_view(needs, self.mapper)
         if view is not None:
             self._set_view(view)

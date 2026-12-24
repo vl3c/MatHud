@@ -368,7 +368,14 @@ class TestExplanationMode(_ExplanationTestCase):
         self.assertEqual(self.everything()["view"], canvas_view)
 
     def test_a_step_looks_the_same_whatever_came_before(self) -> None:
-        self.run_tools([("create_segment", {"x1": 300, "y1": 0, "x2": 900, "y2": 150, "name": "DE"})])
+        """The arc is drawn with a wider pen, which must not be in use when the next step begins."""
+        arc = {"center_x": 0, "center_y": 0, "point1_x": 3, "point1_y": 0, "point2_x": 0, "point2_y": 3}
+        self.run_tools(
+            [
+                ("create_segment", {"x1": 300, "y1": 0, "x2": 900, "y2": 150, "name": "DE"}),
+                ("create_circle_arc", {**arc, "radius": 3}),
+            ]
+        )
         self.open(Step(), Step(focus=("DE",)), Step(focus=("ABC",)), Step())
         stage = self.mode._stage
         first = (self._view(), self.layer("back").toDataURL(), self.layer("front").toDataURL())
@@ -466,6 +473,17 @@ class TestExplanationAndSliders(_ExplanationTestCase):
         self.assertTrue(shown == self.layer("front").toDataURL(), "the explanation keeps the values it opened with")
         self.assertEqual(compiled_expression.parameter_values(), {"a": 3.0}, "read by the canvas")
         self.assertEqual(self.slider_values(), {"a": 3.0})
+
+    def test_a_change_after_the_slider_stopped_counts_while_it_is_off(self) -> None:
+        self.parameters.animator = _RunningAnimator()
+        self.mode.open(Explanation("t", (Step(),)))
+        self.mode.switch_off()
+        self.parameters.animator.running = False
+        self.canvas.draw()
+        self.run_due_checks()
+        self.assertFalse(self.mode.is_out_of_date())
+        self.run_tools([("create_label", {"x": 3, "y": 3, "text": "a", "name": "L"})])
+        self.assertTrue(self.mode.is_out_of_date())
 
     def test_a_slider_held_while_it_opens_stays_where_it_is(self) -> None:
         slider = self.panel.element.querySelector(".parameter-slider")

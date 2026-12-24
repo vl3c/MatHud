@@ -112,13 +112,26 @@ class SceneCopy:
         """
         hidden = {id(drawable) for drawable in named}
         made_of = {id(part): part for owner in named if _is_made_of_parts(owner) for part in self._with_parts([owner])}
-        for angle in self.drawables:
-            if angle.get_class_name() == "Angle" and id(angle.segment1) in made_of and id(angle.segment2) in made_of:
-                made_of[id(angle)] = angle  # a corner of the figure, with nothing left to mark
         parts = made_of.keys() - hidden - bright
-        shown = [drawable for drawable in self.drawables if id(drawable) not in hidden and id(drawable) not in parts]
-        still_needed = {id(part) for part in self._with_parts(shown)}
-        return hidden | (parts - still_needed)
+        angles = [
+            drawable
+            for drawable in self.drawables
+            if drawable.get_class_name() == "Angle"
+            and id(drawable) not in bright
+            and id(drawable.segment1) in made_of
+            and id(drawable.segment2) in made_of
+        ]
+        # The angles of the figure go too, but only those that have no arm left to mark
+        without_angles = hidden | (parts - self._needed_by_others(hidden | parts | {id(angle) for angle in angles}))
+        for angle in angles:
+            if id(angle.segment1) in without_angles and id(angle.segment2) in without_angles:
+                hidden.add(id(angle))
+        return hidden | (parts - self._needed_by_others(hidden | parts))
+
+    def _needed_by_others(self, left_out: Set[int]) -> Set[int]:
+        """The ids of all that the other objects are drawn through."""
+        others = [drawable for drawable in self.drawables if id(drawable) not in left_out]
+        return {id(part) for part in self._with_parts(others)}
 
 
 def _is_made_of_parts(drawable: Any) -> bool:

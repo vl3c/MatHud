@@ -151,15 +151,20 @@ class ExplanationMode:
 
     def check_canvas(self) -> None:
         """Give way to a change of the canvas: close when the drawing changed, switch off when its view did."""
-        if self._watch is None or not self.is_on:
+        if self._watch is None:
             return
-        if self._watch.is_drawing_changed():
+        is_changed = self._watch.is_drawing_changed()
+        if not self.is_on:
+            return
+        if is_changed:
             self.close(DRAWING_CHANGED)
         elif self._watch.is_view_changed():
             self.switch_off()
 
     def _on_draw(self) -> None:
-        if not self.is_on or self._is_check_due:
+        if self._watch is None or self._is_check_due:
+            return
+        if not self.is_on and not self._watch.follows_animation:
             return
         self._is_check_due = True
         self._later(self._run_due_check, _CHECK_DELAY_MS)

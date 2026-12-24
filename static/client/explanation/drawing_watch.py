@@ -12,7 +12,12 @@ if TYPE_CHECKING:
 
 
 class DrawingWatch:
-    """Remembers the drawing and the view of the moment it is made."""
+    """Remembers the drawing and the view of the moment it is made.
+
+    Attributes:
+        follows_animation: Whether a slider was animated then; asked again once it has stopped, the
+            watch takes the drawing as it came to rest
+    """
 
     def __init__(self, canvas: "Canvas") -> None:
         self._canvas = canvas
@@ -27,7 +32,7 @@ class DrawingWatch:
         and recoloured objects count. An animation that starts later is a change somebody wants to see.
         """
         is_animating = self._is_animating()
-        if not self._was_animating:
+        if not self.follows_animation:
             return is_animating or self._is_different()
         if self._objects != self._list_objects():
             return True
@@ -43,7 +48,7 @@ class DrawingWatch:
         return bool(self._view != self._canvas.undo_redo_manager.view_signature())
 
     def _note_drawing(self) -> None:
-        self._was_animating = self._is_animating()
+        self.follows_animation = self._is_animating()
         self._drawing = self._canvas.undo_redo_manager.drawing_signature()
         self._objects = self._list_objects()
 
