@@ -10,8 +10,9 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from typing import Any, Callable, List, Sequence, Tuple
+from typing import Any, Callable, List, Optional, Sequence, Tuple
 
+from explanation.drawn_places import ends_beyond
 from explanation.mark_shapes import MarkShape
 from explanation.places import Place
 from view.content_extent import TRACED_CLASSES, extent_points_of, is_finite
@@ -32,6 +33,9 @@ _ARC_SHARE = 0.45  # of the shorter arm, at most
 _LEAST_ARC = 10.0
 _SQUARE_SHARE = 0.55  # the side of a square corner, as a share of the arc's radius
 _BAR_PLOTS = ("BarsPlot", "DiscretePlot")  # known by their bars, not by themselves
+_NEARLY_FLAT = math.radians(165.0)  # from here the two arms lie on the line between their ends
+_ALONG_ARM = math.radians(8.0)
+_ARC_COST = 0.25  # of covering an arc, as a share of covering another text
 _EDGE = 6.0  # kept free between a text and the edge of the view
 
 
@@ -49,6 +53,7 @@ class MarkDrawing:
         fills: Tinted polygons
         arcs: Center, radius, start and end angle, clockwise on the screen
         corners: The two sides of a square corner, as three places
+        vertex: Where the arms of an angle meet
         text: What is written
         spots: Where its middle can be, the best first
     """
@@ -62,6 +67,7 @@ class MarkDrawing:
     fills: List[List[Pixel]] = field(default_factory=list)
     arcs: List[Tuple[Pixel, float, float, float]] = field(default_factory=list)
     corners: List[List[Pixel]] = field(default_factory=list)
+    vertex: Optional[Pixel] = None
     text: str = ""
     spots: List[Pixel] = field(default_factory=list)
 
@@ -78,6 +84,7 @@ class MarkLayout:
         places_on: Callable[[Any], List[Tuple[float, float]]],
         is_drawn_at: Callable[[float, float], bool] = lambda _x, _y: False,
         is_bright_at: Callable[[float, float], bool] = lambda _x, _y: False,
+        lines_from: Callable[[float, float], List[Tuple[float, float]]] = lambda _x, _y: [],
     ) -> None:
         """
         Args:
@@ -88,15 +95,28 @@ class MarkLayout:
             places_on: Places on a curve that is drawn, in math coordinates
             is_drawn_at: Whether a line, a curve or a point is drawn at math coordinates
             is_bright_at: Whether one is drawn there that is not faded
+            lines_from: The far ends of the straight lines that leave a place, all in math coordinates
         """
         self._is_bright_at = is_bright_at
         self._is_drawn_at = is_drawn_at
+        self._lines_from = lines_from
+        self._marked_lines: List[Tuple[Pixel, Pixel]] = []  # that the marks of the step draw
         self._places_on = places_on
         self._to_screen = to_screen
         self._sight = sight
         self._center = center
         self._measure = measure
         self._angles: List[Tuple[Pixel, float, float]] = []  # corner, start and sweep of those laid out
+
+    def lay_out_all(self, shapes: Sequence[MarkShape]) -> List[MarkDrawing]:
+        """The marks of a step, each knowing the lines that the others draw."""
+        for shape in shapes:
+            places = [self._at(place) for place in shape.places]
+            if shape.kind in ("line", "length"):
+                self._marked_lines.append((places[0], places[1]))
+            elif shape.kind == "angle":
+                self._marked_lines += [(places[1], places[0]), (places[1], places[2])]
+        return [self.lay_out(shape) for shape in shapes]
 
     def lay_out(self, shape: MarkShape) -> MarkDrawing:
         drawing = MarkDrawing(shape.color, text=shape.text)
@@ -174,6 +194,7 @@ class MarkLayout:
 
     def _angle(self, drawing: MarkDrawing, shape: MarkShape) -> None:
         first, corner, last = (self._at(place) for place in shape.places)
+        drawing.vertex = corner
         for place, end in ((shape.places[0], first), (shape.places[2], last)):
             if not self._is_bright_between(shape.places[1], place):
                 drawing.arms.append((corner, end))
@@ -190,21 +211,25 @@ class MarkLayout:
             drawing.arcs.append((corner, radius, start, start + sweep))
         if shape.text:
             room = math.inf
-            if self._is_drawn_between(shape.places[0], shape.places[2]):
+            if sweep < _NEARLY_FLAT and self._is_drawn_between(shape.places[0], shape.places[2]):
                 room = _depth(math.dist(corner, first), math.dist(corner, last), sweep)
-            drawing.spots = self._spots_at_angle(corner, middle, sweep, radius, room, shape.text)
+            is_open = not self._has_line_outside(shape.places[1], start, sweep)
+            drawing.spots = self._spots_at_angle(corner, middle, sweep, radius, room, is_open, shape.text)
 
     def _spots_at_angle(
-        self, corner: Pixel, middle: float, sweep: float, radius: float, room: float, text: str
+        self, corner: Pixel, middle: float, sweep: float, radius: float, room: float, is_open: bool, text: str
     ) -> List[Pixel]:
         """Behind the arc where there is room before the opposite side, else outside of the corner.
 
-        On the far side of a small triangle the size would seem to belong to another corner.
+        On the far side of a small triangle the size would seem to belong to another corner. Outside of a
+        corner that is not open, where other lines leave it too, it would seem to belong to another angle.
         """
         inwards = _toward(middle)
         gaps = [radius + _TEXT_GAP + more * TEXT_HEIGHT for more in (0, 1, 2)]
         reach = math.dist(self._beside(corner, inwards, text, 0.0), corner)
         inside = [self._beside(corner, inwards, text, gap) for gap in gaps if gap + 2 * reach <= room]
+        if not is_open:
+            return inside or [self._beside(corner, inwards, text, gap) for gap in gaps]
         aside = (2 * math.pi - sweep) / 4
         ways = [_toward(middle + math.pi + turn) for turn in (0.0, aside, -aside)]
         return inside + [self._beside(corner, way, text, _POINT_GAP) for way in ways]
@@ -220,6 +245,14 @@ class MarkLayout:
             self._is_bright_at(start.x + (end.x - start.x) * share, start.y + (end.y - start.y) * share)
             for share in (0.3, 0.7)
         )
+
+    def _has_line_outside(self, corner: Place, start: float, sweep: float) -> bool:
+        """Whether a straight line leaves the corner of an angle outside of the angle."""
+        at = self._at(corner)
+        ends = [self._to_screen(x, y) for x, y in self._lines_from(corner.x, corner.y)]
+        ends += [end for one, other in self._marked_lines for end in ends_beyond(at, one, other)]
+        ahead = [(math.atan2(end[1] - at[1], end[0] - at[0]) - start) % (2 * math.pi) for end in ends]
+        return any(sweep + _ALONG_ARM < angle < 2 * math.pi - _ALONG_ARM for angle in ahead)
 
     def _is_drawn_between(self, start: Place, end: Place) -> bool:
         """Whether a line joins two places, faded or not."""
@@ -331,15 +364,22 @@ def place_texts(
         measure: The width of a text in pixels
     """
     placed: List[Tuple[MarkDrawing, Pixel]] = []
-    boxes = [*taken, *(box for drawing in drawings for box in _arc_boxes(drawing))]
+    boxes = list(taken)
+    arcs = [(drawing.vertex, box) for drawing in drawings for box in _arc_boxes(drawing)]
     for drawing in drawings:
         if not drawing.text or not drawing.spots:
             continue
         width = measure(drawing.text)
         spots = [_pushed_into(spot, width, sight) for spot in drawing.spots]
         # Moving away from its own place counts too: a pushed spot can cover the mark itself
+        others = [box for vertex, box in arcs if vertex != drawing.vertex]
         cost = [
-            (sum(_overlap(text_box(spot, width), box) for box in boxes) + 20 * math.dist(spot, wanted), order)
+            (
+                sum(_overlap(text_box(spot, width), box) for box in boxes)
+                + sum(_overlap(text_box(spot, width), box) for box in others) * _ARC_COST
+                + 20 * math.dist(spot, wanted),
+                order,
+            )
             for order, (spot, wanted) in enumerate(zip(spots, drawing.spots))
         ]
         best = spots[min(cost)[1]]

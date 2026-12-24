@@ -16,6 +16,7 @@ Pixel = Tuple[float, float]
 Bounds = Tuple[float, float, float, float]  # left, right, bottom, top
 
 _NEAR = 8.0  # pixels
+_ON_LINE = 1e-3  # of the length of a line
 _GRID = 24  # steps across the view when looking for a curve that is given by an equation
 
 
@@ -25,6 +26,27 @@ def is_drawn_at(drawables: Iterable[Any], x: float, y: float, to_screen: Callabl
     return any(
         not is_undefined(drawable) and _distance_to(drawable, x, at, to_screen) <= _NEAR for drawable in drawables
     )
+
+
+def lines_from(drawables: Iterable[Any], x: float, y: float) -> List[Tuple[float, float]]:
+    """The other ends of the segments and vectors that start at a place or pass through it."""
+    ends: List[Tuple[float, float]] = []
+    for drawable in drawables:
+        class_name = drawable.get_class_name()
+        if class_name not in ("Segment", "Vector") or is_undefined(drawable):
+            continue
+        segment = drawable.segment if class_name == "Vector" else drawable
+        one, other = ((point.x, point.y) for point in (segment.point1, segment.point2))
+        ends += ends_beyond((x, y), one, other)
+    return ends
+
+
+def ends_beyond(place: Pixel, one: Pixel, other: Pixel) -> List[Pixel]:
+    """The ends of a line that lie away from a place on it; none when the place is not on it."""
+    size = math.dist(one, other)
+    if _distance_to_segment(place, one, other) > _ON_LINE * size:
+        return []
+    return [end for end in (one, other) if math.dist(end, place) > _ON_LINE * size]
 
 
 def places_of_relation(drawable: Any, bounds: Bounds) -> List[Tuple[float, float]]:

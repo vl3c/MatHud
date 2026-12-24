@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, Any, List, Optional, Sequence, Tuple
 from browser import document, html
 
 from drawables.position import Position
-from explanation.drawn_places import is_drawn_at, places_of_relation
+from explanation.drawn_places import is_drawn_at, lines_from, places_of_relation
 from explanation.mark_layout import MarkLayout, Pixel, place_texts, text_box
 from explanation.mark_painter import Highlighter, MarkPainter
 from explanation.mark_shapes import MarkShape
@@ -264,8 +264,9 @@ class Stage:
             self._places_on,
             lambda x, y: is_drawn_at(shown, x, y, to_screen),
             lambda x, y: is_drawn_at(bright, x, y, to_screen),
+            lambda x, y: lines_from(shown, x, y),
         )
-        drawings = [layout.lay_out(shape) for shape in shapes]
+        drawings = layout.lay_out_all(shapes)
         names = [compute_block_rect(call) for call in self._layout.calls if call.line_index == 0]
         texts = place_texts(drawings, names, sight, measure)
         self._layout.obstacles = [text_box(middle, measure(mark.text)) for mark, middle in texts]

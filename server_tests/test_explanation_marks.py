@@ -10,7 +10,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from explanation.drawing_check import measured_values, problems_with
-from explanation.drawn_places import is_drawn_at, places_of_relation
+from explanation.drawn_places import is_drawn_at, lines_from, places_of_relation
 from explanation.explanation import MAX_SAY, Explanation, Mark, Step, read_explanation
 from explanation.mark_layout import MarkDrawing, MarkLayout, place_texts, text_box
 from explanation.mark_shapes import MarkShape, shape_of, shapes_of
@@ -207,6 +207,13 @@ def test_a_measured_value_says_whether_it_is_rounded(value: float, text: str) ->
         ("α ≈ 53,1°", "α ≈ 53.13°"),
         ("α = ?°", "α = ?°"),
         ("rotation -53°", "rotation -53°"),
+        ("tan α = 4/3", "tan α = 4/3"),
+        ("tan α = 1.33", "tan α = 1.33"),
+        ("α + β + γ = 180°", "α + β + γ = 180°"),
+        ("180° - 2α", "180° - 2α"),
+        ("α = β", "α = β ≈ 53.13°"),
+        ("2α", "2α ≈ 53.13°"),
+        ("60 Grad", "60 Grad"),
         ("α > β", "α > β"),
     ],
 )
@@ -241,9 +248,16 @@ def test_a_text_with_another_value_is_refused(text: str) -> None:
         ("DC ∥ AB", "DC ∥ AB"),
         ("c < a + b", "c < a + b"),
         ("Δy = -3", "Δy = -3"),
-        ("sin 30°", "sin 30° = 3"),
-        ("cos θ", "cos θ = 3"),
+        ("sin 30°", "sin 30°"),
+        ("cos θ", "cos θ"),
         ("Δx", "Δx = 3"),
+        ("OA = OB", "OA = OB = 3"),
+        ("AB/2", "AB/2 = 3"),
+        ("3 meters", "3 meters"),
+        ("a² + b² = 25", "a² + b² = 25"),
+        ("y₂ - y₁", "y₂ - y₁"),
+        ("1:2", "1:2"),
+        ("cos120°", "cos120°"),
     ],
 )
 def test_the_length_is_added_to_the_text(text: str, shown: str) -> None:
@@ -255,6 +269,8 @@ def test_no_positive_value_for_what_is_negative_there() -> None:
     assert length_text("f(2)", 1.0, top, below) == "f(2)"
     assert length_text("f(2) = -1", 1.0, top, below) == "f(2) = -1"
     assert length_text("Δy", 1.0, top, below) == "Δy"
+    assert length_text("y", 1.0, top, below) == "y"
+    assert length_text("rise", 1.0, top, below) == "rise"
     assert length_text("d", 1.0, top, below) == "d = 1"
 
 
@@ -456,3 +472,37 @@ def test_the_sizes_of_a_small_triangle_stand_at_their_own_corners(size: float) -
     for own, (_, spot) in enumerate(place_texts(drawings, [], SIGHT, lambda _text: 62.0)):
         distances = [math.dist(spot, pixel) for pixel in pixels]
         assert min(distances) == distances[own]
+
+
+def spot_of_angle(first: Place, corner: Place, last: Place, *lines: Any) -> Tuple[float, float]:
+    """Where the size of an angle at (200, 200) stands, with the far ends of the lines that leave the corner."""
+    view = layout(
+        is_drawn_at=lambda _x, _y: True, is_bright_at=lambda _x, _y: True, lines_from=lambda _x, _y: list(lines)
+    )
+    drawing = view.lay_out(MarkShape("angle", "blue", "≈ 63.43°", (first, corner, last)))
+    ((_, spot),) = place_texts([drawing], [], SIGHT, lambda _text: 62.0)
+    return float(spot[0]), float(spot[1])
+
+
+def test_the_size_of_a_straight_angle_stands_on_the_side_of_its_arc() -> None:
+    arms = ((8, 0), (-8, 0))
+    _, y = spot_of_angle(Place(8, 0), Place(0, 0), Place(-8, 0), *arms)
+    drawing = layout().lay_out(MarkShape("angle", "blue", "180°", (Place(8, 0), Place(0, 0), Place(-8, 0))))
+    ((_, _, start, end),) = drawing.arcs
+    assert (y - 200) * math.sin((start + end) / 2) > 0
+
+
+def test_a_size_does_not_go_to_the_angle_next_to_its_own() -> None:
+    """Between the medians of a triangle: the corner is inside the figure, and other lines leave it."""
+    arms = ((-4, -2), (4, -2))
+    x, y = spot_of_angle(Place(*arms[0]), Place(0, 0), Place(*arms[1]), *arms)
+    assert y < 200, "outside of a corner that is open"
+    x, y = spot_of_angle(Place(*arms[0]), Place(0, 0), Place(*arms[1]), *arms, (0, 4))
+    assert y > 200
+
+
+def test_lines_from_a_place(canvas: Canvas) -> None:
+    objects = drawables(canvas)
+    assert sorted(lines_from(objects, 0, 0)) == [(0, 3), (4, 0)]
+    assert sorted(lines_from(objects, 1, 0)) == [(0, 0), (4, 0)], "in the middle of AB"
+    assert lines_from(objects, 1, 1) == []
