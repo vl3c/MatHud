@@ -161,7 +161,7 @@ Licenses are listed in `static/vendor/LICENSES.md`.
    1. When `PORT` is set (typical in hosted deployments), authentication is enforced automatically.
    2. Locally, you can opt-in by setting `REQUIRE_AUTH=true`. The login page accepts the `AUTH_PIN` value.
    3. Sessions use `flask-session` with a CacheLib-backed store; cookies are upgraded to secure/HTTP-only in deployed mode.
-3. Without a login the app answers only to `127.0.0.1`, `localhost` and `[::1]`, plus the names in `MATHUD_ALLOWED_HOSTS`, and it always refuses requests that another web site sends (`server/request_protection.py`). In a hosted deployment use a long passphrase as `AUTH_PIN`: the login page can be reached by anyone.
+3. Without a login the app answers only to `127.0.0.1`, `localhost` and `[::1]`, plus the names in `MATHUD_ALLOWED_HOSTS`, and it always refuses requests that another web site sends (`server/request_protection.py`). In a hosted deployment use a long passphrase as `AUTH_PIN`: the login page can be reached by anyone. A proxy in front of it must pass the `Host` header on.
 4. Session logs in `logs/` hold the whole conversation as plain text. See [SECURITY.md](SECURITY.md) for reporting a vulnerability.
 5. Vision snapshots are captured in the browser; no Firefox or WebDriver is needed on the server.
 

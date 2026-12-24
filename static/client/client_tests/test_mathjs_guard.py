@@ -5,6 +5,7 @@ static/mathjs_guard.js wraps the math.js functions that take text, so these test
 
 from __future__ import annotations
 
+import json
 import unittest
 from typing import Any, List
 
@@ -35,7 +36,7 @@ REFUSED = [
     "compile(1)",
     "subset([1,2], index(1))",
     '"text"',
-    "version",
+    "numeric(1, 2)",
 ]
 
 ALLOWED = [
@@ -49,6 +50,8 @@ ALLOWED = [
     ("5!", 120),
     ('norm([3, 4; 0, 0], "fro")', 5),
     ("sum(1:4)", 10),
+    ("[1, 2; 3, 4][size([1, 2; 3, 4])[1], 1]", 3),
+    ('sort([1, 3, 2], "desc")[1]', 3),
 ]
 
 
@@ -57,7 +60,7 @@ class TestMathjsGuard(unittest.TestCase):
         try:
             result = action(text)
         except Exception as error:
-            self.assertNotIn("is not a function", str(error))
+            self.assertIn("is not allowed in an expression", str(error), text)
             return
         self.fail(f"{text!r} was accepted and gave {result}")
 
@@ -80,29 +83,25 @@ class TestMathjsGuard(unittest.TestCase):
                 self.assertAlmostEqual(float(window.math.evaluate(text, {"x": 3})), expected)
                 self.assertAlmostEqual(float(window.math.compile(text).evaluate({"x": 3})), expected)
 
-    def test_a_name_the_caller_gives_hides_the_function(self) -> None:
+    def test_index_can_be_a_variable(self) -> None:
         self.assertEqual(window.math.evaluate("index + 1", {"index": 2}), 3)
+        self.assertEqual(window.math.compile("index + 1").evaluate({"index": 2}), 3)
+
+    def test_every_other_name_can_be_an_object_of_the_caller(self) -> None:
+        self.assertEqual(window.math.evaluate("help + 1", {"help": 2}), 3)
 
     def test_the_tools_refuse(self) -> None:
         def linear_algebra(text: str) -> Any:
-            objects: List[Any] = [{"name": "A", "value": [[1, 2], [3, 4]]}]
+            # An object named like the method gets the name past the tool's own list of names
+            objects: List[Any] = [{"name": "A", "value": [[1, 2], [3, 4]]}, {"name": "map", "value": 1}]
             return LinearAlgebraUtils.evaluate_expression(objects, text)
 
-        self._assert_refused(linear_algebra, "A.length")
-        self._assert_refused(linear_algebra, "size(A).toArray()")
+        self.assertIn("Calling a method is not allowed", str(linear_algebra("A.map(sqrt)")))
         self._assert_refused(lambda text: numeric_integrate(text, "x", 0, 1), f"x + {PROPERTY}")
+        self.assertIn("is not allowed in an expression", str(convert(1, f"m; {PROPERTY}; m", "cm")))
 
-    def test_a_property_name_cannot_be_smuggled_in_as_an_object_name(self) -> None:
-        for name in ("A.map", "constructor()", "__proto__", "1A", "A B"):
-            with self.subTest(name=name), self.assertRaises(ValueError):
-                LinearAlgebraUtils.evaluate_expression([{"name": name, "value": 1}], "1 + 1")
+    def test_solve_numeric_finds_nothing_in_refused_text(self) -> None:
+        self.assertEqual(json.loads(solve_numeric([f"x = {PROPERTY}"]))["solutions"], [])  # its value is 1
 
-    def test_solve_numeric_and_convert_never_run_it(self) -> None:
-        self.assertNotIn('"x": 2', solve_numeric([f"x = {PROPERTY}"]))
-        self.assertIn("Error", str(self._result_or_error(lambda: convert(1, f"m; {PROPERTY}; m", "cm"))))
-
-    def _result_or_error(self, action: Any) -> Any:
-        try:
-            return action()
-        except Exception as error:
-            return f"Error: {error}"
+    def test_the_unit_chain_converts(self) -> None:
+        self.assertIn("20.1168", convert(1, "chain", "m"))

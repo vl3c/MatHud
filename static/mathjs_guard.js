@@ -1,11 +1,13 @@
-// Lets math.js read numbers, names, operators and calls, and nothing that reaches into
-// JavaScript objects. Loaded after mathjs_notation.js, so every math.evaluate, math.compile,
+// Lets math.js read numbers, names, operators and calls, and none of the syntax that reaches
+// into JavaScript objects. Loaded after mathjs_notation.js, so every math.evaluate, math.compile,
 // math.parse and math.rationalize of the app goes through it, whichever tool the text came from.
 //
 // The text is untrusted: the model writes it, and what the model writes can come from a pasted
 // problem, a photo or someone else's workspace. The known ways from a math.js expression to
 // JavaScript (GHSA-29qv-4j9f-fjw5, GHSA-jvff-x2qm-6286 and the ones before them) go through
-// property access, assignments, objects or text, which no expression here needs.
+// property access, assignments, objects or text, which no expression here needs. This is a layer
+// in front of math.js's own property checks and does not replace them: text built from the results
+// of functions can still name a property in [ ], and there math.js alone refuses the unsafe ones.
 //
 // The page still calls math.createUnit, math.format and so on directly; only text is limited.
 (function () {
@@ -13,13 +15,17 @@
 
     // Functions that read text as code, change math.js or reach into objects
     const REFUSED_NAMES = new Set([
-        'import', 'config', 'createUnit', 'typed', 'reviver', 'replacer', 'chain', 'help',
+        'import', 'config', 'createUnit', 'typed', 'reviver', 'replacer', 'help',
         'evaluate', 'compile', 'parse', 'parser', 'simplify', 'simplifyConstant', 'simplifyCore',
         'derivative', 'rationalize', 'resolve', 'symbolicEqual', 'leafCount',
-        'subset', 'index', 'print', 'matrixFromFunction', 'solveODE', 'version',
+        'subset', 'print', 'matrixFromFunction', 'solveODE', 'numeric',
     ]);
-    // The only texts a function takes: the norms and the normalizations of std and variance
-    const ALLOWED_TEXTS = new Set(['fro', 'inf', '-inf', 'unbiased', 'uncorrected', 'biased']);
+    // Refused as a call only: index is a likely name for a variable
+    const REFUSED_CALLS = new Set(['index']);
+    // Functions that give text, which inside [ ] would name a property
+    const TEXT_FUNCTIONS = new Set(['typeOf', 'string', 'format', 'concat', 'bin', 'oct', 'hex']);
+    // The only texts a function takes: norms, the normalizations of std and variance, sort orders
+    const ALLOWED_TEXTS = new Set(['fro', 'inf', '-inf', 'unbiased', 'uncorrected', 'biased', 'asc', 'desc']);
     const PLAIN_NODES = new Set([
         'OperatorNode', 'ParenthesisNode', 'ConditionalNode', 'RelationalNode', 'RangeNode', 'ArrayNode',
     ]);
@@ -56,7 +62,7 @@
                 if (!node.fn || node.fn.type !== 'SymbolNode') {
                     refuse('Calling a method');
                 }
-                if (REFUSED_NAMES.has(node.fn.name)) {
+                if (REFUSED_NAMES.has(node.fn.name) || REFUSED_CALLS.has(node.fn.name)) {
                     refuse(node.fn.name + '(...)');
                 }
                 break;
@@ -67,9 +73,10 @@
                 }
                 break;
             case 'IndexNode':
-                // A[f(x)] with a function that gives text, such as typeOf, would read a property too
-                if (node.filter((inner) => inner.type === 'FunctionNode').length > 0) {
-                    refuse('Calling a function inside [ ]');
+                for (const call of node.filter((inner) => inner.type === 'FunctionNode')) {
+                    if (TEXT_FUNCTIONS.has(call.fn.name)) {
+                        refuse(call.fn.name + '(...) inside [ ]');
+                    }
                 }
                 break;
             default:
