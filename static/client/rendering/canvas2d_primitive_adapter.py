@@ -27,6 +27,7 @@ from rendering.primitives import (
     TextAlignment,
 )
 from rendering.helpers.screen_offset_label_layout import make_label_text_call, solve_dy_with_hide_for_text_calls
+from rendering.helpers.shared_label_layout import SharedLabelLayout
 from rendering.shared_drawable_renderers import Point2D
 
 
@@ -47,14 +48,22 @@ class Canvas2DPrimitiveAdapter(RendererPrimitives):
     MAX_FONT_CACHE_ENTRIES: int = 512
     _FONT_SIZE_EPS: float = 1e-6
 
-    def __init__(self, canvas_el: Any, *, telemetry: Optional[Any] = None) -> None:
+    def __init__(
+        self,
+        canvas_el: Any,
+        *,
+        telemetry: Optional[Any] = None,
+        label_layout: Optional[SharedLabelLayout] = None,
+    ) -> None:
         """Initialize the Canvas 2D primitive adapter.
 
         Args:
             canvas_el: The canvas element to draw on.
             telemetry: Optional telemetry collector for event tracking.
+            label_layout: Places the labels together with those of other layers; None places them alone.
         """
         self.canvas_el = canvas_el
+        self._label_layout = label_layout
         self.ctx = canvas_el.getContext("2d")
         self._stroke_state: Dict[str, Any] = {"color": None, "width": None, "line_join": None, "line_cap": None}
         self._fill_state: Dict[str, Any] = {"color": None}
@@ -381,8 +390,9 @@ class Canvas2DPrimitiveAdapter(RendererPrimitives):
                     rotation_rad = math.radians(rotation_deg)
 
         if screen_space and rotation_rad == 0.0:
+            layout = self._label_layout
             call = make_label_text_call(
-                order=len(self._deferred_screen_offset_text_calls),
+                order=len(self._deferred_screen_offset_text_calls) if layout is None else len(layout.calls),
                 text=text,
                 position=(float(position[0]), float(position[1])),
                 font=font,
@@ -393,6 +403,8 @@ class Canvas2DPrimitiveAdapter(RendererPrimitives):
             )
             if call is not None:
                 self._deferred_screen_offset_text_calls.append(call)
+                if layout is not None:
+                    layout.add(call)
                 return
 
         self._draw_text_immediate(
@@ -537,7 +549,10 @@ class Canvas2DPrimitiveAdapter(RendererPrimitives):
         self._reset_alpha_if_needed(force=True)
         deferred = getattr(self, "_deferred_screen_offset_text_calls", None)
         if deferred:
-            dy_by_group, hidden_groups = solve_dy_with_hide_for_text_calls(deferred)
+            layout = self._label_layout
+            dy_by_group, hidden_groups = (
+                solve_dy_with_hide_for_text_calls(deferred) if layout is None else layout.solve()
+            )
             for call in deferred:
                 if call.group in hidden_groups:
                     continue
