@@ -154,7 +154,8 @@ class TestAttachedImagesState(unittest.TestCase):
         """Test that the system message callback is stored correctly."""
         messages: List[str] = []
         mgr = ImageAttachmentManager(on_system_message=messages.append)
-        self.assertIs(mgr._on_system_message, messages.append)
+        mgr._on_system_message("stored")
+        self.assertEqual(messages, ["stored"])
 
 
 class TestImageValidation(unittest.TestCase):

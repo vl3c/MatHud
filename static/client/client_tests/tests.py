@@ -49,6 +49,7 @@ from .test_math_functions import (
     TestSequencesAndSeries,
     TestSequencesAndSeriesEvaluate,
 )
+from .test_number_formatting import TestNumberFormatting
 from .test_equation_solving import TestEquationSolving
 from .test_inequality_solver import (
     TestInequalityHelpers,
@@ -898,6 +899,7 @@ class Tests:
             TestCurveExtents,
             TestPromptCarriesViewInfo,
             TestMathjsGuard,
+            TestNumberFormatting,
             TestNumericSolverHelpers,
             TestNumericSolverIntegration,
             TestNumericSolverFallback,

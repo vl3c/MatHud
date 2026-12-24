@@ -27,7 +27,7 @@ Dependencies:
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Callable, List, Optional, cast
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, cast
 
 import time
 
@@ -54,32 +54,26 @@ def throttle(wait_ms: float) -> Callable[[Callable[..., Any]], Callable[..., Any
     """
 
     def decorator(func: Callable[..., Any]) -> Callable[..., Any]:
-        last_call: Optional[float] = None
-        queued: Optional[Any] = None
+        # Not nonlocal variables: Brython 3.15 cannot compile those in nested blocks (see .claude/CLAUDE.md)
+        state: Dict[str, Any] = {"last_call": None, "queued": None}
 
         def throttled(*args: Any, **kwargs: Any) -> None:
-            nonlocal last_call, queued
             current_time: float = window.performance.now()  # Get high-resolution timestamp in ms
 
             try:
-                if queued is not None:
-                    window.clearTimeout(queued)
-                    queued = None
+                if state["queued"] is not None:
+                    window.clearTimeout(state["queued"])
+                    state["queued"] = None
 
-                if last_call is None:
-                    # First call executes immediately
-                    last_call = current_time
+                last_call: Optional[float] = state["last_call"]
+                if last_call is None or current_time - last_call >= wait_ms:
+                    # First call, or enough time has passed: execute immediately
+                    state["last_call"] = current_time
                     func(*args, **kwargs)
                 else:
-                    elapsed: float = current_time - last_call
-                    if elapsed >= wait_ms:
-                        # If enough time has passed, execute immediately
-                        last_call = current_time
-                        func(*args, **kwargs)
-                    else:
-                        # Schedule to run at next interval
-                        remaining_time: float = wait_ms - elapsed
-                        queued = window.setTimeout(lambda: throttled(*args, **kwargs), remaining_time)
+                    # Schedule to run at next interval
+                    remaining_time: float = wait_ms - (current_time - last_call)
+                    state["queued"] = window.setTimeout(lambda: throttled(*args, **kwargs), remaining_time)
             except Exception as e:
                 print(f"Error in throttle: {str(e)}")
 
