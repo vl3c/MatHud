@@ -203,7 +203,7 @@ class _FakeCanvas:
         }
 
     def get_drawables_by_class_name(self, name: str) -> List[Any]:
-        return self.drawables[name]
+        return self.drawables.get(name, [])
 
 
 class TestCanvasNameTools(_CleanNamespace):

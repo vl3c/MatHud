@@ -296,3 +296,118 @@ def test_the_source_goes_with_the_dataset(canvas: Canvas, call: Callable[..., An
     canvas.drawable_manager.dataset_manager.delete_dataset("people")
     assert "people" not in _prompt(canvas)
     assert canvas.get_drawables_by_class_name("HistogramPlot")
+
+
+# ----------------------------------------------------------------------
+# Found by review
+# ----------------------------------------------------------------------
+def _add(canvas: Canvas, name: str, table: str) -> None:
+    canvas.drawable_manager.dataset_manager.create_dataset(name, table)
+
+
+def test_categories_stand_in_the_order_of_their_numbers(canvas: Canvas, call: Callable[..., Any]) -> None:
+    _add(canvas, "stars", "stars\n4.5\n3\n10\n3.5\n3")
+    call("plot_bars", values="count(stars.stars)", labels_below=[])
+    (bars,) = canvas.drawable_manager.drawables.get_by_class_name("BarsPlot")
+    assert (bars.labels_below, bars.values) == (["3", "3.5", "4.5", "10"], [2.0, 1.0, 1.0, 1.0])
+
+
+def test_missing_words_beside_a_row_of_units(canvas: Canvas, call: Callable[..., Any]) -> None:
+    rows = "cm,kg,\n160,55,F\nn/a,60,F\n170,n/a,F\n175,80,F\n180,90,M\n185,95,M"
+    _add(canvas, "units", f"height,weight,sex\n{rows}")
+    answer = call("compute_descriptive_statistics", data="units.height", y_data="units.weight", group_by="sex")
+    assert answer["groups"]["F"]["count"] == 2
+    assert answer["rows_left_out"] == "3 without a value"
+
+
+def test_a_mistyped_cell_is_named_for_its_group(canvas: Canvas, call: Callable[..., Any]) -> None:
+    _add(canvas, "typo", "x,g\n1,a\n2,a\nn/a,a\n3,b\n12o,b\n5,b\n6,b")
+    groups = call("compute_descriptive_statistics", data="typo.x", group_by="g")["groups"]
+    assert groups["a"]["mean"] == 1.5
+    assert "'12o' in row 5" in groups["b"]["note"]
+
+
+def test_pairs_are_counted_with_one_way_of_writing_numbers(canvas: Canvas, call: Callable[..., Any]) -> None:
+    _add(canvas, "codes", "sex,ans\nF,05\nF,5.0\nM,5.0\nM,5.0\nM,7\nF,7")
+    answer = call("chi_squared_test", test_type="independence", table="codes.sex by codes.ans")
+    assert sum(map(sum, answer["table"])) == 6
+
+
+def test_a_condition_that_leaves_numbers_makes_them_counts(canvas: Canvas, call: Callable[..., Any]) -> None:
+    _add(canvas, "freq", "face,freq\n1,20\n2,40\n3,30\ntotal,90 rolls")
+    answer = call("chi_squared_test", test_type="goodness_of_fit", observed="freq.freq where face != total")
+    assert answer["observed"] == [20, 40, 30]
+
+
+@pytest.mark.parametrize("text", ["s.x^2", "s.x - 2", "s.x-2", "s.x*2 where x > 0"])
+def test_arithmetic_is_no_column_name(canvas: Canvas, call: Callable[..., Any], text: str) -> None:
+    _add(canvas, "s", "x,x2\n1,10\n2,20")
+    with pytest.raises(ValueError, match="compute_column"):
+        call("compute_descriptive_statistics", data=text)
+
+
+def test_two_measured_columns_are_pointed_to_correlation(canvas: Canvas, call: Callable[..., Any]) -> None:
+    _add(canvas, "line", "x,y\n" + "\n".join(f"{x},{2 * x}" for x in range(8)))
+    answer = call("chi_squared_test", test_type="independence", table="line.x by line.y")
+    assert "fit_regression" in answer["note"]
+
+
+def test_a_rename_with_another_edit_keeps_the_source(canvas: Canvas, call: Callable[..., Any]) -> None:
+    call("plot_histogram", data="people.weight where sex = M", name="men")
+    rename = [{"column": "weight", "new_name": "weight_kg"}, {"column": "sex", "new_name": "group"}]
+    answer = call("update_dataset", name="people", rename_columns=rename, delete_rows=[2], delete_columns=["name"])
+    assert "plots_and_fits_out_of_date" not in answer
+    (plot,) = canvas.drawable_manager.drawables.get_by_class_name("HistogramPlot")
+    assert plot.source.references == {"data": "people.weight_kg where group = M"}
+
+
+def test_a_curve_drawn_anew_or_moved_is_no_fit(canvas: Canvas, call: Callable[..., Any]) -> None:
+    managers = canvas.drawable_manager
+    for change in (
+        lambda name: managers.function_manager.draw_function("sin(x)", name),
+        lambda name: call("translate_object", name=name, x_offset=1, y_offset=0),
+    ):
+        name = call("fit_regression", x_data="people.Height (cm)", y_data="people.weight", model_type="linear")[
+            "function_name"
+        ]
+        assert "fitted to" in _prompt(canvas)
+        change(name)
+        assert "fitted to" not in _prompt(canvas)
+        canvas.drawable_manager.function_manager.delete_function(name)
+
+
+@pytest.mark.parametrize(
+    "before, after",
+    [("12,5\n13,6", "31,5\n13,6"), ("ab,5\n13,6", "ca,5\n13,6"), ("a,1\nb,2\nc,3", "a,2\nb,0\nc,4")],
+)
+def test_small_changes_are_seen(canvas: Canvas, call: Callable[..., Any], before: str, after: str) -> None:
+    _add(canvas, "d", f"label,value\n{before}")
+    call("plot_bars", values="d.value", labels_below="d.label", name="bars")
+    manager = canvas.drawable_manager.dataset_manager
+    edited = manager.replace(manager.require_dataset("d"), read_table(f"label,value\n{after}").table)
+    assert manager.out_of_date(edited) == ["bars"]
+
+
+def test_a_dataset_put_in_place_of_another_keeps_its_plots(canvas: Canvas, call: Callable[..., Any]) -> None:
+    _add(canvas, "people_2", PEOPLE)
+    call("plot_histogram", data="people_2.weight", name="h")
+    manager = canvas.drawable_manager.dataset_manager
+    manager.put_in_place_of(manager.require_dataset("people_2"), manager.require_dataset("people"))
+    answer = call("update_dataset", name="people", delete_rows=[1])
+    assert answer["plots_and_fits_out_of_date"] == ["h"]
+
+
+def test_a_point_with_the_name_of_a_dataset_is_read(canvas: Canvas, call: Callable[..., Any]) -> None:
+    _add(canvas, "A", "x,z\n1,2\n3,4")
+    with pytest.raises(ValueError, match="compute_descriptive_statistics"):
+        call("evaluate_expression", expression="A.x + 1")
+    canvas.drawable_manager.point_manager.create_point(4, 5, "A")
+    call("evaluate_expression", expression="A.x + 1")
+    with pytest.raises(ValueError, match="compute_descriptive_statistics"):
+        call("evaluate_expression", expression="mean(A.z)")
+
+
+def test_missing_words_in_conditions_on_numbers(canvas: Canvas, call: Callable[..., Any]) -> None:
+    _add(canvas, "dump", "x,y\n1,2\nnull,3\n5,7")
+    for sign, word, rows in (("!=", "null", 2), ("=", "null", 1), ("!=", "n/a", 2)):
+        assert call("read_dataset", name="dump", where=f"x {sign} {word}")["rows_that_fit"] == rows

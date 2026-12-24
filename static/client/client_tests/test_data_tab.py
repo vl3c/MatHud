@@ -280,12 +280,14 @@ class TestDataPanel(_DataTest):
 
     def test_an_edit_says_which_plots_are_out_of_date(self) -> None:
         self._open()
-        references = {"data": f"people.{self.panel.dataset.table.headings[1]}"}
+        references = {"data": "people.height"}
         columns = read_columns(references, {"people": self.panel.dataset.table})
         plots = self.canvas.drawable_manager.data_plot_manager
-        plots.plot_histogram(**columns.values, name="ages", source=columns.source)
-        self.panel.set_cell(0, 1, "77")
-        self.assertIn("ages still shows the data as they were", self._note())
+        plots.plot_histogram(**columns.values, name="heights", source=columns.source)
+        self.panel.rename_column(2, "size")
+        self.assertNotIn("still", self._note())
+        self.panel.set_cell(0, 2, "177")
+        self.assertIn("heights still shows the data as they were", self._note())
 
     def test_clearing_the_drawing_leaves_the_tab_as_it_is(self) -> None:
         self._open()

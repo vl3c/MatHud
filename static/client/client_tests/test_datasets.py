@@ -51,6 +51,23 @@ class TestDatasetColumnsInTools(unittest.TestCase):
         samples = {"sample1": {"data": "people.height_cm where sex = F"}, "sample2": {"data": [180, 175]}}
         self.assertIn("p_value", self.tools["hypothesis_test"](test_type="two_sample_t", **samples))
 
+    def test_categories_that_are_numbers_keep_their_order(self) -> None:
+        """Brython's dicts put the keys "4", "5", "6" first, in that order."""
+        rolls = [face for face, count in ((6, 10), (5, 8), (4, 6), (3, 4), (2, 2), (1, 2)) for _ in range(count)]
+        self.tools["create_dataset"](name="rolls", table="face\n" + "\n".join(map(str, rolls)))
+        shares = {6: 0.3, 5: 0.25, 4: 0.2, 3: 0.1, 2: 0.1, 1: 0.05}
+        expected = [{"category": str(face), "value": shares[face]} for face in (6, 5, 4, 3, 2, 1)]
+        answer = self.tools["chi_squared_test"](
+            test_type="goodness_of_fit", observed="count(rolls.face)", expected=expected
+        )
+        self.assertEqual(answer["observed"], [10, 8, 6, 4, 2, 2])
+        self.assertEqual(answer["categories"], ["6", "5", "4", "3", "2", "1"])
+        self.assertTrue(answer["p_value"] > 0.9)
+        self.tools["create_dataset"](name="stars", table="stars\n4.5\n3\n10\n3.5\n3")
+        self.tools["plot_bars"](name="ratings", values="count(stars.stars)", labels_below=None)
+        (bars,) = self.canvas.drawable_manager.drawables.get_by_class_name("BarsPlot")
+        self.assertEqual(bars.labels_below, ["3", "3.5", "4.5", "10"])
+
     def test_plots_and_fits_keep_their_source(self) -> None:
         columns = {"x_data": "people.height_cm", "y_data": "people.weight"}
         fit = self.tools["fit_regression"](model_type="linear", **columns)
