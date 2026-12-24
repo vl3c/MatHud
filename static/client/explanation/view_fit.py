@@ -30,6 +30,8 @@ _MARGIN = 40.0
 _NAME_ROOM = 90.0
 # What is in focus is too small to see when all of it lies within this many pixels
 _TOO_SMALL = 40.0
+# ...and is enlarged to this share of the view, so that what is around it stays in sight
+_SMALL_SHARE = 0.3
 # ...unless rounding is all that lies between two places: this share of the view or of the coordinates
 _SAME_PLACE = 1e-9
 _CURVE_SAMPLES = 64
@@ -102,6 +104,7 @@ def fitted_view(needs: Needs, mapper: Any, bottom_inset: float = 0.0) -> Optiona
     room: Box = (_MARGIN, _MARGIN, width - _NAME_ROOM, height - _MARGIN)
     wanted = list(needs.points)
     is_all_shown = all(_is_inside(point, mapper, sight) for point in needs.points)
+    nearest: List[Point] = []  # on the curves that are too large to show as a whole
     is_cut_off = False  # whether a curve goes on outside; then it is not small
     for points, share in needs.curves:
         inside = [point for point in points if _is_inside(point, mapper, sight)]
@@ -109,8 +112,15 @@ def fitted_view(needs: Needs, mapper: Any, bottom_inset: float = 0.0) -> Optiona
             wanted += inside  # shown already, and stays so
             is_cut_off = is_cut_off or len(inside) < len(points)
         else:
-            wanted += points if _is_whole_possible(points, mapper, room) else [_nearest(points, mapper, room)]
             is_all_shown = False
+            if _is_whole_possible(points, mapper, room):
+                wanted += points
+            else:
+                nearest.append(_nearest(points, mapper, room))
+    if nearest and not wanted:
+        middle = ((room[0] + room[2]) / 2, (room[1] + room[3]) / 2)
+        return _view_of(nearest, mapper, middle + middle)  # the curve goes on around it
+    wanted += nearest
     if not wanted or (is_all_shown and (is_cut_off or not _is_too_small(wanted, mapper))):
         return None
     return _view_of(wanted, mapper, room)
@@ -145,7 +155,8 @@ def _view_of(points: Sequence[Point], mapper: Any, room: Box) -> View:
         dx = max(room[0] - x0, 0.0) + min(room[2] - x1, 0.0)
         dy = max(room[1] - y0, 0.0) + min(room[3] - y1, 0.0)
         return scale, float(mapper.offset.x) + dx, float(mapper.offset.y) + dy
-    scale = _fitting_scale(points, room)
+    is_small = _is_too_small(points, mapper)
+    scale = _fitting_scale(points, room) * (_SMALL_SHARE if is_small else 1.0)
     offset_x = (room[0] + room[2]) / 2 - float(mapper.origin.x) - (left + right) / 2 * scale
     offset_y = (room[1] + room[3]) / 2 - float(mapper.origin.y) + (bottom + top) / 2 * scale
     return scale, offset_x, offset_y
@@ -238,6 +249,15 @@ def _places_in_sight(samples: Samples, height: Height, y_range: Tuple[float, flo
 
 
 def _sampled(height: Height, left: float, right: float, count: int) -> Samples:
+    """Even samples; of a graph that has values on a small part only, such as a semicircle, over that part."""
+    samples = _evenly(height, left, right, count)
+    valued = [index for index, (_, y) in enumerate(samples) if y is not None]
+    if not valued or len(valued) > count / 4:
+        return samples
+    return _evenly(height, samples[max(valued[0] - 1, 0)][0], samples[min(valued[-1] + 1, count)][0], count)
+
+
+def _evenly(height: Height, left: float, right: float, count: int) -> Samples:
     places = [left + (right - left) * index / count for index in range(count + 1)]
     return [(x, height(x)) for x in places]
 

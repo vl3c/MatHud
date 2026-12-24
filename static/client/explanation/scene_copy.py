@@ -121,10 +121,10 @@ class SceneCopy:
             and id(drawable.segment1) in made_of
             and id(drawable.segment2) in made_of
         ]
-        # The angles of the figure go too, but only those that have no arm left to mark
+        # The angles of the figure go too, except between two sides that stay
         without_angles = hidden | (parts - self._needed_by_others(hidden | parts | {id(angle) for angle in angles}))
         for angle in angles:
-            if id(angle.segment1) in without_angles and id(angle.segment2) in without_angles:
+            if id(angle.segment1) in without_angles or id(angle.segment2) in without_angles:
                 hidden.add(id(angle))
         return hidden | (parts - self._needed_by_others(hidden | parts))
 
