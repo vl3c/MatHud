@@ -32,7 +32,7 @@ from __future__ import annotations
 
 import json
 import traceback
-from typing import TYPE_CHECKING, Any, Callable, Dict, Optional, cast
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Sequence, Tuple, cast
 
 from browser import document, ajax, window, console, aio
 from constants import (
@@ -139,6 +139,7 @@ class AIInterface:
         self._image_attachment = ImageAttachmentManager(
             on_system_message=self._print_system_message_in_chat,
         )
+        self._show_chat: Callable[[], None] = lambda: None  # brings the chat into sight; see connect_data_tab
         # Browser-side canvas capture for vision requests
         self._canvas_snapshotter = CanvasSnapshotter()
         # Bumped by each new user send and by Stop, so a late snapshot callback can tell it is stale
@@ -346,6 +347,15 @@ class AIInterface:
     def trigger_file_picker(self) -> None:
         """Programmatically trigger the file picker for image attachment."""
         self._image_attachment.trigger_file_picker()
+
+    def connect_data_tab(self, show_chat: Callable[[], None], add_files: Callable[[List[Any]], None]) -> None:
+        """Let messages bring the chat into sight, and hand chosen files that are not images to ``add_files``."""
+        self._show_chat = show_chat
+        self._image_attachment.on_other_files = add_files
+
+    def print_notice(self, message: str, actions: Sequence[Tuple[str, Callable[[], None]]] = ()) -> None:
+        """Print a notice as plain text, with buttons (delegates to ChatUIManager)."""
+        self._chat_ui.print_notice(message, actions)
 
     def _print_ai_message_in_chat(self, ai_message: str) -> None:
         """Print an AI message to the chat history (delegates to ChatUIManager)."""
@@ -764,6 +774,7 @@ class AIInterface:
 
         ``record`` keeps it in the transcript saved with workspaces (messages sent to the AI).
         """
+        self._show_chat()
         self._chat_ui.print_user_message(user_message, images, record=record)
 
     def _print_system_message_in_chat(self, message: str) -> None:

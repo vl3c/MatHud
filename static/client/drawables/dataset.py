@@ -57,20 +57,38 @@ def check_dataset_name(name: Any, names_in_use: Iterable[str] = ()) -> str:
         ValueError: It is not letters, digits and _ starting with a letter, or another dataset has it
     """
     text = str(name if name is not None else "").strip()
-    if not text or not text[0].isalpha() or not all(character.isalnum() or character == "_" for character in text):
+    if not _is_name(text):
         example = dataset_name_from(text)
         raise ValueError(
             f"'{text}' cannot name a dataset: use letters, digits and '_', starting with a letter, such as {example}"
         )
     if text.casefold() in [other.casefold() for other in names_in_use]:
-        raise ValueError(f"there is already a dataset '{text}'; choose another name, or change it with update_dataset")
+        raise ValueError(f"there is already a dataset '{text}'; choose another name")
     return text
 
 
 def dataset_name_from(text: str, default: str = "data") -> str:
     """A dataset name made from any text, such as the name of a file."""
-    words = "".join([character if character.isalnum() else " " for character in text]).split()
+    words = "".join([character if _fits_in_name(character) and character != "_" else " " for character in text]).split()
     name = "_".join(words)[:40].strip("_")
     if not name:
         return default
-    return name if name[0].isalpha() else f"{default}_{name}"
+    return name if _is_name(name) else f"{default}_{name}"
+
+
+def _is_name(text: str) -> bool:
+    return text[:1].isidentifier() and text[0] != "_" and all(_fits_in_name(character) for character in text)
+
+
+def _fits_in_name(character: str) -> bool:
+    """A letter, digit or "_"; Brython's isalnum is slow and writes to the console."""
+    return f"a{character}".isidentifier()
+
+
+def free_dataset_name(wanted: str, names_in_use: Iterable[str]) -> str:
+    """The name, or with a number after it when another dataset has it: heights_2."""
+    used = {name.casefold() for name in names_in_use}
+    name, number = wanted, 2
+    while name.casefold() in used:
+        name, number = f"{wanted}_{number}", number + 1
+    return name

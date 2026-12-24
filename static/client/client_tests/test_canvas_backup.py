@@ -28,12 +28,13 @@ class FakeStorage:
         self.items: Dict[str, str] = dict(items or {})
         self.writes: List[str] = []
         self.refuse_writes = False
+        self.refuse_writes_with = ""  # a text that makes a write too large
 
     def getItem(self, key: str) -> Optional[str]:
         return self.items.get(key)
 
     def setItem(self, key: str, value: str) -> None:
-        if self.refuse_writes:
+        if self.refuse_writes or (self.refuse_writes_with and self.refuse_writes_with in value):
             raise RuntimeError("QuotaExceededError")
         self.writes.append(key)
         self.items[key] = value
@@ -247,6 +248,22 @@ class TestCanvasBackup(unittest.TestCase):
             sorted(p["name"] for p in self._stored_backup()["state"]["Points"]),
             ["A", "B"],
         )
+
+    def test_backup_without_the_datasets_when_they_are_too_large(self) -> None:
+        storage, told = FakeStorage(), []
+        canvas = _new_canvas()
+        canvas.drawable_manager.point_manager.create_point(1, 2, name="A")
+        canvas.drawable_manager.dataset_manager.create_dataset("d", "a,b\n1,2")
+        storage.refuse_writes_with = '"Datasets"'
+        manager = CanvasBackupManager(canvas, WorkspaceManager(canvas), storage=storage, tell=told.append)
+        self.assertTrue(manager.backup_now())
+        canvas.drawable_manager.point_manager.create_point(3, 4, name="B")
+        self.assertTrue(manager.backup_now())
+        self.assertEqual(len(told), 1, "said once")
+        after_reload = _new_canvas()
+        self.assertTrue(_backup_for(after_reload, storage).restore())
+        self.assertEqual(_point_names(after_reload), ["A", "B"])
+        self.assertEqual(after_reload.drawable_manager.dataset_manager.datasets, [])
 
     def test_canvas_draw_schedules_a_backup(self) -> None:
         self.canvas.renderer = None

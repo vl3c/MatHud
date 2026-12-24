@@ -15,8 +15,9 @@ _SIGNS = frozenset(" \u00a0\t_-–()[]{}/\\.,;:'\"%°^*+=<>|!?#&@~`$€£¥")
 
 
 def loose(name: str) -> str:
-    """A name without case, spaces and signs; x² is not x."""
-    return "".join([character for character in name.casefold() if character not in _SIGNS])
+    """A name without case, spaces and signs; x² is not x, and the micro sign is the Greek letter."""
+    folded = name.casefold().replace("\u00b5", "\u03bc")  # Brython's casefold leaves the micro sign
+    return "".join([character for character in folded if character not in _SIGNS])
 
 
 def match_name(wanted: str, names: Sequence[str]) -> Optional[int]:

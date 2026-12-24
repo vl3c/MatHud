@@ -9,11 +9,23 @@ preserving the identical public behaviour.
 
 from __future__ import annotations
 
-from typing import Any, Callable, Optional
+from typing import Any, Callable, List, Optional
 
 from browser import document, html, window
 
 from constants import IMAGE_SIZE_WARNING_BYTES, MAX_ATTACHED_IMAGES
+
+
+def _is_image(file: Any) -> bool:
+    return str(getattr(file, "type", "")).startswith("image/")
+
+
+def _model_sees_images() -> bool:
+    """Whether the chosen model takes images; templates/index.html keeps the list of those that do."""
+    try:
+        return str(document["ai-model-selector"].value) in list(window.VISION_MODELS or [])
+    except Exception:
+        return True
 
 
 class ImageAttachmentManager:
@@ -22,11 +34,13 @@ class ImageAttachmentManager:
     Attributes:
         _images: Data URLs of currently attached images.
         _on_system_message: Optional callback to display system messages in chat.
+        on_other_files: Takes the chosen files that are not images (tables of data).
     """
 
     def __init__(self, on_system_message: Optional[Callable[[str], None]] = None) -> None:
         self._images: list[str] = []
         self._on_system_message = on_system_message
+        self.on_other_files: Optional[Callable[[List[Any]], None]] = None
 
     # ── Public API ──────────────────────────────────────────────
 
@@ -62,9 +76,9 @@ class ImageAttachmentManager:
             print(f"Error initializing image attachment: {e}")
 
     def trigger_file_picker(self) -> None:
-        """Programmatically trigger the file picker for image attachment.
+        """Programmatically trigger the file picker, for images and tables of data.
 
-        This is called by the /attach slash command.
+        This is called by the /attach and /image slash commands.
         """
         self._on_attach_button_click(None)
 
@@ -94,12 +108,25 @@ class ImageAttachmentManager:
             print(f"Error triggering file picker: {e}")
 
     def _on_files_selected(self, event: Any) -> None:
-        """Handle file input change - read selected files as data URLs."""
+        """Handle file input change: images are read as data URLs, other files handed on."""
         try:
             file_input = event.target
             files = file_input.files
 
             if not files or files.length == 0:
+                return
+
+            chosen = [files[i] for i in range(files.length)]
+            images = [file for file in chosen if _is_image(file)] if self.on_other_files else chosen
+            if self.on_other_files and len(images) < len(chosen):
+                self.on_other_files([file for file in chosen if not _is_image(file)])
+            if not images:
+                file_input.value = ""
+                return
+            if self.on_other_files and not _model_sees_images():
+                if self._on_system_message:
+                    self._on_system_message("The selected model cannot see images. Choose one that can to attach them.")
+                file_input.value = ""
                 return
 
             # Check if we've hit the limit
@@ -114,15 +141,13 @@ class ImageAttachmentManager:
                 file_input.value = ""
                 return
 
-            files_to_process = min(files.length, remaining)
-            if files.length > remaining:
+            if len(images) > remaining:
                 if self._on_system_message:
                     self._on_system_message(
-                        f"Only attaching {remaining} of {files.length} images (limit: {MAX_ATTACHED_IMAGES})."
+                        f"Only attaching {remaining} of {len(images)} images (limit: {MAX_ATTACHED_IMAGES})."
                     )
 
-            for i in range(files_to_process):
-                file = files[i]
+            for file in images[:remaining]:
                 self._read_and_attach_image(file)
 
             # Clear the input so the same file can be selected again

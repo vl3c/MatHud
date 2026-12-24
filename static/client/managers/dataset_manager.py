@@ -7,6 +7,7 @@ step, and answers with what the table holds now, so that the model need not read
 
 from __future__ import annotations
 
+import json
 import re
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, Tuple
 
@@ -50,6 +51,10 @@ class DatasetManager:
         datasets = self.datasets
         index = match_name(str(name or "").strip(), [dataset.name for dataset in datasets])
         return None if index is None else datasets[index]
+
+    def has_dataset(self, name: str) -> bool:
+        """Whether a dataset has exactly the name, regardless of case."""
+        return str(name or "").strip().casefold() in [dataset.name.casefold() for dataset in self.datasets]
 
     def require_dataset(self, name: str) -> Dataset:
         """
@@ -106,6 +111,16 @@ class DatasetManager:
         redraw_if_enabled(self.canvas)
         return True
 
+    def put_in_place_of(self, dataset: Dataset, other: Dataset) -> Dataset:
+        """The table of one dataset under the name of another, which it replaces (one undo step)."""
+        merged = other.edited(dataset.table, revision=self._last_revision + 1)
+        self._last_revision = merged.revision
+        self.canvas.archive()
+        self.drawables.remove(dataset)
+        self.drawables.replace(other, merged)
+        redraw_if_enabled(self.canvas)
+        return merged
+
     def _check_total_size(self, table: Table, replaced: Optional[Dataset] = None) -> None:
         kept = sum(len(dataset.table.to_text()) for dataset in self.datasets if dataset is not replaced)
         if kept + len(table.to_text()) > MAX_TOTAL_CHARACTERS:
@@ -125,6 +140,11 @@ class DatasetManager:
         text = str(table or "")
         if "\n" not in text:  # line breaks escaped twice
             text = text.replace("\\n", "\n")
+        if self.has_dataset(name):
+            raise ValueError(
+                f"there is already a dataset '{name}'; choose another name, or change it with update_dataset"
+            )
+        _check_is_no_json(text)
         read = read_table(text, headings_first=True)
         answer = {**_description(read.table), "read_as": reading_note(read)}
         return {"dataset": self.add(name, read.table).name, **answer}
@@ -236,6 +256,8 @@ class DatasetManager:
             "replaced": not is_new,
             "first_values": [edited.value(row, index) for row in range(min(5, table.row_count))],
         }
+        if computed.sliders:  # height, where the column is called height (cm)
+            answer["sliders_used"] = computed.sliders
         reasons = [(computed.without_value, "a column it uses has no value"), (computed.undefined, "it is undefined")]
         left_empty = [f"{count} where {reason}" for count, reason in reasons if count]
         if left_empty:
@@ -305,6 +327,17 @@ def columns_that_became_text(before: Table, after: Table) -> List[str]:
 # ----------------------------------------------------------------------
 # Reading the arguments of the tools
 # ----------------------------------------------------------------------
+def _check_is_no_json(text: str) -> None:
+    """Refuse a table written as JSON, whose brackets would end up in the cells."""
+    if text.strip()[:1] not in ("[", "{"):
+        return
+    try:
+        json.loads(text)
+    except Exception:  # Brython raises more than ValueError
+        return
+    raise ValueError("the table is JSON; write it as lines, the column names first, cells apart by commas or tabs")
+
+
 def _as_list(given: Any) -> List[Any]:
     """The items given; a single one may come without its list."""
     if given is None:

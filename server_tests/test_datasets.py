@@ -8,6 +8,7 @@ from typing import Any, Dict, List
 import pytest
 
 from chat.prompt_canvas_state import with_dataset_summaries
+from drawables.dataset import free_dataset_name
 from server.canvas_state_formatter import render_delta, render_min_json, render_text
 from server.functions_definitions import FUNCTIONS
 from server.tool_search.service import ToolSearchService
@@ -384,3 +385,39 @@ def test_times_stay_as_given_in_a_comma_table(canvas: Canvas) -> None:
     manager.create_dataset("temp", "Data;Ora;Temp\n31.12;8.30;-1,5\n01.01;14.15;2,5")
     manager.update_dataset("temp", add_rows=[["02.01", "9.30", 3.5]])
     assert _table(canvas, "temp").rows(2) == [["02.01", "9.30", "3,5"]]
+
+
+def test_refuses_a_table_written_as_json(canvas: Canvas) -> None:
+    for table in ('[["a", "b"], [1, 2]]', '[{"a": 1, "b": 2}]'):
+        with pytest.raises(ValueError, match="JSON"):
+            canvas.drawable_manager.dataset_manager.create_dataset("j", table)
+
+
+def test_a_dataset_takes_the_place_of_another(canvas: Canvas) -> None:
+    manager = canvas.drawable_manager.dataset_manager
+    old = manager.require_dataset("heights")
+    name = free_dataset_name("Heights", [dataset.name for dataset in manager.datasets])
+    assert name == "Heights_2"
+    manager.create_dataset(name, "a,b\n1,2")
+    merged = manager.put_in_place_of(manager.require_dataset(name), old)
+    assert [dataset.name for dataset in manager.datasets] == ["heights"]
+    assert merged.revision > old.revision and _table(canvas).headings == ["a", "b"]
+    canvas.undo()
+    assert [dataset.name for dataset in manager.datasets] == ["heights", "Heights_2"]
+
+
+def test_large_figures_are_short(canvas: Canvas) -> None:
+    canvas.drawable_manager.dataset_manager.create_dataset("stars", "name,mass\na,1.99e30\nb,6.39e23")
+    assert "6.39e+23..1.99e+30" in render_text(_shown(canvas))
+
+
+def test_a_computed_column_names_the_sliders_it_read(canvas: Canvas) -> None:
+    manager = canvas.drawable_manager
+    manager.dataset_manager.create_dataset("d", "height (cm),n\n170,1\n180,2")
+    previous = manager.parameter_manager.claim_namespace()
+    manager.parameter_manager.set_parameter("height", 3)
+    try:
+        assert manager.dataset_manager.compute_column("d", "k", "height * n")["sliders_used"] == {"height": 3.0}
+        assert "sliders_used" not in manager.dataset_manager.compute_column("d", "k", "2 * n")
+    finally:
+        manager.parameter_manager.release_namespace(previous)

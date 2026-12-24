@@ -24,6 +24,7 @@ _LINES_LOOKED_AT = 200
 _NOTHING = ' \t;,"'
 _MARKDOWN_RULE = re.compile(r"^(?=.*\|)\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$")
 _SEPARATOR_LINE = re.compile(r"^\"?sep=(.)\"?$", re.IGNORECASE)
+_DEFAULT_HEADING = re.compile(r"^(?:x|y|values|column_\d+)$")
 _SIGNS = "%$€£¥"
 _MAX_TITLE_LINES = 5
 _YEARS = (1800, 2100)
@@ -84,6 +85,19 @@ def read_table(text: str, comma_locale: bool = False, headings_first: bool = Fal
     return ReadTable(table_of(headings, rows, decimal), has_headings, guessed, title, unnamed)
 
 
+def read_block(text: str) -> Rows:
+    """The cells in text copied from a spreadsheet, or a single one: the lines, and the tabs in them, set them apart."""
+    lines = text.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    if len(lines) > 1 and not lines[-1]:
+        lines = lines[:-1]
+    return _cells(lines, "\t")
+
+
+def split_lines(text: str, comma_locale: bool = False) -> Rows:
+    """The cells of every line as they stand, before any is left out or filled up."""
+    return _split(text, comma_locale)[0]
+
+
 def with_first_row_as_headings(table: Table) -> Table:
     """The table with its first row turned into the names of the columns.
 
@@ -100,6 +114,11 @@ def with_headings_as_first_row(table: Table) -> Table:
     """The table with the names of its columns turned into its first row."""
     rows = [table.headings, *table.rows()]
     return table_of(default_headings(rows, table.decimal), rows, table.decimal)
+
+
+def are_default_headings(headings: Sequence[str]) -> bool:
+    """Whether nobody chose these names: x and y, values, column_3."""
+    return all(_DEFAULT_HEADING.match(heading) for heading in headings)
 
 
 def default_headings(rows: Sequence[Sequence[str]], decimal: str) -> List[str]:
@@ -264,7 +283,9 @@ def _trimmed(rows: Rows) -> Rows:
     rows = rows[: filled[-1] + 1]
     if max(len(row) for row in rows) > 1:
         rows = [row for row in rows if any(row)]  # a blank line; in a single column it is an empty cell
-    width = max(max((i + 1 for i, cell in enumerate(row) if cell), default=0) for row in rows)
+    width = max(len(row) for row in rows)
+    if not any(len(row) == width and row[-1] for row in rows):
+        width = max(max((i + 1 for i, cell in enumerate(row) if cell), default=0) for row in rows)
     return [(row + [""] * (width - len(row)))[:width] for row in rows]
 
 

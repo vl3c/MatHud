@@ -196,6 +196,21 @@ class Table:
             columns.append(Column(column.heading, [*column.cells, *added]))
         return Table(columns, self.decimal)
 
+    def with_block(self, row: int, column: int, block: Sequence[Sequence[str]]) -> "Table":
+        """The table with a block of cells written over it from a place on, as a spreadsheet pastes them.
+
+        Rows and columns are added where the block reaches over the end.
+        """
+        width = max([len(self.columns), *(column + len(cells) for cells in block)])
+        height = max(self.row_count, row + len(block))
+        check_size(height, width)
+        headings = unique_headings([*self.headings, *([""] * (width - len(self.columns)))])
+        rows = [cells + [""] * (width - len(cells)) for cells in self.rows()]
+        rows += [[""] * width for _ in range(height - self.row_count)]
+        for index, cells in enumerate(block, start=row):
+            rows[index][column : column + len(cells)] = [clean_cell(cell) for cell in cells]
+        return table_of(headings, rows, self.decimal)
+
     def without_rows(self, rows: Iterable[int]) -> "Table":
         dropped = set(rows)
         kept = [row for row in range(self.row_count) if row not in dropped]

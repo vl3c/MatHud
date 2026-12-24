@@ -10,8 +10,14 @@ from server_tests import client_renderer  # noqa: F401  (installs the browser st
 from utils.data.cell_numbers import COMMA, POINT, number_text, read_number
 from utils.data.column_expression import compute_column
 from utils.data.row_filter import rows_where
+from utils.data.pasted_table import table_in_pasted_text
 from utils.data.table import MAX_COLUMNS, MAX_ROWS, Table, table_of, unique_headings
-from utils.data.table_text import read_table, with_first_row_as_headings, with_headings_as_first_row
+from utils.data.table_text import (
+    read_block,
+    read_table,
+    with_first_row_as_headings,
+    with_headings_as_first_row,
+)
 
 PEOPLE = read_table(
     "name;sex;age;Height (cm);weight;city;date\n"
@@ -500,3 +506,78 @@ def test_a_square_in_a_name_is_not_ignored() -> None:
         compute_column(table, "L/T^2")
     assert _computed(table, "L/T²") == [0.25, 0.25]
     assert _computed(table_of(["Qty*"], [["3"]]), "Qty*2") == [6]
+
+
+def test_reads_a_block_copied_from_a_spreadsheet() -> None:
+    assert read_block("a\tb\r\n1,5\t\r\n") == [["a", "b"], ["1,5", ""]]
+    assert read_block("one, two") == [["one, two"]]
+    assert read_block("12\n") == [["12"]]
+    assert read_block('"two\nlines"\t3') == [["two lines", "3"]]
+
+
+def test_writes_a_block_over_a_table() -> None:
+    table = table_of(["x", "y"], [["1", "2"], ["3", "4"]])
+    inside = table.with_block(0, 1, [["a"], ["b"]])
+    assert inside.rows() == [["1", "a"], ["3", "b"]]
+    over = table.with_block(1, 1, [["a", "b"], ["c"]])
+    assert over.headings == ["x", "y", "column_3"]
+    assert over.rows() == [["1", "2", ""], ["3", "a", "b"], ["", "c", ""]]
+    assert table_of(["x"], []).with_block(0, 0, [["1"]]).rows() == [["1"]]
+    with pytest.raises(ValueError, match="columns"):
+        table.with_block(0, 0, [["1"] * (MAX_COLUMNS + 1)])
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "1\n2\n3",
+        "height\n170\n180\n175",
+        "a,b\nx,1\ny,2\nz,3",
+        "name\tsex\theight (cm)\nAnn\tF\t170\nBob\tM\t180\nCid\tM\t\nDee\tF\t160",
+        "name\theight\nAnn\t170\nBob\t180\nCid\t175",
+        "Results 2024\t\nx\ty\n1\t2\n2\t4\n3\t9",
+        "1;2,5\n2;3,5\n3;4,5\n",
+        "| x | y |\n|---|---|\n| 1 | 2 |\n| 2 | 4 |\n| 3 | 9 |",
+        "Ann, 23\nBob, 25\nCid, 30",
+        "year,value\n2020,5\n2021,6\n2022,7",
+        "1\t2.5\n2\t3.5\n3\t5.5",
+        "Results\nName\tScore\nAnn\t5\nBob\t6\nCid\t7",
+    ],
+)
+def test_takes_a_pasted_table(text: str) -> None:
+    assert table_in_pasted_text(text) is not None
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "a,b\n1,2",
+        "a, b\nc, d\ne, f",
+        "The table shows time and distance.\nt (s)\td (m)\n0\t0\n1\t4.9\n2\t19.6\n3\t44.1\nFind the acceleration.",
+        "t,d\n0,0\n1,4.9\n2,19.6\n3,44.1\nFind the acceleration, and predict d at t = 5.",
+        "Use this:\n\n| x | y |\n|---|---|\n| 1 | 2 |\n| 2 | 4 |\n| 3 | 9 |",
+        "| x | y |\n|---|---|\n| 1 | 2 |\n| 2 | 4 |\n| 3 | 9 |\n\nPlot it.",
+        "1.\tSolve x+2=3\n2.\tFind y\n3.\tSketch f",
+        "1\tdef f(x):\n2\t    return x\n3\tprint(f(2))",
+        "[1, 2, 3]\n[4, 5, 6]\n[7, 8, 9]",
+        "(1, 2, 3)\n(4, 5, 6)\n(7, 8, 9)",
+        "A = 1, 2\nB = 3, 4\nC = 5, 6",
+        "rect(10, 20, 30, 40)\nrect(1, 2, 3, 4)\nrect(5, 6, 7, 8)",
+        "What is 2+2?\n3\n4\n5\n6",
+        "1, solve for x\n2, solve for y\n3, solve for z",
+        "Solve\n1. x+2=3\n2. y=4\n3. z=5",
+        "Add these\n3\n4\n5",
+        "x^2, 4\nx^3, 8\nx^4, 16",
+        "1,\n2,\n3,\n4,",
+    ],
+)
+def test_leaves_pasted_text_alone(text: str) -> None:
+    assert table_in_pasted_text(text) is None
+
+
+def test_conditions_name_what_they_cannot_do() -> None:
+    table = read_table("where,weight,height\na,60,170\nb,80,180").table
+    assert rows_where(table, "where = b") == [1]
+    assert rows_where(table, "where weight = 60") == [0]
+    with pytest.raises(ValueError, match="a column is compared with a value only"):
+        rows_where(table, "height > weight")

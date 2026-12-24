@@ -16,6 +16,9 @@ of the app on the same host and port shares it. When another tab writes it, this
 tab stops writing until its own canvas changes (an undo step), so panning an old
 tab does not replace the newer work of another.
 
+The browser stores a few million characters. When it refuses a backup with datasets, the canvas
+is backed up without them, and the person is told once.
+
 A backup that cannot be fully restored (unreadable, a restore that raised, or a
 bucket that came back with fewer items) is copied to ``UNRESTORED_STORAGE_KEY``
 before the canvas is backed up again, so a failed restore never overwrites the
@@ -44,6 +47,12 @@ BACKUP_VERSION = 1
 # Shortest time between two backups while the canvas keeps changing.
 BACKUP_DELAY_MS = 1000
 
+_DATASETS = "Datasets"
+_WITHOUT_DATASETS = (
+    "The datasets are too large for the browser to keep over a reload of the page. "
+    "Save the workspace to keep them; the drawing is kept either way."
+)
+
 TimeoutScheduler = Callable[[Callable[[], None], int], Any]
 
 
@@ -68,11 +77,14 @@ class CanvasBackupManager:
         workspace_manager: "WorkspaceManager",
         storage: Optional[Any] = None,
         set_timeout: Optional[TimeoutScheduler] = None,
+        tell: Optional[Callable[[str], None]] = None,
     ) -> None:
         self.canvas = canvas
         self.workspace_manager = workspace_manager
         self._storage: Optional[Any] = storage if storage is not None else _browser_local_storage()
         self._set_timeout: TimeoutScheduler = set_timeout or _window_set_timeout
+        self._tell: Callable[[str], None] = tell or print
+        self._told_without_datasets = False
         self._pending = False
         self._last_written: Optional[str] = None
         self._write_failed = False
@@ -142,13 +154,29 @@ class CanvasBackupManager:
         try:
             text = self._serialize_backup()
             if text != self._last_written:
-                self._storage.setItem(BACKUP_STORAGE_KEY, text)
+                self._write(text)
                 self._last_written = text
             self._write_failed = False
             return True
         except Exception as exc:
             self._on_write_failure(exc)
             return False
+
+    def _write(self, text: str) -> None:
+        """Store the backup, without the datasets when the browser refuses it with them."""
+        if self._storage is None:
+            return
+        try:
+            self._storage.setItem(BACKUP_STORAGE_KEY, text)
+            self._told_without_datasets = False
+        except Exception:
+            backup = loads_json(text)
+            if not backup["state"].pop(_DATASETS, None):
+                raise
+            self._storage.setItem(BACKUP_STORAGE_KEY, json.dumps(backup))
+            if not self._told_without_datasets:
+                self._told_without_datasets = True
+                self._tell(_WITHOUT_DATASETS)
 
     def _parameters_animating(self) -> bool:
         manager = getattr(getattr(self.canvas, "drawable_manager", None), "parameter_manager", None)

@@ -201,6 +201,8 @@ Ann's height is 171, correct it, and add Dee, F, 160, 50.
 Rename the column weight to weight_kg and delete row 2.
 Delete the rows where height is over 250.
 Delete the dataset heights. (Clearing the canvas keeps datasets.)
+(Or attach a CSV file with the paperclip, or copy cells from a spreadsheet and paste them into the message box.
+The Data tab beside Chat shows the tables and lets you correct them.)
 
 # Descriptive Statistics
 Compute descriptive statistics for the dataset [10, 20, 30, 40, 50].
@@ -379,6 +381,7 @@ canvas only; type /load <name> to bring back the saved chat as well.)
 /status                  Show canvas info (object count, bounds)
 /vision                  Toggle vision mode (vision models only)
 /image                   Attach an image (vision models only)
+/attach                  Attach a table (CSV, TSV or text file; any model) or an image
 /model                   Show current AI model
 /model gpt-6-luna        Switch to a specific model
 /test                    Run client test suite
