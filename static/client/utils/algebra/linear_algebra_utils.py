@@ -227,9 +227,11 @@ class LinearAlgebraUtils:
 
         if not isinstance(name, str) or not name.strip():
             raise ValueError("Object name must be a non-empty string")
-
         # Names match the normalised expression: an object named ϕ is looked up as φ
-        return ExpressionValidator.normalize_unicode_name(name.strip()), value
+        normalized_name = ExpressionValidator.normalize_unicode_name(name.strip())
+        if not LinearAlgebraUtils._IDENTIFIER_PATTERN.fullmatch(normalized_name) or normalized_name.startswith("__"):
+            raise ValueError(f"Object name {name!r} must be a letter followed by letters, digits or underscores")
+        return normalized_name, value
 
     @staticmethod
     def _create_math_value(value: Any) -> Any:
