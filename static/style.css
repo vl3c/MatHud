@@ -500,7 +500,12 @@ input, select, textarea, button {
     cursor: pointer;
 }
 
-.data-button:hover {
+.data-button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.data-button:not(:disabled):hover {
     border-color: var(--primary-color);
     color: var(--primary-color);
 }
@@ -639,33 +644,6 @@ input, select, textarea, button {
 
 .data-new-row .data-number {
     text-align: center;
-}
-
-.data-delete {
-    position: absolute;
-    top: 3px;
-    right: 3px;
-    display: none;
-    width: 20px;
-    height: 20px;
-    padding: 0;
-    font-size: 14px;
-    line-height: 18px;
-    color: var(--danger-color);
-    background: var(--surface-color);
-    border: 1px solid var(--border-color);
-    border-radius: 4px;
-    cursor: pointer;
-}
-
-.data-number .data-delete {
-    right: auto;
-    left: 3px;
-}
-
-.data-heading:hover .data-delete,
-.data-row:not(.data-new-row) .data-number:hover .data-delete {
-    display: block;
 }
 
 .data-add-column {
@@ -896,10 +874,6 @@ input, select, textarea, button {
 }
 
 @media (hover: none) {
-    .data-heading .data-delete {
-        display: block;
-    }
-
     .chat-message .chat-message-menu-button {
         opacity: 1;
         pointer-events: auto;
@@ -2036,6 +2010,21 @@ button#run-tests-button.stop-mode:hover {
         flex-shrink: 1;
     }
 
+    /* Little room for the data panel: one line of buttons, "Enlarge" first */
+    .data-panel:not(.large) .data-tools {
+        order: -1;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+    }
+
+    .data-tools .data-button {
+        flex-shrink: 0;
+    }
+
+    .data-tools .data-enlarge {
+        order: -1;
+    }
+
     /* Tablet: horizontal separator (draggable vertically) */
     .resize-separator {
         width: 100%;
@@ -2080,21 +2069,6 @@ button#run-tests-button.stop-mode:hover {
         padding: 12px; /* Reduced padding */
     }
     
-    /* Little room for the data panel: one line of buttons, "Enlarge" first */
-    .data-panel:not(.large) .data-tools {
-        order: -1;
-        flex-wrap: nowrap;
-        overflow-x: auto;
-    }
-
-    .data-tools .data-button {
-        flex-shrink: 0;
-    }
-
-    .data-tools .data-enlarge {
-        order: -1;
-    }
-
     /* Chat input mobile layout - keep horizontal layout */
     .chat-input-container {
         padding: 8px 12px; /* Reduced padding */

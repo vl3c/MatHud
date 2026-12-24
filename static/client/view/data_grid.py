@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, Protocol, Tuple
 
-from browser import html, window
+from browser import document, html, window
 
 from utils.data.table import Column, Table
 from utils.data.table_text import read_block
@@ -49,9 +49,8 @@ class GridEdits(Protocol):
 
     def add_column(self) -> bool: ...
 
-    def delete_row(self, row: int) -> bool: ...
-
-    def delete_column(self, column: int) -> bool: ...
+    def show_place(self, place: Optional[Place]) -> None:
+        """The field was opened at a place (row -1 is the headings), or closed (None)."""
 
 
 class _Row:
@@ -133,7 +132,6 @@ class DataGrid:
             cell.attrs["data-column"] = str(column)
             cell.attrs["style"] = _column_style(column)
             cell <= heading
-            cell <= _delete_button("Delete this column")
             head <= cell
             self._headings.append(heading)
         head <= html.BUTTON("+", type="button", Class="data-add-column", title="Add a column")
@@ -183,7 +181,6 @@ class DataGrid:
         number_text = html.SPAN()
         number = html.DIV(Class="data-number", role="rowheader")
         number <= number_text
-        number <= _delete_button("Delete this row")
         element <= number
         cells = []
         for column in range(columns):
@@ -218,20 +215,12 @@ class DataGrid:
         target = event.target
         if target.classList.contains("data-editor"):
             return
-        is_button = str(target.tagName) == "BUTTON"
-        if is_button and not self.keep_typed():
-            return
         if target.classList.contains("data-add-column"):
-            if self._edits.add_column() and self._table is not None:
+            if self.keep_typed() and self._edits.add_column() and self._table is not None:
                 self.edit((_HEADING_ROW, len(self._table.columns) - 1))
             return
         row, column = _attribute(target, "data-row"), _attribute(target, "data-column")
-        if target.classList.contains("data-delete"):
-            if column is not None:
-                self._edits.delete_column(column)
-            elif row is not None:
-                self._edits.delete_row(row)
-        elif column is not None:
+        if column is not None:
             self.edit((_HEADING_ROW if row is None else row, column))
 
     def _on_key(self, event: Any) -> None:
@@ -277,12 +266,14 @@ class DataGrid:
         (self._sheet.children[0] if row == _HEADING_ROW else self._sheet) <= editor
         editor.focus({"preventScroll": True})
         editor.select()
+        self._edits.show_place(place)
 
     def close_editor(self) -> None:
         """Close the field without keeping what was typed."""
         editor, self._editor, self._editing = self._editor, None, None
         if editor is not None:
             editor.remove()  # its blur event finds nothing being edited
+            self._edits.show_place(None)
 
     def discard_typed(self) -> bool:
         """Close the field; True when something was typed into it, which is lost."""
@@ -348,6 +339,8 @@ class DataGrid:
         return row + step, 0 if step > 0 else width - 1
 
     def _on_editor_blur(self, _event: Any) -> None:
+        if self._editor is not None and self._editor.isSameNode(document.activeElement):
+            return  # another window is in front; the field has the focus again when this one is
         if not self.keep_typed():
             self.close_editor()
 
@@ -397,12 +390,6 @@ def _is_part_of_row(element: Any) -> bool:
 
 def _column_style(column: int) -> str:
     return f"width: var(--width-{column}); text-align: var(--align-{column})"
-
-
-def _delete_button(title: str) -> Any:
-    button = html.BUTTON("×", type="button", Class="data-delete", title=title, tabindex="-1")
-    button.attrs["aria-label"] = title
-    return button
 
 
 def _attribute(element: Any, name: str) -> Optional[int]:

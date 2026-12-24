@@ -541,6 +541,7 @@ def test_writes_a_block_over_a_table() -> None:
         "Ann, 23\nBob, 25\nCid, 30",
         "year,value\n2020,5\n2021,6\n2022,7",
         "1\t2.5\n2\t3.5\n3\t5.5",
+        "Results\nName\tScore\nAnn\t5\nBob\t6\nCid\t7",
     ],
 )
 def test_takes_a_pasted_table(text: str) -> None:
@@ -565,6 +566,9 @@ def test_takes_a_pasted_table(text: str) -> None:
         "What is 2+2?\n3\n4\n5\n6",
         "1, solve for x\n2, solve for y\n3, solve for z",
         "Solve\n1. x+2=3\n2. y=4\n3. z=5",
+        "Add these\n3\n4\n5",
+        "x^2, 4\nx^3, 8\nx^4, 16",
+        "1,\n2,\n3,\n4,",
     ],
 )
 def test_leaves_pasted_text_alone(text: str) -> None:

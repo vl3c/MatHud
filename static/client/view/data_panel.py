@@ -25,7 +25,7 @@ from utils.data.table_text import (
     with_first_row_as_headings,
     with_headings_as_first_row,
 )
-from view.data_grid import DataGrid, keep_focus
+from view.data_grid import DataGrid, Place, keep_focus
 
 if TYPE_CHECKING:
     from managers.dataset_manager import DatasetManager
@@ -63,6 +63,7 @@ class DataPanel:
         self._on_count = on_count or (lambda _count: None)
         self._datasets: List[Dataset] = []
         self.dataset: Optional[Dataset] = None
+        self._had_table = False
         self._build()
         self.grid = DataGrid(self._grid_element, self)
 
@@ -87,13 +88,23 @@ class DataPanel:
         self._enlarge = self._button(
             "Enlarge", "Show the table over the whole app (Esc to leave)", self.toggle_large, "data-enlarge"
         )
+        self._place: Optional[Place] = None
+        self._delete_row = self._button("Delete row", "Delete the row of the open cell", self.delete_row, "", False)
+        self._delete_column = self._button(
+            "Delete column", "Delete the column of the open cell or name", self.delete_column, "", False
+        )
         self._tools = html.DIV(Class="data-tools")
-        self._tools <= self._button("Rename", "Rename this dataset", self.start_renaming)
-        self._tools <= self._first_row
-        self._tools <= comma
-        self._tools <= self._button("Delete", "Delete this dataset", self.delete)
-        self._tools <= self._undo
-        self._tools <= self._enlarge
+        self._table_tools = [
+            self._button("Rename", "Rename this dataset", self.start_renaming),
+            self._button("Delete table", "Delete this dataset", self.delete),
+            self._first_row,
+            comma,
+            self._delete_row,
+            self._delete_column,
+        ]
+        for tool in (*self._table_tools, self._undo, self._enlarge):
+            self._tools <= tool
+        self.show_place(None)
         self._note = html.DIV(Class="data-note", role="status")
         self._empty = html.DIV(Class="data-empty")
         for line in _EMPTY_LINES:
@@ -175,7 +186,7 @@ class DataPanel:
         self.dataset = dataset
         self._name_field.style.display = "none"
         self._show_names()
-        self._tools.style.display = "flex" if dataset is not None else "none"
+        self._show_tools()
         self._empty.style.display = "none" if dataset is not None else "block"
         self._grid_element.style.display = "block" if dataset is not None else "none"
         if is_other:
@@ -184,6 +195,15 @@ class DataPanel:
         if dataset is not None:
             self._comma.checked = dataset.table.decimal == COMMA
             self._show_first_row_button(dataset.table)
+
+    def _show_tools(self) -> None:
+        """Without a dataset only Undo stays, to bring a deleted one back, and the way out of the large view."""
+        has_table = self.dataset is not None
+        self._had_table = self._had_table or has_table
+        for tool in self._table_tools:
+            tool.style.display = "" if has_table else "none"
+        self._undo.style.display = "" if self._had_table else "none"
+        self._enlarge.style.display = "" if has_table or self.is_large else "none"
 
     def _show_names(self) -> None:
         """A button for each dataset; built again only when the names or the choice changed."""
@@ -235,6 +255,8 @@ class DataPanel:
         except ValueError as exc:
             self.note(sentence(exc))
             return False
+        if "\t" not in text and all(column.numbers(read.table.decimal) is None for column in read.table.columns):
+            return self._change(lambda table: table.with_block(row, column, read_block(text)))  # Smith, John
         is_done = self._change(lambda _table: read.table)
         if is_done:
             self.note(f"As it was read: {reading_note(read)}.")
@@ -249,11 +271,25 @@ class DataPanel:
 
         return self._change(edit)
 
-    def delete_row(self, row: int) -> bool:
-        return self._change(lambda table: table.without_rows([row]))
+    def show_place(self, place: Optional[Place]) -> None:
+        """Offer to delete the row and the column of the open field."""
+        self._place = place
+        table = self.dataset.table if self.dataset is not None else None
+        self._delete_row.disabled = place is None or table is None or not 0 <= place[0] < table.row_count
+        self._delete_column.disabled = place is None
 
-    def delete_column(self, column: int) -> bool:
-        return self._change(lambda table: table.without_columns([column]))
+    def delete_row(self) -> None:
+        if self._place is not None:
+            row = self._place[0]
+            if self._change(lambda table: table.without_rows([row])):
+                self.note(f"Deleted row {row + 1}. Undo brings it back.")
+
+    def delete_column(self) -> None:
+        if self._place is not None and self.dataset is not None:
+            column = self._place[1]
+            heading = self.dataset.table.headings[column]
+            if self._change(lambda table: table.without_columns([column])):
+                self.note(f"Deleted column {heading}. Undo brings it back.")
 
     def swap_first_row(self) -> None:
         """The first row becomes the names of the columns, or the names the first row."""
@@ -325,7 +361,14 @@ class DataPanel:
         elif before is self._datasets:
             self.note("The last change was not in the tables but on the canvas; it is undone.")
         else:
-            self.note("")
+            self._show_undone(before)
+
+    def _show_undone(self, before: List[Dataset]) -> None:
+        """Bring the dataset into sight whose change was undone."""
+        changed = [dataset for dataset in self._datasets if not any(dataset is other for other in before)]
+        if changed and not any(dataset is self.dataset for dataset in changed):
+            self.choose(changed[0].name)
+            self.note(f"Undone in {changed[0].name}.")
 
     def start_renaming(self) -> None:
         if self.dataset is None or self._refuses():
@@ -379,6 +422,7 @@ class DataPanel:
     def toggle_large(self) -> None:
         self.element.classList.toggle("large")
         self._enlarge.text = "Back" if self.is_large else "Enlarge"
+        self._show_tools()
 
     def _on_key(self, event: Any) -> None:
         if event.key == "Escape" and self.is_large:

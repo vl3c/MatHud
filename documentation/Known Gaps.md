@@ -169,7 +169,7 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - When one column writes 1,5 and another 1.5, one decimal mark is chosen for the whole table (the answer names a cell of the other column).
 - Amounts in accounting style (`($200.00)`, `$ -`), tables drawn with bars but without the rule line under the names, and a title line with two filled cells are not read.
 - `.xlsx` files are not read (save as CSV, or copy the cells). A table pasted into the message box becomes a dataset only when it is clearly one: three rows, a column of at least three numbers, lines of equal length and no sentence around it; otherwise paste it in the Data tab. Files and tables cannot be added while the AI answers.
-- The Data tab has no sorting, no column resizing and no keyboard selection of several cells; on a phone the table has little room until "Enlarge" is used. A table of 100,000 cells takes a few seconds to read.
+- The Data tab has no sorting, no column resizing and no keyboard selection of several cells; with the chat below the canvas (windows up to 1024 px wide) the table has little room until "Enlarge" is used. A table of 100,000 cells takes a few seconds to read.
 - When the canvas text is cut to its token budget, left-out datasets are counted but not named.
 - Tool search puts `evaluate_expression` before `read_dataset` for short requests such as "print the table".
 

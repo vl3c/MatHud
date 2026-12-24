@@ -298,7 +298,7 @@ The symbol table lives in `static/client/chat/math_symbols.py`.
 
 1. Attach a `.csv`, `.tsv` or `.txt` file with the paperclip (or `/attach`), or copy cells from a spreadsheet and paste them into the message box. The table becomes a dataset named after the file (a pasted one is called `data`); the chat says how it was read. Text that is not clearly a table is pasted as text. Save `.xlsx` files as CSV first.
 2. Refer to it by its name: "add a column bmi = weight/(height/100)^2 to heights".
-3. The **Data** tab beside **Chat** shows the tables. Click a cell or a heading to change it (Enter goes down, Tab right, Esc cancels), type into the last row to add one, and use "Enlarge" for the whole window. Every edit can be undone.
+3. The **Data** tab beside **Chat** shows the tables. Click a cell or a heading to change it (Enter goes down, Tab right, Esc cancels), type into the last row to add one, delete the row or column of the open cell with the buttons above the table, and use "Enlarge" for the whole window. Every edit can be undone.
 
 ### 6.6 Vision Mode
 

@@ -192,6 +192,8 @@ class DataIntake:
         self.manager.delete_dataset(dataset.name)
         value, line = str(self._chat_input.value), " ".join(text.split("\n")).strip()
         start, name = self._name_at or (0, "")
+        if value.split().count(dataset.name) == 1 and self._name_at is not None:
+            name, start = dataset.name, value.index(dataset.name)
         if name == dataset.name and value[start : start + len(name)] == name:
             self._chat_input.value = f"{value[:start]}{line}{value[start + len(name) :]}"
         else:

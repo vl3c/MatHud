@@ -19,7 +19,8 @@ from utils.data.table import Column, Table
 from utils.data.table_text import ReadTable, read_table, split_lines
 
 _FEWEST_ROWS = 3
-_WORDS_OF_A_NAME = 3
+_WORDS_OF_A_TITLE = 3
+_WORDS_OF_A_NAME = 1  # over a single column, where "Add these" is an instruction
 _COUNT = re.compile(r"^\(?(\d+)[.):]?$")
 _BRACKETS = (("(", ")"), ("[", "]"), ("{", "}"))
 
@@ -42,9 +43,15 @@ def table_in_pasted_text(text: str, comma_locale: bool = False) -> Optional[Read
 
 
 def _has_equal_lines(text: str, comma_locale: bool) -> bool:
-    """Whether every line has as many cells as the others; spreadsheets fill up short lines with empty cells."""
-    lengths = {len(cells) for cells in split_lines(text, comma_locale) if any(cells)}
-    return len(lengths) == 1
+    """Whether every line has as many cells as the others; spreadsheets fill up short lines with empty cells.
+
+    A short title may stand above them. Lines that all end in a comma are a list in a program.
+    """
+    lines = [cells for cells in split_lines(text, comma_locale) if any(cells)]
+    if len(lines) > 1 and len(lines[0]) == 1 and len(lines[1]) > 1 and _is_name(lines[0][0], _WORDS_OF_A_TITLE):
+        lines = lines[1:]
+    ends_with_commas = "\t" not in text and all(len(cells) > 1 and not cells[-1] for cells in lines)
+    return len({len(cells) for cells in lines}) == 1 and not ends_with_commas
 
 
 def _count_of_numbers(column: Column, decimal: str) -> int:
@@ -63,9 +70,9 @@ def _is_numbered_list(read: ReadTable, numeric: Sequence[Column]) -> bool:
 
 
 def _is_code(table: Table) -> bool:
-    """[1, 2, 3], rect(10, 20) or A = 1, 2: most lines hold a bracket cut apart, or an assignment."""
-    cut = sum(1 for row in table.rows() if any(_is_cut_apart(cell) for cell in row) or "=" in row[0])
-    return cut * 2 > table.row_count
+    """[1, 2, 3], rect(10, 20) or A = 1, 2: most lines hold a bracket cut apart, an assignment or a power."""
+    cut = sum(1 for row in table.rows() if any(_is_cut_apart(cell) for cell in row) or "=" in row[0] or "^" in row[0])
+    return bool(cut * 2 > table.row_count)
 
 
 def _is_cut_apart(cell: str) -> bool:
@@ -74,8 +81,12 @@ def _is_cut_apart(cell: str) -> bool:
 
 def _starts_with_prose(table: Table) -> bool:
     """What is 2+2? above a list of numbers."""
-    heading: str = table.headings[0]
-    return len(table.columns) == 1 and (heading[-1:] in "?:.!" or len(heading.split()) > _WORDS_OF_A_NAME)
+    return len(table.columns) == 1 and not _is_name(table.headings[0].split("(")[0], _WORDS_OF_A_NAME)
+
+
+def _is_name(text: str, most_words: int) -> bool:
+    """Whether a line is a name or title rather than a sentence."""
+    return text.strip()[-1:] not in tuple("?:.!,;") and len(text.split()) <= most_words
 
 
 def _ends_with_prose(table: Table) -> bool:

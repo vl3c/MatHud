@@ -140,7 +140,9 @@ class TestDataPanel(_DataTest):
         self._open()
         self.panel.grid.edit((0, 0))
         self.element.select_one(".data-editor").value = "Anna"
-        self.panel.grid._on_editor_blur(_Event())
+        self.panel.grid._on_editor_blur(_Event())  # another window came to the front
+        self.assertTrue(self.panel.grid.is_editing)
+        self.element.select_one(".data-editor").blur()
         self.assertEqual(self._rows()[0][0], "Anna")
         self.assertIsNone(self.element.select_one(".data-editor"))
 
@@ -166,8 +168,13 @@ class TestDataPanel(_DataTest):
         self.panel.grid.close_editor()
         self.assertTrue(self.panel.add_column())
         self.assertEqual(self._shown(".data-heading-text"), ["name", "sex", "height (cm)", "column_4"])
-        self.panel.delete_column(3)
-        self.panel.delete_row(0)
+        self.panel.grid.edit((-1, 3))
+        self.assertTrue(self.panel._delete_row.disabled)
+        self.panel.delete_column()
+        self.assertIn("Deleted column column_4", self._note())
+        self.panel.grid.edit((0, 1))
+        self.panel.delete_row()
+        self.assertTrue(self.panel._delete_row.disabled, "no field is open")
         self.assertEqual(self._rows(), [["Bob", "M", "180"], ["Cid", "M", "175.5"]])
 
     def test_pastes_a_block_of_cells(self) -> None:
@@ -247,6 +254,12 @@ class TestDataPanel(_DataTest):
         self.assertEqual(self.panel.dataset.name, "crowd")
         self.panel.delete()
         self.assertEqual(self._shown(".data-name"), ["data"])
+        self.panel.toggle_large()
+        self.panel.delete()
+        self.assertEqual(self._shown(".data-name"), [])
+        self.assertEqual([self.panel._undo.style.display, self.panel._enlarge.style.display], ["", ""])
+        self.panel.undo()
+        self.assertEqual(self._shown(".data-name"), ["data"])
 
     def test_nothing_changes_while_the_ai_answers(self) -> None:
         self._open()
@@ -254,7 +267,7 @@ class TestDataPanel(_DataTest):
         self.is_locked = True
         self._type_on("Zed", "Enter")
         self.assertEqual(self._note(), LOCKED)
-        self.panel.grid._on_editor_blur(_Event())
+        self.panel.grid.close_editor()
         self.panel.grid.edit((0, 0))
         self.assertFalse(self.panel.grid.is_editing)
         for change in (self.panel.undo, self.panel.delete, self.panel.add_empty, self.panel.swap_first_row):
@@ -262,6 +275,17 @@ class TestDataPanel(_DataTest):
         self.panel.set_decimal_comma(True)
         self.assertEqual(self._rows()[0], ["Ann", "F", "170"])
         self.assertEqual(len(self.manager.datasets), 1)
+
+    def test_undo_shows_the_table_it_changed(self) -> None:
+        self._open()
+        self._add("other", "a,b\n1,2")
+        self.panel.refresh()
+        self._type((0, 0), "5")
+        self.panel.grid.close_editor()
+        self.panel.choose("people")
+        self.panel.undo()
+        self.assertEqual(self.panel.dataset.name, "other")
+        self.assertIn("other", self._note())
 
     def test_undo_says_when_it_undid_a_change_of_the_drawing(self) -> None:
         self._open()
