@@ -149,6 +149,13 @@ class DrawablesContainer:
             return True
         return False
 
+    def replace(self, drawable: "Drawable", replacement: "Drawable") -> None:
+        """Put another object of the same class in a drawable's place in the list."""
+        listed = self._drawables.get(drawable.get_class_name(), [])
+        listed[listed.index(drawable)] = replacement
+        self._remove_from_renderables(drawable)
+        self._sync_renderable_entry(replacement)
+
     def get_by_class_name(self, class_name: str) -> List["Drawable"]:
         """
         Get all drawables of a specific class name (private method).
@@ -175,7 +182,8 @@ class DrawablesContainer:
 
     def names_in_use(self, exclude: Optional["Drawable"] = None) -> Set[str]:
         """
-        Get the names of every drawable except exclude.
+        Get the names of every drawable except exclude. Datasets do not count: their names have a
+        namespace of their own, so that a table called a does not stop a slider a.
 
         Args:
             exclude: A drawable whose own name does not count, such as one being renamed
@@ -183,7 +191,13 @@ class DrawablesContainer:
         Returns:
             set: Non-empty names of the other drawables
         """
-        return {drawable.name for drawable in self.get_all() if drawable is not exclude and drawable.name}
+        return {
+            drawable.name
+            for class_name, drawables in self._drawables.items()
+            if class_name != "Dataset"
+            for drawable in drawables
+            if drawable is not exclude and drawable.name
+        }
 
     def unique_name(self, base_name: str, exclude: Optional["Drawable"] = None) -> str:
         """base_name, or base_name with the first free ``_<n>`` suffix when another drawable has it.
@@ -403,6 +417,11 @@ class DrawablesContainer:
     def Parameters(self) -> List["Drawable"]:
         """Get all Parameter objects (sliders; never drawn on the canvas)."""
         return self.get_by_class_name("Parameter")
+
+    @property
+    def Datasets(self) -> List["Drawable"]:
+        """Get all Dataset objects (named tables; never drawn on the canvas)."""
+        return self.get_by_class_name("Dataset")
 
     @property
     def Constructions(self) -> List["Drawable"]:

@@ -66,6 +66,7 @@ _EXCLUDE_TRANSFORM: Tuple[str, ...] = (
     "Plot",
     "Parameter",
     "Construction",
+    "Dataset",
 )
 
 _SHAPES = "points, segments, vectors, polygons, circles and ellipses"

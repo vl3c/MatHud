@@ -1,0 +1,338 @@
+"""Datasets (named tables): create, read, edit and delete them, and compute columns.
+
+A dataset (drawables/dataset.py) is a table with a name. The tools name columns by their
+headings and count rows from 1; an edit applies all of a call or nothing of it, as one undo
+step, and answers with what the table holds now, so that the model need not read it again.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, Tuple
+
+from drawables.dataset import Dataset, check_dataset_name
+from managers.redraw import redraw_if_enabled
+from utils.data.cell_numbers import number_text, read_number
+from utils.data.column_expression import compute_column
+from utils.data.name_match import column_index, listed, match_name
+from utils.data.row_filter import rows_where, why_no_numbers
+from utils.data.table import Table, clean_cell
+from utils.data.table_text import ReadTable, read_table
+
+if TYPE_CHECKING:
+    from managers.drawables_container import DrawablesContainer
+    from view.canvas import Canvas
+
+MAX_TOTAL_CHARACTERS = 2_000_000
+MAX_ROWS_READ = 200
+MAX_CELLS_READ = 2000
+_CHANGED_ROWS_SHOWN = 10
+
+
+class DatasetManager:
+    """Owns the canvas's datasets."""
+
+    def __init__(self, canvas: "Canvas", drawables: "DrawablesContainer") -> None:
+        self.canvas = canvas
+        self.drawables = drawables
+
+    # ------------------------------------------------------------------
+    # Lookup
+    # ------------------------------------------------------------------
+    @property
+    def datasets(self) -> List[Dataset]:
+        return [dataset for dataset in self.drawables.Datasets if isinstance(dataset, Dataset)]
+
+    def get_dataset(self, name: str) -> Optional[Dataset]:
+        """The dataset with the name, regardless of case; None when there is none."""
+        datasets = self.datasets
+        index = match_name(str(name or "").strip(), [dataset.name for dataset in datasets])
+        return None if index is None else datasets[index]
+
+    def require_dataset(self, name: str) -> Dataset:
+        """
+        Raises:
+            ValueError: No dataset has the name
+        """
+        dataset = self.get_dataset(name)
+        if dataset is None:
+            names = [dataset.name for dataset in self.datasets]
+            there = f"the datasets are {listed(names)}" if names else "there are none yet"
+            raise ValueError(f"there is no dataset '{name}'; {there}")
+        return dataset
+
+    # ------------------------------------------------------------------
+    # Changes, for the tools, the Data tab and restoring a workspace
+    # ------------------------------------------------------------------
+    def add(self, name: str, table: Table, revision: int = 0) -> Dataset:
+        """A new dataset (one undo step).
+
+        Raises:
+            ValueError: The name cannot be used, or the datasets together would grow too large
+        """
+        checked = check_dataset_name(name, [dataset.name for dataset in self.datasets])
+        self._check_total_size(table)
+        dataset = Dataset(checked, table, revision)
+        self.canvas.archive()
+        self.drawables.add(dataset)
+        redraw_if_enabled(self.canvas)
+        return dataset
+
+    def replace(self, dataset: Dataset, table: Table, new_name: str = "") -> Dataset:
+        """The dataset with another table, name or both, in the same place (one undo step).
+
+        Raises:
+            ValueError: The name cannot be used, or the datasets together would grow too large
+        """
+        if new_name and new_name != dataset.name:
+            new_name = check_dataset_name(new_name, [other.name for other in self.datasets if other is not dataset])
+        self._check_total_size(table, replaced=dataset)
+        edited = dataset.edited(table, new_name)
+        self.canvas.archive()
+        self.drawables.replace(dataset, edited)
+        redraw_if_enabled(self.canvas)
+        return edited
+
+    def delete_dataset(self, name: str) -> bool:
+        """Delete a dataset; plots and fits made from it stay."""
+        dataset = self.get_dataset(name)
+        if dataset is None:
+            return False
+        self.canvas.archive()
+        self.drawables.remove(dataset)
+        redraw_if_enabled(self.canvas)
+        return True
+
+    def _check_total_size(self, table: Table, replaced: Optional[Dataset] = None) -> None:
+        kept = sum(len(dataset.table.to_text()) for dataset in self.datasets if dataset is not replaced)
+        if kept + len(table.to_text()) > MAX_TOTAL_CHARACTERS:
+            raise ValueError(
+                f"the datasets together would hold more than {MAX_TOTAL_CHARACTERS} characters; delete one first"
+            )
+
+    # ------------------------------------------------------------------
+    # Tools
+    # ------------------------------------------------------------------
+    def create_dataset(self, name: str, table: str) -> Dict[str, Any]:
+        """A dataset from the text of a table.
+
+        Raises:
+            ValueError: The name cannot be used, or the text holds no table
+        """
+        text = str(table or "")
+        if "\n" not in text:  # line breaks escaped twice
+            text = text.replace("\\n", "\n")
+        read = read_table(text)
+        dataset = self.add(name, read.table)
+        return {**self._description(dataset), "read_as": reading_note(read)}
+
+    def read_dataset(
+        self,
+        name: str,
+        columns: Optional[Sequence[str]] = None,
+        where: Optional[str] = None,
+        start_row: Optional[int] = None,
+        row_count: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        """Rows of a dataset, each with its number first; numbers as numbers, missing cells as null.
+
+        Raises:
+            ValueError: No such dataset, column or category, or a condition that cannot be read
+        """
+        dataset = self.require_dataset(name)
+        table = dataset.table
+        indexes = [column_index(column, table.headings) for column in columns or []] or list(range(len(table.columns)))
+        fitting = rows_where(table, where) if where and where.strip() else list(range(table.row_count))
+        first = _whole(start_row, "start_row") if start_row is not None else 1
+        rest = [row for row in fitting if row + 1 >= first]
+        most = max(1, min(MAX_ROWS_READ, MAX_CELLS_READ // len(indexes)))
+        shown = rest[: min(most, _whole(row_count, "row_count") if row_count is not None else most)]
+        result: Dict[str, Any] = {
+            "dataset": dataset.name,
+            "columns": ["row", *(table.headings[index] for index in indexes)],
+            "rows": [[row + 1, *(table.value(row, index) for index in indexes)] for row in shown],
+            "rows_in_dataset": table.row_count,
+        }
+        if where and where.strip():
+            result["rows_that_fit"] = len(fitting)
+        if len(shown) < len(rest):
+            result["more"] = f"{len(rest) - len(shown)} more rows; go on with start_row {rest[len(shown)] + 1}"
+        return result
+
+    def update_dataset(
+        self,
+        name: str,
+        new_name: Optional[str] = None,
+        set_cells: Optional[Sequence[Dict[str, Any]]] = None,
+        add_rows: Optional[Sequence[Sequence[Any]]] = None,
+        delete_rows: Optional[Sequence[int]] = None,
+        delete_where: Optional[str] = None,
+        rename_columns: Optional[Sequence[Dict[str, Any]]] = None,
+        delete_columns: Optional[Sequence[str]] = None,
+    ) -> Dict[str, Any]:
+        """Edit a dataset; rows and columns mean the table before the call.
+
+        Raises:
+            ValueError: Any part of the call cannot be done (then nothing is), or it changes nothing
+        """
+        dataset = self.require_dataset(name)
+        table = dataset.table
+        cells = _cell_changes(table, set_cells or [])
+        dropped = {self._row(table, row) for row in delete_rows or []}
+        if delete_where and delete_where.strip():
+            dropped.update(rows_where(table, delete_where))
+        renamed = _renamed_columns(table, rename_columns or [])
+        dropped_columns = {column_index(column, table.headings) for column in delete_columns or []}
+        added = _added_rows(table, add_rows or [])
+
+        edited = table.with_cells(cells) if cells else table
+        edited = edited.without_rows(dropped) if dropped else edited
+        edited = edited.with_rows_added(added) if added else edited
+        edited = edited.with_headings(renamed) if renamed else edited
+        edited = edited.without_columns(dropped_columns) if dropped_columns else edited
+        wanted_name = str(new_name or "").strip()
+        if edited.to_text() == table.to_text() and wanted_name in ("", dataset.name):
+            raise ValueError(f"nothing was changed: dataset '{dataset.name}' already is like that")
+        result = self.replace(dataset, edited, wanted_name)
+        return self._edit_report(
+            dataset, result, _rows_after(cells, dropped, table.row_count, len(added)), len(dropped)
+        )
+
+    def compute_column(self, dataset: str, column: str, expression: str) -> Dict[str, Any]:
+        """A column worked out from others, added at the end or in place of the one with its name.
+
+        Raises:
+            ValueError: No such dataset, or an expression that cannot be worked out
+        """
+        found = self.require_dataset(dataset)
+        table = found.table
+        heading = clean_cell(column or "")
+        computed = compute_column(table, str(expression or ""))
+        is_new = heading.casefold() not in [existing.casefold() for existing in table.headings]
+        edited = self.replace(found, table.with_column(heading, computed.cells))
+        index = column_index(heading, edited.table.headings)
+        result: Dict[str, Any] = {
+            "dataset": edited.name,
+            "column": edited.table.columns[index].figures(table.decimal),
+            "expression": expression,
+            "replaced": not is_new,
+            "first_values": [edited.table.value(row, index) for row in range(min(5, table.row_count))],
+        }
+        reasons = [(computed.without_value, "a column it uses has no value"), (computed.undefined, "it is undefined")]
+        left_empty = [f"{count} where {reason}" for count, reason in reasons if count]
+        if left_empty:
+            result["rows_left_empty"] = ", ".join(left_empty)
+        return result
+
+    # ------------------------------------------------------------------
+    # Answers
+    # ------------------------------------------------------------------
+    def _description(self, dataset: Dataset) -> Dict[str, Any]:
+        table = dataset.table
+        return {
+            "dataset": dataset.name,
+            "rows": table.row_count,
+            "columns": [column.figures(table.decimal) for column in table.columns],
+        }
+
+    def _edit_report(
+        self, before: Dataset, after: Dataset, changed_rows: Sequence[int], deleted: int
+    ) -> Dict[str, Any]:
+        table = after.table
+        result = self._description(after)
+        if deleted:
+            result["rows_deleted"] = deleted
+        if changed_rows:
+            shown = changed_rows[:_CHANGED_ROWS_SHOWN]
+            columns = range(len(table.columns))
+            result["changed_rows"] = [[row + 1, *(table.value(row, index) for index in columns)] for row in shown]
+        notes = columns_that_became_text(before.table, table)
+        if notes:
+            result["note"] = " ".join(notes)
+        return result
+
+    @staticmethod
+    def _row(table: Table, row: Any) -> int:
+        number = _whole(row, "a row")
+        if number > table.row_count:
+            raise ValueError(f"there is no row {number}; the table has {table.row_count} rows")
+        return number - 1
+
+
+def reading_note(read: ReadTable) -> str:
+    """How a table was read, for the person or the model to notice a wrong guess."""
+    names = "the first line gave the column names" if read.has_headings else "there was no line of column names"
+    parts = [names]
+    if read.title:
+        parts.append(f"the line '{read.title}' above them was left out")
+    if read.guessed_number is not None:
+        parts.append(f"{read.guessed_number} was read as {_guess(read)}")
+    elif read.table.decimal != ".":
+        parts.append("the comma was read as the decimal mark")
+    return "; ".join(parts)
+
+
+def _guess(read: ReadTable) -> str:
+    guess: str = number_text(read_number(read.guessed_number or "", read.table.decimal) or 0.0)
+    return guess
+
+
+def columns_that_became_text(before: Table, after: Table) -> List[str]:
+    """A sentence for each column that held numbers before an edit and no longer does."""
+    numeric = {column.heading for column in before.columns if column.numbers(before.decimal) is not None}
+    return [
+        f"{why_no_numbers(column, after.decimal)}."
+        for column in after.columns
+        if column.heading in numeric and column.numbers(after.decimal) is None
+    ]
+
+
+# ----------------------------------------------------------------------
+# Reading the arguments of update_dataset
+# ----------------------------------------------------------------------
+def _cell_changes(table: Table, changes: Sequence[Dict[str, Any]]) -> Dict[Tuple[int, int], str]:
+    cells: Dict[Tuple[int, int], str] = {}
+    for change in changes:
+        place = (DatasetManager._row(table, change.get("row")), column_index(change.get("column"), table.headings))
+        if place in cells:
+            raise ValueError(f"row {place[0] + 1} of '{table.headings[place[1]]}' is set twice")
+        cells[place] = _cell(change.get("value"), table)
+    return cells
+
+
+def _added_rows(table: Table, rows: Sequence[Sequence[Any]]) -> List[List[str]]:
+    width = len(table.columns)
+    for row in rows:
+        if not isinstance(row, (list, tuple)) or len(row) != width:
+            raise ValueError(f"a new row needs {width} values, one for each of {listed(table.headings)}; null for none")
+    return [[_cell(value, table) for value in row] for row in rows]
+
+
+def _renamed_columns(table: Table, renames: Sequence[Dict[str, Any]]) -> Dict[int, str]:
+    return {column_index(rename.get("column"), table.headings): str(rename.get("new_name") or "") for rename in renames}
+
+
+def _rows_after(cells: Dict[Tuple[int, int], str], dropped: Any, row_count: int, added: int) -> List[int]:
+    """Where the changed and the new rows are after the edit."""
+    kept = [row for row in range(row_count) if row not in dropped]
+    changed = {row for row, _ in cells}
+    return [index for index, row in enumerate(kept) if row in changed] + [len(kept) + i for i in range(added)]
+
+
+def _cell(value: Any, table: Table) -> str:
+    """A value from a tool call as a cell: numbers with the table's decimal mark, null as an empty cell."""
+    if value is None:
+        return ""
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        value = number_text(float(value), table.decimal)
+    cell: str = clean_cell(value)
+    return cell
+
+
+def _whole(value: Any, what: str) -> int:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        number = 0.0
+    if number < 1 or not number.is_integer():
+        raise ValueError(f"{what} is a whole number from 1, not {value!r}")
+    return int(number)
