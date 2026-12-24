@@ -145,6 +145,17 @@ def test_an_angle_goes_with_the_figure_it_is_a_corner_of(canvas: Canvas) -> None
     assert split.objects == ()
 
 
+def test_an_outer_angle_does_not_keep_a_hidden_triangle(canvas: Canvas) -> None:
+    add_triangle(canvas)
+    run(canvas, "create_segment", x1=4, y1=0, x2=8, y2=0, name="BD")
+    for vertex, first, second in (((0, 0), (4, 0), (0, 3)), ((4, 0), (0, 0), (0, 3)), ((4, 0), (0, 3), (8, 0))):
+        arms = {"p1x": first[0], "p1y": first[1], "p2x": second[0], "p2y": second[1]}
+        run(canvas, "create_angle", vx=vertex[0], vy=vertex[1], **arms)
+    split = SceneCopy(canvas.drawable_manager).split(Step(hide=("ABC",)))
+    outer = canvas.drawable_manager.drawables.Angles[-1].name
+    assert shown(split, True) == {"B", "C", "D", "BC", "BD", outer}
+
+
 def test_an_angle_stays_while_its_arms_do(canvas: Canvas) -> None:
     add_triangle(canvas)
     corners = [{"x": 0, "y": 0}, {"x": 4, "y": 0}, {"x": 5, "y": 5}, {"x": 0, "y": 3}]
@@ -317,6 +328,33 @@ def test_a_graph_out_of_sight_comes_into_it(canvas: Canvas, function: str) -> No
             continue
         seen += 0 <= x <= SIZE and 0 <= y <= SIZE
     assert seen
+
+
+@pytest.mark.parametrize("radius", [0.4, 0.9, 1.7, 3])
+@pytest.mark.parametrize("scale", [10, 20, 40])
+def test_a_semicircle_is_never_cut_off(canvas: Canvas, radius: float, scale: float) -> None:
+    run(canvas, "draw_function", function_string=f"sqrt({radius}^2 - x^2)", name="f")
+    scene = SceneCopy(canvas.drawable_manager)
+    half = SIZE / 2 / scale
+    needs = needs_of(scene.named(["f"]), scene.parts_of, (-half, half, -half, half))
+    view = fitted_view(needs, mapper(scale)) or (scale, 0, 0)
+    assert 2 * radius * view[0] >= 35, "large enough to see"
+    ends = places(view, [(-radius, 0), (0, radius), (radius, 0)])
+    assert all(0 <= x <= SIZE and 0 <= y <= SIZE for x, y in ends)
+
+
+def test_a_small_object_keeps_its_surroundings() -> None:
+    points = [(3.0, 3.0), (4.0, 3.0)]
+    view = fitted_view(Needs(points=points), mapper())
+    assert view is not None and 40 <= view[0] <= 100
+
+
+def test_part_of_a_huge_curve_is_shown_in_the_middle(canvas: Canvas) -> None:
+    run(canvas, "draw_function", function_string="20*x^2 + 1000", name="f")
+    view = view_of(canvas, "f")
+    assert view is not None and view[0] == 20.0
+    (x, y) = places(view, [(0, 1000)])[0]
+    assert abs(x - SIZE / 2) <= 30 and abs(y - SIZE / 2) <= 1
 
 
 def test_a_curve_that_runs_far_away_keeps_the_view(canvas: Canvas) -> None:
