@@ -1,6 +1,6 @@
 # Explanation mode: design and plan
 
-Status: designed on 2026-12-24, not built yet; section 8 is the build plan. Revised after a technical and a UX review, and checked by a prototype in the real app. It covers items 4 (highlight) and 8 (walkthrough) of Roadmap A3, and the hide/show half of item 7.
+Status: designed on 2026-12-24, not built yet; section 8 is the build plan. Revised after a technical and a UX review, and checked by a prototype in the real app. It covers items 4 (highlight) and 8 (walkthrough) of Roadmap A3. Item 7 (lasting style and visibility) stays open: here objects are only faded or hidden on a copy.
 
 ## 1. What it is for
 
@@ -84,11 +84,11 @@ Two consequences. Steps cross-fade; the zoom between steps is not animated, beca
 
 **Why copies, and not the real objects:** curves keep their last plot on the object itself (`drawable._renderable`). A stage that drew the real curve replaced that plot with one made for the stage's view, and an implicit curve would then show the wrong piece during the next mouse-wheel zoom. Copies rule out this whole kind of mistake.
 
-**When has the drawing changed?** The content is compared (objects and slider values, without zoom and pan), with a public form of `UndoRedoManager._live_signature(with_view=False)`. It is compared after a tool batch, undo, redo, load, clear and the release of a slider, not on every draw, and not while a slider animates. Undo depth can't be used: during a chat turn it moves only at the end.
+**When has the drawing changed?** The content is compared (objects and slider values, without zoom and pan), with a public form of `UndoRedoManager._live_signature(with_view=False)` that leaves out datasets: they are stored among the drawables but never drawn, and plots do not follow their edits yet. So an edit in the Data tab closes nothing and needs no comparison. It is compared after a tool batch, undo, redo, load, clear and the release of a slider, not on every draw, and not while a slider animates. Undo depth can't be used: during a chat turn it moves only at the end.
 
 **Opening waits for the end of the tool batch.** Constructed points may only settle after a batch's last move, so a copy made in the middle could be wrong. A call to `show_explanation` with a later call in the same batch that changes the canvas is refused: draw first, explain last.
 
-**Not touched:** saved state, workspaces, browser backup, undo, name generator, the canvas text the model reads, and the vision snapshot (it reads the real canvas by its id).
+**Not touched:** the saved canvas state, undo, the name generator, the objects in the canvas text the model reads, and the vision snapshot (it reads the real canvas by its id). Two things are added outside the canvas: the title and sentences to the chat, which is saved with a workspace (PR 2), and one line naming the open step to the prompt's `<canvas>` block (PR 4).
 
 ## 4. The tool: `show_explanation(title, steps)`
 
@@ -168,8 +168,8 @@ On the fallback SVG renderer the tool answers that explanations need Canvas2D. `
 Each is reviewed by a fresh agent, tested in both suites and merged on its own.
 
 1. **The stage.** Copy, layers, focus and hide, own view, on and off, noticing a changed drawing. No tool yet, only a test hook. *Done when* state, undo and redo depth, view, browser backup, next generated name and canvas pixels are the same before opening, while open, switched off and closed. The test scenes are the saved-workspace fixtures plus loci, implicit curves, every data plot, sliders and the polar grid; with a drag in progress, a resize while switched off, and a mouse-wheel zoom right after closing. `resetMatHudSession` closes the stage.
-2. **The tool and the bar.** `show_explanation` with focus, hide and the marks that need no evaluation; the bar with Back, Next, Original, Close; mouse wheel and drag inside the stage; the title line with Replay in the chat; the Show me button; "Preparing the explanation…"; tool search. *Done when* the user can ask "show me why", or press Show me under an answer, on the PC and step through the explanation. Show me belongs here because a plain "why" depends on it. **V tries it here**, before the rest is built.
-3. **Checked numbers.** `check`, `{...}`, the measures, and `curve`, which allows explaining on an empty canvas.
+2. **The tool and the bar.** `show_explanation` with focus, hide and every mark except `curve`, `length` and `angle` with their measured sizes included; places are point names or plain numbers; the bar with Back, Next, the step dots, Original, Close; mouse wheel and drag inside the stage; the title line with the folded sentences and Replay in the chat (until PR 4, Replay and switching back on only say when the drawing has changed, and to ask again); the Show me button; "Preparing the explanation…"; tool search. *Done when* the user can ask "show me why", or press Show me under an answer, on the PC and step through the explanation. Show me belongs here because a plain "why" depends on it. **V tries it here**, before the rest is built.
+3. **Checked numbers.** `check`; `{...}` and the functions `length()`, `angle()` and `area()` in texts; computed places such as `(2, f(2))`; and `curve`, which allows explaining on an empty canvas.
 4. **Chat side.** Explain again by button, and the open step in the prompt. The Data tab changed the same prompt and chat column, so read its code first.
 5. **Play.** Timed steps, reading aloud, marks that draw themselves in.
 
