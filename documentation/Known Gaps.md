@@ -168,6 +168,8 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - A comma table under a heading such as `Height, m` with decimal commas below it (`1,71`) becomes two columns, since `x, y` over `1,2` looks the same; columns set apart by spaces only stay one column.
 - When one column writes 1,5 and another 1.5, one decimal mark is chosen for the whole table (the answer names a cell of the other column).
 - Amounts in accounting style (`($200.00)`, `$ -`), tables drawn with bars but without the rule line under the names, and a title line with two filled cells are not read.
+- `.xlsx` files are not read (save as CSV, or copy the cells). A pasted table becomes a dataset on its own only with three rows and a column of numbers. Files and tables cannot be added while the AI answers.
+- The Data tab has no sorting, no column resizing and no keyboard selection of several cells; on a phone the table has little room until "Enlarge" is used. A table of 100,000 cells takes a few seconds to read.
 - When the canvas text is cut to its token budget, left-out datasets are counted but not named.
 - Tool search puts `evaluate_expression` before `read_dataset` for short requests such as "print the table".
 

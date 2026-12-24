@@ -41,7 +41,7 @@ The app may be rewritten in another language or stack along the way. What has to
 6. Plot statistics visualizations (probability distributions, bar charts, histograms, box plots and scatter plots) and compute probabilities, tails and quantiles of normal, uniform, exponential, t, χ², F, binomial, Poisson and geometric distributions; run hypothesis tests (z, t, two-sample, paired, proportion and χ² tests) and confidence intervals.
 7. Fit regression models to data (linear, polynomial, exponential, logarithmic, power, logistic, sinusoidal, or your own model with named constants such as `a*exp(-b*x)*cos(c*x) + d`, whose fitted constants become sliders) and visualize fitted curves with R², RMSE and residuals.
 8. Compute descriptive statistics (mean, median, mode, standard deviation, variance, min, max, quartiles, IQR) for any dataset.
-9. Keep tables of data as named datasets that are saved with the workspace: the AI reads, corrects and filters them and computes columns (`weight/(height/100)^2`).
+9. Keep tables of data as named datasets that are saved with the workspace: the AI reads, corrects and filters them and computes columns (`weight/(height/100)^2`). Attach a CSV file or paste cells from a spreadsheet, and look at the table or correct it in the Data tab beside the chat.
 10. Create and analyze graph theory graphs (graphs, trees, DAGs).
 11. Save, list, load, and delete named workspaces so projects can be resumed or shared later.
 12. Share the current canvas with the assistant using Vision mode to get feedback grounded in your drawing.
@@ -255,6 +255,7 @@ Type `/` in the chat input to access local commands that execute instantly witho
 | `/status` | Show canvas info (object count, bounds) |
 | `/vision` | Toggle vision mode (vision-capable models only) |
 | `/image` | Attach an image to your next message (vision-capable models only) |
+| `/attach` | Attach a table of data (CSV, TSV or text file; any model) or an image |
 | `/model [name]` | Show or switch the current AI model |
 | `/test` | Run the client test suite |
 | `/export` / `/import <json>` | Export or import canvas state as JSON |
@@ -285,13 +286,19 @@ Type math symbols straight into the chat input (they are sent as plain Unicode t
 
 The symbol table lives in `static/client/chat/math_symbols.py`.
 
-### 6.5 Image Attachment
+### 6.5 Attaching Images and Tables
 
 1. Click the paperclip button next to the chat input (or use `/image`) to attach images to your message.
 2. Multiple images can be attached per message (up to the configured limit).
 3. Image previews appear below the chat input; click the X on a preview to remove it.
 4. Images are sent alongside your text message for the AI to analyze. The images attached last stay in the conversation, so you can ask more about them, until you attach others or start a new conversation.
-5. The attach button and `/image` command are only available when the selected model supports vision. Non-vision models show "(text only)" in the dropdown.
+5. Images need a model that supports vision; non-vision models show "(text only)" in the dropdown. With those the paperclip takes tables of data only.
+
+#### Tables of data
+
+1. Attach a `.csv`, `.tsv` or `.txt` file with the paperclip (or `/attach`), or copy cells from a spreadsheet and paste them into the message box. The table becomes a dataset named after the file; the chat says how it was read. Save `.xlsx` files as CSV first.
+2. Refer to it by its name: "add a column bmi = weight/(height/100)^2 to heights".
+3. The **Data** tab beside **Chat** shows the tables. Click a cell or a heading to change it (Enter goes down, Tab right, Esc cancels), type into the last row to add one, and use "Enlarge" for the whole window. Every edit can be undone.
 
 ### 6.6 Vision Mode
 
