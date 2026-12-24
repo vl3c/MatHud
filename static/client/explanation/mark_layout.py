@@ -1,0 +1,364 @@
+"""Marks in pixels: their lines, arcs and fills, and where their texts go.
+
+A text has several places it can stand at, the best first. Texts keep clear of each other and of the
+names on the drawing; a name that is still in the way moves (``SharedLabelLayout.obstacles``).
+
+No browser imports.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+from typing import Any, Callable, List, Sequence, Tuple
+
+from explanation.mark_shapes import MarkShape
+from explanation.places import Place
+from view.content_extent import TRACED_CLASSES, extent_points_of, is_finite
+
+Pixel = Tuple[float, float]
+Box = Tuple[float, float, float, float]  # left, right, top, bottom, as in the label layout
+
+TEXT_HEIGHT = 20.0
+RING_RADIUS = 12.0
+_TEXT_GAP = 7.0
+_POINT_GAP = 10.0  # between an arrow and the point it is about
+_ARROW_LENGTH = 70.0  # of an arrow that is given only the place it points at
+_HEAD_LENGTH = 13.0
+_HEAD_HALF_WIDTH = 5.5
+_ARC_RADIUS = 34.0
+_ARC_STEP = 9.0  # between the arcs of angles that lie over each other
+_ARC_SHARE = 0.45  # of the shorter arm, at most
+_LEAST_ARC = 10.0
+_SQUARE_SHARE = 0.55  # the side of a square corner, as a share of the arc's radius
+_EDGE = 6.0  # kept free between a text and the edge of the view
+
+
+@dataclass
+class MarkDrawing:
+    """One mark in pixels.
+
+    Attributes:
+        color: A CSS color
+        rings: Centers of rings around points
+        lines: Lines with whether they are dashed
+        heads: Arrowheads as triangles
+        fills: Tinted polygons
+        arcs: Center, radius, start and end angle, clockwise on the screen
+        corners: The two sides of a square corner, as three places
+        text: What is written
+        spots: Where its middle can be, the best first
+    """
+
+    color: str
+    rings: List[Pixel] = field(default_factory=list)
+    lines: List[Tuple[Pixel, Pixel, bool]] = field(default_factory=list)
+    heads: List[List[Pixel]] = field(default_factory=list)
+    fills: List[List[Pixel]] = field(default_factory=list)
+    arcs: List[Tuple[Pixel, float, float, float]] = field(default_factory=list)
+    corners: List[List[Pixel]] = field(default_factory=list)
+    text: str = ""
+    spots: List[Pixel] = field(default_factory=list)
+
+
+class MarkLayout:
+    """Lays out the marks of one step in one view."""
+
+    def __init__(
+        self,
+        to_screen: Callable[[float, float], Pixel],
+        sight: Box,
+        center: Pixel,
+        measure: Callable[[str], float],
+        places_on: Callable[[Any], List[Tuple[float, float]]],
+    ) -> None:
+        """
+        Args:
+            to_screen: Math coordinates to pixels
+            sight: The part of the stage that nothing covers
+            center: The middle of what the step shows, in pixels; texts rather stand outside of it
+            measure: The width of a text in pixels
+            places_on: Places on a curve that is drawn, in math coordinates
+        """
+        self._places_on = places_on
+        self._to_screen = to_screen
+        self._sight = sight
+        self._center = center
+        self._measure = measure
+        self._angles: List[Tuple[Pixel, float, float]] = []  # corner, start and sweep of those laid out
+
+    def lay_out(self, shape: MarkShape) -> MarkDrawing:
+        drawing = MarkDrawing(shape.color, text=shape.text)
+        lay_out: Callable[[MarkDrawing, MarkShape], None] = {
+            "highlight": self._highlight,
+            "arrow": self._arrow,
+            "label": self._label,
+            "line": self._line,
+            "length": self._line,
+            "area": self._area,
+            "angle": self._angle,
+        }[shape.kind]
+        lay_out(drawing, shape)
+        return drawing
+
+    # ------------------- One of each type -------------------
+
+    def _highlight(self, drawing: MarkDrawing, shape: MarkShape) -> None:
+        """Rings around points; the outlines of other objects are drawn by the highlighter layer."""
+        for drawable in shape.objects:
+            if drawable.get_class_name() == "Point":
+                drawing.rings.append(self._to_screen(drawable.x, drawable.y))
+        if shape.text:
+            drawing.spots = self._spots_at_object(shape.objects[0], shape.text)
+
+    def _arrow(self, drawing: MarkDrawing, shape: MarkShape) -> None:
+        place = shape.places[-1]
+        tip = self._at(place)
+        if len(shape.places) == 2:
+            tail = self._at(shape.places[0])
+            along = _unit(tail, tip)
+            start = _moved(tail, along, _POINT_GAP / 2 if shape.places[0].point is not None else 0.0)
+        else:
+            along = self._direction_to(tip, place.point is not None)
+            tail = start = _moved(tip, along, -_ARROW_LENGTH)
+        end = _moved(tip, along, -(_POINT_GAP if place.point is not None else 2.0))
+        neck = _moved(end, along, -_HEAD_LENGTH)
+        side = (-along[1], along[0])
+        drawing.lines.append((start, _moved(neck, along, 2.0), False))
+        drawing.heads.append([end, _moved(neck, side, _HEAD_HALF_WIDTH), _moved(neck, side, -_HEAD_HALF_WIDTH)])
+        if shape.text:
+            backwards = (-along[0], -along[1])
+            drawing.spots = [
+                self._beside(tail, direction, shape.text, _TEXT_GAP)
+                for direction in (backwards, side, (-side[0], -side[1]))
+            ]
+
+    def _label(self, drawing: MarkDrawing, shape: MarkShape) -> None:
+        place = shape.places[0]
+        at = self._at(place)
+        drawing.spots = self._spots_at_point(at, shape.text, _POINT_GAP)
+        if place.point is None:
+            drawing.spots.insert(0, at)
+
+    def _line(self, drawing: MarkDrawing, shape: MarkShape) -> None:
+        start, end = self._at(shape.places[0]), self._at(shape.places[1])
+        drawing.lines.append((start, end, shape.kind == "line"))
+        if shape.text:
+            drawing.spots = self._spots_along(start, end, shape.text)
+
+    def _area(self, drawing: MarkDrawing, shape: MarkShape) -> None:
+        corners = [self._at(place) for place in shape.places]
+        drawing.fills.append(corners)
+        if shape.text:
+            middle = _centroid(corners)
+            drawing.spots = [middle, *(_moved(middle, way, TEXT_HEIGHT * 1.5) for way in ((0, 1), (0, -1)))]
+
+    def _angle(self, drawing: MarkDrawing, shape: MarkShape) -> None:
+        first, corner, last = (self._at(place) for place in shape.places)
+        start, sweep = _start_and_sweep(corner, first, last)
+        radius = self._arc_radius(corner, start, sweep, min(math.dist(corner, first), math.dist(corner, last)))
+        middle = start + sweep / 2
+        if shape.is_square:
+            side = radius * _SQUARE_SHARE
+            one, other = _toward(start), _toward(start + sweep)
+            foot = _moved(corner, one, side)
+            drawing.corners.append([foot, _moved(foot, other, side), _moved(corner, other, side)])
+            radius = side * math.sqrt(2.0)
+        else:
+            drawing.arcs.append((corner, radius, start, start + sweep))
+        if shape.text:
+            inwards = _toward(middle)
+            drawing.spots = [
+                self._beside(corner, inwards, shape.text, radius + _TEXT_GAP),
+                self._beside(corner, inwards, shape.text, radius + _TEXT_GAP + TEXT_HEIGHT),
+                self._beside(corner, (-inwards[0], -inwards[1]), shape.text, _POINT_GAP),
+                self._beside(corner, inwards, shape.text, radius + _TEXT_GAP + 2 * TEXT_HEIGHT),
+            ]
+
+    # ------------------- Places -------------------
+
+    def _at(self, place: Place) -> Pixel:
+        return self._to_screen(place.x, place.y)
+
+    def _arc_radius(self, corner: Pixel, start: float, sweep: float, arm: float) -> float:
+        """Smaller between short arms, and larger than the arcs that already are on the same part of the corner."""
+        under = [
+            1
+            for other, its_start, its_sweep in self._angles
+            if math.dist(corner, other) < 1.0 and _is_overlapping(start, sweep, its_start, its_sweep)
+        ]
+        self._angles.append((corner, start, sweep))
+        return max(min(_ARC_RADIUS + _ARC_STEP * len(under), arm * _ARC_SHARE), _LEAST_ARC)
+
+    def _direction_to(self, tip: Pixel, is_point: bool) -> Pixel:
+        """Which way an arrow comes from when only its tip is given: from outside, and from where there is room.
+
+        The name of a point stands to its upper right, so an arrow to a point comes from there last.
+        """
+        outside = (tip[0] - self._center[0], tip[1] - self._center[1])
+
+        def badness(way: Pixel) -> Tuple[bool, bool, float]:
+            tail = _moved(tip, way, _ARROW_LENGTH)
+            left, right, top, bottom = self._sight
+            is_out = not (left + 20 <= tail[0] <= right - 20 and top + 20 <= tail[1] <= bottom - 20)
+            is_over_name = is_point and way[0] > 0 > way[1]
+            return is_out, is_over_name, -(way[0] * outside[0] + way[1] * outside[1])
+
+        half = math.sqrt(0.5)
+        from_where = min([(-half, -half), (-half, half), (half, half), (half, -half)], key=badness)
+        return -from_where[0], -from_where[1]
+
+    def _beside(self, at: Pixel, direction: Pixel, text: str, gap: float) -> Pixel:
+        """The middle of a text that begins a gap away from a place, whatever the direction."""
+        half_width, half_height = self._measure(text) / 2, TEXT_HEIGHT / 2
+        reach = min(
+            half_width / max(abs(direction[0]), 1e-9),
+            half_height / max(abs(direction[1]), 1e-9),
+        )
+        return _moved(at, direction, gap + reach)
+
+    def _spots_at_point(self, at: Pixel, text: str, gap: float) -> List[Pixel]:
+        """Around a point, whose name stands to its upper right."""
+        return [self._beside(at, way, text, gap) for way in ((0.0, 1.0), (-1.0, 0.0), (0.0, -1.0), (1.0, 0.0))]
+
+    def _spots_along(self, start: Pixel, end: Pixel, text: str) -> List[Pixel]:
+        """Beside a line: at its middle, then nearer to its ends, on the outside first."""
+        along = _unit(start, end)
+        normal = (-along[1], along[0])
+        middle = _between(start, end, 0.5)
+        if (middle[0] - self._center[0]) * normal[0] + (middle[1] - self._center[1]) * normal[1] < 0:
+            normal = (-normal[0], -normal[1])
+        sides = (normal, (-normal[0], -normal[1]))
+        return [self._off_line(_between(start, end, share), side, text) for share in (0.5, 0.3, 0.7) for side in sides]
+
+    def _off_line(self, at: Pixel, normal: Pixel, text: str) -> Pixel:
+        """The middle of a text that touches a line only with a corner, a small gap away."""
+        half_width, half_height = self._measure(text) / 2, TEXT_HEIGHT / 2
+        return _moved(at, normal, abs(normal[0]) * half_width + abs(normal[1]) * half_height + _TEXT_GAP / 2)
+
+    def _spots_at_object(self, drawable: Any, text: str) -> List[Pixel]:
+        """Where the text of a highlight stands: at a point, along a segment, on top of anything else."""
+        class_name = drawable.get_class_name()
+        corners = [
+            self._to_screen(x, y)
+            for x, y in extent_points_of(drawable, class_name, 32)
+            if is_finite(x) and is_finite(y)
+        ]
+        if not corners or class_name in TRACED_CLASSES:
+            return self._spots_at_curve(drawable, text)
+        if class_name == "Point":
+            return self._spots_at_point(corners[0], text, RING_RADIUS + 4)
+        if class_name in ("Segment", "Vector"):
+            return self._spots_along(corners[0], corners[1], text)
+        xs, ys = [x for x, _ in corners], [y for _, y in corners]
+        middle = (min(xs) + max(xs)) / 2
+        return [
+            self._beside((middle, min(ys)), (0.0, -1.0), text, _TEXT_GAP),
+            self._beside((middle, max(ys)), (0.0, 1.0), text, _TEXT_GAP),
+        ]
+
+    def _spots_at_curve(self, drawable: Any, text: str) -> List[Pixel]:
+        """Above or below the place on a curve that is nearest to the middle of the view."""
+        left, right, top, bottom = self._sight
+        middle = ((left + right) / 2, (top + bottom) / 2)
+        places = [self._to_screen(x, y) for x, y in self._places_on(drawable)]
+        if not places:
+            return [(middle[0], top + 2 * TEXT_HEIGHT)]
+        nearest = min(places, key=lambda place: math.dist(place, middle))
+        ways = ((0.0, -1.0), (0.0, 1.0), (1.0, 0.0), (-1.0, 0.0))
+        return [self._beside(nearest, way, text, _TEXT_GAP) for way in ways]
+
+
+def place_texts(
+    drawings: Sequence[MarkDrawing], taken: Sequence[Box], sight: Box, measure: Callable[[str], float]
+) -> List[Tuple[MarkDrawing, Pixel]]:
+    """Where each text goes: its first free spot, else the one that covers the least of the others.
+
+    Args:
+        drawings: The marks of the step
+        taken: What the names on the drawing cover
+        sight: The part of the view that nothing covers; a text is pushed back into it
+        measure: The width of a text in pixels
+    """
+    placed: List[Tuple[MarkDrawing, Pixel]] = []
+    boxes = list(taken)
+    for drawing in drawings:
+        if not drawing.text or not drawing.spots:
+            continue
+        width = measure(drawing.text)
+        spots = [_pushed_into(spot, width, sight) for spot in drawing.spots]
+        # Moving away from its own place counts too: a pushed spot can cover the mark itself
+        cost = [
+            (sum(_overlap(text_box(spot, width), box) for box in boxes) + 20 * math.dist(spot, wanted), order)
+            for order, (spot, wanted) in enumerate(zip(spots, drawing.spots))
+        ]
+        best = spots[min(cost)[1]]
+        boxes.append(text_box(best, width))
+        placed.append((drawing, best))
+    return placed
+
+
+def text_box(middle: Pixel, width: float) -> Box:
+    x, y = middle
+    return x - width / 2 - 2, x + width / 2 + 2, y - TEXT_HEIGHT / 2, y + TEXT_HEIGHT / 2
+
+
+def _pushed_into(spot: Pixel, width: float, sight: Box) -> Pixel:
+    left, right, top, bottom = sight
+    x = max(min(spot[0], right - width / 2 - _EDGE), left + width / 2 + _EDGE)
+    y = max(min(spot[1], bottom - TEXT_HEIGHT / 2 - _EDGE), top + TEXT_HEIGHT / 2 + _EDGE)
+    return x, y
+
+
+def _overlap(one: Box, other: Box) -> float:
+    across = min(one[1], other[1]) - max(one[0], other[0])
+    up = min(one[3], other[3]) - max(one[2], other[2])
+    return across * up if across > 0 and up > 0 else 0.0
+
+
+def _start_and_sweep(corner: Pixel, first: Pixel, last: Pixel) -> Tuple[float, float]:
+    """The arc between two arms, clockwise on the screen, the smaller one of the two."""
+    one = math.atan2(first[1] - corner[1], first[0] - corner[0])
+    other = math.atan2(last[1] - corner[1], last[0] - corner[0])
+    sweep = (other - one) % (2 * math.pi)
+    return (one, sweep) if sweep <= math.pi else (other, 2 * math.pi - sweep)
+
+
+def _is_overlapping(start: float, sweep: float, its_start: float, its_sweep: float) -> bool:
+    """Whether two arcs of one corner share more than an arm."""
+    slack = 0.02
+    ahead = (its_start - start) % (2 * math.pi)
+    behind = (start - its_start) % (2 * math.pi)
+    return ahead < sweep - slack or behind < its_sweep - slack
+
+
+def _toward(angle: float) -> Pixel:
+    return math.cos(angle), math.sin(angle)
+
+
+def _unit(start: Pixel, end: Pixel) -> Pixel:
+    length = math.dist(start, end) or 1.0
+    return (end[0] - start[0]) / length, (end[1] - start[1]) / length
+
+
+def _moved(at: Pixel, direction: Pixel, by: float) -> Pixel:
+    return at[0] + direction[0] * by, at[1] + direction[1] * by
+
+
+def _between(start: Pixel, end: Pixel, share: float) -> Pixel:
+    return start[0] + (end[0] - start[0]) * share, start[1] + (end[1] - start[1]) * share
+
+
+def _centroid(corners: Sequence[Pixel]) -> Pixel:
+    """The middle of a polygon's area; of its corners when it has none."""
+    twice_area, x, y = 0.0, 0.0, 0.0
+    origin = corners[0]
+    for (x0, y0), (x1, y1) in zip(corners, [*corners[1:], origin]):
+        ax, ay, bx, by = x0 - origin[0], y0 - origin[1], x1 - origin[0], y1 - origin[1]
+        cross = ax * by - bx * ay
+        twice_area += cross
+        x += (ax + bx) * cross
+        y += (ay + by) * cross
+    if abs(twice_area) < 1e-6:
+        return sum(x for x, _ in corners) / len(corners), sum(y for _, y in corners) / len(corners)
+    return origin[0] + x / (3 * twice_area), origin[1] + y / (3 * twice_area)

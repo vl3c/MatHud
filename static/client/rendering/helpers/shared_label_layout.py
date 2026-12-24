@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-from rendering.helpers.screen_offset_label_layout import LabelTextCall, solve_dy_with_hide_for_text_calls
+from rendering.helpers.screen_offset_label_layout import LabelTextCall, Rect, solve_dy_with_hide_for_text_calls
 
 Placement = Tuple[Dict[Any, float], Set[Any]]
 
@@ -20,15 +20,19 @@ class SharedLabelLayout:
 
     Attributes:
         calls: The labels in drawing order
+        obstacles: Rectangles (min_x, max_x, min_y, max_y) that the labels keep clear of; what fills them
+            must be placed after all layers have drawn and before the first one ends its frame
     """
 
     def __init__(self) -> None:
         self.calls: List[LabelTextCall] = []
+        self.obstacles: List[Rect] = []
         self._placement: Optional[Placement] = None
 
     def begin(self) -> None:
         """Start a frame, before any layer draws."""
         self.calls = []
+        self.obstacles = []
         self._placement = None
 
     def add(self, call: LabelTextCall) -> None:
@@ -37,5 +41,5 @@ class SharedLabelLayout:
     def solve(self) -> Placement:
         """The vertical shift of each label group, and the groups without room; after all layers have drawn."""
         if self._placement is None:
-            self._placement = solve_dy_with_hide_for_text_calls(self.calls)
+            self._placement = solve_dy_with_hide_for_text_calls(self.calls, obstacles=self.obstacles)
         return self._placement

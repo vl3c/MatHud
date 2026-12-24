@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, Dict, Iterable, List, Set, Tuple
 from drawables.parameter import format_value
 from explanation.explanation import Step
 from managers.drawable_dependency_manager import parts_of
+from managers.object_names import objects_named
 from managers.plot_kinds import parts_of_plot, plot_kind
 from view.content_extent import POLYGON_CLASSES
 
@@ -34,12 +35,17 @@ class SplitScene:
     Attributes:
         objects: The objects to draw, and whether each belongs on the bright layer
         has_focus: Whether the rest of the drawing fades
-        named: The objects the step names as its focus, without what they are drawn through
+        named: The objects the step is about, in focus or marked, without what they are drawn through
     """
 
     objects: Tuple[Tuple[Any, bool], ...]
     has_focus: bool
     named: Tuple[Any, ...]
+
+
+def drawn_objects(managers: "DrawableManager") -> List[Any]:
+    """Everything on the canvas that an explanation can name."""
+    return [drawable for drawable in managers.drawables.get_all() if drawable.get_class_name() not in _NEVER_DRAWN]
 
 
 class SceneCopy:
@@ -51,9 +57,7 @@ class SceneCopy:
     """
 
     def __init__(self, managers: "DrawableManager") -> None:
-        originals = [
-            drawable for drawable in managers.drawables.get_all() if drawable.get_class_name() not in _NEVER_DRAWN
-        ]
+        originals = drawn_objects(managers)
         self.drawables: List[Any] = deepcopy(originals, {})
         copies = {id(original): copy for original, copy in zip(originals, self.drawables)}
         in_order = managers.drawables.get_renderables_with_layering()
@@ -69,12 +73,12 @@ class SceneCopy:
 
     def named(self, names: Iterable[str]) -> List[Any]:
         """The objects with these names; a segment and a vector can share one, and then both count."""
-        wanted = set(names)
-        return [drawable for drawable in self.drawables if drawable.name in wanted]
+        found = {id(drawable): drawable for name in names for drawable in objects_named(self.drawables, name)}
+        return list(found.values())
 
-    def split(self, step: Step) -> SplitScene:
-        """What a step shows, and what of it is bright."""
-        named = [] if step.focus is None else self.named(step.focus)
+    def split(self, step: Step, marked: Iterable[Any] = ()) -> SplitScene:
+        """What a step shows, and what of it is bright: its focus, and the objects its marks are about."""
+        named = [*self.named(step.focus or ()), *marked]
         bright = {id(drawable) for drawable in self._with_parts(named)}
         hidden = self._hidden_with(self.named(step.hide), bright)
         has_focus = step.focus is not None
@@ -87,6 +91,13 @@ class SceneCopy:
             has_focus,
             tuple(drawable for drawable in named if id(drawable) not in hidden),
         )
+
+    def outline_of(self, drawable: Any) -> List[Any]:
+        """What to draw for the outline of an object: itself, or the sides, edges or bars it is made of."""
+        if any(drawable is other for other in self._drawn):
+            return [drawable]
+        parts = [part for part in self._with_parts([drawable]) if any(part is other for other in self._drawn)]
+        return [part for part in parts if part.get_class_name() != "Point"] or parts
 
     def parts_of(self, drawable: Any) -> List[Any]:
         """What an object is drawn through, one level down: sides, ends, a center, the bars of a plot."""
