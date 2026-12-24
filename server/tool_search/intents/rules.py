@@ -32,6 +32,7 @@ from server.tool_search.intents.canvas import (
 from server.tool_search.intents.conversions import boost_conversions
 from server.tool_search.intents.curve_length import boost_curve_length
 from server.tool_search.intents.data import boost_data_plots, boost_descriptive_statistics, boost_regression
+from server.tool_search.intents.dataset_questions import boost_questions_about_data
 from server.tool_search.intents.datasets import boost_dataset_tools
 from server.tool_search.intents.deletion import boost_deletion
 from server.tool_search.intents.distributions import boost_distribution_pictures
@@ -124,6 +125,7 @@ INTENT_RULES: Tuple[IntentRule, ...] = (
     boost_points_on_curves,
     boost_locus,
     boost_dataset_tools,
+    boost_questions_about_data,
     raise_simplify_beside_leader,
     boost_deletion,
 )

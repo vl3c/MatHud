@@ -814,8 +814,8 @@ def _render_function(scene: _Scene, item: JsonDict) -> str:
     left, right = args.get("left_bound"), args.get("right_bound")
     if left is not None or right is not None:
         line += f"  on {_range_text(left, right)}"
-    line += _function_features(args)
-    handled = {"function_string", "left_bound", "right_bound", "color"} | _FUNCTION_FEATURE_KEYS
+    line += _function_features(args) + _source_text(args, "fitted to")
+    handled = {"function_string", "left_bound", "right_bound", "color"} | _FUNCTION_FEATURE_KEYS | _SOURCE_KEYS
     return line + _color_suffix(args) + _extras_suffix(args, handled)
 
 
@@ -1033,7 +1033,8 @@ def _render_bars_plot(scene: _Scene, item: JsonDict) -> str:
         options.append(f"stroke {args['stroke_color']}")
     line = f"{item.get('name', '?')} = BarChart({pairs})" + (("  " + " ".join(options)) if options else "")
     handled = {"plot_type", "values", "labels_below", "labels_above", "fill_color", "stroke_color", "fill_opacity"}
-    return line + _extras_suffix(args, handled | set(_DEFAULT_BAR_OPTIONS))
+    line += _source_text(args)
+    return line + _extras_suffix(args, handled | _SOURCE_KEYS | set(_DEFAULT_BAR_OPTIONS))
 
 
 # Data plots list their data only when it is this short; longer data is summarized.
@@ -1093,9 +1094,22 @@ def _data_text(values: List[Any]) -> str:
     return f"; {len(values)} values, not listed"
 
 
+_SOURCE_KEYS = {"source", "out_of_date"}
+
+
+def _source_text(args: Mapping[str, Any], lead: str = "from") -> str:
+    """'  from heights.weight where sex = F, out of date': the columns of a dataset it was made from."""
+    source = args.get("source")
+    if not isinstance(source, dict) or not source:
+        return ""
+    keys = [key for key in ("y_data", "values", "data", "x_data", "labels_below") if key in source]
+    text = f"  {lead} " + " over ".join(str(source[key]) for key in keys)
+    return text + (", out of date: the data have changed since" if args.get("out_of_date") else "")
+
+
 def _data_plot_line(item: JsonDict, head: str, args: Mapping[str, Any]) -> str:
-    line = f"{item.get('name', '?')} = {head})" + _color_suffix(args)
-    return line + _extras_suffix(args, _DATA_PLOT_HANDLED)
+    line = f"{item.get('name', '?')} = {head})" + _source_text(args) + _color_suffix(args)
+    return line + _extras_suffix(args, _DATA_PLOT_HANDLED | _SOURCE_KEYS)
 
 
 def _render_histogram_plot(scene: _Scene, item: JsonDict) -> str:

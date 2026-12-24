@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List
 
+from server.tool_definitions.data_schema import COLUMN, data_schema
 from server.tool_definitions.distribution_schema import distribution_params_schema, distribution_type_schema
 
 # Test and interval types of hypothesis_test and confidence_interval, and of chi_squared_test.
@@ -37,11 +38,11 @@ def _inference_sample_schema(which: str) -> Dict[str, Any]:
         + " Give data (raw values), or the summary mean, sd, n; for z types also sigma; for proportions successes "
         "and n. Null every key that is not given.",
         "properties": {
-            "data": {
-                "type": ["array", "null"],
-                "items": {"type": "number"},
-                "description": "Raw values. Then mean and sd are computed, so send them as null.",
-            },
+            "data": data_schema(
+                f"Raw values, or {COLUMN}: for two groups heights.weight where sex = F and heights.weight where "
+                "sex = M. Then mean, sd and n are computed, so send them as null.",
+                nullable=True,
+            ),
             "mean": field(["number", "null"], "Sample mean x-bar (summary input)."),
             "sd": field(
                 ["number", "null"],
@@ -88,16 +89,14 @@ STATISTICS_TOOLS: List[Dict[str, Any]] = [
                         "type": ["string", "null"],
                         "description": "Optional base name for the function and data points. If null, a name will be generated based on model type.",
                     },
-                    "x_data": {
-                        "type": "array",
-                        "items": {"type": "number"},
-                        "description": "Array of x values (independent variable). Must have at least 2 points (more for polynomial; for custom at least as many as the model has constants, at most 1000).",
-                    },
-                    "y_data": {
-                        "type": "array",
-                        "items": {"type": "number"},
-                        "description": "Array of y values (dependent variable). Must have same length as x_data.",
-                    },
+                    "x_data": data_schema(
+                        "Array of x values (independent variable). Must have at least 2 points (more for polynomial; "
+                        "for custom at least as many as the model has constants, at most 1000). Or " + COLUMN + "."
+                    ),
+                    "y_data": data_schema(
+                        "Array of y values (dependent variable). Must have same length as x_data; when x_data names a "
+                        "column, a column of the same dataset with the same where."
+                    ),
                     "model_type": {
                         "type": "string",
                         "enum": [
@@ -156,7 +155,7 @@ STATISTICS_TOOLS: List[Dict[str, Any]] = [
                     "curve_color": {"type": ["string", "null"], "description": "Optional color for the fitted curve."},
                     "show_points": {
                         "type": ["boolean", "null"],
-                        "description": "Whether to plot the data points. Defaults to true.",
+                        "description": "Whether to plot the data points. Defaults to true. Data from a dataset are drawn as one scatter plot (scatter_plot_name).",
                     },
                     "point_color": {
                         "type": ["string", "null"],
@@ -312,20 +311,38 @@ STATISTICS_TOOLS: List[Dict[str, Any]] = [
                         "enum": list(CHI_SQUARED_TEST_TYPES),
                         "description": "goodness_of_fit (one list of counts) or independence (a table).",
                     },
-                    "observed": {
-                        "type": ["array", "null"],
-                        "items": {"type": "number"},
-                        "description": "goodness_of_fit: observed counts, one per category, e.g. [20, 30, 50]. Null for independence.",
-                    },
+                    "observed": data_schema(
+                        "goodness_of_fit: observed counts, one per category, e.g. [20, 30, 50]. Null for independence. "
+                        "Or a column of a dataset, with a where if needed: count(rolls.face) or a column of text such "
+                        "as survey.color counts how often each value comes; dice.frequency takes a column that holds "
+                        "the counts already.",
+                        nullable=True,
+                    ),
                     "expected": {
-                        "type": ["array", "null"],
-                        "items": {"type": "number"},
-                        "description": "goodness_of_fit: expected counts (summing to the observed total) or probabilities (summing to 1), one per category, e.g. [0.25, 0.25, 0.5]; not percentages. Null = equal. Null for independence.",
+                        "anyOf": [
+                            {"type": "array", "items": {"type": "number"}},
+                            {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "category": {"type": "string", "description": "A value of the column"},
+                                        "value": {"type": "number", "description": "Its count or probability"},
+                                    },
+                                    "required": ["category", "value"],
+                                    "additionalProperties": False,
+                                },
+                            },
+                            {"type": ["string", "null"]},
+                        ],
+                        "description": "goodness_of_fit: expected counts (summing to the observed total) or probabilities (summing to 1), one per category, e.g. [0.25, 0.25, 0.5]; not percentages. When observed counts a column: [{category: red, value: 0.5}, ...], naming every category, also one that never came. When observed is a column of counts: a list in its order, or a column beside it. Null = equal. Null for independence.",
                     },
                     "table": {
-                        "type": ["array", "null"],
-                        "items": {"type": "array", "items": {"type": "number"}},
-                        "description": "independence: the contingency table as rows of counts, e.g. [[10, 20], [30, 40]]. Null for goodness_of_fit.",
+                        "anyOf": [
+                            {"type": "array", "items": {"type": "array", "items": {"type": "number"}}},
+                            {"type": ["string", "null"]},
+                        ],
+                        "description": "independence: the contingency table as rows of counts, e.g. [[10, 20], [30, 40]], or two columns of a dataset whose pairs are counted: survey.sex by survey.vote, or survey.sex by survey.vote where age >= 18. Null for goodness_of_fit.",
                     },
                     "df": {
                         "type": ["number", "null"],
@@ -350,19 +367,23 @@ STATISTICS_TOOLS: List[Dict[str, Any]] = [
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "data": {
-                        "type": "array",
-                        "items": {"type": "number"},
-                        "minItems": 1,
-                        "description": "Array of numbers to analyze (the x values when y_data is given). Must contain at least one number. All values must be finite (no Infinity or NaN).",
-                    },
-                    "y_data": {
-                        "type": ["array", "null"],
-                        "items": {"type": "number"},
-                        "description": "Optional y values paired with data, as many as data, for two-variable statistics: correlation r and covariance. null for one list.",
+                    "data": data_schema(
+                        "Array of numbers to analyze (the x values when y_data is given). Must contain at least one "
+                        f"number. All values must be finite (no Infinity or NaN). Or {COLUMN}; a column of text gives "
+                        "how often each value comes.",
+                        min_items=1,
+                    ),
+                    "y_data": data_schema(
+                        "Optional y values paired with data, as many as data (or a column of the same dataset), for "
+                        "two-variable statistics: correlation r and covariance. null for one list.",
+                        nullable=True,
+                    ),
+                    "group_by": {
+                        "type": ["string", "null"],
+                        "description": "Only when data is a column of a dataset: the name of another column, such as sex, for the statistics of each of its values. null for all rows together.",
                     },
                 },
-                "required": ["data", "y_data"],
+                "required": ["data", "y_data", "group_by"],
                 "additionalProperties": False,
             },
         },

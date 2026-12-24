@@ -60,8 +60,7 @@ def boost_dataset_tools(query: SearchQuery, scores: Scores) -> None:
     lower = query.lower
     names_table = _TABLE_RE.search(lower) is not None
     names_place = _PLACE_RE.search(lower) is not None
-    is_other_table = _OTHER_TABLE_RE.search(lower) is not None and not query.words & _DATASET_WORDS
-    if is_other_table or not (names_table or names_place or _DATA_RE.search(lower)):
+    if names_other_table(query) or not (names_table or names_place or _DATA_RE.search(lower)):
         for name in _TOOLS:
             scores[name] = 0.0
         return
@@ -83,6 +82,11 @@ def boost_dataset_tools(query: SearchQuery, scores: Scores) -> None:
             scores["update_dataset"] += 7.0
         if _READ_RE.search(lower):
             scores["read_dataset"] += 4.0
+
+
+def names_other_table(query: SearchQuery) -> bool:
+    """Whether the table, row or column is one of a matrix, a truth table and the like."""
+    return _OTHER_TABLE_RE.search(query.lower) is not None and not query.words & _DATASET_WORDS
 
 
 def _boost_for_rows_and_columns(lower: str, scores: Scores) -> None:
