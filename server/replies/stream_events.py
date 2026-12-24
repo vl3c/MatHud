@@ -67,7 +67,8 @@ class StreamHeartbeat:
 
     The client ends a turn when a stream stays silent for a minute. Reasoning and tool
     call arguments can take longer and are not streamed as text, so providers send
-    ``{"type": "activity"}`` events for them, at most one per ``INTERVAL_SECONDS``.
+    ``{"type": "activity"}`` events for them, at most one per ``INTERVAL_SECONDS``. While the model
+    writes a call to a tool the event names it, and the first one for a tool is sent at once.
     """
 
     INTERVAL_SECONDS = 5.0
@@ -75,18 +76,21 @@ class StreamHeartbeat:
     def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
         self._clock = clock
         self._last_beat: Optional[float] = None
+        self._last_tool = ""
 
     def text_sent(self) -> None:
         """Text puts the client back on its short timeout, so the next beat must not be held back."""
         self._last_beat = None
 
-    def beat(self, force: bool = False) -> Iterator[StreamEvent]:
+    def beat(self, force: bool = False, tool: str = "") -> Iterator[StreamEvent]:
         """Yield an activity event, or nothing if the last one was sent a moment ago (unless ``force``)."""
         now = self._clock()
+        force = force or (bool(tool) and tool != self._last_tool)
         if not force and self._last_beat is not None and now - self._last_beat < self.INTERVAL_SECONDS:
             return
         self._last_beat = now
-        yield {"type": "activity"}
+        self._last_tool = tool
+        yield {"type": "activity", "tool": tool} if tool else {"type": "activity"}
 
 
 def close_stream(stream: Any) -> None:

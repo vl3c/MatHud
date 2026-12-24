@@ -59,6 +59,10 @@ class ToolCallAccumulator:
     def discard(self, index: int) -> None:
         self._calls.pop(index, None)
 
+    def latest_name(self) -> str:
+        """The tool of the call that is being written, "" before its name has arrived."""
+        return str(self._calls[max(self._calls)]["function"]["name"] or "") if self._calls else ""
+
     def calls(self) -> List[ToolCall]:
         """The calls so far, in order of their index."""
         return [self._calls[index] for index in sorted(self._calls)]

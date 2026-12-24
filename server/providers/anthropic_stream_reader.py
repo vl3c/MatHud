@@ -49,15 +49,14 @@ class AnthropicStreamReader:
         block_type = getattr(block, "type", "")
         if block_type in _THINKING_BLOCKS:
             self._reply.metrics.mark_output("reasoning")
+            # The block may stay silent until it ends, so its start always counts
+            yield from self._reply.beat(force=True)
         elif block_type == "tool_use":
             self._reply.metrics.mark_output("tool_call")
             self._open_tool_index = self._block_index
             self._last_tool_id = getattr(block, "id", "")
             self._reply.tool_calls.add(self._block_index, self._last_tool_id, getattr(block, "name", ""))
-        else:
-            return
-        # The block may stay silent until it ends, so its start always counts
-        yield from self._reply.beat(force=True)
+            yield from self._reply.beat_for_tool_call(force=True)
 
     def _read_delta(self, delta: Any) -> Iterator[StreamEvent]:
         """More text, thinking or tool call arguments of the open block."""
@@ -71,7 +70,7 @@ class AnthropicStreamReader:
             self._reply.metrics.mark_output("tool_call")
             if self._open_tool_index is not None:
                 self._reply.tool_calls.add(self._open_tool_index, arguments=getattr(delta, "partial_json", ""))
-            yield from self._reply.beat()
+            yield from self._reply.beat_for_tool_call()
 
     def _record_usage(self, source: Any) -> None:
         usage = getattr(source, "usage", None)

@@ -47,4 +47,4 @@ class ChatStreamReader:
         if tool_calls:
             self._reply.metrics.mark_output("tool_call")
             self._reply.tool_calls.add_chat_deltas(tool_calls)
-            yield from self._reply.beat()
+            yield from self._reply.beat_for_tool_call()
