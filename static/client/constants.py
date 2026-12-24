@@ -107,6 +107,8 @@ MAX_SAVED_CHAT_MESSAGES: int = 200  # Oldest messages are dropped first
 MAX_SAVED_CHAT_MESSAGE_CHARS: int = 20000  # Longer messages are cut off
 MAX_SAVED_CHAT_TOTAL_CHARS: int = 400000  # Oldest messages are dropped until the chat fits
 MAX_SAVED_CHAT_TOOL_ENTRIES: int = 30  # Compact tool-call entries kept per assistant message
+MAX_SAVED_CHAT_STEPS: int = 8  # Sentences kept of an explanation
+MAX_SAVED_CHAT_STEP_CHARS: int = 300  # Of one sentence, and of the explanation's title
 
 # ===== ACTION TRACE COLLECTOR CONSTANTS =====
 # Limits for the action trace storage system

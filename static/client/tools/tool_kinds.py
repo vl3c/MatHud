@@ -9,12 +9,12 @@ Every tool in ``server/functions_definitions.py`` sits on exactly one list
   ``find_function_features`` and ``find_intersections`` may place points); those group
   their changes into an undo step of their own.
 - ``META_TOOLS`` act on the history, workspaces or tests rather than on the canvas
-  content: they are not undoable, and their results are not computations.
+  content, or show an explanation over it: they are not undoable, and their results are not computations.
 """
 
 from __future__ import annotations
 
-from typing import Tuple
+from typing import Dict, Tuple
 
 # Tools that put existing objects elsewhere. The model writes a batch of them knowing the drawing
 # before it, so constructed objects follow after the last move (ResultProcessor). The update
@@ -28,6 +28,9 @@ MOVING_TOOLS: Tuple[str, ...] = (
     "update_point",
     "update_circle",
 )
+
+# Undoable tools that change how the drawing is seen, not the drawing
+VIEW_TOOLS: Tuple[str, ...] = ("reset_canvas", "zoom", "set_coordinate_system", "set_grid_visible")
 
 UNDOABLE_TOOLS: Tuple[str, ...] = (
     # Canvas operations that modify state
@@ -177,4 +180,8 @@ META_TOOLS: Tuple[str, ...] = (
     "save_workspace",
     "load_workspace",
     "delete_workspace",
+    "show_explanation",
 )
+
+# The arguments that name a call in its result, for tools whose others are long: the model wrote them itself
+RESULT_KEY_ARGUMENTS: Dict[str, Tuple[str, ...]] = {"show_explanation": ("title",)}

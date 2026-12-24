@@ -17,6 +17,7 @@ from typing import Any, Callable, Dict, Optional, Sequence, Tuple, cast
 from browser import document, html, window
 
 from chat.chat_transcript import ChatTranscript
+from chat.explanation_entry import copied_text, create_explanation_entry
 from chat.markdown_parser import MarkdownParser
 from chat.message_menu_manager import MessageMenuManager
 from chat.tool_call_log_manager import ToolCallLogManager
@@ -67,6 +68,11 @@ class ChatUIManager:
         self._needs_continuation_separator: bool = False  # Add newline before next text after tool calls
         # Turn summary shown as a footer by the next finalize_stream (see turn_metrics.py)
         self._pending_turn_metrics: Optional[Dict[str, Any]] = None
+        # What was shown over the canvas in this turn, in words, and how to show it again
+        self._pending_explanation: Optional[Tuple[Dict[str, Any], Callable[[], None]]] = None
+        self._progress_line: Optional[Any] = None  # DOMNode, see show_progress
+        self._show_me_button: Optional[Any] = None  # DOMNode, see offer_show_me
+        self._last_answer: Optional[Any] = None  # DOMNode of the latest AI message with text
 
     # ── Read-only properties for AIInterface access ──────────────
 
@@ -278,9 +284,11 @@ class ChatUIManager:
                 (not a local notice such as test results or a timeout).
         """
         if ai_message:
-            if record:
-                self.transcript.record_assistant(ai_message)
             message_element = self.create_message_element("AI", ai_message)
+            if record:
+                self.transcript.record_assistant(ai_message, explanation=self._pending_words())
+                self._append_explanation(message_element)
+                self._last_answer = message_element
             self.append_metrics_footer(message_element, turn_metrics)
             self._chat_history_element() <= message_element
             # Typeset the new message's math and scroll the chat history to the bottom
@@ -300,6 +308,7 @@ class ChatUIManager:
             record: Whether the message goes to the AI and belongs in the transcript
                 (slash commands do not)
         """
+        self.withdraw_show_me()
         if record:
             self.transcript.record_user(user_message, len(images) if images else 0)
         # Add the user's message to the chat history with markdown support
@@ -328,6 +337,67 @@ class ChatUIManager:
         history = self._chat_history_element()
         history <= notice
         history.scrollTop = history.scrollHeight
+
+    # ── Explanations over the canvas ─────────────────────────────
+
+    def keep_explanation(self, words: Dict[str, Any], on_replay: Callable[[], None]) -> None:
+        """Put an explanation that was shown under the turn's answer (see explanation_entry.py)."""
+        self._pending_explanation = (words, on_replay)
+
+    def print_kept_explanation(self) -> None:
+        """Give an explanation a message of its own when the turn ended without an answer to put it under."""
+        words = self._pending_words()
+        if words is None:
+            return
+        self.transcript.record_assistant("", explanation=words)
+        message = html.DIV(Class="chat-message normal")
+        message <= html.SPAN("AI: ", Class="chat-sender ai")
+        self._append_explanation(message)
+        self._message_menu.set_raw_text(message, copied_text(words))
+        self._message_menu.attach(message)
+        self._chat_history_element() <= message
+        self._scroll_to_bottom()
+
+    def _pending_words(self) -> Optional[Dict[str, Any]]:
+        return self._pending_explanation[0] if self._pending_explanation is not None else None
+
+    def _append_explanation(self, container: Any) -> None:
+        if self._pending_explanation is not None:
+            container <= create_explanation_entry(*self._pending_explanation)
+            self._pending_explanation = None
+
+    def offer_show_me(self, on_press: Callable[[], None]) -> None:
+        """Put a button under the latest answer that asks for it to be shown on the canvas."""
+        self.withdraw_show_me()
+        if self._last_answer is None:
+            return
+        self._show_me_button = self._action_button("Show me", on_press)
+        self._show_me_button.classList.add("chat-show-me")
+        self._show_me_button.attrs["title"] = "Explain it step by step on the canvas"
+        self._last_answer <= self._show_me_button
+        self._scroll_to_bottom()
+
+    def withdraw_show_me(self) -> None:
+        """Take the button away: it belongs to the latest answer only."""
+        if self._show_me_button is not None:
+            self._show_me_button.remove()
+            self._show_me_button = None
+
+    def show_progress(self, text: str) -> None:
+        """Say in the reply that is being made what takes so long, until ``clear_progress``."""
+        if self._progress_line is not None:
+            return
+        self.ensure_stream_element()
+        if self._stream_message_container is not None:
+            self._progress_line = self._text_element(html.DIV, text, "chat-progress")
+            self._stream_message_container <= self._progress_line
+            self._scroll_to_bottom()
+
+    def clear_progress(self) -> None:
+        if self._progress_line is not None:
+            self._progress_line.remove()
+            self._progress_line = None
+            self.remove_empty_container()
 
     @staticmethod
     def _action_button(label: str, action: Callable[[], None]) -> Any:
@@ -602,13 +672,19 @@ class ChatUIManager:
         if turn_metrics is None:
             turn_metrics = self._pending_turn_metrics
         final_container: Optional[Any] = None
+        self._last_answer = None
+        self.clear_progress()
         try:
             self._tool_call_log.finalize()
 
             # Prefer the accumulated buffer (contains all text across tool calls)
             # Only use final_message as fallback if buffer is empty
             text_to_render = self._stream_buffer if self._stream_buffer.strip() else (final_message or "")
-            self.transcript.record_assistant(text_to_render, self._tool_call_log.entries)
+            has_answer = bool(text_to_render.strip())
+            # A container with a tool-call log stays also without an answer
+            has_place = has_answer or bool(self._tool_call_log.entries and self._stream_message_container is not None)
+            words = self._pending_words() if has_place else None
+            self.transcript.record_assistant(text_to_render, self._tool_call_log.entries, words)
 
             # If we have reasoning content and actual text, create a combined element
             if self._reasoning_buffer and self._stream_message_container is not None:
@@ -674,6 +750,9 @@ class ChatUIManager:
             # The streaming container stays in place unless it was replaced or removed above.
             if final_container is None:
                 final_container = self._stream_message_container
+            if has_place and final_container is not None:
+                self._append_explanation(final_container)
+                self._last_answer = final_container if has_answer else None
             self.append_metrics_footer(final_container, turn_metrics)
         except Exception as e:
             print(f"Error finalizing stream message: {e}")
@@ -794,6 +873,9 @@ class ChatUIManager:
         tools = message.get("tools")
         if tools:
             self._insert_restored_tool_log(element, tools)
+        explanation = message.get("explanation")
+        if explanation:
+            element <= create_explanation_entry(explanation)
         return element
 
     def _insert_restored_tool_log(self, element: Any, tools: list[Dict[str, Any]]) -> None:
@@ -857,4 +939,7 @@ class ChatUIManager:
         self._is_reasoning = False
         self._needs_continuation_separator = False
         self._pending_turn_metrics = None
+        self._pending_explanation = None
+        self._progress_line = None
+        self._last_answer = None
         self._tool_call_log.reset()

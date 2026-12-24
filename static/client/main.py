@@ -288,6 +288,7 @@ def main() -> None:
 
     # Explanations are drawn on a stage over the canvas; see explanation/explanation_mode.py
     _explanation_mode = ExplanationMode(canvas, slider_panel)
+    _ai_interface.connect_explanations(_explanation_mode)
 
     _start_data_tab(canvas, _ai_interface)
 

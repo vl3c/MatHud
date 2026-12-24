@@ -39,6 +39,8 @@ MAX_SAVED_CHAT_TOTAL_CHARS: int = 400_000
 MAX_SAVED_CHAT_TOOL_ENTRIES: int = 30
 MAX_SAVED_CHAT_TOOL_NAME_CHARS: int = 80
 MAX_SAVED_CHAT_TOOL_ARGS_CHARS: int = 120
+MAX_SAVED_CHAT_STEPS: int = 8
+MAX_SAVED_CHAT_STEP_CHARS: int = 300
 
 # Caps for the AI conversation history rebuilt from a saved chat on load. They are
 # lower than the saved-chat caps so a restored conversation fits small context windows

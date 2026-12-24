@@ -22,6 +22,8 @@ from typing import Any, Dict, List, Optional
 from constants import (
     MAX_SAVED_CHAT_MESSAGE_CHARS,
     MAX_SAVED_CHAT_MESSAGES,
+    MAX_SAVED_CHAT_STEP_CHARS,
+    MAX_SAVED_CHAT_STEPS,
     MAX_SAVED_CHAT_TOOL_ENTRIES,
     MAX_SAVED_CHAT_TOTAL_CHARS,
 )
@@ -33,8 +35,9 @@ CHAT_ROLES = ("user", "assistant")
 class ChatTranscript:
     """Ordered user/assistant messages of the conversation shown in the chat.
 
-    Each message is a dict ``{"role", "text"}`` with optional ``images`` (count)
-    and ``tools`` (compact entries ``{"name", "args", "error"}``).
+    Each message is a dict ``{"role", "text"}`` with optional ``images`` (count),
+    ``tools`` (compact entries ``{"name", "args", "error"}``) and ``explanation``
+    (what was shown over the canvas, in words: ``{"title", "steps"}``).
     """
 
     def __init__(self) -> None:
@@ -58,12 +61,19 @@ class ChatTranscript:
             message["images"] = image_count
         self._append(message)
 
-    def record_assistant(self, text: str, tool_entries: Optional[List[Dict[str, Any]]] = None) -> None:
-        """Record an assistant message with the tool-call log entries of its turn."""
+    def record_assistant(
+        self,
+        text: str,
+        tool_entries: Optional[List[Dict[str, Any]]] = None,
+        explanation: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        """Record an assistant message with the tool-call log entries and the explanation of its turn."""
         message: Dict[str, Any] = {"role": "assistant", "text": text}
         tools = self.compact_tool_entries(tool_entries or [])
         if tools:
             message["tools"] = tools
+        if explanation:
+            message["explanation"] = explanation
         self._append(message)
 
     def clear(self) -> None:
@@ -124,7 +134,7 @@ class ChatTranscript:
             self._truncated += 1
 
     def _total_chars(self) -> int:
-        return sum(len(message["text"]) for message in self._messages)
+        return sum(len(message["text"]) + _explanation_chars(message) for message in self._messages)
 
     def _message_from_state(self, raw: Any) -> Optional[Dict[str, Any]]:
         if not isinstance(raw, dict) or raw.get("role") not in CHAT_ROLES or not isinstance(raw.get("text"), str):
@@ -139,7 +149,21 @@ class ChatTranscript:
         tools = self._tools_from_state(raw.get("tools"))
         if tools:
             message["tools"] = tools
+        explanation = self._explanation_from_state(raw.get("explanation"))
+        if explanation:
+            message["explanation"] = explanation
         return message if self._has_content(message) else None
+
+    @staticmethod
+    def _explanation_from_state(raw: Any) -> Optional[Dict[str, Any]]:
+        if not isinstance(raw, dict) or not isinstance(raw.get("title"), str) or not isinstance(raw.get("steps"), list):
+            return None
+        steps = [
+            _truncate(step, MAX_SAVED_CHAT_STEP_CHARS)
+            for step in raw["steps"][:MAX_SAVED_CHAT_STEPS]
+            if isinstance(step, str)
+        ]
+        return {"title": _truncate(raw["title"], MAX_SAVED_CHAT_STEP_CHARS), "steps": steps} if steps else None
 
     @staticmethod
     def _tools_from_state(raw: Any) -> List[Dict[str, Any]]:
@@ -160,14 +184,22 @@ class ChatTranscript:
 
     @staticmethod
     def _has_content(message: Dict[str, Any]) -> bool:
-        return bool(message["text"].strip() or message.get("images") or message.get("tools"))
+        extras = (message.get("images"), message.get("tools"), message.get("explanation"))
+        return bool(message["text"].strip() or any(extras))
 
     @staticmethod
     def _copy_message(message: Dict[str, Any]) -> Dict[str, Any]:
         copied = dict(message)
         if "tools" in copied:
             copied["tools"] = [dict(entry) for entry in copied["tools"]]
+        if "explanation" in copied:
+            copied["explanation"] = {**copied["explanation"], "steps": list(copied["explanation"]["steps"])}
         return copied
+
+
+def _explanation_chars(message: Dict[str, Any]) -> int:
+    explanation = message.get("explanation")
+    return len(explanation["title"]) + sum(len(step) for step in explanation["steps"]) if explanation else 0
 
 
 def _truncate(text: str, limit: int) -> str:

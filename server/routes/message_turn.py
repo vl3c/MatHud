@@ -12,7 +12,7 @@ from server.app_manager import MatHudFlask
 from server.openai_api_base import OpenAIAPIBase
 from server.provider_lookup import get_active_provider, hand_over_conversation
 from server.routes.message_request import MessageRequest
-from server.tool_loading import inject_searched_tools, prepare_tool_calls, unload_tools_after_error
+from server.tool_loading import inject_searched_tools, load_tool, prepare_tool_calls, unload_tools_after_error
 
 _logger = logging.getLogger(__name__)
 
@@ -91,6 +91,8 @@ def start_turn(app: MatHudFlask, message_request: MessageRequest) -> Optional[Me
     if isinstance(message_request.action_trace, dict):
         app.log_manager.log_action_trace(message_request.action_trace)
     inject_searched_tools(app, provider, message_request.tool_call_results)
+    if message_request.asks_to_be_shown:
+        load_tool(app, provider, "show_explanation")
     app.current_attached_images = message_request.attached_images
     return MessageTurn(app, message_request, provider, api, generation)
 

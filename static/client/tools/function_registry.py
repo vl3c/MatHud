@@ -467,6 +467,7 @@ class FunctionRegistry:
         # Add testing functions if ai_interface is provided
         if ai_interface is not None:
             functions["run_tests"] = ai_interface.run_tests
+            functions["show_explanation"] = ai_interface.explanation_tool.show_explanation
 
         # Add tool search function (makes request to backend)
         get_model_id = ai_interface.turn_model_id if ai_interface is not None else None

@@ -39,6 +39,8 @@ from constants import (
     AI_RESPONSE_TIMEOUT_MS,
     REASONING_TIMEOUT_MS,
 )
+from explanation.explanation_mode import OUT_OF_DATE_NOTICE
+from tools.explanation_tool import TOOL_NAME as EXPLANATION_TOOL_NAME, ExplanationTool, ShownExplanation
 from tools.function_registry import FunctionRegistry
 from tools.process_function_calls import ProcessFunctionCalls
 from workspace.workspace_manager import WorkspaceManager
@@ -46,6 +48,7 @@ from chat.tool_call_log_manager import ToolCallLogManager
 from chat.message_menu_manager import MessageMenuManager
 from chat.image_attachment_manager import ImageAttachmentManager
 from chat.canvas_snapshot import CanvasSnapshotter
+from chat.explanation_entry import explanation_words
 from chat.prompt_canvas_state import with_dataset_summaries, with_view_info
 from chat.slash_command_handler import SlashCommandHandler
 from chat.command_autocomplete import CommandAutocomplete
@@ -56,8 +59,11 @@ from chat.turn_metrics import TurnMetricsCollector, short_model_name, turn_outco
 from managers.action_trace_collector import ActionTraceCollector
 
 if TYPE_CHECKING:
+    from explanation.explanation_mode import ExplanationMode
     from view.canvas import Canvas
 
+# What a Show me button sends.
+SHOW_ME_MESSAGE = "Show me this on the canvas, step by step"
 # Shown in a tab whose turn the server dropped because of a stop, a new message or a
 # new conversation in another tab: its partial reply stays here, but not on the server.
 ABANDONED_ELSEWHERE_NOTE = "This reply was stopped because the conversation changed elsewhere."
@@ -100,6 +106,10 @@ class AIInterface:
     # Model the last mid-turn note named (None: no note yet), so a note is only added
     # when the model that will answer next changes.
     _announced_model: Optional[str] = None
+    # Checks and opens explanations over the canvas (None only in test doubles).
+    explanation_tool: Optional[ExplanationTool] = None
+    # Whether the running turn was started by a Show me button.
+    _turn_asks_to_be_shown: bool = False
 
     def __init__(self, canvas: "Canvas") -> None:
         """Initialize the AI interface with canvas integration and function registry.
@@ -116,6 +126,7 @@ class AIInterface:
         self._stop_requested = False
         self._tests_running = False
         self._stop_tests_requested = False
+        self.explanation_tool = ExplanationTool(canvas)
         self.available_functions: Dict[str, Any] = FunctionRegistry.get_available_functions(
             canvas, self.workspace_manager, self
         )
@@ -353,6 +364,49 @@ class AIInterface:
         self._show_chat = show_chat
         self._image_attachment.on_other_files = add_files
 
+    # ── Explanations over the canvas ─────────────────────────────
+
+    def connect_explanations(self, mode: "ExplanationMode") -> None:
+        """Let show_explanation open ``mode``, and let the mode say in the chat why it closed."""
+        if self.explanation_tool is not None:
+            self.explanation_tool.connect(mode, self._on_explanation_shown)
+        mode.tell = self.print_notice
+
+    def _on_explanation_shown(self, shown: ShownExplanation) -> None:
+        """Keep its sentences in the chat, with a way to see it again."""
+        self._chat_ui.keep_explanation(explanation_words(shown.explanation), lambda: self._replay_explanation(shown))
+        if not self.is_processing:
+            self._chat_ui.print_kept_explanation()
+
+    def _replay_explanation(self, shown: ShownExplanation) -> None:
+        mode = self.explanation_tool.mode if self.explanation_tool is not None else None
+        if mode is None:
+            return
+        if shown.is_out_of_date():
+            self.print_notice(OUT_OF_DATE_NOTICE)
+        else:
+            mode.open(shown.explanation)
+
+    def _offer_show_me(self) -> None:
+        """Put the Show me button under a finished answer that could be shown on the canvas."""
+        tool = self.explanation_tool
+        if tool is None or tool.is_shown_in_turn or not tool.can_show_something():
+            return
+        self._chat_ui.offer_show_me(self._ask_to_be_shown)
+
+    def _ask_to_be_shown(self) -> None:
+        self.send_user_message(SHOW_ME_MESSAGE, asks_to_be_shown=True)
+
+    def _open_asked_explanation(self) -> None:
+        """Open what a batch of tools has asked for; a failure must not end the turn."""
+        if self.explanation_tool is None:
+            return
+        try:
+            self.explanation_tool.end_batch()
+        except Exception as e:
+            print(f"Error opening the explanation: {e}")
+            self.print_notice("The explanation could not be shown.")
+
     def print_notice(self, message: str, actions: Sequence[Tuple[str, Callable[[], None]]] = ()) -> None:
         """Print a notice as plain text, with buttons (delegates to ChatUIManager)."""
         self._chat_ui.print_notice(message, actions)
@@ -385,14 +439,17 @@ class AIInterface:
         """Handle a reasoning token (delegates to ChatUIManager)."""
         self._chat_ui.on_stream_reasoning(text)
 
-    def _on_stream_activity(self, turn_token: Optional[int] = None) -> None:
+    def _on_stream_activity(self, event_obj: Any = None, turn_token: Optional[int] = None) -> None:
         """The model is thinking or writing a tool call: wait longer before giving up on it."""
         if self._is_stale_response(turn_token, "activity event"):
             return
         self._start_response_timeout(use_reasoning_timeout=True)
+        if self._normalize_stream_event(event_obj).get("tool") == EXPLANATION_TOOL_NAME:
+            self._chat_ui.show_progress("Preparing the explanation…")
 
     def _on_stream_token(self, text: str) -> None:
         """Handle a streamed token (delegates to ChatUIManager)."""
+        self._chat_ui.clear_progress()
         self._chat_ui.on_stream_token(text)
 
     def _finalize_stream_message(self, final_message: Optional[str] = None) -> None:
@@ -419,6 +476,7 @@ class AIInterface:
             ai_message = event.get("ai_message", "")
             error_details = event.get("error_details", "")
             self._turn_metrics.record_request(event.get("metrics"), turn_token)
+            self._chat_ui.clear_progress()
 
             # Log error details to console for debugging
             if finish_reason == "error":
@@ -440,6 +498,7 @@ class AIInterface:
                 else:
                     # Clear recovery buffer on successful completion
                     self._last_user_message = ""
+                    self._offer_show_me()
                 self._enable_send_controls()
                 return
 
@@ -532,8 +591,13 @@ class AIInterface:
         Returns:
             Dict with ``call_results``, ``traced_calls``, ``state_before``, ``state_after`` and ``trace``.
         """
-        if getattr(self, "is_processing", False):
+        is_in_turn = bool(getattr(self, "is_processing", False))
+        if is_in_turn:
             self._open_turn_undo_group()
+        if self.explanation_tool is not None:
+            if not is_in_turn:
+                self.explanation_tool.begin_turn()
+            self.explanation_tool.begin_batch(tool_calls)
         state_before = self._canvas_state_for_model()
         t0 = window.performance.now()
         traced_calls: list[Dict[str, Any]] = []
@@ -557,6 +621,8 @@ class AIInterface:
             except Exception:
                 pass
             raise
+        finally:
+            self._open_asked_explanation()
         if in_group:
             self._undo_manager_call("note_batch_view")
         state_after = self._canvas_state_for_model()
@@ -755,6 +821,7 @@ class AIInterface:
                 "level",
                 "message",
                 "source",
+                "tool",
             ]:
                 try:
                     result[key] = getattr(event_obj, key)
@@ -818,6 +885,11 @@ class AIInterface:
         step before ``is_processing`` turns false.
         """
         self._close_turn_undo_group()
+        try:
+            self._chat_ui.clear_progress()
+            self._chat_ui.print_kept_explanation()
+        except Exception as e:
+            print(f"Error ending the turn in the chat: {e}")
         try:
             self._cancel_response_timeout()
             self.is_processing = False
@@ -923,6 +995,8 @@ class AIInterface:
             error_source = "provider" if outcome == "error" else None
             turn_metrics = self._turn_metrics.finish_turn(outcome, turn_token, error_source)
             self._chat_ui.print_ai_message(ai_message, turn_metrics=turn_metrics, record=True)
+            if outcome != "error":
+                self._offer_show_me()
             self._enable_send_controls()
         else:
             # Text sent with the calls (e.g. a cut-off note) is shown before they run.
@@ -1052,7 +1126,7 @@ class AIInterface:
                 self._on_stream_reasoning,
                 self._on_stream_log,
                 lambda event_obj: self._on_stream_turn(event_obj, turn_token),
-                lambda: self._on_stream_activity(turn_token),
+                lambda event_obj=None: self._on_stream_activity(event_obj, turn_token),
             )
         except Exception as e:
             print(f"Falling back to non-streaming request due to error: {e}")
@@ -1106,6 +1180,8 @@ class AIInterface:
         # Include attached images if provided (works independently of vision toggle)
         if attached_images:
             prompt_json["attached_images"] = attached_images
+        if self._turn_asks_to_be_shown and user_message is not None:
+            prompt_json["asks_to_be_shown"] = True  # the server loads show_explanation for it
 
         # For new user messages, reset all state including containers and buffers
         # For tool call results, preserve everything to keep intermediary text visible
@@ -1231,6 +1307,7 @@ class AIInterface:
         message: str,
         request_limit: Optional[int] = None,
         response_timeout_ms: Optional[int] = None,
+        asks_to_be_shown: bool = False,
     ) -> None:
         """Sends a message as if the user typed it.
 
@@ -1242,7 +1319,8 @@ class AIInterface:
         ``request_limit`` caps the model requests of this turn (the first one
         included): the turn ends instead of sending more. ``response_timeout_ms``
         replaces the client's response timeouts for this turn. Both are for the
-        scenario harness; the chat sends with neither.
+        scenario harness; the chat sends with neither. ``asks_to_be_shown`` marks the
+        message of a Show me button.
         """
         has_text = bool(message.strip())
         has_images = len(self._image_attachment.images) > 0
@@ -1277,6 +1355,9 @@ class AIInterface:
         self._turn_requests_sent = 0
         self._turn_timeout_ms = response_timeout_ms
         self._server_turn = None
+        self._turn_asks_to_be_shown = asks_to_be_shown
+        if self.explanation_tool is not None:
+            self.explanation_tool.begin_turn()
         self._send_token += 1
         self._turn_model = self._selected_model_id()
         self._announced_model = None
@@ -1380,6 +1461,10 @@ class AIInterface:
         # 0. Stop a turn still running, so its reply is not shown in the new chat
         if self.is_processing:
             self.stop_ai_processing()
+
+        # An explanation of the old drawing goes without a word about it in the new chat
+        if self.explanation_tool is not None and self.explanation_tool.mode is not None:
+            self.explanation_tool.mode.close()
 
         # 1. Save the current workspace (canvas and chat) automatically
         self.workspace_manager.save_workspace()
