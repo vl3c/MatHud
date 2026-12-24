@@ -231,7 +231,11 @@ def numbers_of(reference: Reference) -> List[Number]:
     numbers = _numbers(reference, reference.rows)
     if numbers is None:
         column = reference.table.columns[reference.column]
-        raise ValueError(f"{why_no_numbers(column, reference.table.decimal)}, and numbers are needed here")
+        name = reference.dataset
+        raise ValueError(
+            f"{why_no_numbers(column, reference.table.decimal)}, and numbers are needed here; for bars and counts of "
+            f"its values write count({name}.{column.heading}), for the rows in their order {name}.row"
+        )
     return [_plain(number) for number in numbers if number is not None]
 
 

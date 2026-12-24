@@ -9,7 +9,8 @@ out for a missing value. A call that gives lists only runs as it did before.
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING, Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
+import math
+from typing import TYPE_CHECKING, Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from utils.data.cell_numbers import given_number_text
 from utils.data.column_reference import (
@@ -196,7 +197,10 @@ def _figures(tool: Callable[..., Any], references: Sequence[Reference]) -> Dict[
         figures = {"count": len(first.rows), "categories": dict(counts)}
         return {**figures, "note": f"{note}, so its values are counted"} if note else figures
     values = [numbers_of(reference) for reference in references]
-    result: Dict[str, Any] = tool(data=values[0], y_data=values[1] if len(values) > 1 else None)
+    if len(values) > 1:
+        result: Dict[str, Any] = tool(data=values[0], y_data=values[1])
+    else:
+        result = {**tool(data=values[0], y_data=None), "sum": math.fsum(values[0])}
     return _with_short_modes(result)
 
 
@@ -281,16 +285,22 @@ def _counting(tool: Callable[..., Any], given: Arguments, tables: Tables) -> Any
 
 def _how_counted(names: Sequence[str], counts: Sequence[int], is_equal: bool) -> Dict[str, Any]:
     """What a person has to know who meant another test: values that never came, or a column of counts."""
-    if max(counts) == 1:
-        return {"how_read": _COUNTED_ONCE}
-    if not is_equal:
-        return {}
-    shares = f"equal shares were expected for the {len(names)} values that came ({listed(names, MAX_CATEGORIES)})"
-    return {"how_read": f"{shares}; a value that was possible and never came counts when expected names every value"}
+    notes = []
+    if is_equal:
+        shares = f"equal shares were expected for the {len(names)} values that came ({listed(names, MAX_CATEGORIES)})"
+        notes.append(f"{shares}; a value that was possible and never came counts when expected names every value")
+    if _look_like_a_grid(counts):
+        notes.append(_COUNTED_ROWS)
+    return {"how_read": ". ".join(notes)} if notes else {}
 
 
-_COUNTED_ONCE = (
-    "each row was counted as one, and none comes twice; when another column holds the counts, "
+def _look_like_a_grid(counts: Iterable[int]) -> bool:
+    """Whether everything comes equally often, as where each row is a category and another column its count."""
+    return len(set(counts)) == 1
+
+
+_COUNTED_ROWS = (
+    "each row was counted as one, and everything comes equally often; when another column holds the counts, "
     "write observed as that column, or table as lists of its numbers"
 )
 
@@ -299,7 +309,10 @@ def _given_counts(tool: Callable[..., Any], given: Arguments, tables: Tables) ->
     """A column that already holds the counts, one row for each category; expected may be a column beside it."""
     names = {key: given[key] for key in ("observed", "expected") if isinstance(given.get(key), str)}
     if _names_categories(given.get("expected")):
-        raise ValueError(f"'{names['observed']}' holds numbers; {_COUNT_HINT}, and expected may name them")
+        raise ValueError(
+            f"'{names['observed']}' was read as the counts themselves, so give expected as a list in the order of its "
+            f"rows, or as a column beside it; {_COUNT_HINT}, and expected may name the numbers"
+        )
     columns = read_columns(names, tables)
     result = _with_source(tool(**{**given, **columns.values}), columns)
     note = f"the numbers in {names['observed']} were taken as the observed counts; {_COUNT_HINT}"
@@ -355,7 +368,7 @@ def _independence(tool: Callable[..., Any], given: Arguments, text: str, tables:
     pairs = category_counts(zip(labels_of(read[0]), labels_of(read[1])))
     table = [[pairs.get((row, column), 0) for column in columns] for row in rows]
     result = tool(**{**given, "table": table})
-    is_counted_once = max(pairs.values()) == 1
+    is_grid = _look_like_a_grid(pairs.values())
     are_measured = all(map(is_numeric, read)) and min(len(rows), len(columns)) >= _MANY_NUMBERS
     return {
         **result,
@@ -364,7 +377,7 @@ def _independence(tool: Callable[..., Any], given: Arguments, text: str, tables:
         "table": table,
         "source": f"{first._replace(conditions=()).text} by {second.text}",
         **_left_out(len(first.rows) - len(read[0].rows)),
-        **({"how_read": _MEASURED if are_measured else _COUNTED_ONCE} if are_measured or is_counted_once else {}),
+        **({"how_read": _MEASURED if are_measured else _COUNTED_ROWS} if are_measured or is_grid else {}),
     }
 
 

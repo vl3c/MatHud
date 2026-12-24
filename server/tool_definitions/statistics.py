@@ -372,8 +372,8 @@ STATISTICS_TOOLS: List[Dict[str, Any]] = [
                 "properties": {
                     "data": data_schema(
                         "Array of numbers to analyze (the x values when y_data is given). Must contain at least one "
-                        f"number. All values must be finite (no Infinity or NaN). Or {COLUMN}; a column of text gives "
-                        "how often each value comes.",
+                        f"number. All values must be finite (no Infinity or NaN). Or {COLUMN}; a column of numbers also "
+                        "gives the sum, a column of text how often each value comes.",
                         min_items=1,
                     ),
                     "y_data": data_schema(

@@ -60,7 +60,9 @@ def _counted(read: Dict[str, Reference], key: str) -> Tuple[Dict[str, Reference]
     """How often each value comes, with the values as the labels."""
     reference = read[key]
     others = [other for other in read.values() if other is not reference]
-    if key != "values" or any(other.heading != reference.heading for other in others):
+    if key != "values":
+        raise ValueError("count(...) is for plot_bars, compute_descriptive_statistics and chi_squared_test only")
+    if any(other.heading != reference.heading for other in others):
         raise ValueError(f"'{reference.text}' counts the values of one column, which are the labels then")
     counts = counts_of(reference)
     return {key: reference}, {key: [count for _, count in counts], LABELS: [label for label, _ in counts]}
