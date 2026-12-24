@@ -15,6 +15,7 @@ from server.conversation.history_cleanup import (
     has_images,
     remove_answered_images,
     remove_canvas_states,
+    remove_images_carried_along,
     remove_images_of_earlier_turns,
     without_images,
 )
@@ -238,6 +239,16 @@ class Conversation:
         """Remember the images of the user message being added; they replace the ones attached before."""
         self.attached_images = list(images)
         remove_images_of_earlier_turns(self.messages, self.attached_images)
+
+    def drop_images_carried_along(self) -> None:
+        """The provider rejected a request: send on only the images its user message brought itself.
+
+        A model may not take an image an earlier one took (its size or format), and every
+        later message would carry it again and fail as well.
+        """
+        if has_images(self.messages, self.attached_images):
+            remove_images_carried_along(self.messages)
+            self.forget_removed_images()
 
     def forget_removed_images(self) -> None:
         """Forget the attached images when the message that held them left the history."""

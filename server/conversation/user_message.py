@@ -9,7 +9,13 @@ from server.canvas_state_formatter import render_state
 from server.conversation.canvas_prompt_telemetry import is_telemetry_enabled, log_canvas_prompt_telemetry
 from server.conversation.canvas_settings import CanvasSettings
 from server.conversation.conversation import Conversation
-from server.conversation.history_cleanup import MessageContent, has_images, strip_canvas_blocks, strip_view_notes
+from server.conversation.history_cleanup import (
+    IMAGES_SENT_AGAIN_NOTE,
+    MessageContent,
+    has_images,
+    strip_canvas_blocks,
+    strip_view_notes,
+)
 from server.conversation.json_canvas_prompt import summarize_canvas_state
 from server.conversation.prompt_json import parse_prompt_json, without_measurement_keys
 
@@ -19,10 +25,6 @@ CANVAS_BLOCK_END = "</canvas>"
 
 # The only form the browser sends the vision snapshot in (the routes reject anything else).
 CANVAS_SNAPSHOT_DATA_URL_PREFIX = "data:image/png;base64,"
-
-# Ends the text of a message that carries earlier attached images again: the history the model
-# gets has lost them (the user switched to a model of another provider).
-IMAGES_SENT_AGAIN_NOTE = "(The images the user attached earlier in this conversation are included again here.)"
 
 
 class UserMessageBuilder:
@@ -111,8 +113,9 @@ class UserMessageBuilder:
         if attached:
             self._conversation.attach_images(attached)
         elif earlier and not has_images(self._conversation.messages, earlier):
-            text = f"{text}\n\n{IMAGES_SENT_AGAIN_NOTE}" if text else IMAGES_SENT_AGAIN_NOTE
-            images = [*images, *earlier]
+            note = {"type": "text", "text": IMAGES_SENT_AGAIN_NOTE}
+            own = with_images(text, images) or [{"type": "text", "text": text}]
+            return [*own, note, *_image_parts(earlier)]
         return with_images(text, images)
 
     def record_json_canvas(self, full_prompt: str) -> None:
@@ -183,7 +186,9 @@ def _canvas_snapshot(prompt_json: Dict[str, Any]) -> Optional[str]:
 
 def with_images(text: str, images: List[str]) -> Optional[List[Dict[str, Any]]]:
     """Content parts for the text and the images that are data URLs, or None without any such image."""
-    parts: List[Dict[str, Any]] = [
-        {"type": "image_url", "image_url": {"url": image}} for image in images if _is_image_data_url(image)
-    ]
+    parts = _image_parts(images)
     return [{"type": "text", "text": text}, *parts] if parts else None
+
+
+def _image_parts(images: List[str]) -> List[Dict[str, Any]]:
+    return [{"type": "image_url", "image_url": {"url": image}} for image in images if _is_image_data_url(image)]

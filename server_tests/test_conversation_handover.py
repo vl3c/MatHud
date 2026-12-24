@@ -9,10 +9,13 @@ from types import SimpleNamespace
 from typing import Any, Dict, List, Optional
 from unittest.mock import MagicMock, patch
 
+import httpx2
+import openai
+
 from server.ai_model import AIModel
 from server.app_manager import AppManager, MatHudFlask
+from server.conversation.history_cleanup import IMAGES_SENT_AGAIN_NOTE
 from server.conversation.transcript import chat_record_of
-from server.conversation.user_message import IMAGES_SENT_AGAIN_NOTE
 from server.openai_api_base import OpenAIAPIBase
 from server.providers.local.local_agent_api import LocalAgentAPI
 from server.workspace_chat import build_restored_history
@@ -91,12 +94,14 @@ class TestSwitchingProviders(unittest.TestCase):
         for api in (self.openai, self.local):
             api.client = MagicMock()
 
-    def _send(self, text: str, model: str, reply: Optional[str], **extra: Any) -> List[Dict[str, Any]]:
+    def _send(
+        self, text: str, model: str, reply: Optional[str], error: Optional[Exception] = None, **extra: Any
+    ) -> List[Dict[str, Any]]:
         """Send a message to the model and return what its API was sent."""
         api: OpenAIAPIBase = self.local if model == "local-model" else self.openai
         create = api.client.chat.completions.create if api is self.local else api.client.responses.create
         if reply is None:
-            create.side_effect = RuntimeError("no funds")
+            create.side_effect = error or RuntimeError("no funds")
         elif api is self.local:
             delta = SimpleNamespace(content=reply, tool_calls=None)
             create.return_value = iter([SimpleNamespace(choices=[SimpleNamespace(delta=delta, finish_reason="stop")])])
@@ -157,10 +162,20 @@ class TestSwitchingProviders(unittest.TestCase):
 
         sent = self._send("Do task 2", "gpt-6-sol", "Done.")
         self.assertEqual(sent[-1]["content"][-1], {"type": "input_image", "image_url": IMAGE})
-        self.assertIn(IMAGES_SENT_AGAIN_NOTE, sent[-1]["content"][0]["text"])
+        self.assertEqual(sent[-1]["content"][1], {"type": "input_text", "text": IMAGES_SENT_AGAIN_NOTE})
         sent = self._send("Do task 3", "gpt-6-sol", "Done.")
         self.assertEqual(json.dumps(sent).count(IMAGE), 1)
         self.assertNotIn(IMAGE, json.dumps(sent[-1]))
+        sent = self._send("This one", "gpt-6-sol", "Done.", attached_images=["data:image/png;base64,BBBB"])
+        self.assertNotIn(IMAGES_SENT_AGAIN_NOTE, json.dumps(sent))
+
+    def test_images_sent_again_that_the_new_model_rejects_do_not_block_the_chat(self) -> None:
+        self._send("Do task 1", "gpt-6-sol", "Done.", attached_images=[IMAGE])
+        self._send("Do task 2", "local-model", "I see no image.")
+        response = httpx2.Response(400, request=httpx2.Request("POST", "http://mock/v1"))
+        rejected = openai.BadRequestError("image too large", response=response, body=None)
+        self.assertIn(IMAGE, json.dumps(self._send("Do task 2", "gpt-6-sol", None, error=rejected)))
+        self.assertNotIn(IMAGE, json.dumps(self._send("Draw a circle", "gpt-6-sol", "Done.")))
 
     def test_a_new_conversation_hands_over_nothing(self) -> None:
         self._send("My name is Ada", "gpt-6-sol", "Hello Ada.")

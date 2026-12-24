@@ -13,6 +13,10 @@ from server.canvas_view_note import VIEW_NOTE_PREFIX
 MessageContent = Union[str, List[Dict[str, Any]]]
 MessageDict = Dict[str, Any]
 
+# A text part of its own before earlier attached images that a message carries again: the history
+# the model gets has lost them (the user switched to a model of another provider).
+IMAGES_SENT_AGAIN_NOTE = "(The images the user attached earlier in this conversation are included again here.)"
+
 _LEADING_CANVAS_BLOCK = re.compile(r"\A<canvas>\n.*?\n</canvas>(?:\n\n)?", re.DOTALL)
 
 
@@ -99,6 +103,27 @@ def remove_images_of_earlier_turns(messages: Sequence[MessageDict], kept: Sequen
         _strip_images(messages, answered[-1], kept)
 
 
+def remove_images_carried_along(messages: Sequence[MessageDict]) -> None:
+    """Remove the images the latest user message did not bring itself: those of earlier turns and those sent again.
+
+    Messages the model never answered count as part of the latest one.
+    """
+    start = len(messages)
+    while start > 0 and messages[start - 1].get("role") != "user":
+        start -= 1
+    end = start
+    while start > 0 and messages[start - 1].get("role") == "user":
+        start -= 1
+    _strip_images(messages, start, ())
+    sent_again = [message for message in messages[start:end] if _carries_images_again(message)]
+    _strip_images(sent_again, len(sent_again), ())
+
+
+def _carries_images_again(message: MessageDict) -> bool:
+    content = message.get("content")
+    return isinstance(content, list) and {"type": "text", "text": IMAGES_SENT_AGAIN_NOTE} in content
+
+
 def _strip_images(messages: Sequence[MessageDict], end: int, kept: Sequence[str]) -> None:
     """Replace the content parts of the user messages before ``end`` by their text.
 
@@ -112,7 +137,7 @@ def _strip_images(messages: Sequence[MessageDict], end: int, kept: Sequence[str]
         text_parts = [part for part in content if isinstance(part, dict) and part.get("type") == "text"]
         if text_parts:
             images = [part for part in content if image_url_of(part) in kept] if message is holder else []
-            message["content"] = [text_parts[0], *images] if images else text_parts[0].get("text", "")
+            message["content"] = [*text_parts, *images] if images else text_parts[0].get("text", "")
 
 
 def _latest_message_with(messages: Sequence[MessageDict], images: Sequence[str]) -> Optional[MessageDict]:

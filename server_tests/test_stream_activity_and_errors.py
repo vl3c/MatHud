@@ -17,7 +17,7 @@ from unittest.mock import MagicMock, patch
 
 import httpx2
 import pytest
-from openai import OpenAI
+from openai import BadRequestError, OpenAI
 
 from server_tests.test_anthropic_stop_reasons import (
     _AnthropicTransportTest,
@@ -403,3 +403,26 @@ class TestAttachedImagesStay:
         api.set_model("google/gemini-3.8-flash")
         self._say(api, "Now task 3")
         assert [_has_image(messages) for messages in api.sent] == [True, False, True]
+
+    def test_rejected_by_another_model_they_do_not_block_the_chat(self) -> None:
+        api = _replying(_openrouter_api(), self.ANSWER, self.ANSWER)
+        self._say(api, "Do task 1", attached_images=[IMAGE])
+        answering, rejecting = api.client, MagicMock()
+        response = httpx2.Response(400, request=httpx2.Request("POST", "http://mock/v1"))
+        rejecting.chat.completions.create.side_effect = BadRequestError("no webp", response=response, body=None)
+        api.client = rejecting
+        self._say(api, "Now task 2")
+        api.client = answering
+        self._say(api, "Go on")
+        assert [_has_image(messages) for messages in api.sent] == [True, False]
+
+    def test_the_failed_messages_own_images_are_sent_again(self) -> None:
+        api = _replying(_openrouter_api(), self.ANSWER)
+        answering, rejecting = api.client, MagicMock()
+        response = httpx2.Response(400, request=httpx2.Request("POST", "http://mock/v1"))
+        rejecting.chat.completions.create.side_effect = BadRequestError("bad", response=response, body=None)
+        api.client = rejecting
+        self._say(api, "Do task 1", attached_images=[IMAGE])
+        api.client = answering
+        self._say(api, "Try again")
+        assert _has_image(api.sent[0])
