@@ -385,4 +385,4 @@ llama-server passes the variable to the template, and templates that do not use 
 1. `documentation/Project Architecture.txt` – where things are and how they work.
 2. `documentation/Example Prompts.txt` – curated prompts for common workflows.
 3. `documentation/Roadmap.md` – direction and open work; `documentation/Known Gaps.md` – small known limits of finished features.
-4. `documentation/development/` – adding a drawable, scenario tests, the canvas prompt format, the desktop window.
+4. `documentation/development/` – adding a drawable, scenario tests, the canvas prompt format, the desktop window, the design of explanation mode (in progress).

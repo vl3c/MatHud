@@ -22,7 +22,7 @@ The long-term goal is a mathematical heads-up display: an AI that looks at a rea
 1. `documentation/Project Architecture.txt`: where things are and how they work (chat turn, canvas, rendering, symbolic math, plots).
 2. `documentation/Roadmap.md`: direction, scope rule and open work. `documentation/Known Gaps.md`: small known limits of finished features.
 3. `documentation/Example Prompts.txt`: prompts for every capability. `server/tool_definitions/` defines every tool the model can call.
-4. `documentation/development/`: adding a drawable, scenario tests, the canvas prompt format, the desktop window. `cli/README.md`: command line tools.
+4. `documentation/development/`: adding a drawable, scenario tests, the canvas prompt format, the desktop window, the design of explanation mode (in progress). `cli/README.md`: command line tools.
 
 ---
 
