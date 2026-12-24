@@ -6,7 +6,7 @@ import re
 from collections.abc import Sequence
 from typing import Any, Dict, List
 
-from server.conversation.history_cleanup import MessageDict, without_canvas_block
+from server.conversation.history_cleanup import MessageDict, image_url_of, without_canvas_block
 from server.conversation.prompt_json import parse_prompt_json
 from server.workspace_chat import ChatMessageRecord, ChatRecord, ChatToolEntry
 
@@ -14,27 +14,29 @@ from server.workspace_chat import ChatMessageRecord, ChatRecord, ChatToolEntry
 _TRAILING_OBJECT_COUNTS = re.compile(r"\n\[Canvas: \d+ \w+(?:, \d+ \w+)*\]\Z")
 
 
-def chat_record_of(messages: Sequence[MessageDict]) -> ChatRecord:
+def chat_record_of(messages: Sequence[MessageDict], sent_again: Sequence[str] = ()) -> ChatRecord:
     """What the user and the model said, without canvas states, images and tool results.
+
+    Images are counted, except those (data URLs) that will be ``sent_again``.
 
     Replies that follow each other with only tool results in between are one message.
     """
     records: List[ChatMessageRecord] = []
     for message in messages:
         if message.get("role") == "user":
-            records.append(_user_record(message.get("content")))
+            records.append(_user_record(message.get("content"), sent_again))
         elif message.get("role") == "assistant":
             _add_reply(records, message)
     return {"messages": records, "truncated": 0}
 
 
-def _user_record(content: Any) -> ChatMessageRecord:
+def _user_record(content: Any, sent_again: Sequence[str]) -> ChatMessageRecord:
     parts = [part for part in content if isinstance(part, dict)] if isinstance(content, list) else []
     texts = [part.get("text") for part in parts if part.get("type") == "text"] if parts else [content]
     text = _typed_text(texts[0]) if texts and isinstance(texts[0], str) else ""
     record: ChatMessageRecord = {"role": "user", "text": text}
-    images = sum(part.get("type") == "image_url" for part in parts)
-    if images:  # only a message without a finished reply still has them
+    images = sum(part.get("type") == "image_url" and image_url_of(part) not in sent_again for part in parts)
+    if images:
         record["images"] = images
     return record
 

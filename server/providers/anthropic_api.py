@@ -224,6 +224,7 @@ class AnthropicAPI(OpenAIAPIBase):
         for index in range(len(self.messages) - 1, -1, -1):
             if self.messages[index].get("role") == "user":
                 del self.messages[index:]
+                self.conversation.forget_removed_images()
                 return
 
 

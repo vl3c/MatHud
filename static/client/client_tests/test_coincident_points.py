@@ -131,6 +131,20 @@ class TestRoundedCoordinates(CoincidentPointsCase):
     def test_without_the_name_two_decimals_are_another_place(self) -> None:
         self.assertIsNot(self.canvas.create_segment(2, 3, 0.33, 0.67, extra_graphics=False).point2, self.third)
 
+    def test_a_named_point_is_meant_by_the_whole_number_it_nearly_has(self) -> None:
+        """A point placed by its angle: the model works out (2, 3.4641) and names the segment."""
+        placed = self._point("P", 1.99999, 3.46411)
+        segment = self.canvas.create_segment(2, 3.4641, 4, 0, name="PB", extra_graphics=False)
+        self.assertIs(segment.point1, placed)
+        near = self._point("N", 5.999, 1)
+        self.assertIsNot(self.canvas.create_segment(6, 1, 4, 0, name="NB", extra_graphics=False).point1, near)
+
+    def test_a_named_point_is_meant_by_the_zero_it_nearly_has(self) -> None:
+        placed = self._point("P", -4, -2.9e-5)  # at angle 3.1416 of a circle of radius 4
+        self.assertIs(self.canvas.create_segment(-4, 0, 4, 0, name="PB", extra_graphics=False).point1, placed)
+        near = self._point("N", -6, 0.001)
+        self.assertIsNot(self.canvas.create_segment(-6, 0, 4, 0, name="NB", extra_graphics=False).point1, near)
+
     def test_a_named_point_elsewhere_is_not_used(self) -> None:
         segment = self.canvas.create_segment(2, 3, 5, 5, name="CT", extra_graphics=False)
         self.assertIsNot(segment.point2, self.third)

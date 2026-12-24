@@ -53,7 +53,7 @@ class ResponsesStreamReader:
             )
             yield from self._reply.beat()
         elif event_type in ("response.failed", "error"):
-            raise ProviderReportedError(_reported_error_text(event))
+            raise _reported_error(event)
         elif event_type in ("response.completed", "response.incomplete"):
             self._finish(getattr(event, "response", None))
         elif event_type == "response.done":
@@ -116,8 +116,11 @@ def _finish_reason(response: Any) -> str:
     return {"completed": "stop", "requires_action": "tool_calls"}.get(status, status)
 
 
-def _reported_error_text(event: Any) -> str:
-    """The message (or code) of a ``response.failed`` or ``error`` event."""
+def _reported_error(event: Any) -> ProviderReportedError:
+    """The failure a ``response.failed`` or ``error`` event reports, with its message (or code) as text."""
     error = getattr(getattr(event, "response", None), "error", None) or event
-    text = getattr(error, "message", None) or getattr(error, "code", None)
-    return str(text) if text else "the reply failed without a reason."
+    code = getattr(error, "code", None)
+    text = getattr(error, "message", None) or code
+    return ProviderReportedError(
+        str(text) if text else "the reply failed without a reason.", str(code) if code else None
+    )

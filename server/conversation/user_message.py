@@ -9,7 +9,13 @@ from server.canvas_state_formatter import render_state
 from server.conversation.canvas_prompt_telemetry import is_telemetry_enabled, log_canvas_prompt_telemetry
 from server.conversation.canvas_settings import CanvasSettings
 from server.conversation.conversation import Conversation
-from server.conversation.history_cleanup import MessageContent, strip_canvas_blocks, strip_view_notes
+from server.conversation.history_cleanup import (
+    IMAGES_SENT_AGAIN_NOTE,
+    MessageContent,
+    has_images,
+    strip_canvas_blocks,
+    strip_view_notes,
+)
 from server.conversation.json_canvas_prompt import summarize_canvas_state
 from server.conversation.prompt_json import parse_prompt_json, without_measurement_keys
 
@@ -51,9 +57,13 @@ class UserMessageBuilder:
 
         text = self.build_text(prompt_json)
         images = images_of_prompt(prompt_json)
-        content = with_images(text, images) or text
+        content = self._with_images(text, images, prompt_json) or text
         self._log_telemetry(
-            start_time, full_prompt=full_prompt, normalized_prompt=text, content=content, has_images=bool(images)
+            start_time,
+            full_prompt=full_prompt,
+            normalized_prompt=text,
+            content=content,
+            has_images=isinstance(content, list),
         )
         return content
 
@@ -78,17 +88,35 @@ class UserMessageBuilder:
         prompt_json = parse_prompt_json(normalized_prompt)
         images = images_of_prompt(prompt_json) if prompt_json is not None else []
         user_message = str(prompt_json.get("user_message", "")) if prompt_json is not None else ""
-        content = with_images(user_message, images) or normalized_prompt
+        content = (
+            self._with_images(user_message, images, prompt_json) if prompt_json is not None else None
+        ) or normalized_prompt
         self._log_telemetry(
             start_time,
             full_prompt=full_prompt,
             normalized_prompt=normalized_prompt,
             normalized_prompt_json=prompt_json,
             content=content,
-            has_images=bool(images),
+            has_images=isinstance(content, list),
             summary_metrics=summary_metrics,
         )
         return content
+
+    def _with_images(self, text: str, images: List[str], prompt_json: Dict[str, Any]) -> Optional[List[Dict[str, Any]]]:
+        """Content parts for the text and its images, or None without any.
+
+        The attached images are remembered for the user's next messages. Those attached
+        earlier are sent again when the history has lost them.
+        """
+        attached = [image for image in _attached_images(prompt_json) if _is_image_data_url(image)]
+        earlier = self._conversation.attached_images
+        if attached:
+            self._conversation.attach_images(attached)
+        elif earlier and not has_images(self._conversation.messages, earlier):
+            note = {"type": "text", "text": IMAGES_SENT_AGAIN_NOTE}
+            own = with_images(text, images) or [{"type": "text", "text": text}]
+            return [*own, note, *_image_parts(earlier)]
+        return with_images(text, images)
 
     def record_json_canvas(self, full_prompt: str) -> None:
         """json format: remember the prompt's canvas_state (see ``_record_canvas``)."""
@@ -134,11 +162,16 @@ class UserMessageBuilder:
 def images_of_prompt(prompt_json: Dict[str, Any]) -> List[str]:
     """The images to send with a prompt: the canvas snapshot when vision is on, then the attached ones."""
     snapshot = _canvas_snapshot(prompt_json)
+    return [*([snapshot] if snapshot else []), *_attached_images(prompt_json)]
+
+
+def _attached_images(prompt_json: Dict[str, Any]) -> List[str]:
     attached = prompt_json.get("attached_images")
-    images = [snapshot] if snapshot else []
-    if isinstance(attached, list):
-        images.extend(image for image in attached if isinstance(image, str))
-    return images
+    return [image for image in attached if isinstance(image, str)] if isinstance(attached, list) else []
+
+
+def _is_image_data_url(image: str) -> bool:
+    return image.startswith("data:image")
 
 
 def _canvas_snapshot(prompt_json: Dict[str, Any]) -> Optional[str]:
@@ -153,7 +186,9 @@ def _canvas_snapshot(prompt_json: Dict[str, Any]) -> Optional[str]:
 
 def with_images(text: str, images: List[str]) -> Optional[List[Dict[str, Any]]]:
     """Content parts for the text and the images that are data URLs, or None without any such image."""
-    parts: List[Dict[str, Any]] = [
-        {"type": "image_url", "image_url": {"url": image}} for image in images if image.startswith("data:image")
-    ]
+    parts = _image_parts(images)
     return [{"type": "text", "text": text}, *parts] if parts else None
+
+
+def _image_parts(images: List[str]) -> List[Dict[str, Any]]:
+    return [{"type": "image_url", "image_url": {"url": image}} for image in images if _is_image_data_url(image)]

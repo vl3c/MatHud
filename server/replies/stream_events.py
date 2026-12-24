@@ -17,10 +17,21 @@ StreamEvent = Dict[str, Any]
 PROVIDER_TIMEOUT_MESSAGE = (
     "The AI provider timed out before responding. Please try again or switch to a different model."
 )
+PROVIDER_KEY_REJECTED_MESSAGE = (
+    "The AI provider rejected the API key. Check the key in the .env file and restart the app, "
+    "or switch to a model of another provider."
+)
 
 
 class ProviderReportedError(RuntimeError):
-    """A failure the provider reported inside a stream that opened normally; its text is shown to the user."""
+    """A failure the provider reported inside a stream that opened normally; its text is shown to the user.
+
+    ``code`` is the provider's name for the failure, if it gave one, such as "image_too_large".
+    """
+
+    def __init__(self, text: str, code: Optional[str] = None) -> None:
+        super().__init__(text)
+        self.code = code
 
 
 def stream_error_user_message(exc: BaseException, default: str) -> str:
@@ -32,6 +43,8 @@ def stream_error_user_message(exc: BaseException, default: str) -> str:
     """
     if isinstance(exc, (APITimeoutError, httpx2.TimeoutException)):
         return PROVIDER_TIMEOUT_MESSAGE
+    if getattr(exc, "status_code", None) == 401:  # AuthenticationError of the OpenAI and the Anthropic SDK
+        return PROVIDER_KEY_REJECTED_MESSAGE
     # The SDK raises APIError itself (not a subclass) for an error sent inside a stream
     if isinstance(exc, ProviderReportedError) or type(exc) is APIError:
         return f"The AI provider reported an error: {exc}"

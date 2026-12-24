@@ -39,6 +39,10 @@ _logger = logging.getLogger("mathud")
 # stored, so no placeholder is left waiting for a result that never comes.
 TOOL_CALL_FINISH_REASONS = frozenset({"tool_calls", "function_call"})
 
+# The provider read the request and refused it: malformed, too large, or with content it does not take
+# (404: OpenRouter found no endpoint of the model that takes it).
+REJECTED_REQUEST_STATUSES = ("400", "404", "413", "415", "422")
+
 REQUEST_FAILED_MESSAGE = "I encountered an error processing your request. Please try again."
 
 
@@ -258,7 +262,8 @@ class OpenAIAPIBase:
         except Exception as exc:
             self._log_error(f"Error during API call: {exc}")
             self._finish_response_metrics(metrics, "error", 0, error=str(exc))
-            return self._create_error_response()
+            self._after_failed_request(exc, claimed)
+            return self._create_error_response(stream_error_user_message(exc, REQUEST_FAILED_MESSAGE))
 
         with self.conversation.reply_guard(claimed) as current:
             if current:
@@ -317,6 +322,7 @@ class OpenAIAPIBase:
             outcome = yield from self._read_stream(reply, generation)
         except Exception as exc:
             self._log_error(f"Streaming exception: {exc}")
+            self._after_failed_request(exc, generation)
             yield from self._error_events(exc, reply)
             return
         yield from self._closing_events(reply, outcome, generation)
@@ -358,6 +364,17 @@ class OpenAIAPIBase:
             "finish_reason": outcome.finish_reason,
             "metrics": dict(metrics),
         }
+
+    def _after_failed_request(self, exc: Exception, generation: int) -> None:
+        """When the provider rejected the request itself, stop sending images from earlier messages with it."""
+        # An error sent inside an open stream has no HTTP status, only a code: the status (OpenRouter)
+        # or a name, such as OpenAI's invalid_image_format and image_too_large.
+        status = str(getattr(exc, "status_code", None) or getattr(exc, "code", None))
+        if status not in REJECTED_REQUEST_STATUSES and "image" not in status:
+            return
+        with self.conversation.lock:
+            if not self.conversation.is_abandoned(generation):
+                self.conversation.drop_images_carried_along()
 
     def _error_events(self, exc: Exception, reply: StreamedReply) -> Iterator[StreamEvent]:
         """The closing events of a request that failed while streaming.

@@ -112,6 +112,7 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - With real symbols SymPy integrates `1/(x^2+a)` to 0; the check refuses it, so there is no answer rather than a wrong one. A retry with complex symbols would answer it.
 - `sin(x) = a` for x has no answer: SymPy gives no list of roots and the numeric root finder needs numbers.
 - `x y = 6` (a space for a product) is refused as invalid syntax in systems; `x*y` works.
+- `solve_system_of_equations` answers a single equation in x as the crossing of its two sides, so `sqrt(x+2) = x` gives `x = 2, y = 2`; `solve` gives x alone.
 - The numeric root finder takes 1 to 3 s (`cos(x) = x`, `sin(x) = x/10`; `tan(x) = x` about 9 s) where nerdamer's took 0.05 s, and without SymPy even a polynomial goes through it, though its coefficients are known.
 - Without SymPy, the root test gives `(1/2)^n` L = 0 (the limit underflows) and the ratio test cannot read `1/n!` (factorials overflow); definite integrals over an infinite range have no quadrature, and the error says they may diverge even when they converge (`e^(-x^2)` over ℝ). The same wording appears when SymPy refuses an integrand.
 - Drawing analysis of functions with many poles costs more than with nerdamer (`1/sin(x)` without bounds: 500 asymptotes, about 0.6 s).
@@ -445,5 +446,10 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 
 - `new_label_text` of `update_segment` and `new_text` of `update_label` read `""` as clearing the label, so a model that sends `""` as a filler clears it by accident.
 - Switching from one provider to another and back hands the first one the shortened plain-text history instead of its own full one.
+- Only the images attached last stay in the conversation: after a second photo the model no longer sees the first one. A chat loaded with a workspace has none. They are also gone after Claude refuses the message they came with, and after a provider rejects a request that carries them along (too large, another format).
+- A provider that refuses an image in an unusual way still gets it with every message, until others are attached or a new conversation starts: Anthropic inside an open stream, or OpenRouter as a whole reply with an error body. A refused canvas snapshot, with no image attached, stays until a message is answered.
+- An image attached again after a message that got no answer is sent twice until the next reply. A text-only model that rejects a request makes the chat forget the attached images, though it was not sent them.
+- With `MATHUD_CANVAS_FORMAT=json`, a message sent with images has no canvas state, also the first one after a switch of provider that carries earlier images again.
+- With search-first tools, a model often works out a path or a general relation itself and draws it as a fixed circle or curve (once with a wrong centre), instead of searching for `trace_locus` and `inspect_relation`. Asking for the tool helps.
 - The correct access code is accepted even while its address is paused after wrong tries, and the limit over all addresses can lock the owner out for its window.
 - Sums in a chat such as `2**3 and **then**` can put bold in the wrong place.

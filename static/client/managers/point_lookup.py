@@ -28,6 +28,9 @@ if TYPE_CHECKING:
 # The most a coordinate of a point named in the call may change by rounding, as a part of it.
 MOST_ROUNDING = 0.02
 
+# The most a coordinate given as 0 may really be, as a part of the point's distance from the origin.
+MOST_ROUNDING_TO_ZERO = 2e-5
+
 # The canvas text gives the model this many significant digits (server/canvas_state_formatter.py).
 PRINTED_DIGITS = 6
 
@@ -98,9 +101,19 @@ def _find_point(candidates: List[Any], x: float, y: float, names: List[str]) -> 
     if here:
         return FoundPoint(here[0], False)
     for point in named:
-        if is_rounded_to(point.x, x) and is_rounded_to(point.y, y):
+        if _is_nearly_at(point, x, y):
             return FoundPoint(point, True)
     return FoundPoint(_nearest([point for point in candidates if is_printed_at(point, x, y)], x, y), False)
+
+
+def _is_nearly_at(point: Any, x: float, y: float) -> bool:
+    """Whether the coordinates are the point's, rounded. A 0 may stand for what is tiny beside its other
+    coordinate: a point at angle 3.1416 of a circle is not quite on the axis."""
+    tiny = MOST_ROUNDING_TO_ZERO * math.hypot(point.x, point.y)
+    return all(
+        is_rounded_to(value, given) or (given == 0 and abs(value) <= tiny)
+        for value, given in ((point.x, x), (point.y, y))
+    )
 
 
 def points_at(points: Iterable[Any], x: float, y: float) -> List[Any]:
@@ -128,12 +141,16 @@ def _is_printed_as(value: float, given: float) -> bool:
 
 
 def is_rounded_to(value: float, given: float) -> bool:
-    """Whether ``given`` is the coordinate rounded to two decimals or more: 0.33 for 1/3, but not 0.3."""
+    """Whether ``given`` is the coordinate rounded to two decimals or more: 0.33 for 1/3, but not 0.3.
+
+    A number with fewer decimals must be very close: 2 for 1.99999, but not for 1.999.
+    """
     if _is_printed_as(value, given):
         return True
-    if abs(value - given) > MOST_ROUNDING * abs(value) or abs(round(given, 1) - given) < EPSILON:
+    if abs(value - given) > MOST_ROUNDING * abs(value):
         return False
-    return any(abs(round(value, decimals) - given) < EPSILON for decimals in range(2, PRINTED_DIGITS))
+    fewest_decimals = 4 if abs(round(given, 1) - given) < EPSILON else 2
+    return any(abs(round(value, decimals) - given) < EPSILON for decimals in range(fewest_decimals, PRINTED_DIGITS))
 
 
 def _nearest(points: List[Any], x: float, y: float) -> Optional[Any]:

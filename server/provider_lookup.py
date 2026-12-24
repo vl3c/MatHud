@@ -121,7 +121,7 @@ def hand_over_conversation(app: MatHudFlask, api: OpenAIAPIBase) -> None:
     Every provider instance keeps its own history. When the user switches to a model
     of another one, the new instance gets the conversation as plain text (with the
     limits of a chat restored from a workspace), and a request the old one still runs
-    is abandoned.
+    is abandoned. The images attached last go along with the user's next message.
     """
     previous = app.conversation_api
     app.conversation_api = api
@@ -129,5 +129,8 @@ def hand_over_conversation(app: MatHudFlask, api: OpenAIAPIBase) -> None:
         return
     with previous.conversation.lock:
         previous.conversation.abandon_requests_in_flight()
-        chat = chat_record_of(previous.messages)
-    api.restore_conversation(build_restored_history(chat, keep_unanswered=True))
+        images = previous.conversation.attached_images
+        chat = chat_record_of(previous.messages, sent_again=images if api.model.has_vision else ())
+    with api.conversation.lock:
+        api.restore_conversation(build_restored_history(chat, keep_unanswered=True))
+        api.conversation.attached_images = images

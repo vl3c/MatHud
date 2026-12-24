@@ -76,7 +76,9 @@ class OpenAIChatCompletionsAPI(OpenAIAPIBase):
 
     def _request_whole_reply(self) -> Any:
         return self.client.chat.completions.create(
-            model=self.model.id, messages=self.conversation.messages_for_request(), **self._request_options()
+            model=self.model.id,
+            messages=self.conversation.messages_for_request(self.model.has_vision),
+            **self._request_options(),
         )
 
     def _record_usage(self, response: Any, metrics: ResponseMetricsTracker) -> None:
@@ -144,7 +146,7 @@ class OpenAIChatCompletionsAPI(OpenAIAPIBase):
             self.client.chat.completions.create,
             self._stream_usage_supported,
             model=self.model.id,
-            messages=self.conversation.messages_for_request(),
+            messages=self.conversation.messages_for_request(self.model.has_vision),
             stream=True,
             **self._request_options(),
         )

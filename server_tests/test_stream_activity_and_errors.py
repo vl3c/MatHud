@@ -4,7 +4,7 @@ Tests for what a provider's stream tells the client besides text.
 - ``activity`` events while the model writes reasoning or tool calls that are not shown,
   so the client does not give up on a model that thinks for more than a minute.
 - Failures reported inside the stream end the turn as an error with a visible message.
-- The user's images stay in the history until the turn that uses them ends.
+- The images the user attached last stay in the history; a canvas snapshot until the turn that uses it ends.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from unittest.mock import MagicMock, patch
 
 import httpx2
 import pytest
-from openai import OpenAI
+from openai import APIError, BadRequestError, NotFoundError, OpenAI
 
 from server_tests.test_anthropic_stop_reasons import (
     _AnthropicTransportTest,
@@ -34,6 +34,9 @@ from server.providers.local.local_agent_api import LocalAgentAPI
 from server.providers.openrouter_api import OpenRouterAPI
 
 IMAGE = "data:image/png;base64,AAAA"
+OTHER_IMAGE = "data:image/png;base64,BBBB"
+# How the browser sends the canvas with vision on.
+SNAPSHOT: Dict[str, Any] = {"use_vision": True, "canvas_snapshot": IMAGE}
 Event = Dict[str, Any]
 
 
@@ -260,18 +263,18 @@ class TestResponsesStream:
         assert _types(events) == ["activity", "reasoning", "token", "activity", "final"]
 
 
-def _has_image(messages: List[Dict[str, Any]]) -> bool:
-    return IMAGE in json.dumps(messages)
+def _has_image(messages: List[Dict[str, Any]], image: str = IMAGE) -> bool:
+    return image in json.dumps(messages)
 
 
-class TestImagesLastTheWholeTurn:
+class TestSnapshotsLastTheWholeTurn:
     """The client sends a message's images once; the model may need them after its first tool call."""
 
     def test_chat_completions(self) -> None:
         tool_reply = _chat_chunk(_tool_delta("{}")) + _chat_chunk({}, "tool_calls")
         answer = _chat_chunk({"content": "done"}) + _chat_chunk({}, "stop")
         api = _replying(_openrouter_api(), tool_reply, tool_reply, answer, answer)
-        list(api.create_chat_completion_stream(_user_prompt("Trace this", attached_images=[IMAGE])))
+        list(api.create_chat_completion_stream(_user_prompt("Trace this", **SNAPSHOT)))
         list(api.create_chat_completion_stream(_results_prompt("c1")))
         list(api.create_chat_completion_stream(_results_prompt("c1")))
         list(api.create_chat_completion_stream(_user_prompt("Thanks")))
@@ -281,7 +284,7 @@ class TestImagesLastTheWholeTurn:
         call = SimpleNamespace(type="function_call", call_id="c1", name="f", arguments="{}")
         text = _event("response.output_text.delta", delta="done")
         api = _responses_api([_completed(call)], [text, _completed()], [text, _completed()])
-        list(api.create_response_stream(_user_prompt("Trace this", attached_images=[IMAGE])))
+        list(api.create_response_stream(_user_prompt("Trace this", **SNAPSHOT)))
         list(api.create_response_stream(_results_prompt("c1")))
         list(api.create_response_stream(_user_prompt("Thanks")))
         assert [_has_image(messages) for messages in api.sent] == [True, True, False]  # type: ignore[attr-defined]
@@ -291,7 +294,7 @@ class TestImagesLastTheWholeTurn:
         answer = _chat_chunk({"content": "done"}) + _chat_chunk({}, "stop")
         api = _replying(_openrouter_api(), tool_reply, answer)
         generation = api.conversation.begin_turn()
-        list(api.create_chat_completion_stream(_user_prompt("Trace", attached_images=[IMAGE]), generation))
+        list(api.create_chat_completion_stream(_user_prompt("Trace", **SNAPSHOT), generation))
         assert api.conversation.abandon_turn(api.conversation.turn_token, "")
         generation = api.conversation.begin_turn()
         list(api.create_chat_completion_stream(_user_prompt("Something else"), generation))
@@ -300,7 +303,7 @@ class TestImagesLastTheWholeTurn:
     def test_images_of_a_turn_stopped_before_any_reply_are_kept(self) -> None:
         answer = _chat_chunk({"content": "done"}) + _chat_chunk({}, "stop")
         api = _replying(_openrouter_api(), answer, answer)
-        api.create_chat_completion_stream(_user_prompt("Trace", attached_images=[IMAGE]), api.conversation.begin_turn())
+        api.create_chat_completion_stream(_user_prompt("Trace", **SNAPSHOT), api.conversation.begin_turn())
         assert api.conversation.abandon_turn(api.conversation.turn_token, "")
         list(api.create_chat_completion_stream(_user_prompt("the red curve"), api.conversation.begin_turn()))
         assert _has_image(api.sent[0])
@@ -324,12 +327,160 @@ class TestImagesLastTheWholeTurn:
         tool_reply = _chat_chunk(_tool_delta("{}")) + _chat_chunk({}, "tool_calls")
         answer = _chat_chunk({"content": "done"}) + _chat_chunk({}, "stop")
         api = _replying(_openrouter_api(), tool_reply, tool_reply, answer, answer)
-        api.create_chat_completion_stream(
-            _user_prompt("Trace this", attached_images=[IMAGE]), api.conversation.begin_turn()
-        )
+        api.create_chat_completion_stream(_user_prompt("Trace this", **SNAPSHOT), api.conversation.begin_turn())
         assert api.conversation.abandon_turn(api.conversation.turn_token, "")
         list(api.create_chat_completion_stream(_user_prompt("try again"), api.conversation.begin_turn()))
         list(api.create_chat_completion_stream(_results_prompt("c1")))
         list(api.create_chat_completion_stream(_results_prompt("c1")))
         list(api.create_chat_completion_stream(_user_prompt("Thanks"), api.conversation.begin_turn()))
         assert [_has_image(messages) for messages in api.sent] == [True, True, True, False]
+
+
+def _rejection(kind: Any, status: int) -> Exception:
+    request = httpx2.Request("POST", "http://mock/v1")
+    error: Exception = kind("rejected", response=httpx2.Response(status, request=request), body=None)
+    return error
+
+
+def _refused_in_stream(code: str, nested: bool) -> SimpleNamespace:
+    """A Responses API event that ends an open stream: ``response.failed``, or a plain ``error``."""
+    error = {"code": code, "message": "The image is refused."}
+    if nested:
+        return _event("response.failed", response=SimpleNamespace(error=SimpleNamespace(**error)))
+    return _event("error", **error)
+
+
+# What the SDK raises for an error sent inside an open stream.
+_STREAM_ERROR = APIError("rejected", request=httpx2.Request("POST", "http://mock/v1"), body={"code": 400})
+_NAMED_STREAM_ERROR = APIError(
+    "rejected", request=httpx2.Request("POST", "http://mock/v1"), body={"code": "image_parse_error"}
+)
+
+
+class TestAttachedImagesStay:
+    """The user's follow-up messages may ask about the images attached last."""
+
+    ANSWER = _chat_chunk({"content": "done"}) + _chat_chunk({}, "stop")
+    TOOL_REPLY = _chat_chunk(_tool_delta("{}")) + _chat_chunk({}, "tool_calls")
+
+    @staticmethod
+    def _say(api: Any, text: str, **extra: Any) -> None:
+        list(api.create_chat_completion_stream(_user_prompt(text, **extra), api.conversation.begin_turn()))
+
+    def test_until_others_are_attached(self) -> None:
+        api = _replying(_openrouter_api(), *[self.ANSWER] * 4)
+        self._say(api, "Do task 1", attached_images=[IMAGE])
+        self._say(api, "Now task 2")
+        self._say(api, "This one instead", attached_images=[OTHER_IMAGE])
+        self._say(api, "Thanks")
+        assert [_has_image(messages) for messages in api.sent] == [True, True, False, False]
+        assert [_has_image(messages, OTHER_IMAGE) for messages in api.sent] == [False, False, True, True]
+
+    def test_on_the_message_they_came_with(self) -> None:
+        api = _replying(_openrouter_api(), self.ANSWER, self.ANSWER)
+        self._say(api, "Do task 1", attached_images=[IMAGE])
+        self._say(api, "Now task 2")
+        users = [message for message in api.sent[-1] if message["role"] == "user"]
+        assert [_has_image([message]) for message in users] == [True, False]
+
+    def test_responses_api(self) -> None:
+        text = _event("response.output_text.delta", delta="done")
+        api = _responses_api([text, _completed()], [text, _completed()])
+        list(api.create_response_stream(_user_prompt("Do task 1", attached_images=[IMAGE])))
+        list(api.create_response_stream(_user_prompt("Now task 2")))
+        assert [_has_image(messages) for messages in api.sent] == [True, True]  # type: ignore[attr-defined]
+
+    def test_without_the_canvas_snapshot_sent_beside_them(self) -> None:
+        api = _replying(_openrouter_api(), self.ANSWER, self.ANSWER)
+        snapshot = {"use_vision": True, "canvas_snapshot": OTHER_IMAGE}
+        self._say(api, "Do task 1", attached_images=[IMAGE], **snapshot)
+        self._say(api, "Now task 2")
+        assert [_has_image(messages) for messages in api.sent] == [True, True]
+        assert [_has_image(messages, OTHER_IMAGE) for messages in api.sent] == [True, False]
+
+    def test_after_a_stop(self) -> None:
+        api = _replying(_openrouter_api(), self.TOOL_REPLY, self.ANSWER)
+        self._say(api, "Do task 1", attached_images=[IMAGE])
+        assert api.conversation.abandon_turn(api.conversation.turn_token, "")
+        self._say(api, "Go on")
+        assert [_has_image(messages) for messages in api.sent] == [True, True]
+
+    def test_not_in_a_new_conversation(self) -> None:
+        api = _replying(_openrouter_api(), self.ANSWER, self.ANSWER)
+        self._say(api, "Do task 1", attached_images=[IMAGE])
+        api.reset_conversation()
+        self._say(api, "Hello")
+        assert [_has_image(messages) for messages in api.sent] == [True, False]
+
+    def test_a_model_without_vision_is_sent_none(self) -> None:
+        api = _replying(_openrouter_api(), *[self.ANSWER] * 3)
+        self._say(api, "Do task 1", attached_images=[IMAGE])
+        api.set_model("nvidia/nemotron-3-ultra-550b-a55b:free")
+        self._say(api, "Now task 2")
+        assert [message["content"] for message in api.sent[-1] if message["role"] == "user"] == [
+            "Do task 1",
+            "Now task 2",
+        ]
+        api.set_model("google/gemini-3.8-flash")
+        self._say(api, "Now task 3")
+        assert [_has_image(messages) for messages in api.sent] == [True, False, True]
+
+    def test_attached_twice_they_are_sent_once(self) -> None:
+        api = _replying(_openrouter_api(), self.ANSWER, self.ANSWER)
+        self._say(api, "Do task 1", attached_images=[IMAGE])
+        self._say(api, "And this one", attached_images=[IMAGE])
+        assert [json.dumps(messages).count(IMAGE) for messages in api.sent] == [1, 1]
+
+    @pytest.mark.parametrize(
+        "error", [_rejection(BadRequestError, 400), _rejection(NotFoundError, 404), _STREAM_ERROR, _NAMED_STREAM_ERROR]
+    )
+    def test_rejected_by_another_model_they_do_not_block_the_chat(self, error: Exception) -> None:
+        api = _replying(_openrouter_api(), self.ANSWER, self.ANSWER)
+        self._say(api, "Do task 1", attached_images=[IMAGE])
+        self._fail(api, error, "Now task 2")
+        self._say(api, "Go on")
+        assert [_has_image(messages) for messages in api.sent] == [True, False]
+
+    def test_rejected_at_once_they_are_tried_again_only_once(self) -> None:
+        error = _rejection(BadRequestError, 400)
+        api = _replying(_openrouter_api(), self.ANSWER)
+        self._fail(api, error, "What is this?", attached_images=[IMAGE])
+        assert _has_image(api.messages)
+        self._fail(api, error, "Draw a circle")
+        self._say(api, "Hello?")
+        assert not _has_image(api.sent[0])
+
+    @pytest.mark.parametrize("nested", [True, False])
+    def test_refused_inside_a_responses_stream_they_do_not_block_the_chat(self, nested: bool) -> None:
+        refusal = _refused_in_stream("invalid_image_format", nested)
+        api = _responses_api(
+            [_event("response.output_text.delta", delta="done"), _completed()], [refusal], [_completed()]
+        )
+        list(api.create_response_stream(_user_prompt("Do task 1", attached_images=[IMAGE])))
+        events = list(api.create_response_stream(_user_prompt("Now task 2")))
+        assert "The image is refused." in events[-1]["ai_message"]
+        list(api.create_response_stream(_user_prompt("Go on")))
+        assert [_has_image(messages) for messages in api.sent] == [True, True, False]  # type: ignore[attr-defined]
+
+    def test_they_stay_when_a_responses_stream_fails_for_another_reason(self) -> None:
+        failure = _refused_in_stream("server_error", nested=True)
+        api = _responses_api(
+            [_event("response.output_text.delta", delta="done"), _completed()], [failure], [_completed()]
+        )
+        for text, extra in (("Do task 1", {"attached_images": [IMAGE]}), ("Now task 2", {}), ("Go on", {})):
+            list(api.create_response_stream(_user_prompt(text, **extra)))
+        assert [_has_image(messages) for messages in api.sent] == [True, True, True]  # type: ignore[attr-defined]
+
+    def test_they_stay_when_the_provider_only_failed(self) -> None:
+        api = _replying(_openrouter_api(), self.ANSWER, self.ANSWER)
+        self._say(api, "Do task 1", attached_images=[IMAGE])
+        self._fail(api, RuntimeError("connection lost"), "Now task 2")
+        self._say(api, "Go on")
+        assert [_has_image(messages) for messages in api.sent] == [True, True]
+
+    def _fail(self, api: Any, error: Exception, text: str, **extra: Any) -> None:
+        """Send a message whose request ends in ``error``."""
+        answering, api.client = api.client, MagicMock()
+        api.client.chat.completions.create.side_effect = error
+        self._say(api, text, **extra)
+        api.client = answering
