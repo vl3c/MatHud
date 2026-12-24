@@ -10,6 +10,7 @@ from typing import Any, List, Sequence, Tuple
 
 from drawables.undefined import is_undefined
 from explanation.explanation import MARK_COLORS, Mark, Step
+from explanation.measured_text import angle_text, holds_back, length_text, value_text
 from explanation.places import (
     Place,
     angle_degrees,
@@ -17,8 +18,6 @@ from explanation.places import (
     is_coordinates,
     is_right_angle,
     read_place,
-    text_with_value,
-    value_text,
 )
 from managers.object_names import objects_named
 
@@ -103,7 +102,7 @@ def _length(mark: Mark, color: str, places: Tuple[Place, ...]) -> MarkShape:
     _refuse_one_place(mark, places[0], places[1])
     length = distance(places[0], places[1])
     measured = f"length {', '.join(mark.at)} {value_text(length)}"
-    return MarkShape(mark.kind, color, text_with_value(mark.text, length), places, measured=measured)
+    return MarkShape(mark.kind, color, length_text(mark.text, length, *places), places, measured=measured)
 
 
 def _angle(mark: Mark, color: str, places: Tuple[Place, ...]) -> MarkShape:
@@ -112,9 +111,9 @@ def _angle(mark: Mark, color: str, places: Tuple[Place, ...]) -> MarkShape:
     _refuse_one_place(mark, corner, last)
     degrees = angle_degrees(first, corner, last)
     # A square corner would give the answer away while the text still asks for it
-    is_square = is_right_angle(degrees) and not mark.text.endswith("?")
+    is_square = is_right_angle(degrees) and not holds_back(mark.text)
     measured = f"angle {', '.join(mark.at)} {value_text(degrees)}°"
-    text = text_with_value(mark.text, degrees, "°")
+    text = angle_text(mark.text, degrees)
     return MarkShape(mark.kind, color, text, places, is_square=is_square, measured=measured)
 
 

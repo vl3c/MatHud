@@ -8,7 +8,8 @@ from browser import document, html, window
 
 from explanation.explanation import Explanation, Mark, Step, read_explanation
 from explanation.explanation_mode import OUT_OF_DATE_NOTICE
-from explanation.places import text_with_value
+from explanation.measured_text import angle_text, length_text
+from explanation.places import Place
 from .test_explanation_mode import SCENES, SIZE, _ExplanationTestCase
 
 _TRIANGLE = {"vertices": [{"x": -4, "y": -2}, {"x": 5, "y": -2}, {"x": 1, "y": 5}], "name": "ABC"}
@@ -245,11 +246,18 @@ class TestExplanationMarks(_ExplanationTestCase):
 
     def test_texts_of_measured_marks(self) -> None:
         """The same in the browser as in server_tests/test_explanation_marks.py: its regular expressions differ."""
+        places = (Place(0, 0), Place(3, 0))
         for text, shown in (("a", "a = 3"), ("a² = 9", "a² = 9"), ("side 1", "side 1 = 3"), ("a: 3 cm", "a = 3 cm")):
-            self.assertEqual(text_with_value(text, 3.0), shown)
-        self.assertEqual(text_with_value("∠C 90º", 90.0, "°"), "∠C = 90°")
-        for text in ("a² = 10", "length 6 cm", "a = -3"):
-            self.assertRaises(ValueError, lambda text=text: text_with_value(text, 3.0))
+            self.assertEqual(length_text(text, 3.0, *places), shown)
+        self.assertEqual(angle_text("∠C 90º", 90.0), "∠C = 90°")
+        for text in ("a² = 10", "length 6 cm", "a = -4"):
+            self.assertRaises(ValueError, lambda text=text: length_text(text, 3.0, *places))
+
+    def test_powers_are_raised_as_in_python(self) -> None:
+        texts = {"x^2.": "x².", "e^-0.5": "e^-0.5", "2^-1.5": "2^-1.5", "x^10": "x¹⁰", "5sqrt(2)": "5√(2)"}
+        for say, shown in texts.items():
+            explanation, _problems = read_explanation("t", [{"say": say}])
+            self.assertEqual(explanation.steps[0].say, shown)
 
     def test_lists_as_json_text(self) -> None:
         step = '{"say": "x", "marks": [{"type": "line", "at": ["A", {"x": 1, "y": 2.5}]}]}'

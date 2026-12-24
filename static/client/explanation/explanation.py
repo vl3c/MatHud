@@ -58,9 +58,10 @@ DEFAULT_COLOR = "blue"
 _LATEX = re.compile(r"\\[A-Za-z(\[]|\$[^$]*[\\^_{}][^$]*\$|\$[A-Za-z(][^$]*\$")
 # What is left of x^{n} once x^{2} is written as x²
 _BRACES = re.compile(r"[\^_]\{")
-# What models write in plain text for x² and √
-_POWER = re.compile(r"\^(?:\(([-−]?\d+)\)|\{([-−]?\d+)\}|([-−]?\d+)(?!\.?\d))")
-_ROOT = re.compile(r"\bsqrt(?=\()")
+# What models write in plain text for x² and √. A decimal exponent is matched to be left alone: a
+# lookahead behind the digits lets it through in Brython
+_POWER = re.compile(r"\^(?:\(([-−]?\d+)\)|\{([-−]?\d+)\}|([-−]?\d+)(\.\d+)?)")
+_ROOT = re.compile(r"(?<![A-Za-z])sqrt(?=\()")
 _RAISED = str.maketrans("0123456789-−", "⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁻")
 # The axes and the grid are no objects: they are always there, faded with the rest
 _AXES = re.compile(r"(?:[xy][-_ ]?ax[ie]s|ax[ie]s|grid)$", re.IGNORECASE)
@@ -187,16 +188,26 @@ def _read_mark(entry: Any, where: str, problems: List[str]) -> Optional[Mark]:
     return Mark(kind, at, text, color) if is_drawable else None
 
 
+def _is_null(value: Any) -> bool:
+    """Whether nothing was given; some models write the word."""
+    return value is None or (isinstance(value, str) and value.strip().lower() in ("", "null", "none"))
+
+
 def _text(value: Any) -> str:
-    return " ".join(str(value).split()) if isinstance(value, (str, int, float)) and value is not True else ""
+    if _is_null(value) or value is True or not isinstance(value, (str, int, float)):
+        return ""
+    return " ".join(str(value).split())
 
 
 def _words(value: Any) -> str:
     """Text to be read, with powers and roots as people write them."""
-    raised = _POWER.sub(
-        lambda power: (power.group(1) or power.group(2) or power.group(3)).translate(_RAISED), _text(value)
-    )
-    return _ROOT.sub("√", raised)
+    return _ROOT.sub("√", _POWER.sub(_raised, _text(value)))
+
+
+def _raised(power: Any) -> str:
+    if power.group(4):
+        return str(power.group(0))
+    return str(power.group(1) or power.group(2) or power.group(3)).translate(_RAISED)
 
 
 def _objects(value: Any) -> Tuple[str, ...]:
@@ -205,7 +216,7 @@ def _objects(value: Any) -> Tuple[str, ...]:
 
 def _list(value: Any) -> List[Any]:
     """A list; one entry alone counts as a list of it, and a list may come as JSON text."""
-    if value is None or value == "":
+    if _is_null(value):
         return []
     if isinstance(value, str) and value.lstrip()[:1] in ("[", "{"):
         try:

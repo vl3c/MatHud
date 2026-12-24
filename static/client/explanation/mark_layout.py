@@ -189,13 +189,25 @@ class MarkLayout:
         else:
             drawing.arcs.append((corner, radius, start, start + sweep))
         if shape.text:
-            inwards = _toward(middle)
-            drawing.spots = [
-                self._beside(corner, inwards, shape.text, radius + _TEXT_GAP),
-                self._beside(corner, inwards, shape.text, radius + _TEXT_GAP + TEXT_HEIGHT),
-                self._beside(corner, (-inwards[0], -inwards[1]), shape.text, _POINT_GAP),
-                self._beside(corner, inwards, shape.text, radius + _TEXT_GAP + 2 * TEXT_HEIGHT),
-            ]
+            room = math.inf
+            if self._is_drawn_between(shape.places[0], shape.places[2]):
+                room = _depth(math.dist(corner, first), math.dist(corner, last), sweep)
+            drawing.spots = self._spots_at_angle(corner, middle, sweep, radius, room, shape.text)
+
+    def _spots_at_angle(
+        self, corner: Pixel, middle: float, sweep: float, radius: float, room: float, text: str
+    ) -> List[Pixel]:
+        """Behind the arc where there is room before the opposite side, else outside of the corner.
+
+        On the far side of a small triangle the size would seem to belong to another corner.
+        """
+        inwards = _toward(middle)
+        gaps = [radius + _TEXT_GAP + more * TEXT_HEIGHT for more in (0, 1, 2)]
+        reach = math.dist(self._beside(corner, inwards, text, 0.0), corner)
+        inside = [self._beside(corner, inwards, text, gap) for gap in gaps if gap + 2 * reach <= room]
+        aside = (2 * math.pi - sweep) / 4
+        ways = [_toward(middle + math.pi + turn) for turn in (0.0, aside, -aside)]
+        return inside + [self._beside(corner, way, text, _POINT_GAP) for way in ways]
 
     # ------------------- Places -------------------
 
@@ -206,6 +218,13 @@ class MarkLayout:
         """Whether a line that is not faded already joins two places."""
         return all(
             self._is_bright_at(start.x + (end.x - start.x) * share, start.y + (end.y - start.y) * share)
+            for share in (0.3, 0.7)
+        )
+
+    def _is_drawn_between(self, start: Place, end: Place) -> bool:
+        """Whether a line joins two places, faded or not."""
+        return all(
+            self._is_drawn_at(start.x + (end.x - start.x) * share, start.y + (end.y - start.y) * share)
             for share in (0.3, 0.7)
         )
 
@@ -312,7 +331,7 @@ def place_texts(
         measure: The width of a text in pixels
     """
     placed: List[Tuple[MarkDrawing, Pixel]] = []
-    boxes = list(taken)
+    boxes = [*taken, *(box for drawing in drawings for box in _arc_boxes(drawing))]
     for drawing in drawings:
         if not drawing.text or not drawing.spots:
             continue
@@ -327,6 +346,18 @@ def place_texts(
         boxes.append(text_box(best, width))
         placed.append((drawing, best))
     return placed
+
+
+def _arc_boxes(drawing: MarkDrawing) -> List[Box]:
+    """What the arcs and square corners of a mark cover."""
+    around = [
+        [center, *(_moved(center, _toward(start + (end - start) * share), radius) for share in (0.0, 0.5, 1.0))]
+        for center, radius, start, end in drawing.arcs
+    ]
+    return [
+        (min(x for x, _ in places), max(x for x, _ in places), min(y for _, y in places), max(y for _, y in places))
+        for places in [*around, *drawing.corners]
+    ]
 
 
 def text_box(middle: Pixel, width: float) -> Box:
@@ -353,6 +384,11 @@ def _start_and_sweep(corner: Pixel, first: Pixel, last: Pixel) -> Tuple[float, f
     other = math.atan2(last[1] - corner[1], last[0] - corner[0])
     sweep = (other - one) % (2 * math.pi)
     return (one, sweep) if sweep <= math.pi else (other, 2 * math.pi - sweep)
+
+
+def _depth(one_arm: float, other_arm: float, sweep: float) -> float:
+    """How far it is from the corner of a triangle to the opposite side, along the middle of the angle."""
+    return 2 * one_arm * other_arm * math.cos(sweep / 2) / max(one_arm + other_arm, 1e-9)
 
 
 def _is_overlapping(start: float, sweep: float, its_start: float, its_sweep: float) -> bool:

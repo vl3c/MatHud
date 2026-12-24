@@ -14,7 +14,8 @@ from explanation.drawn_places import is_drawn_at, places_of_relation
 from explanation.explanation import MAX_SAY, Explanation, Mark, Step, read_explanation
 from explanation.mark_layout import MarkDrawing, MarkLayout, place_texts, text_box
 from explanation.mark_shapes import MarkShape, shape_of, shapes_of
-from explanation.places import Place, read_place, text_with_value, value_text
+from explanation.measured_text import angle_text, length_text, value_text
+from explanation.places import Place, read_place
 from managers.object_names import objects_named
 from server_tests import client_renderer  # noqa: F401  (installs the browser stubs)
 from tools.function_registry import FunctionRegistry
@@ -201,16 +202,22 @@ def test_a_measured_value_says_whether_it_is_rounded(value: float, text: str) ->
         ("∠C 53º", "∠C ≈ 53.13°"),
         ("angle BAC: 53°", "angle BAC ≈ 53.13°"),
         ("angle 1", "angle 1 ≈ 53.13°"),
+        ("1", "∠1 ≈ 53.13°"),
+        ("central angle (53°)", "central angle ≈ 53.13°"),
+        ("α ≈ 53,1°", "α ≈ 53.13°"),
+        ("α = ?°", "α = ?°"),
+        ("rotation -53°", "rotation -53°"),
+        ("α > β", "α > β"),
     ],
 )
 def test_the_value_is_added_to_the_text(text: str, shown: str) -> None:
-    assert text_with_value(text, 53.130102, "°") == shown
+    assert angle_text(text, 53.130102) == shown
 
 
-@pytest.mark.parametrize("text", ["α = 60°", "53.2", "α = -53", "∠C 80°", "C: 80°"])
+@pytest.mark.parametrize("text", ["α = 60°", "53.2", "α = -54", "∠C 80°", "C: 80°", "angle BAC 80°", "53,2"])
 def test_a_text_with_another_value_is_refused(text: str) -> None:
     with pytest.raises(ValueError, match="measures 53.13°"):
-        text_with_value(text, 53.130102, "°")
+        angle_text(text, 53.130102)
 
 
 @pytest.mark.parametrize(
@@ -226,16 +233,35 @@ def test_a_text_with_another_value_is_refused(text: str) -> None:
         ("AB = 3 cm", "AB = 3 cm"),
         ("height 3 m", "height = 3 m"),
         ("3cm", "3cm"),
+        ("radius 3", "radius = 3"),
+        ("a = ? cm", "a = ? cm"),
+        ("a squared", "a squared"),
+        ("a² = 9 cm²", "a² = 9 cm²"),
+        ("OP > r", "OP > r"),
+        ("DC ∥ AB", "DC ∥ AB"),
+        ("c < a + b", "c < a + b"),
+        ("Δy = -3", "Δy = -3"),
+        ("sin 30°", "sin 30° = 3"),
+        ("cos θ", "cos θ = 3"),
+        ("Δx", "Δx = 3"),
     ],
 )
 def test_the_length_is_added_to_the_text(text: str, shown: str) -> None:
-    assert text_with_value(text, 3.0) == shown
+    assert length_text(text, 3.0, Place(0, 0), Place(3, 0)) == shown
 
 
-@pytest.mark.parametrize("text", ["a² = 10", "c = 6 cm", "length 6 cm", "AB: 6"])
+def test_no_positive_value_for_what_is_negative_there() -> None:
+    top, below = Place(2, 0), Place(2, -1)
+    assert length_text("f(2)", 1.0, top, below) == "f(2)"
+    assert length_text("f(2) = -1", 1.0, top, below) == "f(2) = -1"
+    assert length_text("Δy", 1.0, top, below) == "Δy"
+    assert length_text("d", 1.0, top, below) == "d = 1"
+
+
+@pytest.mark.parametrize("text", ["a² = 10", "a² = 10 cm²", "Δy = -4", "c = 6 cm", "length 6 cm", "AB: 6"])
 def test_a_text_with_another_length_is_refused(text: str) -> None:
     with pytest.raises(ValueError, match="measures 3;"):
-        text_with_value(text, 3.0)
+        length_text(text, 3.0, Place(0, 0), Place(3, 0))
 
 
 # ------------------- Marks on a drawing -------------------
@@ -416,3 +442,17 @@ def test_a_text_stays_in_sight() -> None:
     ((_, (x, y)),) = place_texts([drawing], [], SIGHT, lambda _text: 80.0)
     left, right, top, bottom = text_box((x, y), 80)
     assert left >= 0 and right <= 400 and top >= 0 and bottom <= 400
+
+
+@pytest.mark.parametrize("size", [2.0, 3.0, 4.0, 8.0])
+def test_the_sizes_of_a_small_triangle_stand_at_their_own_corners(size: float) -> None:
+    corners = [Place(0, 0), Place(size, 0), Place(size / 3, 0.7 * size)]
+    view = layout(is_drawn_at=lambda _x, _y: True, is_bright_at=lambda _x, _y: True)
+    drawings = [
+        view.lay_out(MarkShape("angle", "blue", "≈ 63.43°", (corners[i - 1], corners[i], corners[(i + 1) % 3])))
+        for i in range(3)
+    ]
+    pixels = [(200 + 10 * corner.x, 200 - 10 * corner.y) for corner in corners]
+    for own, (_, spot) in enumerate(place_texts(drawings, [], SIGHT, lambda _text: 62.0)):
+        distances = [math.dist(spot, pixel) for pixel in pixels]
+        assert min(distances) == distances[own]

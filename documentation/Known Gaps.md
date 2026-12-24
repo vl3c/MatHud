@@ -424,6 +424,8 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - When a slider was already running as the explanation opened, moving an object while it runs does not close the explanation; new, deleted and recoloured objects do.
 - Of a graph out of sight that is more than 20 times as large as the view, an explanation shows the place nearest to the middle, not the whole. A segment or a circle is always shown as a whole, however far out that is.
 - When the drawing has changed, Replay and the button that switches an explanation back on only say so; the user has to ask again.
+- With many marks close together, a text of an explanation can cover part of another mark.
+- `O` in the focus of an explanation lights the centre of a circle `O(4)`, not the circle, which has to be named as on the canvas.
 - A label of an explanation stands beside points, lines, circles and graphs of functions, but may cover a parametric, polar or implicit curve, an ellipse or a path at its place.
 
 ## Expressions and drawing
