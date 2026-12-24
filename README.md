@@ -41,7 +41,7 @@ The app may be rewritten in another language or stack along the way. What has to
 6. Plot statistics visualizations (probability distributions, bar charts, histograms, box plots and scatter plots) and compute probabilities, tails and quantiles of normal, uniform, exponential, t, χ², F, binomial, Poisson and geometric distributions; run hypothesis tests (z, t, two-sample, paired, proportion and χ² tests) and confidence intervals.
 7. Fit regression models to data (linear, polynomial, exponential, logarithmic, power, logistic, sinusoidal, or your own model with named constants such as `a*exp(-b*x)*cos(c*x) + d`, whose fitted constants become sliders) and visualize fitted curves with R², RMSE and residuals.
 8. Compute descriptive statistics (mean, median, mode, standard deviation, variance, min, max, quartiles, IQR) for any dataset.
-9. Keep tables of data as named datasets that are saved with the workspace: the AI reads, corrects and filters them and computes columns (`weight/(height/100)^2`). Attach a CSV file or paste cells from a spreadsheet, and look at the table or correct it in the Data tab beside the chat.
+9. Keep tables of data as named datasets that are saved with the workspace: the AI reads, corrects and filters them and computes columns (`weight/(height/100)^2`). Statistics, tests, fits and plots read them by name, for all rows or some ("a histogram of the weights of the women in heights"). Attach a CSV file or paste cells from a spreadsheet, and look at the table or correct it in the Data tab beside the chat.
 10. Create and analyze graph theory graphs (graphs, trees, DAGs).
 11. Save, list, load, and delete named workspaces so projects can be resumed or shared later.
 12. Share the current canvas with the assistant using Vision mode to get feedback grounded in your drawing.
@@ -297,7 +297,7 @@ The symbol table lives in `static/client/chat/math_symbols.py`.
 #### Tables of data
 
 1. Attach a `.csv`, `.tsv` or `.txt` file with the paperclip (or `/attach`), or copy cells from a spreadsheet and paste them into the message box. The table becomes a dataset named after the file (a pasted one is called `data`); the chat says how it was read. Text that is not clearly a table is pasted as text. Save `.xlsx` files as CSV first.
-2. Refer to it by its name: "add a column bmi = weight/(height/100)^2 to heights".
+2. Refer to it by its name: "add a column bmi = weight/(height/100)^2 to heights", "fit a line to weight against height in heights", "average weight for each sex". After an edit, the app says which plots and fits still show the data as they were; ask to draw them again.
 3. The **Data** tab beside **Chat** shows the tables. Click a cell or a heading to change it (Enter goes down, Tab right, Esc cancels), type into the last row to add one, delete the row or column of the open cell with the buttons above the table, and use "Enlarge" for the whole window. Every edit can be undone.
 
 ### 6.6 Vision Mode
