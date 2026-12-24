@@ -122,8 +122,12 @@ class MarkdownParser:
         Allows http/https/mailto plus scheme-relative (``//host``) and relative
         URLs. Rejects javascript:, data:, vbscript: and any other explicit
         scheme. Whitespace and control characters are stripped before the
-        scheme check so tricks like ``java\tscript:`` cannot slip through.
+        scheme check so tricks like ``java\tscript:`` cannot slip through. An
+        address holding a formula or code span is rejected too: the HTML put back
+        for it would end the ``href`` attribute early.
         """
+        if ProtectedSpans.has_placeholder(url):
+            return None
         cleaned = re.sub(r"[\x00-\x20\x7f]", "", url)
         scheme_match = re.match(r"^([a-zA-Z][a-zA-Z0-9+.\-]*):", cleaned)
         if scheme_match:

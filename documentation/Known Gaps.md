@@ -463,4 +463,5 @@ Small limits of finished features, found in reviews and left on purpose. Most ar
 - With `MATHUD_CANVAS_FORMAT=json`, a message sent with images has no canvas state, also the first one after a switch of provider that carries earlier images again.
 - With search-first tools, a model often works out a path or a general relation itself and draws it as a fixed circle or curve (once with a wrong centre), instead of searching for `trace_locus` and `inspect_relation`. Asking for the tool helps.
 - The correct access code is accepted even while its address is paused after wrong tries, and the limit over all addresses can lock the owner out for its window.
+- A deployed app runs on Flask's development server, and its page allows inline scripts and `eval` because Brython needs them.
 - Sums in a chat such as `2**3 and **then**` can put bold in the wrong place.

@@ -10,6 +10,9 @@ from server.config import MAX_ATTACHED_IMAGES, MAX_IMAGE_BASE64_BYTES
 from server.conversation.user_message import CANVAS_SNAPSHOT_DATA_URL_PREFIX
 
 
+ATTACHED_IMAGE_DATA_URL_PREFIX = "data:image/"
+
+
 class InvalidMessageRequest(ValueError):
     """The request cannot be answered; its text is the error message for the client."""
 
@@ -65,11 +68,13 @@ def _read_prompt(message: str) -> Dict[str, Any]:
 
 
 def check_attached_images(images: Optional[List[str]]) -> None:
-    """Enforce the limits on the number and size of attached images (base64 data URLs)."""
+    """Attached images must be image data URLs (never an address to fetch) within the count and size limits."""
     if not images:
         return
     if len(images) > MAX_ATTACHED_IMAGES:
         raise InvalidMessageRequest(f"Too many attached images (maximum {MAX_ATTACHED_IMAGES})")
+    if not all(image.startswith(ATTACHED_IMAGE_DATA_URL_PREFIX) for image in images):
+        raise InvalidMessageRequest("Attached images must be image data URLs")
     if any(len(image) > MAX_IMAGE_BASE64_BYTES for image in images):
         raise InvalidMessageRequest(f"Attached image exceeds the maximum size of {MAX_IMAGE_BASE64_BYTES} bytes")
 

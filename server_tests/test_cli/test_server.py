@@ -589,7 +589,7 @@ class TestServerManagerStartEnvironment:
         manager = ServerManager(port=5131)
         mock_path = MagicMock()
         mock_path.exists.return_value = True
-        inherited = {"WERKZEUG_RUN_MAIN": "true", "WERKZEUG_SERVER_FD": "7"}
+        inherited = {"WERKZEUG_RUN_MAIN": "true", "WERKZEUG_SERVER_FD": "7", "MATHUD_DEBUG": "1"}
 
         with (
             patch.dict("cli.server.os.environ", inherited),
@@ -604,5 +604,5 @@ class TestServerManagerStartEnvironment:
 
         assert success is True
         env = mock_popen.call_args.kwargs["env"]
-        assert env["MATHUD_NON_DEBUG"] == "1"
+        assert env["MATHUD_DEBUG"] == "0"
         assert not set(RELOADER_ENV_VARS) & set(env)

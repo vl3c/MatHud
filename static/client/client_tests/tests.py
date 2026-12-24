@@ -42,6 +42,7 @@ from .test_screen_offset_label_layout import TestScreenOffsetLabelLayout
 from .test_bar_manager import TestBarManager
 from .test_segments_bounded_colored_area import TestSegmentsBoundedColoredArea
 from .test_function_calling import TestProcessFunctionCalls, TestProcessFunctionCallsPlotTools
+from .test_mathjs_guard import TestMathjsGuard
 from .test_math_functions import (
     TestMathFunctions,
     TestNumberTheory,
@@ -898,6 +899,7 @@ class Tests:
             TestNewCurves,
             TestCurveExtents,
             TestPromptCarriesViewInfo,
+            TestMathjsGuard,
             TestNumericSolverHelpers,
             TestNumericSolverIntegration,
             TestNumericSolverFallback,

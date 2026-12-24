@@ -152,6 +152,11 @@ class TestImageAndSizeHardening(unittest.TestCase):
         self.assertEqual(data["status"], "error")
         self.assertIn("Too many attached images", data["message"])
 
+    def test_an_address_instead_of_an_image_is_rejected(self) -> None:
+        response = self._post_message([self._small_image(), "https://evil.example/a.png"])
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("image data URLs", json.loads(response.data)["message"])
+
     def test_oversized_single_image_rejected(self) -> None:
         oversized = "data:image/png;base64," + ("A" * (MAX_IMAGE_BASE64_BYTES + 1))
         response = self._post_message([oversized])

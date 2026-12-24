@@ -114,6 +114,14 @@ def hello():
         # Link text is preserved as plain text.
         self.assertIn("x", result)
 
+    def test_an_address_with_a_formula_or_code_is_no_link(self) -> None:
+        """The HTML put back for the formula would end the href attribute early."""
+        for text in ("[x](https://e.com/$$a$$)", "[x](https://e.com/`a`)"):
+            with self.subTest(text=text):
+                result = self.parser.parse(text)
+                self.assertNotIn("<a ", result)
+                self.assertIn("x", result)
+
     def test_javascript_link_mixed_case_is_neutralized(self) -> None:
         """Mixed-case JaVaScRiPt: scheme must be rejected case-insensitively."""
         result = self.parser.parse("[x](JaVaScRiPt:alert(1))")

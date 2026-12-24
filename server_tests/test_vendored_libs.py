@@ -8,6 +8,7 @@ scripts/vendor_js_libs.py (hash verification in --check mode).
 from __future__ import annotations
 
 import importlib.util
+import json
 import re
 import shutil
 import sys
@@ -101,6 +102,13 @@ class TestTemplatesUseLocalAssets(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertIn(path, referenced)
 
+    def test_the_mathjs_guard_loads_right_after_mathjs(self) -> None:
+        """It must be in place before Brython runs the app, and wrap math.js as the notation script left it."""
+        referenced = STATIC_URL_FOR.findall((TEMPLATES_DIR / "index.html").read_text(encoding="utf-8"))
+        scripts = [name for name in referenced if name.endswith(".js")]
+        start = next(i for i, name in enumerate(scripts) if name.startswith("vendor/mathjs/"))
+        self.assertEqual(scripts[start + 1 : start + 3], ["mathjs_notation.js", "mathjs_guard.js"])
+
     def test_vendored_script_references_are_pinned_in_manifest(self) -> None:
         pinned = {f.dest for f in vendor_js_libs.iter_files()} | set(vendor_js_libs.LOCAL_FILES)
         for template in _templates():
@@ -142,6 +150,18 @@ class TestVendorManifest(unittest.TestCase):
 
     def test_check_passes_for_committed_vendor_dir(self) -> None:
         self.assertEqual(vendor_js_libs.check(), [])
+
+    def test_package_json_names_the_pinned_versions(self) -> None:
+        """Dependabot alerts read this file, so a version left behind there would hide a known flaw."""
+        package = json.loads((vendor_js_libs.VENDOR_DIR / "package.json").read_text(encoding="utf-8"))
+        npm_names = {
+            "Brython": "brython",
+            "math.js": "mathjs",
+            "MathJax": "mathjax",
+            "Inter (Fontsource variable)": "@fontsource-variable/inter",
+        }
+        pinned = {npm_names[lib.name]: lib.version for lib in vendor_js_libs.LIBRARIES}
+        self.assertEqual(package["dependencies"], pinned)
 
     def test_check_mode_cli_succeeds_without_network(self) -> None:
         self.assertEqual(vendor_js_libs.main(["--check"]), 0)
