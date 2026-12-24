@@ -122,6 +122,19 @@ input, select, textarea, button {
     box-shadow: var(--shadow-lg);
 }
 
+/* An explanation over the canvas (static/client/explanation/stage.py) */
+.explanation-stage {
+    position: absolute;
+    inset: 0;
+    z-index: 22; /* above the slider panel (20) */
+    overflow: hidden;
+    background: #ffffff;
+}
+
+.explanation-stage > canvas {
+    transition: opacity 0.2s ease;
+}
+
 /* Parameter sliders over the canvas (static/client/view/parameter_panel.py) */
 .parameter-panel {
     position: absolute;

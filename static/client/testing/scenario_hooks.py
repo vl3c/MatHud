@@ -13,6 +13,7 @@ take and return JSON strings:
     stopMatHudTurn()                     stop the running chat turn
     fitMatHudView(optionsJson?)          zoom the view to fit every drawable (automation display only)
     setMatHudAutomationGuards(optionsJson)  refuse workspace tools while an automated run drives the window
+    matHudExplanation(commandJson?)      open, step through, switch off or on, or close an explanation
 
 ``fitMatHudView`` is for the automation paths only (the CLI's attach mode,
 ``desktop prompt`` and ``desktop fit``): in regular use the app never pans or
@@ -32,6 +33,7 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional
 
 from browser import ajax, document, window
 
+from explanation.explanation import Explanation, Step
 from view.content_extent import (
     FIT_MIN_HALF_SPAN,
     FIT_PADDING,
@@ -48,6 +50,7 @@ from workspace.saved_notation import with_notation
 
 if TYPE_CHECKING:
     from chat.ai_interface import AIInterface
+    from explanation.explanation_mode import ExplanationMode
     from view.canvas import Canvas
 
 # Step used to probe listed vertical asymptotes: f(a - h) and f(a + h), h = 1e-7 * max(1, |a|).
@@ -118,8 +121,9 @@ class WorkspaceToolsBlock:
 class ScenarioHooks:
     """Registers the scenario-testing hooks on ``window`` for one AIInterface."""
 
-    def __init__(self, ai_interface: "AIInterface") -> None:
+    def __init__(self, ai_interface: "AIInterface", explanation_mode: Optional["ExplanationMode"] = None) -> None:
         self.ai = ai_interface
+        self.explanation_mode = explanation_mode
         # Created on first use: the AI interface's function table is set up after the hooks.
         self._workspace_block: Optional[WorkspaceToolsBlock] = None
 
@@ -137,6 +141,7 @@ class ScenarioHooks:
         window.stopMatHudTurn = self.stop_turn
         window.fitMatHudView = self.fit_view
         window.setMatHudAutomationGuards = self.set_automation_guards
+        window.matHudExplanation = self.run_explanation
 
     # ------------------------------------------------------------------
     # Hooks
@@ -236,6 +241,8 @@ class ScenarioHooks:
                 self.ai.stop_ai_processing()
             # A turn group a replayed reply left open must not survive into the next scenario.
             self.ai._close_turn_undo_group()
+            if self.explanation_mode is not None:
+                self.explanation_mode.close()
             reset_canvas_session(self.canvas)
             fixture = options.get("fixture")
             if isinstance(fixture, dict):
@@ -381,6 +388,21 @@ class ScenarioHooks:
         except Exception as exc:
             return to_json({"status": "error", "error": str(exc)})
 
+    def run_explanation(self, command_json: Any = None) -> str:
+        """Drive the explanation mode, and say how it stands.
+
+        Commands: ``{"open": {"title", "steps": [{"focus", "hide"}, ...]}}``, ``{"go_to": index}``,
+        ``{"switch": "off" or "on"}``, ``{"close": true}``; ``{}`` only asks. Returns
+        ``{"open", "on", "step", "steps", "closed_because"}``.
+        """
+        try:
+            if self.explanation_mode is None:
+                raise ValueError("this page has no explanation mode")
+            run_explanation_command(self.explanation_mode, parse_options(command_json))
+            return to_json({"status": "ok", **explanation_status(self.explanation_mode)})
+        except Exception as exc:
+            return to_json({"status": "error", "error": str(exc)})
+
 
 # ----------------------------------------------------------------------
 # Plain helpers (tested by client_tests/test_scenario_hooks.py)
@@ -433,6 +455,37 @@ def _positive_int(value: Any) -> Optional[int]:
     if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
         return None
     return int(value)
+
+
+def run_explanation_command(mode: "ExplanationMode", command: Dict[str, Any]) -> None:
+    """Run one command of ``matHudExplanation``."""
+    if "open" in command:
+        raw = command["open"]
+        steps = tuple(
+            Step(None if step.get("focus") is None else tuple(step["focus"]), tuple(step.get("hide") or ()))
+            for step in raw["steps"]
+        )
+        mode.open(Explanation(str(raw.get("title", "")), steps))
+    if "go_to" in command:
+        mode.go_to(int(command["go_to"]))
+    if command.get("switch") == "off":
+        mode.switch_off()
+    elif command.get("switch") == "on":
+        mode.switch_on()
+    if command.get("close"):
+        mode.close()
+
+
+def explanation_status(mode: "ExplanationMode") -> Dict[str, Any]:
+    """Whether an explanation is open and on, and at which step, counted from 0."""
+    player = mode.player
+    return {
+        "open": player is not None,
+        "on": mode.is_on,
+        "step": None if player is None else player.index,
+        "steps": 0 if player is None else player.count,
+        "closed_because": mode.closed_because,
+    }
 
 
 def undo_depths(canvas: "Canvas") -> tuple[int, int]:
