@@ -35,6 +35,7 @@ class DOMNode:
     options: Any
     scrollTop: float
     scrollHeight: float
+    offsetHeight: float
     style: Any
     classList: ClassList
     attrs: dict[str, str]
