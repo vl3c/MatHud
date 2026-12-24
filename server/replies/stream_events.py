@@ -24,7 +24,14 @@ PROVIDER_KEY_REJECTED_MESSAGE = (
 
 
 class ProviderReportedError(RuntimeError):
-    """A failure the provider reported inside a stream that opened normally; its text is shown to the user."""
+    """A failure the provider reported inside a stream that opened normally; its text is shown to the user.
+
+    ``code`` is the provider's name for the failure, if it gave one, such as "image_too_large".
+    """
+
+    def __init__(self, text: str, code: Optional[str] = None) -> None:
+        super().__init__(text)
+        self.code = code
 
 
 def stream_error_user_message(exc: BaseException, default: str) -> str:

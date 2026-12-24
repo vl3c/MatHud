@@ -367,9 +367,10 @@ class OpenAIAPIBase:
 
     def _after_failed_request(self, exc: Exception, generation: int) -> None:
         """When the provider rejected the request itself, stop sending images from earlier messages with it."""
-        # An error sent inside an open stream has no HTTP status, only the code in its body.
-        status = getattr(exc, "status_code", None) or getattr(exc, "code", None)
-        if str(status) not in REJECTED_REQUEST_STATUSES:
+        # An error sent inside an open stream has no HTTP status, only a code: the status (OpenRouter)
+        # or a name, such as OpenAI's invalid_image_format and image_too_large.
+        status = str(getattr(exc, "status_code", None) or getattr(exc, "code", None))
+        if status not in REJECTED_REQUEST_STATUSES and "image" not in status:
             return
         with self.conversation.lock:
             if not self.conversation.is_abandoned(generation):

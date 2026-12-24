@@ -342,8 +342,19 @@ def _rejection(kind: Any, status: int) -> Exception:
     return error
 
 
+def _refused_in_stream(code: str, nested: bool) -> SimpleNamespace:
+    """A Responses API event that ends an open stream: ``response.failed``, or a plain ``error``."""
+    error = {"code": code, "message": "The image is refused."}
+    if nested:
+        return _event("response.failed", response=SimpleNamespace(error=SimpleNamespace(**error)))
+    return _event("error", **error)
+
+
 # What the SDK raises for an error sent inside an open stream.
 _STREAM_ERROR = APIError("rejected", request=httpx2.Request("POST", "http://mock/v1"), body={"code": 400})
+_NAMED_STREAM_ERROR = APIError(
+    "rejected", request=httpx2.Request("POST", "http://mock/v1"), body={"code": "image_parse_error"}
+)
 
 
 class TestAttachedImagesStay:
@@ -420,7 +431,9 @@ class TestAttachedImagesStay:
         self._say(api, "And this one", attached_images=[IMAGE])
         assert [json.dumps(messages).count(IMAGE) for messages in api.sent] == [1, 1]
 
-    @pytest.mark.parametrize("error", [_rejection(BadRequestError, 400), _rejection(NotFoundError, 404), _STREAM_ERROR])
+    @pytest.mark.parametrize(
+        "error", [_rejection(BadRequestError, 400), _rejection(NotFoundError, 404), _STREAM_ERROR, _NAMED_STREAM_ERROR]
+    )
     def test_rejected_by_another_model_they_do_not_block_the_chat(self, error: Exception) -> None:
         api = _replying(_openrouter_api(), self.ANSWER, self.ANSWER)
         self._say(api, "Do task 1", attached_images=[IMAGE])
@@ -436,6 +449,27 @@ class TestAttachedImagesStay:
         self._fail(api, error, "Draw a circle")
         self._say(api, "Hello?")
         assert not _has_image(api.sent[0])
+
+    @pytest.mark.parametrize("nested", [True, False])
+    def test_refused_inside_a_responses_stream_they_do_not_block_the_chat(self, nested: bool) -> None:
+        refusal = _refused_in_stream("invalid_image_format", nested)
+        api = _responses_api(
+            [_event("response.output_text.delta", delta="done"), _completed()], [refusal], [_completed()]
+        )
+        list(api.create_response_stream(_user_prompt("Do task 1", attached_images=[IMAGE])))
+        events = list(api.create_response_stream(_user_prompt("Now task 2")))
+        assert "The image is refused." in events[-1]["ai_message"]
+        list(api.create_response_stream(_user_prompt("Go on")))
+        assert [_has_image(messages) for messages in api.sent] == [True, True, False]  # type: ignore[attr-defined]
+
+    def test_they_stay_when_a_responses_stream_fails_for_another_reason(self) -> None:
+        failure = _refused_in_stream("server_error", nested=True)
+        api = _responses_api(
+            [_event("response.output_text.delta", delta="done"), _completed()], [failure], [_completed()]
+        )
+        for text, extra in (("Do task 1", {"attached_images": [IMAGE]}), ("Now task 2", {}), ("Go on", {})):
+            list(api.create_response_stream(_user_prompt(text, **extra)))
+        assert [_has_image(messages) for messages in api.sent] == [True, True, True]  # type: ignore[attr-defined]
 
     def test_they_stay_when_the_provider_only_failed(self) -> None:
         api = _replying(_openrouter_api(), self.ANSWER, self.ANSWER)
