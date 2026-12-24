@@ -50,7 +50,7 @@ def _step_problems(step: Step, where: str, drawables: Sequence[Any]) -> List[str
         except ValueError as error:
             problems.append(f"{where}, mark {number} ({mark.kind}): {error}")
             continue
-        if shape.objects and all(_is_among(drawable, hidden) for drawable in shape.objects):
+        if shape.objects and not shape.places and all(_is_among(drawable, hidden) for drawable in shape.objects):
             problems.append(f"{where}, mark {number} (highlight): the step hides what it highlights")
     if step.focus is not None and not problems:
         lit = [drawable for name in step.focus for drawable in objects_named(drawables, name)]

@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Any, List, Optional, Sequence, Tuple
 from browser import document, html
 
 from drawables.position import Position
+from explanation.drawn_places import is_drawn_at
 from explanation.mark_layout import MarkLayout, Pixel, place_texts, text_box
 from explanation.mark_painter import Highlighter, MarkPainter
 from explanation.mark_shapes import MarkShape
@@ -250,7 +251,18 @@ class Stage:
         """Draw the marks once the names are known, and before they are placed: they make way for the texts."""
         sight = (0.0, float(self.mapper.canvas_width), 0.0, float(self.mapper.canvas_height) - self.bottom_inset)
         measure = self._marks.measure
-        layout = MarkLayout(self.mapper.math_to_screen, sight, self._middle_of(split), measure, self._places_on)
+        to_screen = self.mapper.math_to_screen
+        shown = [drawable for drawable, _is_bright in split.objects]
+        bright = [drawable for drawable, is_bright in split.objects if is_bright]
+        layout = MarkLayout(
+            to_screen,
+            sight,
+            self._middle_of(split),
+            measure,
+            self._places_on,
+            lambda x, y: is_drawn_at(shown, x, y, to_screen),
+            lambda x, y: is_drawn_at(bright, x, y, to_screen),
+        )
         drawings = [layout.lay_out(shape) for shape in shapes]
         names = [compute_block_rect(call) for call in self._layout.calls if call.line_index == 0]
         texts = place_texts(drawings, names, sight, measure)

@@ -57,6 +57,10 @@ def read_place(text: str, drawables: Sequence[Any]) -> Place:
     return Place(float(points[0].x), float(points[0].y), points[0])
 
 
+def is_coordinates(text: str) -> bool:
+    return _COORDINATES.match(text) is not None
+
+
 def distance(start: Place, end: Place) -> float:
     return math.hypot(end.x - start.x, end.y - start.y)
 

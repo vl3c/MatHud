@@ -28,6 +28,11 @@ _IN_WORDS = (
     "Do not call show_explanation again for this message: answer in words, and say that it could not be shown "
     "on the canvas."
 )
+_REPLY = (
+    "Now end with one short sentence, such as 'You can step through it on the canvas.' The user reads the steps there "
+    "and finds them in the chat as well, so do not list, repeat or sum them up. Only if a measured value contradicts a "
+    "step, say so."
+)
 _CHANGING_TOOLS = frozenset((*UNDOABLE_TOOLS, *DRAWING_VALUE_TOOLS, "undo", "redo", "load_workspace")) - {*VIEW_TOOLS}
 
 
@@ -147,10 +152,7 @@ class ExplanationTool:
         measured = measured_values(explanation, self._drawables())
         if measured:
             text += f" Measured in this drawing: {'; '.join(measured)}."
-        return (
-            f"{text} The user reads the steps there: answer in one short sentence, without repeating them, "
-            "and say so if a measured value contradicts a step."
-        )
+        return f"{text} {_REPLY}"
 
     def _open(self, explanation: Explanation) -> None:
         if self._mode is not None:

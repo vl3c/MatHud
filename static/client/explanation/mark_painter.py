@@ -16,6 +16,8 @@ from rendering.canvas2d_renderer import Canvas2DRenderer
 from rendering.primitives import FillStyle, FontStyle, StrokeStyle, TextAlignment
 
 _LINE_WIDTH = 2.5
+_ARM_WIDTH = 1.25
+_DOT_RADIUS = 4.0
 _DASHES = (7, 6)
 _AREA_OPACITY = 0.16
 _ARC_OPACITY = 0.2
@@ -119,6 +121,10 @@ class MarkPainter(Canvas2DRenderer):
     def _paint_strokes(self, drawing: MarkDrawing) -> None:
         pen = self._shared_primitives
         stroke = StrokeStyle(drawing.color, _LINE_WIDTH, "round", "round")
+        for corner_at, end_at in drawing.arms:
+            pen.stroke_line(corner_at, end_at, StrokeStyle(drawing.color, _ARM_WIDTH, "round", "round"))
+        for dot in drawing.dots:
+            pen.fill_circle(dot, _DOT_RADIUS, FillStyle(drawing.color))
         for center, radius, start, end in drawing.arcs:
             self._tint_sector(center, radius, start, end, drawing.color)
             pen.stroke_arc(center, radius, start, end, True, stroke)

@@ -10,7 +10,16 @@ from typing import Any, List, Sequence, Tuple
 
 from drawables.undefined import is_undefined
 from explanation.explanation import MARK_COLORS, Mark, Step
-from explanation.places import Place, angle_degrees, distance, is_right_angle, read_place, text_with_value, value_text
+from explanation.places import (
+    Place,
+    angle_degrees,
+    distance,
+    is_coordinates,
+    is_right_angle,
+    read_place,
+    text_with_value,
+    value_text,
+)
 from managers.object_names import objects_named
 
 # Two places that are nearer than this share of their distance from the origin are one
@@ -25,7 +34,7 @@ class MarkShape:
         kind: As in ``Mark``
         color: A CSS color
         text: What is written at it, measured value included
-        places: Where it stands; none for a highlight
+        places: Where it stands; for a highlight those that get a ring
         objects: The objects a highlight outlines
         is_square: An angle mark drawn as a square corner
         measured: The value for the model, such as "angle A, C, B = 90°"; "" for a mark without one
@@ -62,7 +71,7 @@ def shape_of(mark: Mark, drawables: Sequence[Any]) -> MarkShape:
     """
     color = MARK_COLORS[mark.color]
     if mark.kind == "highlight":
-        return MarkShape(mark.kind, color, mark.text, objects=_objects(mark.at, drawables))
+        return _highlight(mark, color, drawables)
     places = tuple(read_place(place, drawables) for place in mark.at)
     if mark.kind == "length":
         return _length(mark, color, places)
@@ -71,6 +80,13 @@ def shape_of(mark: Mark, drawables: Sequence[Any]) -> MarkShape:
     if mark.kind in ("arrow", "line") and len(places) == 2:
         _refuse_one_place(mark, places[0], places[1])
     return MarkShape(mark.kind, color, mark.text, places)
+
+
+def _highlight(mark: Mark, color: str, drawables: Sequence[Any]) -> MarkShape:
+    """Outlines of objects, and rings around places that are given by their coordinates."""
+    places = tuple(read_place(text, drawables) for text in mark.at if is_coordinates(text))
+    names = [text for text in mark.at if not is_coordinates(text)]
+    return MarkShape(mark.kind, color, mark.text, places, _objects(names, drawables))
 
 
 def _objects(names: Sequence[str], drawables: Sequence[Any]) -> Tuple[Any, ...]:

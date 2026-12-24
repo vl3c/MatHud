@@ -14,7 +14,8 @@ _DESCRIPTION = (
     "use well-known facts without proving them. Point at what a step talks about with focus and marks, and name only "
     "objects that are on the canvas. The app measures and writes the numbers of length and angle marks itself. "
     "The canvas needs a drawing first; when something must be drawn, draw it and call this last. "
-    "Write in the language of the conversation. Example of a step for a circle with diameter AB, center O and a point C "
+    "Write in the language of the conversation. Afterwards reply with one short sentence only: the steps are in the "
+    "chat already, so do not list or repeat them. Example of a step for a circle with diameter AB, center O and a point C "
     "on it: {say: 'OA and OC are both radii, so the triangle AOC has two equal angles.', formula: null, focus: ['O', 'A', "
     "'C'], hide: null, marks: [{type: 'length', at: ['O', 'A'], text: 'r', color: 'green'}, {type: 'length', at: ['O', "
     "'C'], text: 'r', color: 'green'}, {type: 'angle', at: ['O', 'A', 'C'], text: 'α', color: 'orange'}, {type: 'angle', "
@@ -28,19 +29,19 @@ _MARK: Dict[str, Any] = {
             "type": "string",
             "enum": ["highlight", "arrow", "label", "line", "area", "length", "angle"],
             "description": (
-                "highlight: a thick outline of objects, a ring around a point. arrow: points at one place, or goes "
-                "from the first to the second. label: text at a place. line: a dashed helper line between two places. "
-                "area: a tinted polygon over three or more places. length: the segment between two places with its "
-                "measured length. angle: the angle at the middle one of three places with its measured size, drawn as "
-                "a square corner at 90°"
+                "highlight: a thick outline of objects, a ring around a place. arrow: points at one place, or goes "
+                "from the first to the second. label: text at a place, beside what is drawn there. line: a dashed "
+                "helper line between two places. area: a tinted polygon over three or more places. length: the "
+                "segment between two places with its measured length. angle: the angle at the middle one of three "
+                "places with its measured size, drawn as a square corner at 90°"
             ),
         },
         "at": {
             "type": "array",
             "items": {"type": "string"},
             "description": (
-                "For highlight the names of objects (points, segments, circles, functions, ...). For all others "
-                "places: a point's name such as C, or coordinates in numbers such as (2, 3)"
+                "Places: a point's name such as C, or coordinates in numbers such as (2, 3). For highlight also the "
+                "names of other objects (segments, circles, functions, ...)"
             ),
         },
         "text": {

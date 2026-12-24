@@ -41,6 +41,8 @@ class MarkDrawing:
     Attributes:
         color: A CSS color
         rings: Centers of rings around points
+        dots: Places that a text beside them is about
+        arms: Thin lines along the sides of an angle, where the drawing has none or a faded one
         lines: Lines with whether they are dashed
         heads: Arrowheads as triangles
         fills: Tinted polygons
@@ -52,6 +54,8 @@ class MarkDrawing:
 
     color: str
     rings: List[Pixel] = field(default_factory=list)
+    dots: List[Pixel] = field(default_factory=list)
+    arms: List[Tuple[Pixel, Pixel]] = field(default_factory=list)
     lines: List[Tuple[Pixel, Pixel, bool]] = field(default_factory=list)
     heads: List[List[Pixel]] = field(default_factory=list)
     fills: List[List[Pixel]] = field(default_factory=list)
@@ -71,6 +75,8 @@ class MarkLayout:
         center: Pixel,
         measure: Callable[[str], float],
         places_on: Callable[[Any], List[Tuple[float, float]]],
+        is_drawn_at: Callable[[float, float], bool] = lambda _x, _y: False,
+        is_bright_at: Callable[[float, float], bool] = lambda _x, _y: False,
     ) -> None:
         """
         Args:
@@ -79,7 +85,11 @@ class MarkLayout:
             center: The middle of what the step shows, in pixels; texts rather stand outside of it
             measure: The width of a text in pixels
             places_on: Places on a curve that is drawn, in math coordinates
+            is_drawn_at: Whether a line, a curve or a point is drawn at math coordinates
+            is_bright_at: Whether one is drawn there that is not faded
         """
+        self._is_bright_at = is_bright_at
+        self._is_drawn_at = is_drawn_at
         self._places_on = places_on
         self._to_screen = to_screen
         self._sight = sight
@@ -108,8 +118,11 @@ class MarkLayout:
         for drawable in shape.objects:
             if drawable.get_class_name() == "Point":
                 drawing.rings.append(self._to_screen(drawable.x, drawable.y))
-        if shape.text:
+        drawing.rings += [self._at(place) for place in shape.places]
+        if shape.text and shape.objects:
             drawing.spots = self._spots_at_object(shape.objects[0], shape.text)
+        elif shape.text:
+            drawing.spots = self._spots_at_point(drawing.rings[0], shape.text, RING_RADIUS + 4)
 
     def _arrow(self, drawing: MarkDrawing, shape: MarkShape) -> None:
         place = shape.places[-1]
@@ -134,10 +147,15 @@ class MarkLayout:
             ]
 
     def _label(self, drawing: MarkDrawing, shape: MarkShape) -> None:
+        """Beside a point, or beside a dot where it would cover a line; elsewhere right at its place."""
         place = shape.places[0]
         at = self._at(place)
         drawing.spots = self._spots_at_point(at, shape.text, _POINT_GAP)
-        if place.point is None:
+        if place.point is not None:
+            return
+        if self._is_drawn_at(place.x, place.y):
+            drawing.dots.append(at)
+        else:
             drawing.spots.insert(0, at)
 
     def _line(self, drawing: MarkDrawing, shape: MarkShape) -> None:
@@ -155,6 +173,9 @@ class MarkLayout:
 
     def _angle(self, drawing: MarkDrawing, shape: MarkShape) -> None:
         first, corner, last = (self._at(place) for place in shape.places)
+        for place, end in ((shape.places[0], first), (shape.places[2], last)):
+            if not self._is_bright_between(shape.places[1], place):
+                drawing.arms.append((corner, end))
         start, sweep = _start_and_sweep(corner, first, last)
         radius = self._arc_radius(corner, start, sweep, min(math.dist(corner, first), math.dist(corner, last)))
         middle = start + sweep / 2
@@ -179,6 +200,13 @@ class MarkLayout:
 
     def _at(self, place: Place) -> Pixel:
         return self._to_screen(place.x, place.y)
+
+    def _is_bright_between(self, start: Place, end: Place) -> bool:
+        """Whether a line that is not faded already joins two places."""
+        return all(
+            self._is_bright_at(start.x + (end.x - start.x) * share, start.y + (end.y - start.y) * share)
+            for share in (0.3, 0.7)
+        )
 
     def _arc_radius(self, corner: Pixel, start: float, sweep: float, arm: float) -> float:
         """Smaller between short arms, and larger than the arcs that already are on the same part of the corner."""

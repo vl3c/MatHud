@@ -55,6 +55,12 @@ DEFAULT_COLOR = "blue"
 
 # \frac, \(, $x^2$; "$5" is money
 _LATEX = re.compile(r"\\[A-Za-z(\[]|\$[^$]*[\\^_={}][^$]*\$")
+# What models write in plain text for x² and √
+_POWER = re.compile(r"\^(?:\(([-−]?\d+)\)|([-−]?\d+)(?!\.?\d))")
+_ROOT = re.compile(r"\bsqrt(?=\()")
+_RAISED = str.maketrans("0123456789-−", "⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁻")
+# The axes and the grid are no objects: they are always there, faded with the rest
+_AXES = re.compile(r"(?:[xy][-_ ]?ax[ie]s|ax[ie]s|grid)$", re.IGNORECASE)
 _FORMULA_SIGNS = (("$$", "$$"), ("\\[", "\\]"), ("\\(", "\\)"), ("$", "$"))
 
 
@@ -64,7 +70,7 @@ class Mark:
 
     Attributes:
         kind: One of ``MARK_PLACES``
-        at: Names of objects for a highlight, else places: names of points, or coordinates "(2, 3)"
+        at: Places: names of points, or coordinates "(2, 3)"; for a highlight also names of other objects
         text: What is written at it, "" for nothing
         color: One of ``MARK_COLORS``
     """
@@ -103,7 +109,7 @@ class Explanation:
 def read_explanation(title: Any, steps: Any) -> Tuple[Explanation, List[str]]:
     """The explanation the model sent, as far as it can be read, and all that is wrong with it."""
     problems: List[str] = []
-    text = _text(title)
+    text = _words(title)
     if not text:
         problems.append("title is missing")
     elif len(text) > MAX_TITLE:
@@ -121,12 +127,12 @@ def _read_step(entry: Any, where: str, problems: List[str]) -> Step:
     if not isinstance(entry, dict):
         problems.append(f"{where} is not an object with say, formula, focus, hide and marks")
         return Step()
-    say = _text(entry.get("say"))
+    say = _words(entry.get("say"))
     if not say:
         problems.append(f"{where}: say is missing")
     elif len(say) > MAX_SAY:
         problems.append(f"{where}: say has {len(say)} characters; at most {ADVISED_SAY}")
-    if _LATEX.search(say):
+    if _LATEX.search(_text(entry.get("say"))):
         problems.append(f"{where}: say has LaTeX in it; write plain text such as x² or α, and put LaTeX in formula")
     formula = _bare_formula(_text(entry.get("formula")))
     if len(formula) > MAX_FORMULA:
@@ -138,8 +144,8 @@ def _read_step(entry: Any, where: str, problems: List[str]) -> Step:
     return Step(
         say=say,
         formula=formula,
-        focus=_names(entry.get("focus")) or None,
-        hide=_names(entry.get("hide")),
+        focus=_objects(entry.get("focus")) or None,
+        hide=_objects(entry.get("hide")),
         marks=tuple(mark for mark in read if mark is not None),
     )
 
@@ -158,12 +164,12 @@ def _read_mark(entry: Any, where: str, problems: List[str]) -> Optional[Mark]:
     is_drawable = len(at) >= least and (most is None or len(at) <= most)
     if not is_drawable:
         problems.append(f"{where}: at of a mark of type {kind} takes {_AT_WORDS[kind]}, not {len(at)}")
-    text = _text(entry.get("text"))
+    text = _words(entry.get("text"))
     if kind == "label" and not text:
         problems.append(f"{where}: a label needs a text")
     if len(text) > MAX_MARK_TEXT:
         problems.append(f"{where}: text has {len(text)} characters; at most {MAX_MARK_TEXT}")
-    if _LATEX.search(text):
+    if _LATEX.search(_text(entry.get("text"))):
         problems.append(f"{where}: text has LaTeX in it; write plain text such as α or x²")
     color = _text(entry.get("color")).lower().replace("gray", "grey") or DEFAULT_COLOR
     if color not in MARK_COLORS:
@@ -174,6 +180,16 @@ def _read_mark(entry: Any, where: str, problems: List[str]) -> Optional[Mark]:
 
 def _text(value: Any) -> str:
     return " ".join(str(value).split()) if isinstance(value, (str, int, float)) and value is not True else ""
+
+
+def _words(value: Any) -> str:
+    """Text to be read, with powers and roots as people write them."""
+    raised = _POWER.sub(lambda power: (power.group(1) or power.group(2)).translate(_RAISED), _text(value))
+    return _ROOT.sub("√", raised)
+
+
+def _objects(value: Any) -> Tuple[str, ...]:
+    return tuple(name for name in _names(value) if not _AXES.match(name))
 
 
 def _list(value: Any) -> List[Any]:
